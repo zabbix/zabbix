@@ -22,7 +22,7 @@ AC_CONFIG_MACRO_DIR([m4])
 AC_CONFIG_SRCDIR([src/zabbix_server/server.c])
 AC_CONFIG_HEADERS([include/common/config.h])
 
-AC_SUBST(DEFAULT_INCLUDES, ['-I$(top_srcdir)/include/common -I$(top_srcdir)/include'])
+AC_SUBST(DEFAULT_INCLUDES, ['-I$(top_builddir)/include/common -I$(top_srcdir)/include/common -I$(top_srcdir)/include'])
 
 AC_CANONICAL_BUILD
 AC_CANONICAL_HOST
@@ -1467,9 +1467,9 @@ esac],
 [ipv6=no])
 AM_CONDITIONAL(IPV6, test "x$ipv6" = "xyes")
 
-AM_CONDITIONAL([DBSCHEMA], [test -d create])
+AM_CONDITIONAL([DBSCHEMA], [test -d ${srcdir}/create])
 
-AM_CONDITIONAL([USE_TESTS], [(test -f m4/conf_tests.m4) && (test "x$server" = "xyes" || test "x$proxy" = "xyes" || test "x$agent" = "xyes")])
+AM_CONDITIONAL([USE_TESTS], [(test -f ${srcdir}/m4/conf_tests.m4) && (test "x$server" = "xyes" || test "x$proxy" = "xyes" || test "x$agent" = "xyes")])
 
 have_db="no"
 have_unixodbc="no"
