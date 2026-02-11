@@ -165,6 +165,10 @@ class CPieGraphDraw extends CGraphDraw {
 			$from_time = $this->from_time;
 			$to_time = $this->to_time;
 
+			if (!in_array($item['value_type'], [ITEM_VALUE_TYPE_UINT64, ITEM_VALUE_TYPE_FLOAT])) {
+				continue;
+			}
+
 			$to_resolve = [];
 
 			// Override item history setting with housekeeping settings, if they are enabled in config.
@@ -209,11 +213,11 @@ class CPieGraphDraw extends CGraphDraw {
 				}
 			}
 
-			$this->data[$this->items[$i]['itemid']]['last'] = isset($history[$item['itemid']])
+			$this->data[$item['itemid']]['last'] = isset($history[$item['itemid']])
 				? $history[$item['itemid']][0]['value'] : null;
-			$this->data[$this->items[$i]['itemid']]['shift_min'] = 0;
-			$this->data[$this->items[$i]['itemid']]['shift_max'] = 0;
-			$this->data[$this->items[$i]['itemid']]['shift_avg'] = 0;
+			$this->data[$item['itemid']]['shift_min'] = 0;
+			$this->data[$item['itemid']]['shift_max'] = 0;
+			$this->data[$item['itemid']]['shift_avg'] = 0;
 
 			$item['source'] = ($item['trends'] == 0 || ($item['history'] > time() - ($from_time + $this->period / 2)))
 				? 'history'
