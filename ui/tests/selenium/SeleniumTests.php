@@ -135,6 +135,7 @@ require_once __DIR__.'/hosts/testPageHostPrototypes.php';
 require_once __DIR__.'/hosts/testPageHostPrototypesTemplate.php';
 require_once __DIR__.'/hosts/testPageHosts.php';
 require_once __DIR__.'/hosts/testPageMonitoringHosts.php';
+require_once __DIR__.'ui/tests/selenium/hosts/testFormHostWizard.php';
 
 // Icon mapping.
 require_once __DIR__.'/iconMapping/testFormAdministrationGeneralIconMapping.php';
@@ -485,6 +486,7 @@ class SeleniumTests {
 		$suite->addTestSuite('testPageHostPrototypesTemplate');
 		$suite->addTestSuite('testPageHosts');
 		$suite->addTestSuite('testPageMonitoringHosts');
+		$suite->addTestSuite('testFormHostWizard');
 
 		// Icon mapping.
 		$suite->addTestSuite('testFormAdministrationGeneralIconMapping');
