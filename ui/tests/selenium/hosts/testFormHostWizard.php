@@ -40,11 +40,11 @@ class testFormHostWizard extends CWebTest {
 	const README_TEST = 'Readme test for Host Wizard';
 	const MACRO_NOT_USED = '{$NOT_USED}';
 	const MACRO_TEXTBOX = '{$TEXTBOX}';
-	const MACRO_TEXTBOX_REQUIRED = '{$TEXTBOX_REQUIRED_1}';
+	const MACRO_TEXTBOX_REQUIRED = '{$TEXTBOX_REQUIRED}';
 	const MACRO_TEXTBOX_REQUIRED_SECRET = '{$TEXTBOX_REQUIRED_SECRET}';
 	const MACRO_TEXTBOX_VAULT = '{$TEXTBOX_VAULT}';
 	const MACRO_LIST = '{$LIST}';
-	const MACRO_LIST_REQUIRED = '{$LIST_REQUIRED}';
+//	const MACRO_LIST_REQUIRED = '{$LIST_REQUIRED}';
 	const MACRO_CHECKBOX = '{$CHECKBOX}';
 	const MACRO_REGEX = '{$REGEX}';
 	const MACRO_REGEX_SECRET = '{$REGEX_SECRET}';
@@ -85,7 +85,7 @@ class testFormHostWizard extends CWebTest {
 						'config' => [
 							'type' => 1, // Textbox.
 							'priority' => 2,
-							'label' => 'test',
+							'label' => 'Textbox - required',
 							'description' => 'Textbox macro required',
 							'required' => 1
 						]
@@ -97,7 +97,7 @@ class testFormHostWizard extends CWebTest {
 						'config' => [
 							'type' => 1, // Textbox.
 							'priority' => 3,
-							'label' => 'test',
+							'label' => 'Secret macro',
 							'description' => 'Textbox secret macro required',
 							'required' => 1
 						]
@@ -121,33 +121,33 @@ class testFormHostWizard extends CWebTest {
 							]
 						]
 					],
-					[
-						'macro' => self::MACRO_LIST_REQUIRED,
-						'value' => 'List',
-						'config' => [
-							'type' => 2, // List.
-							'label' => 'List required',
-							'description' => 'List macro required',
-							'options' => [
-								[
-									'value' => 'Option #1',
-									'text' => 'First option - required'
-								],
-								[
-									'value' => 'Option #2',
-									'text' => 'Second option - required'
-								]
-							]
-						]
-					],
+//					[
+//						'macro' => self::MACRO_LIST_REQUIRED,
+//						'value' => 'List',
+//						'config' => [
+//							'type' => 2, // List.
+//							'label' => 'List required?',
+//							'description' => 'List macro required',
+//							'options' => [
+//								[
+//									'value' => 'Option #1',
+//									'text' => 'First option - required'
+//								],
+//								[
+//									'value' => 'Option #2',
+//									'text' => 'Second option - required'
+//								]
+//							]
+//						]
+//					],
 					[
 						'macro' => self::MACRO_CHECKBOX,
 						'value' => '',
 						'config' => [
 							'type' => 3, // Checkbox.
-							'priority' => 3,
-							'label' => 'test',
-							'description' => 'Checkbox macro required 2',
+							'priority' => 10,
+							'label' => 'Checkbox',
+							'description' => 'Checkbox macro',
 							'options' => [
 								[
 									'checked' => 'value1',
@@ -163,7 +163,7 @@ class testFormHostWizard extends CWebTest {
 						'config' => [
 							'type' => 1, // Textbox.
 							'priority' => 4,
-							'label' => 'test',
+							'label' => 'Vault macro',
 							'required' => 1,
 							'description' => 'Vault required'
 						]
@@ -173,7 +173,7 @@ class testFormHostWizard extends CWebTest {
 						'value' => '',
 						'config' => [
 							'type' => 1, // Textbox.
-							'label' => 'test',
+							'label' => 'Regex',
 							'description' => 'Macro with ***REGEX***',
 							'regex' => '^-?([0-9]+|(([0-9]+)\.([0-9]+)))$',
 						]
@@ -184,7 +184,7 @@ class testFormHostWizard extends CWebTest {
 						'type' => ZBX_MACRO_TYPE_SECRET,
 						'config' => [
 							'type' => 1, // Textbox.
-							'label' => 'test',
+							'label' => 'Regex for secret macro',
 							'description' => 'Secret macro with REGEX',
 							'regex' => '^-?([0-9]+|(([0-9]+)\.([0-9]+)))$',
 						]
@@ -265,7 +265,6 @@ class testFormHostWizard extends CWebTest {
 		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
 		$this->query('button:Host Wizard')->one()->click();
 		$dialog = COverlayDialogElement::find()->waitUntilReady()->one();
-		$form = $dialog->asForm();
 
 		// Check text in the form.
 		foreach ($data as $selector => $label) {
@@ -277,7 +276,201 @@ class testFormHostWizard extends CWebTest {
 			$this->assertTrue($dialog->query('button', $button)->one()->isClickable());
 		}
 
-		// Check checkbox
+		// Check checkbox.
 		$this->assertTrue($dialog->query('id:do_not_show_welcome')->one()->asCheckbox()->isChecked(false));
+	}
+
+	public function testFormHostWizard_ConfigureHostLayouts() {
+		$data_layout_1 = [
+			'xpath:.//div[1]/div[@class="progress"]/div[@class="progress-step progress-step-current"]' => 'Configure host',
+			'xpath:.//div/section[1]/div/div/h1' => 'Configure host(1/2)',
+			'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected (HOST WIZARD) requires additional configuration.',
+			'xpath:.//div[@class="js-readme"]' => self::README_TEST
+		];
+		$data_layout_2 = [
+			'xpath:.//div[1]/div[@class="progress"]/div[@class="progress-step progress-step-current"]' => 'Configure host',
+			'xpath:.//div/section[1]/div/div/h1' => 'Configure host(2/2)',
+			'xpath:.//div/section[1]/div/div/p[1]' => 'To complete the setup, configure the following variables (host macros).'
+		];
+
+		$macros_data = [
+			[
+				'index' => 0,
+				'macro' => self::MACRO_TEXTBOX_REQUIRED,
+				'value' => '',
+				'macro_type' => ZBX_MACRO_TYPE_TEXT,
+				'label' => 'Textbox - required',
+				'description' => 'Textbox macro required',
+				'required' => 'form-label-asterisk',
+				'type' => 'text'
+			],
+			[
+				'index' => 1,
+				'macro' => self::MACRO_TEXTBOX_REQUIRED_SECRET,
+				'value' => '',
+				'macro_type' => ZBX_MACRO_TYPE_SECRET,
+				'label' => 'Secret macro',
+				'description' => 'Textbox secret macro required',
+				'required' => 'form-label-asterisk',
+				'type' => 'secret'
+			],
+			[
+				'index' => 2,
+				'macro' => self::MACRO_TEXTBOX_VAULT,
+				'macro_type' => ZBX_MACRO_TYPE_VAULT,
+				'value' => 'test:test',
+				'label' => 'Vault macro',
+				'required' => 'form-label-asterisk',
+				'description' => 'Vault required',
+				'type' => 'text'
+			],
+			[
+				'index' => 3,
+				'macro' => self::MACRO_CHECKBOX,
+				'value' => 'value1',
+				'macro_type' => ZBX_MACRO_TYPE_TEXT,
+				'label' => 'Checkbox',
+				'description' => 'Checkbox macro',
+				'required' => false,
+				'type' => 'checkbox'
+			],
+			[
+				'index' => 4,
+				'macro' => self::MACRO_LIST,
+				'macro_type' => ZBX_MACRO_TYPE_TEXT,
+				'value_0' => 'Option #1',
+				'value_1' => 'Option #2',
+				'title_0' => 'First option',
+				'title_1' => 'Second option',
+				'label' => 'List',
+				'required' => null,
+				'description' => 'List macro',
+				'type' => 'list'
+			],
+			[
+				'index' => 5,
+				'macro' => self::MACRO_REGEX,
+				'value' => '',
+				'macro_type' => ZBX_MACRO_TYPE_TEXT,
+				'label' => 'Regex',
+				'required' => null,
+				'description' => 'Macro with REGEX',
+				'type' => 'text'
+			],
+			[
+				'index' => 6,
+				'macro' => self::MACRO_REGEX_SECRET,
+				'value' => '',
+				'macro_type' => ZBX_MACRO_TYPE_SECRET,
+				'label' => 'Regex for secret macro',
+				'description' => 'Secret macro with REGEX',
+				'type' => 'secret',
+				'required' => null
+			]
+		];
+
+		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
+		$this->query('button:Host Wizard')->one()->click();
+		// Welcome.
+		$welcome_dialog = COverlayDialogElement::find()->waitUntilReady()->one();
+		$welcome_dialog->getFooter()->query('button:Next')->one()->click();
+
+		// Template selection.
+		$dialog_template = COverlayDialogElement::find()->waitUntilReady()->one();
+		$form_template = $dialog_template->asForm();
+		$form_template->getField('id:template_search_query')->fill('Wizard');
+		$form_template->query('class:radio-card-label')->one()->click();
+		$dialog_template->getFooter()->query('button:Next')->one()->waitUntilClickable()->click();
+
+		// Host creation.
+		$dialog_host = COverlayDialogElement::find()->waitUntilReady()->one();
+		$form_host = $dialog_host->asForm();
+		$form_host->query('xpath:.//div/section[2]/div/div[1]/div[1]')->asMultiselect()->one()->fill('TEST');
+		$form_host->query('xpath:.//div/section[2]/div/div[2]/div[1]')->asMultiselect()->one()->fill('TEST');
+		$dialog_host->getFooter()->query('button:Next')->one()->waitUntilClickable()->click();
+
+		// Configure host #1.
+		$dialog_configure = COverlayDialogElement::find()->waitUntilReady()->one();
+
+		// Check the text in configure form.
+		foreach ($data_layout_1 as $selector => $label) {
+			$this->assertEquals($label, $dialog_configure->query($selector)->one()->getText());
+		}
+
+		// Check the buttons.
+		foreach (['Cancel', 'Back', 'Next'] as $button) {
+			$this->assertTrue($dialog_configure->query('button', $button)->one()->isClickable());
+		}
+
+		$dialog_configure->getFooter()->query('button:Next')->one()->waitUntilClickable()->click();
+
+		// Macros.
+		$dialog_macros = COverlayDialogElement::find()->waitUntilReady()->one();
+		$form_macro = $dialog_macros->asForm();
+
+		// Check text in the form.
+		foreach ($data_layout_2 as $selector => $label) {
+			$this->assertEquals($label, $dialog_macros->query($selector)->one()->getText());
+		}
+
+		// Check buttons.
+		foreach (['Cancel', 'Back', 'Next'] as $button) {
+			$this->assertTrue($dialog_macros->query('button', $button)->one()->isClickable());
+		}
+
+		// Attributes to check for text: maxlength 2048, placeholder - value, spellchek = false,
+		$text_area_attributes = [
+			'placeholder' => 'value',
+			'maxlength' => 2048,
+			'spellcheck' => 'false'
+		];
+
+		// Check created macros and related layout.
+		foreach ($macros_data as $parameters) {
+			var_dump($parameters);
+			// Check labels, macro names, description.
+			$label_index = 1 + 2*$parameters['index'];
+			$this->assertEquals($parameters['label'],
+					$form_macro->query('xpath:.//div/section[2]/div/div/div['.$label_index.']/label')->one()->getText()
+			);
+			// Check the pressence of required parameter.
+			$this->assertEquals($parameters['required'],
+					$form_macro->query('xpath:.//div/section[2]/div/div/div['.$label_index.']/label')->one()
+					->getAttribute('class')
+			);
+
+			$this->assertEquals('Macro: '.$parameters['macro'],
+					$form_macro->query('xpath:.//div/section[2]/div/div/div['.($label_index+1).']/div[1]')->one()->getText()
+			);
+			$this->assertEquals($parameters['description'],
+					$form_macro->query('xpath:.//div/section[2]/div/div/div['.($label_index+1).']/div[2]')->one()->getText()
+			);
+
+			// Check values and titles for list macro and other macros.
+			if ($parameters['type'] === 'list') {
+				foreach ([0, 1] as $i) {
+					$this->assertEquals($parameters['value_'.$i],
+							$form_macro->query('id:macros_'.$parameters['index'].'_value_'.$i)->one()->getValue()
+					);
+					$this->assertEquals($parameters['title_'.$i],
+							$form_macro->query('xpath:.//ul[@id="macros__value"]/li['.($i+1).']')->one()->getText()
+					);
+				}
+			}
+			else {
+				$this->assertEquals($parameters['value'], $form_macro->query('id:macros_'.$parameters['index'].'_value')
+						->one()->getValue()
+				);
+			}
+
+			// Check attributes for text macros.
+			if ($parameters['type'] === 'text') {
+				foreach($text_area_attributes as $attribute => $value) {
+					$this->assertEquals($value, $form_macro->query('id:macros_'.$parameters['index'].'_value')
+							->one()->getAttribute($attribute)
+					);
+				}
+			}
+		}
 	}
 }
