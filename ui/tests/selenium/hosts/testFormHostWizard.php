@@ -75,6 +75,7 @@ class testFormHostWizard extends CWebTest {
 						'value' => '',
 						'config' => [
 							'type' => 1, // Textbox.
+							'priority' => 1,
 							'label' => 'Textbox',
 							'description' => 'Textbox macro'
 						]
@@ -121,25 +122,6 @@ class testFormHostWizard extends CWebTest {
 							]
 						]
 					],
-//					[
-//						'macro' => self::MACRO_LIST_REQUIRED,
-//						'value' => 'List',
-//						'config' => [
-//							'type' => 2, // List.
-//							'label' => 'List required?',
-//							'description' => 'List macro required',
-//							'options' => [
-//								[
-//									'value' => 'Option #1',
-//									'text' => 'First option - required'
-//								],
-//								[
-//									'value' => 'Option #2',
-//									'text' => 'Second option - required'
-//								]
-//							]
-//						]
-//					],
 					[
 						'macro' => self::MACRO_CHECKBOX,
 						'value' => '',
@@ -175,7 +157,7 @@ class testFormHostWizard extends CWebTest {
 							'type' => 1, // Textbox.
 							'label' => 'Regex',
 							'description' => 'Macro with ***REGEX***',
-							'regex' => '^-?([0-9]+|(([0-9]+)\.([0-9]+)))$',
+							'regex' => '^-?([0-9]+|(([0-9]+)\.([0-9]+)))$'
 						]
 					],
 					[
@@ -186,7 +168,7 @@ class testFormHostWizard extends CWebTest {
 							'type' => 1, // Textbox.
 							'label' => 'Regex for secret macro',
 							'description' => 'Secret macro with REGEX',
-							'regex' => '^-?([0-9]+|(([0-9]+)\.([0-9]+)))$',
+							'regex' => '^-?([0-9]+|(([0-9]+)\.([0-9]+)))$'
 						]
 					]
 				]
@@ -208,7 +190,7 @@ class testFormHostWizard extends CWebTest {
 							'label' => 'Macro textbox',
 							'description' => 'Macro textbox',
 							'type' => 1, // Textbox.
-							'section_name' => self::SECTION_1,
+							'section_name' => self::SECTION_1
 						]
 					],
 					[
@@ -280,7 +262,7 @@ class testFormHostWizard extends CWebTest {
 		$this->assertTrue($dialog->query('id:do_not_show_welcome')->one()->asCheckbox()->isChecked(false));
 	}
 
-	public function testFormHostWizard_ConfigureHostLayouts() {
+	public function testFormHostWizard_ConfigureHostLayout() {
 		$data_layout_1 = [
 			'xpath:.//div[1]/div[@class="progress"]/div[@class="progress-step progress-step-current"]' => 'Configure host',
 			'xpath:.//div/section[1]/div/div/h1' => 'Configure host(1/2)',
@@ -293,9 +275,20 @@ class testFormHostWizard extends CWebTest {
 			'xpath:.//div/section[1]/div/div/p[1]' => 'To complete the setup, configure the following variables (host macros).'
 		];
 
+		// Macros data for the test template.
 		$macros_data = [
 			[
 				'index' => 0,
+				'macro' => self::MACRO_TEXTBOX,
+				'value' => '',
+				'macro_type' => ZBX_MACRO_TYPE_TEXT,
+				'label' => 'Textbox',
+				'description' => 'Textbox macro',
+				'required' => null,
+				'type' => 'text'
+			],
+			[
+				'index' => 1,
 				'macro' => self::MACRO_TEXTBOX_REQUIRED,
 				'value' => '',
 				'macro_type' => ZBX_MACRO_TYPE_TEXT,
@@ -305,7 +298,7 @@ class testFormHostWizard extends CWebTest {
 				'type' => 'text'
 			],
 			[
-				'index' => 1,
+				'index' => 2,
 				'macro' => self::MACRO_TEXTBOX_REQUIRED_SECRET,
 				'value' => '',
 				'macro_type' => ZBX_MACRO_TYPE_SECRET,
@@ -315,7 +308,7 @@ class testFormHostWizard extends CWebTest {
 				'type' => 'secret'
 			],
 			[
-				'index' => 2,
+				'index' => 3,
 				'macro' => self::MACRO_TEXTBOX_VAULT,
 				'macro_type' => ZBX_MACRO_TYPE_VAULT,
 				'value' => 'test:test',
@@ -325,7 +318,7 @@ class testFormHostWizard extends CWebTest {
 				'type' => 'text'
 			],
 			[
-				'index' => 3,
+				'index' => 4,
 				'macro' => self::MACRO_CHECKBOX,
 				'value' => 'value1',
 				'macro_type' => ZBX_MACRO_TYPE_TEXT,
@@ -335,7 +328,7 @@ class testFormHostWizard extends CWebTest {
 				'type' => 'checkbox'
 			],
 			[
-				'index' => 4,
+				'index' => 5,
 				'macro' => self::MACRO_LIST,
 				'macro_type' => ZBX_MACRO_TYPE_TEXT,
 				'value_0' => 'Option #1',
@@ -348,7 +341,7 @@ class testFormHostWizard extends CWebTest {
 				'type' => 'list'
 			],
 			[
-				'index' => 5,
+				'index' => 6,
 				'macro' => self::MACRO_REGEX,
 				'value' => '',
 				'macro_type' => ZBX_MACRO_TYPE_TEXT,
@@ -358,7 +351,7 @@ class testFormHostWizard extends CWebTest {
 				'type' => 'text'
 			],
 			[
-				'index' => 6,
+				'index' => 7,
 				'macro' => self::MACRO_REGEX_SECRET,
 				'value' => '',
 				'macro_type' => ZBX_MACRO_TYPE_SECRET,
@@ -471,6 +464,248 @@ class testFormHostWizard extends CWebTest {
 					);
 				}
 			}
+		}
+	}
+
+	public function getMacroValidationData() {
+		return [
+			// TODO: Uncomment test case when ZBX-27855 is fixed. Update formatting and numbering.
+//			// # Empty required macros.
+//			[
+//				[
+//					'expected' => TEST_BAD,
+//					'submit_form' => true
+//				],
+//					'inline_errors' => [
+//						'xpath:.//div/section[2]/div/div/div[3]/span' => 'This field cannot be empty.',
+//						'xpath:.//div/section[2]/div/div/div[5]/span' => 'This field cannot be empty.',
+//						'xpath:.//div/section[2]/div/div/div[7]/span' => 'This field cannot be empty.'
+//					]
+//			],
+			// #0 Empty textbox required macro.
+			[
+				[
+					'expected' => TEST_BAD,
+					'submit_form' => true,
+					'macros' => [
+						[
+							'index' => 2, // Required secret macro.
+							'value' => 'Secret macro value'
+						]
+					],
+					'inline_errors' => [
+						'xpath:.//div/section[2]/div/div/div[3]/span' => 'This field cannot be empty.'
+					]
+				]
+			],
+			// TODO: Uncomment test case when ZBX-27855 is fixed. Update formatting and numbering.
+//			// # Empty secret required macro.
+//			[
+//				[
+//					'expected' => TEST_BAD,
+//					'submit_form' => true,
+//					'macros' => [
+//						[
+//							'index' => 1, // Required textbox macro.
+//							'value' => 'Required macro value'
+//						]
+//					],
+//					'inline_errors' => [
+//						'xpath:.//div/section[2]/div/div/div[5]/span' => 'This field cannot be empty.'
+//					]
+//				]
+//			],
+			// #1 Empty vault required macro.
+			[
+				[
+					'expected' => TEST_BAD,
+					'macros' => [
+						[
+							'index' => 1, // Required textbox macro.
+							'value' => 'Required value'
+						],
+						[
+							'index' => 2, // Required secret macro.
+							'value' => 'Required secret value'
+						],
+						[
+							'index' => 3, // Required vault macro.
+							'value' => ''
+						]
+					],
+					'inline_errors' => [
+						'xpath:.//div/section[2]/div/div/div[7]/span' => 'This field cannot be empty.'
+					]
+				]
+			],
+			// #2 Value not matching regex - text macro.
+			[
+				[
+					'expected' => TEST_BAD,
+					'submit_form' => true,
+					'macros' => [
+						[
+							'index' => 1, // Required textbox macro.
+							'value' => 'Required value'
+						],
+						[
+							'index' => 2, // Required secret macro.
+							'value' => 'Required secret value'
+						],
+						[
+							'index' => 6, // Macro with regex.
+							'value' => '123123123123Not maching regex'
+						]
+					],
+					'inline_errors' => [
+						'xpath:.//div/section[2]/div/div/div[13]/span' => 'This value does not match pattern.'
+					]
+				]
+			],
+			// TODO: Uncomment test case when ZBX-27855 is fixed. Update formatting and numbering.
+//			// # Value not matching regex - secret macro.
+//			[
+//				[
+//					'expected' => TEST_BAD,
+//					'submit_form' => true,
+//					'macros' => [
+//						[
+//							'index' => 1, // Required textbox macro.
+//							'value' => 'Required value'
+//						],
+//						[
+//							'index' => 2, // Required secret macro.
+//							'value' => 'Required secret value'
+//						],
+//						[
+//							'index' => 7, // Secret macro with regex.
+//							'value' => 'Not maching regex'
+//						]
+//					],
+//					'inline_errors' => [
+//						'xpath:.//div/section[2]/div/div/div[15]/span' => 'This value does not match pattern.'
+//					]
+//				]
+//			]
+			// TODO: Uncomment test case when ZBX-27855 is fixed. Update formatting and numbering.
+			// # Several inline errors before submiting the form.
+//			[
+//				[
+//					'expected' => TEST_BAD,
+//					'macros' => [
+//						[
+//							'index' => 1, // Required textbox macro.
+//							'value' => ''
+//						],
+//						[
+//							'index' => 2, // Required secret macro.
+//							'value' => ''
+//						],
+//						[
+//							'index' => 3, // Required vault.
+//							'value' => ''
+//						],
+//						[
+//							'index' => 6, // Macro with regex.
+//							'value' => '123123123123Not maching regex'
+//						],
+//						[
+//							'index' => 7, // Secret macro with regex.
+//							'value' => '123123123123Not maching regex'
+//						],
+//						[
+//							'index' => 0, // Text macro.
+//							'value' => 'test'
+//						]
+//					],
+//					'inline_errors' => [
+//						'xpath:.//div/section[2]/div/div/div[3]/span' => 'This field cannot be empty.',
+//						'xpath:.//div/section[2]/div/div/div[5]/span' => 'This field cannot be empty.',
+//						'xpath:.//div/section[2]/div/div/div[7]/span' => 'This field cannot be empty.',
+//						'xpath:.//div/section[2]/div/div/div[13]/span' => 'This value does not match pattern.',
+//						'xpath:.//div/section[2]/div/div/div[15]/span' => 'This value does not match pattern.'
+//					]
+//				]
+//			]
+			// #3 Only mandatory macros filled.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'submit_form' => true,
+					'macros' => [
+						[
+							'index' => 1, // Required textbox macro.
+							'value' => 'Required value'
+						],
+						[
+							'index' => 2, // Required secret macro.
+							'value' => 'Required secret value'
+						],
+						[
+							'index' => 3, // Macro with regex.
+							'value' => 'test:vault'
+						]
+					]
+				]
+			],
+		];
+	}
+
+	/**
+	 * @dataProvider getMacroValidationData
+	 */
+	public function testFormHostWizard_MacroValidation($data) {
+		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
+		$this->query('button:Host Wizard')->one()->click();
+		// Welcome.
+		$welcome_dialog = COverlayDialogElement::find()->waitUntilReady()->one();
+		$welcome_dialog->getFooter()->query('button:Next')->one()->click();
+
+		// Template selection.
+		$dialog_template = COverlayDialogElement::find()->waitUntilReady()->one();
+		$form_template = $dialog_template->asForm();
+		$form_template->getField('id:template_search_query')->fill('Wizard');
+		$form_template->query('class:radio-card-label')->one()->click();
+		$dialog_template->getFooter()->query('button:Next')->one()->waitUntilClickable()->click();
+
+		// Host creation.
+		$dialog_host = COverlayDialogElement::find()->waitUntilReady()->one();
+		$form_host = $dialog_host->asForm();
+		$form_host->query('xpath:.//div/section[2]/div/div[1]/div[1]')->asMultiselect()->one()->fill('TEST');
+		$form_host->query('xpath:.//div/section[2]/div/div[2]/div[1]')->asMultiselect()->one()->fill('TEST');
+		$dialog_host->getFooter()->query('button:Next')->one()->waitUntilClickable()->click();
+
+		// Configure host #1.
+		$dialog_configure = COverlayDialogElement::find()->waitUntilReady()->one();
+		$dialog_configure->getFooter()->query('button:Next')->one()->waitUntilClickable()->click();
+
+		// Macros.
+		$dialog_macros = COverlayDialogElement::find()->waitUntilReady()->one();
+		$form_macro = $dialog_macros->asForm();
+
+		// Fill the macro fields.
+		if (array_key_exists('macros', $data)) {
+			foreach ($data['macros'] as $macro) {
+				$form_macro->query('id:macros_'.$macro['index'].'_value')->one()->fill($macro['value']);
+			}
+		}
+
+		if (array_key_exists('submit_form', $data)) {
+			$dialog_macros->getFooter()->query('button:Next')->one()->waitUntilClickable()->click();
+		}
+
+		// Check inline errors.
+		if ($data['expected'] === TEST_BAD) {
+			foreach ($data['inline_errors'] as $xpath => $error) {
+				$this->assertEquals($error, $form_macro->query($xpath)->one()->getText());
+			}
+			$this->assertFalse($dialog_macros->getFooter()->query('button:Next')->one()->isClickable());
+		}
+		// Check that in positive test case - next page is displayed.
+		else {
+			$this->assertEquals('Click Create to complete the setup.', COverlayDialogElement::find()->one()
+					->query('xpath:.//div/section[1]/div/div/p[1]')->one()->getText()
+			);
 		}
 	}
 }
