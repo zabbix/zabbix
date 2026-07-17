@@ -426,7 +426,7 @@ class testFormHostWizard extends CWebTest {
 			$this->assertEquals($parameters['label'],
 					$form_macro->query('xpath:.//div/section[2]/div/div/div['.$label_index.']/label')->one()->getText()
 			);
-			// Check the pressence of required parameter.
+			// Check the presence of required parameter.
 			$this->assertEquals($parameters['required'],
 					$form_macro->query('xpath:.//div/section[2]/div/div/div['.$label_index.']/label')->one()
 					->getAttribute('class')
@@ -469,20 +469,18 @@ class testFormHostWizard extends CWebTest {
 
 	public function getMacroValidationData() {
 		return [
-			// TODO: Uncomment test case when ZBX-27855 is fixed. Update formatting and numbering.
-//			// # Empty required macros.
-//			[
-//				[
-//					'expected' => TEST_BAD,
-//					'submit_form' => true
-//				],
-//					'inline_errors' => [
-//						'xpath:.//div/section[2]/div/div/div[3]/span' => 'This field cannot be empty.',
-//						'xpath:.//div/section[2]/div/div/div[5]/span' => 'This field cannot be empty.',
-//						'xpath:.//div/section[2]/div/div/div[7]/span' => 'This field cannot be empty.'
-//					]
-//			],
-			// #0 Empty textbox required macro.
+			// #0 Empty required macros.
+			[
+				[
+					'expected' => TEST_BAD,
+					'submit_form' => true,
+					'inline_errors' => [
+						'xpath:.//div/section[2]/div/div/div[3]/span' => 'This field cannot be empty.',
+						'xpath:.//div/section[2]/div/div/div[5]/span' => 'This field cannot be empty.'
+					]
+				]
+			],
+			// #1 Empty textbox required macro.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -498,24 +496,23 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// TODO: Uncomment test case when ZBX-27855 is fixed. Update formatting and numbering.
-//			// # Empty secret required macro.
-//			[
-//				[
-//					'expected' => TEST_BAD,
-//					'submit_form' => true,
-//					'macros' => [
-//						[
-//							'index' => 1, // Required textbox macro.
-//							'value' => 'Required macro value'
-//						]
-//					],
-//					'inline_errors' => [
-//						'xpath:.//div/section[2]/div/div/div[5]/span' => 'This field cannot be empty.'
-//					]
-//				]
-//			],
-			// #1 Empty vault required macro.
+			// #2 Empty secret required macro.
+			[
+				[
+					'expected' => TEST_BAD,
+					'submit_form' => true,
+					'macros' => [
+						[
+							'index' => 1, // Required textbox macro.
+							'value' => 'Required macro value'
+						]
+					],
+					'inline_errors' => [
+						'xpath:.//div/section[2]/div/div/div[5]/span' => 'This field cannot be empty.'
+					]
+				]
+			],
+			// #3 Empty vault required macro.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -538,7 +535,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #2 Value not matching regex - text macro.
+			// #4 Value not matching regex - text macro.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -554,7 +551,7 @@ class testFormHostWizard extends CWebTest {
 						],
 						[
 							'index' => 6, // Macro with regex.
-							'value' => '123123123123Not maching regex'
+							'value' => '123123123123Not matching regex'
 						]
 					],
 					'inline_errors' => [
@@ -562,72 +559,70 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// TODO: Uncomment test case when ZBX-27855 is fixed. Update formatting and numbering.
-//			// # Value not matching regex - secret macro.
-//			[
-//				[
-//					'expected' => TEST_BAD,
-//					'submit_form' => true,
-//					'macros' => [
-//						[
-//							'index' => 1, // Required textbox macro.
-//							'value' => 'Required value'
-//						],
-//						[
-//							'index' => 2, // Required secret macro.
-//							'value' => 'Required secret value'
-//						],
-//						[
-//							'index' => 7, // Secret macro with regex.
-//							'value' => 'Not maching regex'
-//						]
-//					],
-//					'inline_errors' => [
-//						'xpath:.//div/section[2]/div/div/div[15]/span' => 'This value does not match pattern.'
-//					]
-//				]
-//			]
-			// TODO: Uncomment test case when ZBX-27855 is fixed. Update formatting and numbering.
-			// # Several inline errors before submiting the form.
-//			[
-//				[
-//					'expected' => TEST_BAD,
-//					'macros' => [
-//						[
-//							'index' => 1, // Required textbox macro.
-//							'value' => ''
-//						],
-//						[
-//							'index' => 2, // Required secret macro.
-//							'value' => ''
-//						],
-//						[
-//							'index' => 3, // Required vault.
-//							'value' => ''
-//						],
-//						[
-//							'index' => 6, // Macro with regex.
-//							'value' => '123123123123Not maching regex'
-//						],
-//						[
-//							'index' => 7, // Secret macro with regex.
-//							'value' => '123123123123Not maching regex'
-//						],
-//						[
-//							'index' => 0, // Text macro.
-//							'value' => 'test'
-//						]
-//					],
-//					'inline_errors' => [
-//						'xpath:.//div/section[2]/div/div/div[3]/span' => 'This field cannot be empty.',
-//						'xpath:.//div/section[2]/div/div/div[5]/span' => 'This field cannot be empty.',
-//						'xpath:.//div/section[2]/div/div/div[7]/span' => 'This field cannot be empty.',
-//						'xpath:.//div/section[2]/div/div/div[13]/span' => 'This value does not match pattern.',
-//						'xpath:.//div/section[2]/div/div/div[15]/span' => 'This value does not match pattern.'
-//					]
-//				]
-//			]
-			// #3 Only mandatory macros filled.
+			// #5 Value not matching regex - secret macro.
+			[
+				[
+					'expected' => TEST_BAD,
+					'submit_form' => true,
+					'macros' => [
+						[
+							'index' => 1, // Required textbox macro.
+							'value' => 'Required value'
+						],
+						[
+							'index' => 2, // Required secret macro.
+							'value' => 'Required secret value'
+						],
+						[
+							'index' => 7, // Secret macro with regex.
+							'value' => 'Not matching regex'
+						]
+					],
+					'inline_errors' => [
+						'xpath:.//div/section[2]/div/div/div[15]/span' => 'This value does not match pattern.'
+					]
+				]
+			],
+			// #6 Several inline errors before submitting the form.
+			[
+				[
+					'expected' => TEST_BAD,
+					'macros' => [
+						[
+							'index' => 1, // Required textbox macro.
+							'value' => ''
+						],
+						[
+							'index' => 2, // Required secret macro.
+							'value' => ''
+						],
+						[
+							'index' => 3, // Required vault.
+							'value' => ''
+						],
+						[
+							'index' => 6, // Macro with regex.
+							'value' => '123123123123Not matching regex'
+						],
+						[
+							'index' => 7, // Secret macro with regex.
+							'value' => '123123123123Not matching regex'
+						],
+						[
+							'index' => 0, // Text macro.
+							'value' => 'test'
+						]
+					],
+					'inline_errors' => [
+						'xpath:.//div/section[2]/div/div/div[3]/span' => 'This field cannot be empty.',
+						'xpath:.//div/section[2]/div/div/div[5]/span' => 'This field cannot be empty.',
+						'xpath:.//div/section[2]/div/div/div[7]/span' => 'This field cannot be empty.',
+						'xpath:.//div/section[2]/div/div/div[13]/span' => 'This value does not match pattern.',
+						'xpath:.//div/section[2]/div/div/div[15]/span' => 'This value does not match pattern.'
+					]
+				]
+			],
+			// #7 Only mandatory macros filled.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -648,13 +643,34 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
+			// #8 All values.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'submit_form' => true,
+					'macros' => [
+						[
+							'index' => 1, // Required textbox macro.
+							'value' => '<img src=x onerror=alert(1)>'
+						],
+						[
+							'index' => 2, // Required secret macro.
+							'value' => '<img src=x onerror=alert(1)>'
+						],
+						[
+							'index' => 3, // Macro with regex.
+							'value' => 'test:vault'
+						]
+					]
+				]
+			]
 		];
 	}
 
 	/**
 	 * @dataProvider getMacroValidationData
 	 */
-	public function testFormHostWizard_MacroValidation($data) {
+	public function testFormHostWizard_MacroInlineValidation($data) {
 		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
 		$this->query('button:Host Wizard')->one()->click();
 		// Welcome.
