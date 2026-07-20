@@ -37,6 +37,7 @@ class testFormHostWizard extends CWebTest {
 
 	const WIZARD_TEMPLATE = 'HOST WIZARD';
 	const WIZARD_TEMPLATE_SECTIONS = 'SECTIONS';
+	const WIZARD_TEMPLATE_EMPTY = 'EMPTY';
 	const README_TEST = 'Readme test for Host Wizard';
 	const MACRO_NOT_USED = '{$NOT_USED}';
 	const MACRO_TEXTBOX = '{$TEXTBOX}';
@@ -231,6 +232,16 @@ class testFormHostWizard extends CWebTest {
 						]
 					]
 				]
+			],
+			[
+				'host' => self::WIZARD_TEMPLATE_EMPTY,
+				'wizard_ready' => 1,
+				'readme' => self::README_TEST,
+				'groups' => [
+					[
+							'groupid' => 1
+					]
+				]
 			]
 		]);
 	}
@@ -260,6 +271,46 @@ class testFormHostWizard extends CWebTest {
 
 		// Check checkbox.
 		$this->assertTrue($dialog->query('id:do_not_show_welcome')->one()->asCheckbox()->isChecked(false));
+	}
+
+	public function testFormHostWizard_CancelLayout() {
+		$data = [
+			'xpath:.//div/section[1]/div/div/h1' => 'Cancel Host Wizard?',
+			'xpath:.//div/section[1]/div/div/p[1]' => 'Your progress will be discarded and you will exit the'.
+				' Host Wizard. Are you sure you want to cancel?',
+		];
+
+		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
+		$this->query('button:Host Wizard')->one()->click();
+
+		// Welcome.
+		$welcome_dialog = COverlayDialogElement::find()->waitUntilReady()->one();
+		$welcome_dialog->getFooter()->query('button:Next')->one()->click();
+
+		// Template selection.
+		$dialog_template = COverlayDialogElement::find()->waitUntilReady()->one();
+		$form_template = $dialog_template->asForm();
+		$form_template->getField('id:template_search_query')->fill('Wizard');
+		$form_template->query('class:radio-card-label')->one()->click();
+		$dialog_template->getFooter()->query('button:Next')->one()->waitUntilClickable()->click();
+
+		// Host creation.
+		$dialog_host = COverlayDialogElement::find()->waitUntilReady()->one();
+		$dialog_host->getFooter()->query('button:Cancel')->one()->waitUntilClickable()->click();
+		// Check text in the form.
+
+		$dialog_cancel = COverlayDialogElement::find()->waitUntilReady()->one();
+		foreach ($data as $selector => $label) {
+			$this->assertEquals($label, $dialog_cancel->query($selector)->one()->getText());
+		}
+
+		// Check buttons.
+		foreach (['Yes', 'No'] as $button) {
+			$this->assertTrue($dialog_cancel->query('button', $button)->one()->isClickable());
+		}
+
+		// Check close button.
+		$this->assertTrue($dialog_cancel->query('class:btn-overlay-close')->one()->isClickable());
 	}
 
 	public function testFormHostWizard_ConfigureHostLayout() {
@@ -420,7 +471,6 @@ class testFormHostWizard extends CWebTest {
 
 		// Check created macros and related layout.
 		foreach ($macros_data as $parameters) {
-			var_dump($parameters);
 			// Check labels, macro names, description.
 			$label_index = 1 + 2*$parameters['index'];
 			$this->assertEquals($parameters['label'],
@@ -637,7 +687,7 @@ class testFormHostWizard extends CWebTest {
 							'value' => 'Required secret value'
 						],
 						[
-							'index' => 3, // Macro with regex.
+							'index' => 3, // Required vault macro.
 							'value' => 'test:vault'
 						]
 					]
@@ -658,12 +708,30 @@ class testFormHostWizard extends CWebTest {
 							'value' => '<img src=x onerror=alert(1)>'
 						],
 						[
-							'index' => 3, // Macro with regex.
+							'index' => 3, // Required vault macro.
 							'value' => 'test:vault'
 						]
 					]
 				]
-			]
+			],
+			// The inline validation of the vault macros should be fixed in DEV-4309.
+			// TODO: uncomment the test case, check that it is working, when DEV-4309 if merged.
+			// #9 Invalid vault macro value.
+//			[
+//				[
+//					'expected' => TEST_BAD,
+//					'submit_form' => true,
+//					'macros' => [
+//						[
+//							'index' => 3, // Required vault macro.
+//							'value' => 'test'
+//						]
+//					],
+//					'inline_errors' => [
+//						'xpath:.//div/section[2]/div/div/div[7]/span' => 'Value: Incorrect syntax near "test".'
+//					]
+//				]
+//			]
 		];
 	}
 
