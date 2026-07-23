@@ -269,8 +269,77 @@ class testFormHostWizard extends CWebTest {
 			$this->assertTrue($dialog->query('button', $button)->one()->isClickable());
 		}
 
+		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
+
 		// Check checkbox.
 		$this->assertTrue($dialog->query('id:do_not_show_welcome')->one()->asCheckbox()->isChecked(false));
+	}
+
+	public function testFormHostWizard_TemplateLayout() {
+		$data = [
+			'xpath:.//div[1]/div[@class="progress"]/div[@class="progress-step progress-step-current"]' => 'Select a template',
+			'xpath:.//div/section[1]/div/div/h1' => 'Select a template',
+			'xpath:.//div/section[1]/div/div/p[1]' => 'A template is a set of predefined configurations (metrics to be'.
+				' collected, conditions for generating alerts, etc.) designed for your monitoring target.'
+		];
+
+		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
+		$this->query('button:Host Wizard')->one()->click();
+
+		// Welcome.
+		$welcome_dialog = COverlayDialogElement::find()->waitUntilReady()->one();
+		$welcome_dialog->getFooter()->query('button:Next')->one()->click();
+
+		// Template selection.
+		$dialog_template = COverlayDialogElement::find()->waitUntilReady()->one();
+		$form_template = $dialog_template->asForm();
+
+		// Check main text.
+		foreach ($data as $selector => $label) {
+			$this->assertEquals($label, $dialog_template->query($selector)->one()->getText());
+		}
+
+		// Check search field.
+		$attribute = [
+			'maxlength' => 255,
+			'placeholder' => "Apache, AWS, MySQL, etc."
+		];
+
+		foreach ($attribute as $name => $value) {
+			$this->assertEquals($value, $dialog_template->query('xpath:.//input[@id="template_search_query"]')
+					->one()->getAttribute($name)
+			);
+		}
+
+		// Check radio buttons.
+		$radio = [
+			'id:data_collection' => ['All', 'Agent-based', 'Agentless'],
+			'id:agent_mode' => ['All', 'Active', 'Passive']
+		];
+
+		foreach ($radio as $xpath => $values) {
+			$radio_button = $dialog_template->query($xpath)->one()->asSegmentedRadio();
+			$this->assertEquals($values, $radio_button->getLabels()->asText());
+			$this->assertEquals($values[0], $radio_button->getText());
+		}
+
+		// Check hintboxes.
+		$hintbox = [
+			'xpath:.//div/section[1]/div/div[3]/div[1]/label/button' => '<b>Agent-based</b> - Data is collected by'.
+				' Zabbix agent, a lightweight software `component installed on your monitoring target.<br><b>Agentless</b>'.
+				' - Data is collected by Zabbix server or proxy using standard protocols (e.g., SNMP, ICMP) or remote'.
+				' access methods (e.g., SSH).',
+			'xpath:.//div/section[1]/div/div[3]/div[2]/label/button' => '<b>Active</b> - Zabbix agent initiates'.
+				' connections to Zabbix server or proxy to send data. Recommended for monitoring targets behind a'.
+				' firewall.<br><b>Passive</b> - Zabbix server or proxy initiates connections to Zabbix agent to'.
+				' request data. Recommended for networks without a firewall or with open firewall ports.'
+		];
+
+		foreach ($hintbox as $xpath => $text) {
+			$hintbox_element = $dialog_template->query($xpath)->one();
+			$this->assertEquals($text, $hintbox_element->getAttribute('data-hintbox-html'));
+			$this->assertTrue($hintbox_element->isClickable());
+		}
 	}
 
 	public function testFormHostWizard_CancelLayout() {
