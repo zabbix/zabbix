@@ -505,6 +505,10 @@ class testFormHostWizard extends CWebTest {
 		// Configure host #1.
 		$dialog_configure = COverlayDialogElement::find()->waitUntilReady()->one();
 
+		// Wait till previous step is not displayed, to stabilize test.
+		$dialog_configure->query('xpath:.//div[1]/div[@class="progress"]/div[@class="progress-step progress-step-current"]')
+			->one()->waitUntilTextNotPresent('Create or select a host');
+
 		// Check the text in configure form.
 		foreach ($data_layout_1 as $selector => $label) {
 			$this->assertEquals($label, $dialog_configure->query($selector)->one()->getText());
