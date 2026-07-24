@@ -240,6 +240,17 @@ class testFormHostWizard extends CWebTest {
 					[
 							'groupid' => 1
 					]
+				],
+				'macros' => [
+					[
+						'macro' => self::MACRO_TEXTBOX,
+						'value' => '',
+						'config' => [
+							'type' => 1, // Textbox.
+							'label' => 'Textbox',
+							'description' => 'Textbox macro'
+						]
+					]
 				]
 			]
 		]);
@@ -276,7 +287,9 @@ class testFormHostWizard extends CWebTest {
 
 	public function testFormHostWizard_TemplateLayout() {
 		$data = [
-			'xpath:.//div[1]/div[@class="progress"]/div[@class="progress-step progress-step-current"]' => 'Select a template',
+			'xpath:.//div[@class="progress-step progress-step-current"]' => 'Select a template',
+			'xpath:.//div[@class="progress-step"]' => 'Create or select a host',
+			'xpath:.//div[@class="progress-step progress-step-disabled"]' => 'A few more steps',
 			'xpath:.//div/section[1]/div/div/h1' => 'Select a template',
 			'xpath:.//div/section[1]/div/div/p[1]' => 'A template is a set of predefined configurations (metrics to be'.
 				' collected, conditions for generating alerts, etc.) designed for your monitoring target.'
@@ -334,6 +347,65 @@ class testFormHostWizard extends CWebTest {
 			$this->assertEquals($text, $hintbox_element->getAttribute('data-hintbox-html'));
 			$this->assertTrue($hintbox_element->isClickable());
 		}
+
+		// Check buttons.
+		$this->assertFalse($dialog->query('button:Next')->one()->isClickable());
+		$this->assertTrue($dialog->query('button:Cancel')->one()->isClickable());
+
+		// Check close button.
+		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
+	}
+
+	public function testFormHostWizard_HostLayout() {
+		$data = [
+			'xpath:.//div[@class="progress-step progress-step-complete"]' => "Select a template:\n".self::WIZARD_TEMPLATE,
+			'xpath:.//div[@class="progress-step progress-step-current"]' => 'Create or select a host',
+			'xpath:.//div[@class="progress-step progress-step-disabled"]' => 'A few more steps',
+			'xpath:.//div/section[1]/div/div/h1' => 'Create or select a host',
+			'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE.') must be'.
+				' linked to a host - an entity in Zabbix that represents your monitoring target.',
+			'xpath:.//div/section[1]/div/div/p[2]' => 'Hosts are organized into host groups for easier management'.
+				' and access control.'
+		];
+
+		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
+		$this->query('button:Host Wizard')->one()->click();
+
+		//Open template selection page in Host Wizard.
+		$dialog = $this->selectWizardStep('host');
+
+		// Check main text.
+		foreach ($data as $selector => $label) {
+			$this->assertEquals($label, $dialog->query($selector)->one()->getText());
+		}
+
+		// Check host and host group fields.
+		$inputs = [
+			'xpath:.//div[@id="host"]/input' => [
+				'maxlength' => 128,
+				'aria-required' => 'false',
+				'placeholder' => 'type here to search'
+			],
+			'xpath:.//div[@id="groups_"]/input' => [
+				'maxlength' => 255,
+				'aria-required' => 'false',
+				'placeholder' => 'type here to search'
+			]
+		];
+
+		foreach ($inputs as $field => $attributes) {
+			foreach ($attributes as $attribute => $value) {
+				$this->assertEquals($value, $dialog->query($field)->one()->getAttribute($attribute));
+			}
+		}
+
+		// Check buttons.
+		foreach (['Cancel', 'Back', 'Next'] as $button) {
+			$this->assertTrue($dialog->query('button', $button)->one()->isClickable());
+		}
+
+		// Check close button.
+		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
 	}
 
 	public function testFormHostWizard_CancelLayout() {
@@ -367,7 +439,9 @@ class testFormHostWizard extends CWebTest {
 
 	public function testFormHostWizard_ConfigureHostLayout() {
 		$data = [
-			'xpath:.//div[1]/div[@class="progress"]/div[@class="progress-step progress-step-current"]' => 'Configure host',
+			'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n".self::WIZARD_TEMPLATE,
+			'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
+			'xpath:.//div[@class="progress-step progress-step-current"]' => 'Configure host',
 			'xpath:.//div/section[1]/div/div/h1' => 'Configure host(1/2)',
 			'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE.')'.
 				' requires additional configuration.',
@@ -395,7 +469,9 @@ class testFormHostWizard extends CWebTest {
 
 	public function testFormHostWizard_ConfigureMacrosLayout() {
 		$data = [
-			'xpath:.//div[1]/div[@class="progress"]/div[@class="progress-step progress-step-current"]' => 'Configure host',
+			'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n".self::WIZARD_TEMPLATE,
+			'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
+			'xpath:.//div[@class="progress-step progress-step-current"]' => 'Configure host',
 			'xpath:.//div/section[1]/div/div/h1' => 'Configure host(2/2)',
 			'xpath:.//div/section[1]/div/div/p[1]' => 'To complete the setup, configure the following variables (host macros).'
 		];
@@ -587,6 +663,36 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
+			// TODO: Uncomment when ZBX-27996 is merged. Update numbering and check that case is working.
+			// # Inline validation triggered twice (reproducible with additional clicks on required fields).
+//			[
+//				[
+//					'expected' => TEST_BAD,
+//					'click' => true,
+//					'macros' => [
+//						[
+//							'index' => 1, // Required textbox macro.
+//							'value' => ''
+//						],
+//						[
+//							'index' => 2, // Required secret macro.
+//							'value' => ''
+//						],
+//						[
+//							'index' => 0, // Text macro.
+//							'value' => 'test'
+//						],
+//						[
+//							'index' => 1, // Required textbox macro.
+//							'value' => ''
+//						]
+//					],
+//					'inline_errors' => [
+//						'xpath:.//div/section[2]/div/div/div[3]/span' => 'This field cannot be empty.',
+//						'xpath:.//div/section[2]/div/div/div[5]/span' => 'This field cannot be empty.'
+//					]
+//				]
+//			],
 			// #2 Empty secret required macro.
 			[
 				[
@@ -754,7 +860,7 @@ class testFormHostWizard extends CWebTest {
 						]
 					]
 				]
-			],
+			]
 			// The inline validation of the vault macros should be fixed in DEV-4309.
 			// TODO: uncomment the test case, check that it is working, when DEV-4309 if merged.
 			// #9 Invalid vault macro value.
@@ -790,6 +896,9 @@ class testFormHostWizard extends CWebTest {
 		// Fill the macro fields.
 		if (array_key_exists('macros', $data)) {
 			foreach ($data['macros'] as $macro) {
+				if (array_key_exists('click', $data)) {
+					$form->query('id:macros_'.$macro['index'].'_value')->one()->click();
+				}
 				$form->query('id:macros_'.$macro['index'].'_value')->one()->fill($macro['value']);
 			}
 		}
@@ -812,6 +921,45 @@ class testFormHostWizard extends CWebTest {
 			);
 		}
 	}
+
+	public function testFormHostWizard_CreateLayout() {
+		$data = [
+			'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n".self::WIZARD_TEMPLATE_EMPTY,
+			'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
+			'xpath:.//div[@class="progress-step progress-step-current"]' => 'Configure host',
+			'xpath:.//div/section[1]/div/div/h1' => 'Configure host',
+			'xpath:.//div/section[1]/div/div/p[1]' => 'Click Create to complete the setup.'
+		];
+
+		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
+		$this->query('button:Host Wizard')->one()->click();
+		$dialog = $this->selectWizardStep('success', self::WIZARD_TEMPLATE_EMPTY);
+
+		// Check text in the form.
+		foreach ($data as $selector => $label) {
+			$this->assertEquals($label, $dialog->query($selector)->one()->getText());
+		}
+
+		// Check buttons.
+		foreach (['Cancel', 'Create', 'Back'] as $button) {
+			$this->assertTrue($dialog->query('button', $button)->one()->isClickable());
+		}
+
+		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
+	}
+
+	// TODO: Uncomment and check if console error appears after ZBX-27996 is merged.
+//	public function testFormHostWizard_NavigatonError() {
+//		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
+//		$this->query('button:Host Wizard')->one()->click();
+//		$dialog = $this->selectWizardStep('host', self::WIZARD_TEMPLATE_EMPTY);
+//		$dialog->getFooter()->query('button:Back')->one()->click();
+//		$dialog->getFooter()->query('button:Next')->one()->click();
+//		$dialog->getFooter()->query('button:Back')->one()->click();
+//		$dialog->getFooter()->query('button:Next')->one()->click();
+//
+//		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
+//	}
 
 	/**
 	 * Proceed to specific step and return COverlayDialog element.
@@ -841,7 +989,7 @@ class testFormHostWizard extends CWebTest {
 			$dialog->getFooter()->query('button:Next')->one()->click();
 
 			// Wait for step to change to stabilize the test.
-			$dialog->query('xpath:.//div[1]/div[@class="progress"]/div[@class="progress-step progress-step-current"]')
+			$dialog->query('xpath:..//div[@class="progress-step progress-step-current"]')
 				->one()->waitUntilTextNotPresent('Create or select a host');
 		}
 
