@@ -45,7 +45,6 @@ class testFormHostWizard extends CWebTest {
 	const MACRO_TEXTBOX_REQUIRED_SECRET = '{$TEXTBOX_REQUIRED_SECRET}';
 	const MACRO_TEXTBOX_VAULT = '{$TEXTBOX_VAULT}';
 	const MACRO_LIST = '{$LIST}';
-//	const MACRO_LIST_REQUIRED = '{$LIST_REQUIRED}';
 	const MACRO_CHECKBOX = '{$CHECKBOX}';
 	const MACRO_REGEX = '{$REGEX}';
 	const MACRO_REGEX_SECRET = '{$REGEX_SECRET}';
@@ -286,17 +285,12 @@ class testFormHostWizard extends CWebTest {
 		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
 		$this->query('button:Host Wizard')->one()->click();
 
-		// Welcome.
-		$welcome_dialog = COverlayDialogElement::find()->waitUntilReady()->one();
-		$welcome_dialog->getFooter()->query('button:Next')->one()->click();
-
-		// Template selection.
-		$dialog_template = COverlayDialogElement::find()->waitUntilReady()->one();
-		$form_template = $dialog_template->asForm();
+		//Open template selection page in Host Wizard.
+		$dialog = $this->selectWizardStep('template');
 
 		// Check main text.
 		foreach ($data as $selector => $label) {
-			$this->assertEquals($label, $dialog_template->query($selector)->one()->getText());
+			$this->assertEquals($label, $dialog->query($selector)->one()->getText());
 		}
 
 		// Check search field.
@@ -306,7 +300,7 @@ class testFormHostWizard extends CWebTest {
 		];
 
 		foreach ($attribute as $name => $value) {
-			$this->assertEquals($value, $dialog_template->query('xpath:.//input[@id="template_search_query"]')
+			$this->assertEquals($value, $dialog->query('xpath:.//input[@id="template_search_query"]')
 					->one()->getAttribute($name)
 			);
 		}
@@ -318,7 +312,7 @@ class testFormHostWizard extends CWebTest {
 		];
 
 		foreach ($radio as $xpath => $values) {
-			$radio_button = $dialog_template->query($xpath)->one()->asSegmentedRadio();
+			$radio_button = $dialog->query($xpath)->one()->asSegmentedRadio();
 			$this->assertEquals($values, $radio_button->getLabels()->asText());
 			$this->assertEquals($values[0], $radio_button->getText());
 		}
@@ -336,7 +330,7 @@ class testFormHostWizard extends CWebTest {
 		];
 
 		foreach ($hintbox as $xpath => $text) {
-			$hintbox_element = $dialog_template->query($xpath)->one();
+			$hintbox_element = $dialog->query($xpath)->one();
 			$this->assertEquals($text, $hintbox_element->getAttribute('data-hintbox-html'));
 			$this->assertTrue($hintbox_element->isClickable());
 		}
@@ -352,22 +346,11 @@ class testFormHostWizard extends CWebTest {
 		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
 		$this->query('button:Host Wizard')->one()->click();
 
-		// Welcome.
-		$welcome_dialog = COverlayDialogElement::find()->waitUntilReady()->one();
-		$welcome_dialog->getFooter()->query('button:Next')->one()->click();
+		// Open Host Wizard step after template is selected, and click cancel to see cancelation screen.
+		$dialog = $this->selectWizardStep('host');
+		$dialog->getFooter()->query('button:Cancel')->one()->waitUntilClickable()->click();
 
-		// Template selection.
-		$dialog_template = COverlayDialogElement::find()->waitUntilReady()->one();
-		$form_template = $dialog_template->asForm();
-		$form_template->getField('id:template_search_query')->fill('Wizard');
-		$form_template->query('class:radio-card-label')->one()->click();
-		$dialog_template->getFooter()->query('button:Next')->one()->waitUntilClickable()->click();
-
-		// Host creation.
-		$dialog_host = COverlayDialogElement::find()->waitUntilReady()->one();
-		$dialog_host->getFooter()->query('button:Cancel')->one()->waitUntilClickable()->click();
 		// Check text in the form.
-
 		$dialog_cancel = COverlayDialogElement::find()->waitUntilReady()->one();
 		foreach ($data as $selector => $label) {
 			$this->assertEquals($label, $dialog_cancel->query($selector)->one()->getText());
@@ -383,20 +366,42 @@ class testFormHostWizard extends CWebTest {
 	}
 
 	public function testFormHostWizard_ConfigureHostLayout() {
-		$data_layout_1 = [
+		$data = [
 			'xpath:.//div[1]/div[@class="progress"]/div[@class="progress-step progress-step-current"]' => 'Configure host',
 			'xpath:.//div/section[1]/div/div/h1' => 'Configure host(1/2)',
-			'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected (HOST WIZARD) requires additional configuration.',
+			'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE.')'.
+				' requires additional configuration.',
 			'xpath:.//div[@class="js-readme"]' => self::README_TEST
 		];
-		$data_layout_2 = [
+
+		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
+		$this->query('button:Host Wizard')->one()->click();
+		$this->selectWizardStep('configure');
+		$dialog = COverlayDialogElement::find()->waitUntilready()->one();
+
+		// Check the text in configure form.
+		foreach ($data as $selector => $label) {
+			$this->assertEquals($label, $dialog->query($selector)->one()->getText());
+		}
+
+		// Check the buttons.
+		foreach (['Cancel', 'Back', 'Next'] as $button) {
+			$this->assertTrue($dialog->query('button', $button)->one()->isClickable());
+		}
+
+		// Check close button.
+		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
+	}
+
+	public function testFormHostWizard_ConfigureMacrosLayout() {
+		$data = [
 			'xpath:.//div[1]/div[@class="progress"]/div[@class="progress-step progress-step-current"]' => 'Configure host',
 			'xpath:.//div/section[1]/div/div/h1' => 'Configure host(2/2)',
 			'xpath:.//div/section[1]/div/div/p[1]' => 'To complete the setup, configure the following variables (host macros).'
 		];
 
 		// Macros data for the test template.
-		$macros_data = [
+		$macros = [
 			[
 				'index' => 0,
 				'macro' => self::MACRO_TEXTBOX,
@@ -484,58 +489,21 @@ class testFormHostWizard extends CWebTest {
 
 		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
 		$this->query('button:Host Wizard')->one()->click();
-		// Welcome.
-		$welcome_dialog = COverlayDialogElement::find()->waitUntilReady()->one();
-		$welcome_dialog->getFooter()->query('button:Next')->one()->click();
 
-		// Template selection.
-		$dialog_template = COverlayDialogElement::find()->waitUntilReady()->one();
-		$form_template = $dialog_template->asForm();
-		$form_template->getField('id:template_search_query')->fill('Wizard');
-		$form_template->query('class:radio-card-label')->one()->click();
-		$dialog_template->getFooter()->query('button:Next')->one()->waitUntilClickable()->click();
-
-		// Host creation.
-		$dialog_host = COverlayDialogElement::find()->waitUntilReady()->one();
-		$form_host = $dialog_host->asForm();
-		$form_host->query('xpath:.//div/section[2]/div/div[1]/div[1]')->asMultiselect()->one()->fill('TEST');
-		$form_host->query('xpath:.//div/section[2]/div/div[2]/div[1]')->asMultiselect()->one()->fill('TEST');
-		$dialog_host->getFooter()->query('button:Next')->one()->waitUntilClickable()->click();
-
-		// Configure host #1.
-		$dialog_configure = COverlayDialogElement::find()->waitUntilReady()->one();
-
-		// Wait till previous step is not displayed, to stabilize test.
-		$dialog_configure->query('xpath:.//div[1]/div[@class="progress"]/div[@class="progress-step progress-step-current"]')
-			->one()->waitUntilTextNotPresent('Create or select a host');
-
-		// Check the text in configure form.
-		foreach ($data_layout_1 as $selector => $label) {
-			$this->assertEquals($label, $dialog_configure->query($selector)->one()->getText());
-		}
-
-		// Check the buttons.
-		foreach (['Cancel', 'Back', 'Next'] as $button) {
-			$this->assertTrue($dialog_configure->query('button', $button)->one()->isClickable());
-		}
-
-		$dialog_configure->getFooter()->query('button:Next')->one()->waitUntilClickable()->click();
-
-		// Macros.
-		$dialog_macros = COverlayDialogElement::find()->waitUntilReady()->one();
-		$form_macro = $dialog_macros->asForm();
+		// Open Host Wizard step with macros and get the element.
+		$dialog = $this->selectWizardStep('macros');
+		$form = $dialog->asForm();
 
 		// Check text in the form.
-		foreach ($data_layout_2 as $selector => $label) {
-			$this->assertEquals($label, $dialog_macros->query($selector)->one()->getText());
+		foreach ($data as $selector => $label) {
+			$this->assertEquals($label, $dialog->query($selector)->one()->getText());
 		}
 
 		// Check buttons.
 		foreach (['Cancel', 'Back', 'Next'] as $button) {
-			$this->assertTrue($dialog_macros->query('button', $button)->one()->isClickable());
+			$this->assertTrue($dialog->query('button', $button)->one()->isClickable());
 		}
 
-		// Attributes to check for text: maxlength 2048, placeholder - value, spellchek = false,
 		$text_area_attributes = [
 			'placeholder' => 'value',
 			'maxlength' => 2048,
@@ -543,38 +511,38 @@ class testFormHostWizard extends CWebTest {
 		];
 
 		// Check created macros and related layout.
-		foreach ($macros_data as $parameters) {
+		foreach ($macros as $parameters) {
 			// Check labels, macro names, description.
 			$label_index = 1 + 2*$parameters['index'];
 			$this->assertEquals($parameters['label'],
-					$form_macro->query('xpath:.//div/section[2]/div/div/div['.$label_index.']/label')->one()->getText()
+					$form->query('xpath:.//div/section[2]/div/div/div['.$label_index.']/label')->one()->getText()
 			);
 			// Check the presence of required parameter.
 			$this->assertEquals($parameters['required'],
-					$form_macro->query('xpath:.//div/section[2]/div/div/div['.$label_index.']/label')->one()
+					$form->query('xpath:.//div/section[2]/div/div/div['.$label_index.']/label')->one()
 					->getAttribute('class')
 			);
 
 			$this->assertEquals('Macro: '.$parameters['macro'],
-					$form_macro->query('xpath:.//div/section[2]/div/div/div['.($label_index+1).']/div[1]')->one()->getText()
+					$form->query('xpath:.//div/section[2]/div/div/div['.($label_index+1).']/div[1]')->one()->getText()
 			);
 			$this->assertEquals($parameters['description'],
-					$form_macro->query('xpath:.//div/section[2]/div/div/div['.($label_index+1).']/div[2]')->one()->getText()
+					$form->query('xpath:.//div/section[2]/div/div/div['.($label_index+1).']/div[2]')->one()->getText()
 			);
 
 			// Check values and titles for list macro and other macros.
 			if ($parameters['type'] === 'list') {
 				foreach ([0, 1] as $i) {
 					$this->assertEquals($parameters['value_'.$i],
-							$form_macro->query('id:macros_'.$parameters['index'].'_value_'.$i)->one()->getValue()
+							$form->query('id:macros_'.$parameters['index'].'_value_'.$i)->one()->getValue()
 					);
 					$this->assertEquals($parameters['title_'.$i],
-							$form_macro->query('xpath:.//ul[@id="macros__value"]/li['.($i+1).']')->one()->getText()
+							$form->query('xpath:.//ul[@id="macros__value"]/li['.($i+1).']')->one()->getText()
 					);
 				}
 			}
 			else {
-				$this->assertEquals($parameters['value'], $form_macro->query('id:macros_'.$parameters['index'].'_value')
+				$this->assertEquals($parameters['value'], $form->query('id:macros_'.$parameters['index'].'_value')
 						->one()->getValue()
 				);
 			}
@@ -582,7 +550,7 @@ class testFormHostWizard extends CWebTest {
 			// Check attributes for text macros.
 			if ($parameters['type'] === 'text') {
 				foreach($text_area_attributes as $attribute => $value) {
-					$this->assertEquals($value, $form_macro->query('id:macros_'.$parameters['index'].'_value')
+					$this->assertEquals($value, $form->query('id:macros_'.$parameters['index'].'_value')
 							->one()->getAttribute($attribute)
 					);
 				}
@@ -814,49 +782,28 @@ class testFormHostWizard extends CWebTest {
 	public function testFormHostWizard_MacroInlineValidation($data) {
 		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
 		$this->query('button:Host Wizard')->one()->click();
-		// Welcome.
-		$welcome_dialog = COverlayDialogElement::find()->waitUntilReady()->one();
-		$welcome_dialog->getFooter()->query('button:Next')->one()->click();
 
-		// Template selection.
-		$dialog_template = COverlayDialogElement::find()->waitUntilReady()->one();
-		$form_template = $dialog_template->asForm();
-		$form_template->getField('id:template_search_query')->fill('Wizard');
-		$form_template->query('class:radio-card-label')->one()->click();
-		$dialog_template->getFooter()->query('button:Next')->one()->waitUntilClickable()->click();
-
-		// Host creation.
-		$dialog_host = COverlayDialogElement::find()->waitUntilReady()->one();
-		$form_host = $dialog_host->asForm();
-		$form_host->query('xpath:.//div/section[2]/div/div[1]/div[1]')->asMultiselect()->one()->fill('TEST');
-		$form_host->query('xpath:.//div/section[2]/div/div[2]/div[1]')->asMultiselect()->one()->fill('TEST');
-		$dialog_host->getFooter()->query('button:Next')->one()->waitUntilClickable()->click();
-
-		// Configure host #1.
-		$dialog_configure = COverlayDialogElement::find()->waitUntilReady()->one();
-		$dialog_configure->getFooter()->query('button:Next')->one()->waitUntilClickable()->click();
-
-		// Macros.
-		$dialog_macros = COverlayDialogElement::find()->waitUntilReady()->one();
-		$form_macro = $dialog_macros->asForm();
+		// Open Host Wizard step with macros.
+		$dialog = $this->selectWizardStep('macros');
+		$form = $dialog->asForm();
 
 		// Fill the macro fields.
 		if (array_key_exists('macros', $data)) {
 			foreach ($data['macros'] as $macro) {
-				$form_macro->query('id:macros_'.$macro['index'].'_value')->one()->fill($macro['value']);
+				$form->query('id:macros_'.$macro['index'].'_value')->one()->fill($macro['value']);
 			}
 		}
 
 		if (array_key_exists('submit_form', $data)) {
-			$dialog_macros->getFooter()->query('button:Next')->one()->waitUntilClickable()->click();
+			$dialog->getFooter()->query('button:Next')->one()->waitUntilClickable()->click();
 		}
 
 		// Check inline errors.
 		if ($data['expected'] === TEST_BAD) {
 			foreach ($data['inline_errors'] as $xpath => $error) {
-				$this->assertEquals($error, $form_macro->query($xpath)->one()->getText());
+				$this->assertEquals($error, $form->query($xpath)->one()->getText());
 			}
-			$this->assertFalse($dialog_macros->getFooter()->query('button:Next')->one()->isClickable());
+			$this->assertFalse($dialog->getFooter()->query('button:Next')->one()->isClickable());
 		}
 		// Check that in positive test case - next page is displayed.
 		else {
@@ -864,5 +811,48 @@ class testFormHostWizard extends CWebTest {
 					->query('xpath:.//div/section[1]/div/div/p[1]')->one()->getText()
 			);
 		}
+	}
+
+	/**
+	 * Proceed to specific step and return COverlayDialog element.
+	 *
+	 * @param string $step    template, host, configure, macros, success
+	 * @param string $template    name of the template to select
+	 * @param string $host    name of the host
+	 * @param string $host_group    name of the host group
+	 *
+	 * return $dialog
+	 */
+	protected function selectWizardStep($step, $template = self::WIZARD_TEMPLATE, $host = 'TEST', $host_group = 'TEST') {
+		$dialog = COverlayDialogElement::find()->waitUntilReady()->one();
+		$dialog->getFooter()->query('button:Next')->one()->click();
+
+		if ($step === 'host' || $step === 'configure' || $step === 'macros' || $step === 'success') {
+			$form = $dialog->asForm();
+			$form->getField('id:template_search_query')->fill($template);
+			$form->query('class:radio-card-label')->one()->click();
+			$dialog->getFooter()->query('button:Next')->one()->click();
+		}
+
+		if ($step === 'configure' || $step === 'macros' || $step === 'success') {
+			$form->query('xpath:.//div/section[2]/div/div[1]/div[1]')->asMultiselect()->one()->fill($host);
+			$form->query('xpath:.//div/section[2]/div/div[2]/div[1]')->asMultiselect()->one()->fill($host_group);
+			$dialog = COverlayDialogElement::find()->waitUntilReady()->one();
+			$dialog->getFooter()->query('button:Next')->one()->click();
+
+			// Wait for step to change to stabilize the test.
+			$dialog->query('xpath:.//div[1]/div[@class="progress"]/div[@class="progress-step progress-step-current"]')
+				->one()->waitUntilTextNotPresent('Create or select a host');
+		}
+
+		if ($step === 'macros' || $step === 'success') {
+			$dialog->getFooter()->query('button:Next')->one()->click();
+		}
+
+		if ($step === 'success') {
+			$dialog->getFooter()->query('button:Next')->one()->click();
+		}
+
+		return $dialog;
 	}
 }
