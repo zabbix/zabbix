@@ -36,7 +36,11 @@ class testFormHostWizard extends CWebTest {
 	}
 
 	const WIZARD_TEMPLATE = 'HOST WIZARD';
-	const WIZARD_TEMPLATE_SECTIONS = 'SECTIONS';
+//	const WIZARD_TEMPLATE_SECTIONS = 'SECTIONS';
+	const WIZARD_TEMPLATE_AGENT = 'AGENT WIZARD';
+	const WIZARD_TEMPLATE_SNMP = 'SNMP WIZARD';
+	const WIZARD_TEMPLATE_JMX = 'JMX WIZARD';
+	const WIZARD_TEMPLATE_IPMI = 'IPMI WIZARD';
 	const WIZARD_TEMPLATE_EMPTY = 'EMPTY';
 	const README_TEST = 'Readme test for Host Wizard';
 	const MACRO_NOT_USED = '{$NOT_USED}';
@@ -173,62 +177,102 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
+//			[
+//				'host' => self::WIZARD_TEMPLATE_SECTIONS,
+//				'wizard_ready' => 1,
+//				'readme' => self::README_TEST,
+//				'groups' => [
+//					[
+//							'groupid' => 1
+//					]
+//				],
+//				'macros' => [
+//					[
+//						'macro' => self::MACRO_TEXTBOX,
+//						'value' => '',
+//						'config' => [
+//							'label' => 'Macro textbox',
+//							'description' => 'Macro textbox',
+//							'type' => 1, // Textbox.
+//							'section_name' => self::SECTION_1
+//						]
+//					],
+//					[
+//						'macro' => self::MACRO_LIST,
+//						'value' => '',
+//						'config' => [
+//							'type' => 2, // List.
+//							'label' => 'List',
+//							'description' => 'List macro',
+//							'section_name' => self::SECTION_1,
+//							'options' => [
+//								[
+//									'value' => 'Option #1',
+//									'text' => 'First option'
+//								],
+//								[
+//									'value' => 'Option #2',
+//									'text' => 'Second option'
+//								]
+//							]
+//						]
+//					],
+//					[
+//						'macro' => self::MACRO_CHECKBOX,
+//						'value' => '',
+//						'config' => [
+//							'type' => 3, // Checkbox.
+//							'priority' => 3,
+//							'label' => 'test',
+//							'description' => 'Checkbox macro required 2',
+//							'section_name' => self::SECTION_2,
+//							'options' => [
+//								[
+//									'checked' => 'value1',
+//									'unchecked' => 'value2'
+//								]
+//							]
+//						]
+//					]
+//				]
+//			],
 			[
-				'host' => self::WIZARD_TEMPLATE_SECTIONS,
+				'host' => self::WIZARD_TEMPLATE_AGENT,
 				'wizard_ready' => 1,
 				'readme' => self::README_TEST,
 				'groups' => [
 					[
 							'groupid' => 1
 					]
-				],
-				'macros' => [
+				]
+			],
+			[
+				'host' => self::WIZARD_TEMPLATE_SNMP,
+				'wizard_ready' => 1,
+				'readme' => self::README_TEST,
+				'groups' => [
 					[
-						'macro' => self::MACRO_TEXTBOX,
-						'value' => '',
-						'config' => [
-							'label' => 'Macro textbox',
-							'description' => 'Macro textbox',
-							'type' => 1, // Textbox.
-							'section_name' => self::SECTION_1
-						]
-					],
+							'groupid' => 1
+					]
+				]
+			],
+			[
+				'host' => self::WIZARD_TEMPLATE_JMX,
+				'wizard_ready' => 1,
+				'readme' => self::README_TEST,
+				'groups' => [
 					[
-						'macro' => self::MACRO_LIST,
-						'value' => '',
-						'config' => [
-							'type' => 2, // List.
-							'label' => 'List',
-							'description' => 'List macro',
-							'section_name' => self::SECTION_1,
-							'options' => [
-								[
-									'value' => 'Option #1',
-									'text' => 'First option'
-								],
-								[
-									'value' => 'Option #2',
-									'text' => 'Second option'
-								]
-							]
-						]
-					],
+							'groupid' => 1
+					]
+				]
+			],
+			[
+				'host' => self::WIZARD_TEMPLATE_IPMI,
+				'wizard_ready' => 1,
+				'readme' => self::README_TEST,
+				'groups' => [
 					[
-						'macro' => self::MACRO_CHECKBOX,
-						'value' => '',
-						'config' => [
-							'type' => 3, // Checkbox.
-							'priority' => 3,
-							'label' => 'test',
-							'description' => 'Checkbox macro required 2',
-							'section_name' => self::SECTION_2,
-							'options' => [
-								[
-									'checked' => 'value1',
-									'unchecked' => 'value2'
-								]
-							]
-						]
+							'groupid' => 1
 					]
 				]
 			],
@@ -252,6 +296,44 @@ class testFormHostWizard extends CWebTest {
 						]
 					]
 				]
+			]
+		]);
+		$templateid = CDataHelper::getIds('host');
+
+		CDataHelper::call('item.create', [
+			[
+				'hostid' => $templateid[self::WIZARD_TEMPLATE_AGENT],
+				'name' => 'agent',
+				'key_' => 'agent.ping',
+				'type' => ITEM_TYPE_ZABBIX,
+				'value_type' => 1,
+				'delay' => '5s'
+			],
+			[
+				'hostid' => $templateid[self::WIZARD_TEMPLATE_SNMP],
+				'name' => 'snmp',
+				'key_' => 'snmp',
+				'snmp_oid' => 'test',
+				'type' => ITEM_TYPE_SNMP,
+				'value_type' => 1,
+				'delay' => '5s'
+			],
+			[
+				'hostid' => $templateid[self::WIZARD_TEMPLATE_JMX],
+				'name' => 'jmx',
+				'key_' => 'jmx',
+				'type' => ITEM_TYPE_JMX,
+				'value_type' => 1,
+				'delay' => '5s'
+			],
+			[
+				'hostid' => $templateid[self::WIZARD_TEMPLATE_IPMI],
+				'name' => 'ipmi',
+				'key_' => 'ipmi',
+				'ipmi_sensor' => 'test',
+				'type' => ITEM_TYPE_IPMI,
+				'value_type' => 1,
+				'delay' => '5s'
 			]
 		]);
 	}
@@ -407,6 +489,125 @@ class testFormHostWizard extends CWebTest {
 		// Check close button.
 		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
 	}
+
+	public function getHostInterfaceLayoutData() {
+		return [
+			// #1 SNMPv2.
+			[
+				[
+					'page_data' => [
+						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
+							.self::WIZARD_TEMPLATE_SNMP,
+						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
+						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
+						'xpath:.//div[@class="progress-step"]' => 'Configure host',
+						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_SNMP.')'.
+							' requires the Simple Network Management Protocol (SNMP) interface to be added to the host (TEST).',
+						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: SNMP must be configured and enabled on your'.
+							' monitoring target.',
+						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address, port, and'.
+							' authentication details of your SNMP-enabled monitoring target.'
+					],
+					'inputs' => [
+						'xpath:.//input[@id="interfaces_0_address"]' => [
+							'maxlength' => 255,
+							'aria-required' => 'true'
+						],
+						'xpath:.//input[@id="interfaces_0_port"]' => [
+							'maxlength' => 64,
+							'aria-required' => 'true'
+						],
+						'xpath:.//input[@id="interfaces_0_details_community"]' => [
+							'maxlength' => 64,
+							'aria-required' => 'true'
+						],
+						'xpath:.//input[@id="interfaces_0_details_max_repetitions"]' => [
+							'maxlength' => 10
+						],
+						'xpath:.//button[@class="btn-icon zi-help-filled-small btn-small"]' => [
+							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
+						]
+					]
+				]
+			],
+			[
+				[
+					'snmp_switch' => 'SNMPv1',
+					'page_data' => [
+						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
+							.self::WIZARD_TEMPLATE_SNMP,
+						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
+						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
+						'xpath:.//div[@class="progress-step"]' => 'Configure host',
+						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_SNMP.')'.
+							' requires the Simple Network Management Protocol (SNMP) interface to be added to the host (TEST).',
+						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: SNMP must be configured and enabled on your'.
+							' monitoring target.',
+						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address, port, and'.
+							' authentication details of your SNMP-enabled monitoring target.'
+					],
+					'inputs' => [
+						'xpath:.//input[@id="interfaces_0_address"]' => [
+							'maxlength' => 255,
+							'aria-required' => 'true'
+						],
+						'xpath:.//input[@id="interfaces_0_port"]' => [
+							'maxlength' => 64,
+							'aria-required' => 'true'
+						],
+						'xpath:.//input[@id="interfaces_0_details_community"]' => [
+							'maxlength' => 64,
+							'aria-required' => 'true'
+						],
+						'xpath:.//input[@id="interfaces_0_details_max_repetitions"]' => [
+							'maxlength' => 10
+						],
+						'xpath:.//button[@class="btn-icon zi-help-filled-small btn-small"]' => [
+							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
+						]
+					]
+				]
+			]
+		];
+	}
+
+	/**
+	 * @dataProvider getHostInterfaceLayoutData
+	 */
+	public function testFormHostWizard_HostInterfaceLayout($data) {
+		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
+		$this->query('button:Host Wizard')->one()->click();
+
+		//Open template selection page in Host Wizard.
+		$dialog = $this->selectWizardStep('interface', self::WIZARD_TEMPLATE_SNMP);
+
+		if (array_key_exists('snmp_switch', $data)) {
+			$dialog->query('xpath:.//z-select[@name="interfaces[0][details][version]"]')->one()
+				->asDropdown()->select($data['snmp_switch']
+			);
+		}
+
+		// Check main text.
+		foreach ($data['page_data'] as $selector => $label) {
+			$this->assertEquals($label, $dialog->query($selector)->one()->getText());
+		}
+
+		// Check host and host group fields.
+		foreach ($data['inputs'] as $field => $attributes) {
+			foreach ($attributes as $attribute => $value) {
+				$this->assertEquals($value, $dialog->query($field)->one()->getAttribute($attribute));
+			}
+		}
+
+		// Check buttons.
+		foreach (['Cancel', 'Back', 'Next'] as $button) {
+			$this->assertTrue($dialog->query('button', $button)->one()->isClickable());
+		}
+
+		// Check close button.
+		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
+	}
+
 
 	public function testFormHostWizard_CancelLayout() {
 		$data = [
@@ -964,33 +1165,37 @@ class testFormHostWizard extends CWebTest {
 	/**
 	 * Proceed to specific step and return COverlayDialog element.
 	 *
-	 * @param string $step    template, host, configure, macros, success
+	 * @param string $step    template, host, , interface, configure, macros, success
 	 * @param string $template    name of the template to select
 	 * @param string $host    name of the host
 	 * @param string $host_group    name of the host group
+	 * $param bolean $interface    interface of the template
 	 *
 	 * return $dialog
 	 */
-	protected function selectWizardStep($step, $template = self::WIZARD_TEMPLATE, $host = 'TEST', $host_group = 'TEST') {
+	protected function selectWizardStep($step, $template = self::WIZARD_TEMPLATE, $host = 'TEST', $host_group = 'TEST', $interface = false) {
 		$dialog = COverlayDialogElement::find()->waitUntilReady()->one();
 		$dialog->getFooter()->query('button:Next')->one()->click();
 
-		if ($step === 'host' || $step === 'configure' || $step === 'macros' || $step === 'success') {
+		if ($step !== 'template') {
 			$form = $dialog->asForm();
 			$form->getField('id:template_search_query')->fill($template);
 			$form->query('class:radio-card-label')->one()->click();
 			$dialog->getFooter()->query('button:Next')->one()->click();
 		}
 
-		if ($step === 'configure' || $step === 'macros' || $step === 'success') {
+		if ($step === 'configure' || $step === 'macros' || $step === 'success' || $step === 'interface') {
 			$form->query('xpath:.//div/section[2]/div/div[1]/div[1]')->asMultiselect()->one()->fill($host);
 			$form->query('xpath:.//div/section[2]/div/div[2]/div[1]')->asMultiselect()->one()->fill($host_group);
-			$dialog = COverlayDialogElement::find()->waitUntilReady()->one();
 			$dialog->getFooter()->query('button:Next')->one()->click();
 
 			// Wait for step to change to stabilize the test.
 			$dialog->query('xpath:..//div[@class="progress-step progress-step-current"]')
 				->one()->waitUntilTextNotPresent('Create or select a host');
+		}
+
+		if ($interface === true) {
+			$dialog->getFooter()->query('button:Next')->one()->click();
 		}
 
 		if ($step === 'macros' || $step === 'success') {
