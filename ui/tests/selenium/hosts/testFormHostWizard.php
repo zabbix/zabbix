@@ -492,9 +492,10 @@ class testFormHostWizard extends CWebTest {
 
 	public function getHostInterfaceLayoutData() {
 		return [
-			// #1 SNMPv2.
+			// #0 SNMPv2.
 			[
 				[
+					'template' => self::WIZARD_TEMPLATE_SNMP,
 					'page_data' => [
 						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
 							.self::WIZARD_TEMPLATE_SNMP,
@@ -527,11 +528,19 @@ class testFormHostWizard extends CWebTest {
 						'xpath:.//button[@class="btn-icon zi-help-filled-small btn-small"]' => [
 							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
 						]
+					],
+					'dropdowns' => [
+						'xpath:.//z-select[@name="interfaces[0][details][version]"]' => [
+							'options' => ['SNMPv1', 'SNMPv2', 'SNMPv3'],
+							'value' => 'SNMPv2'
+						]
 					]
 				]
 			],
+			// #1 SNMPv1.
 			[
 				[
+					'template' => self::WIZARD_TEMPLATE_SNMP,
 					'snmp_switch' => 'SNMPv1',
 					'page_data' => [
 						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
@@ -565,6 +574,253 @@ class testFormHostWizard extends CWebTest {
 						'xpath:.//button[@class="btn-icon zi-help-filled-small btn-small"]' => [
 							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
 						]
+					],
+					'dropdowns' => [
+						'xpath:.//z-select[@name="interfaces[0][details][version]"]' => [
+							'options' => ['SNMPv1', 'SNMPv2', 'SNMPv3'],
+							'value' => 'SNMPv1'
+						]
+					]
+				]
+			],
+			// #2 SNMPv3 - noAuthNoPriv.
+			[
+				[
+					'template' => self::WIZARD_TEMPLATE_SNMP,
+					'snmp_switch' => 'SNMPv3',
+					'page_data' => [
+						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
+							.self::WIZARD_TEMPLATE_SNMP,
+						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
+						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
+						'xpath:.//div[@class="progress-step"]' => 'Configure host',
+						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_SNMP.')'.
+							' requires the Simple Network Management Protocol (SNMP) interface to be added to the host (TEST).',
+						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: SNMP must be configured and enabled on your'.
+							' monitoring target.',
+						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address, port, and'.
+							' authentication details of your SNMP-enabled monitoring target.'
+					],
+					'inputs' => [
+						'xpath:.//input[@id="interfaces_0_address"]' => [
+							'maxlength' => 255,
+							'aria-required' => 'true'
+						],
+						'xpath:.//input[@id="interfaces_0_port"]' => [
+							'maxlength' => 64,
+							'aria-required' => 'true'
+						],
+						'xpath:.//input[@id="interfaces_0_details_community"]' => [
+							'maxlength' => 64,
+							'aria-required' => 'true'
+						],
+						'xpath:.//input[@id="interfaces_0_details_max_repetitions"]' => [
+							'maxlength' => 10
+						],
+						'xpath:.//input[@id="interfaces_0_details_contextname"]' => [
+							'maxlength' => 255
+						],
+						'xpath:.//input[@id="interfaces_0_details_securityname"]' => [
+							'maxlength' => 64
+						],
+						'xpath:.//button[@class="btn-icon zi-help-filled-small btn-small"]' => [
+							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
+						]
+					],
+					'dropdowns' => [
+						'xpath:.//z-select[@name="interfaces[0][details][version]"]' => [
+							'options' => ['SNMPv1', 'SNMPv2', 'SNMPv3'],
+							'value' => 'SNMPv3'
+						],
+						'xpath:.//z-select[@name="interfaces[0][details][securitylevel]"]' => [
+							'options' => ['noAuthNoPriv', 'authNoPriv', 'authPriv'],
+							'value' => 'noAuthNoPriv'
+						]
+					]
+				]
+			],
+			// #2 SNMPv3 - authNoPriv.
+			[
+				[
+					'template' => self::WIZARD_TEMPLATE_SNMP,
+					'snmp_switch' => 'SNMPv3',
+					'security_switch' => 'authNoPriv',
+					'page_data' => [
+						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
+							.self::WIZARD_TEMPLATE_SNMP,
+						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
+						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
+						'xpath:.//div[@class="progress-step"]' => 'Configure host',
+						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_SNMP.')'.
+							' requires the Simple Network Management Protocol (SNMP) interface to be added to the host (TEST).',
+						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: SNMP must be configured and enabled on your'.
+							' monitoring target.',
+						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address, port, and'.
+							' authentication details of your SNMP-enabled monitoring target.'
+					],
+					'inputs' => [
+						'xpath:.//input[@id="interfaces_0_address"]' => [
+							'maxlength' => 255,
+							'aria-required' => 'true'
+						],
+						'xpath:.//input[@id="interfaces_0_port"]' => [
+							'maxlength' => 64,
+							'aria-required' => 'true'
+						],
+						'xpath:.//input[@id="interfaces_0_details_community"]' => [
+							'maxlength' => 64,
+							'aria-required' => 'true'
+						],
+						'xpath:.//input[@id="interfaces_0_details_max_repetitions"]' => [
+							'maxlength' => 10
+						],
+						'xpath:.//input[@id="interfaces_0_details_contextname"]' => [
+							'maxlength' => 255
+						],
+						'xpath:.//input[@id="interfaces_0_details_securityname"]' => [
+							'maxlength' => 64
+						],
+						'xpath:.//input[@id="interfaces_0_details_authpassphrase"]' => [
+							'maxlength' => 64
+						],
+						'xpath:.//button[@class="btn-icon zi-help-filled-small btn-small"]' => [
+							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
+						]
+					],
+					'dropdowns' => [
+						'xpath:.//z-select[@name="interfaces[0][details][version]"]' => [
+							'options' => ['SNMPv1', 'SNMPv2', 'SNMPv3'],
+							'value' => 'SNMPv3'
+						],
+						'xpath:.//z-select[@name="interfaces[0][details][securitylevel]"]' => [
+							'options' => ['noAuthNoPriv', 'authNoPriv', 'authPriv'],
+							'value' => 'authNoPriv'
+						],
+						'xpath:.//z-select[@name="interfaces[0][details][authprotocol]"]' => [
+							'options' => ['MD5', 'SHA1', 'SHA224', 'SHA256', 'SHA384', 'SHA512'],
+							'value' => 'MD5'
+						]
+					]
+				]
+			],
+			// #3 SNMPv3 - authPriv.
+			[
+				[
+					'template' => self::WIZARD_TEMPLATE_SNMP,
+					'snmp_switch' => 'SNMPv3',
+					'security_switch' => 'authPriv',
+					'page_data' => [
+						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
+							.self::WIZARD_TEMPLATE_SNMP,
+						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
+						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
+						'xpath:.//div[@class="progress-step"]' => 'Configure host',
+						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_SNMP.')'.
+							' requires the Simple Network Management Protocol (SNMP) interface to be added to the host (TEST).',
+						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: SNMP must be configured and enabled on your'.
+							' monitoring target.',
+						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address, port, and'.
+							' authentication details of your SNMP-enabled monitoring target.'
+					],
+					'inputs' => [
+						'xpath:.//input[@id="interfaces_0_address"]' => [
+							'maxlength' => 255,
+							'aria-required' => 'true'
+						],
+						'xpath:.//input[@id="interfaces_0_port"]' => [
+							'maxlength' => 64,
+							'aria-required' => 'true'
+						],
+						'xpath:.//input[@id="interfaces_0_details_community"]' => [
+							'maxlength' => 64,
+							'aria-required' => 'true'
+						],
+						'xpath:.//input[@id="interfaces_0_details_max_repetitions"]' => [
+							'maxlength' => 10
+						],
+						'xpath:.//input[@id="interfaces_0_details_contextname"]' => [
+							'maxlength' => 255
+						],
+						'xpath:.//input[@id="interfaces_0_details_securityname"]' => [
+							'maxlength' => 64
+						],
+						'xpath:.//input[@id="interfaces_0_details_authpassphrase"]' => [
+							'maxlength' => 64
+						],
+						'xpath:.//input[@id="interfaces_0_details_privpassphrase"]' => [
+							'maxlength' => 64
+						],
+						'xpath:.//button[@class="btn-icon zi-help-filled-small btn-small"]' => [
+							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
+						]
+					],
+					'dropdowns' => [
+						'xpath:.//z-select[@name="interfaces[0][details][version]"]' => [
+							'options' => ['SNMPv1', 'SNMPv2', 'SNMPv3'],
+							'value' => 'SNMPv3'
+						],
+						'xpath:.//z-select[@name="interfaces[0][details][securitylevel]"]' => [
+							'options' => ['noAuthNoPriv', 'authNoPriv', 'authPriv'],
+							'value' => 'authPriv'
+						],
+						'xpath:.//z-select[@name="interfaces[0][details][authprotocol]"]' => [
+							'options' => ['MD5', 'SHA1', 'SHA224', 'SHA256', 'SHA384', 'SHA512'],
+							'value' => 'MD5'
+						],
+						'xpath:.//z-select[@name="interfaces[0][details][privprotocol]"]' => [
+							'options' => ['DES', 'AES128', 'AES192', 'AES256', 'AES192C', 'AES256C'],
+							'value' => 'DES'
+						]
+					]
+				]
+			],
+			// #4 IPMI.
+			[
+				[
+					'template' => self::WIZARD_TEMPLATE_IPMI,
+					'page_data' => [
+						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
+							.self::WIZARD_TEMPLATE_IPMI,
+						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
+						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
+						'xpath:.//div[@class="progress-step"]' => 'Configure host',
+						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_IPMI.')'.
+							' requires the Intelligent Platform Management Interface (IPMI) to be added to the host (TEST).',
+						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: IPMI must be configured and enabled on your'.
+							' monitoring target.',
+						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address and port of'.
+							' your IPMI-enabled monitoring target.',
+						'xpath:.//div[@class="form-description markdown"]/h4' => 'Enable IPMI checks on Zabbix server',
+						'xpath:.//div[@class="form-description markdown"]/p[1]' => 'In the Zabbix server configuration'.
+							' file (zabbix_server.conf), set the StartIPMIPollers parameter to a non-zero value.',
+						'xpath:.//div[@class="form-description markdown"]/p[2]' => 'For more details, see IPMI checks'
+					],
+					'link' => 'https://www.zabbix.com/documentation/8.0/en/manual/config/items/itemtypes/ipmi',
+					'inputs' => [
+						'xpath:.//input[@id="interfaces_0_address"]' => [
+							'maxlength' => 255,
+							'aria-required' => 'true'
+						],
+						'xpath:.//input[@id="interfaces_0_port"]' => [
+							'maxlength' => 64,
+							'aria-required' => 'true'
+						],
+						'xpath:.//input[@id="ipmi_username"]' => [
+							'maxlength' => 16
+						],
+						'xpath:.//input[@id="ipmi_password"]' => [
+							'maxlength' => 20
+						]
+					],
+					'dropdowns' => [
+						'xpath:.//z-select[@name="ipmi_authtype"]' => [
+							'options' => ['Default', 'None', 'MD2', 'MD5', 'Straight', 'OEM', 'RMCP+'],
+							'value' => 'Default'
+						],
+						'xpath:.//z-select[@name="ipmi_privilege"]' => [
+							'options' => ['Callback', 'User', 'Operator', 'Admin', 'OEM'],
+							'value' => 'User'
+						]
 					]
 				]
 			]
@@ -579,17 +835,34 @@ class testFormHostWizard extends CWebTest {
 		$this->query('button:Host Wizard')->one()->click();
 
 		//Open template selection page in Host Wizard.
-		$dialog = $this->selectWizardStep('interface', self::WIZARD_TEMPLATE_SNMP);
+		$dialog = $this->selectWizardStep('interface', $data['template']);
 
 		if (array_key_exists('snmp_switch', $data)) {
 			$dialog->query('xpath:.//z-select[@name="interfaces[0][details][version]"]')->one()
 				->asDropdown()->select($data['snmp_switch']
 			);
+
+			// Switch the security level.
+			if (array_key_exists('security_switch', $data)) {
+				$security_level = $dialog->query('xpath:.//z-select[@name="interfaces[0][details][securitylevel]"]')
+						->one()->asDropdown();
+				$security_level->select($data['security_switch']);
+				$protocol = $dialog->query('xpath:.//z-select[@name="interfaces[0][details][authprotocol]"]')
+						->one()->asDropdown();
+				$this->assertEquals(['MD5', 'SHA1', 'SHA224', 'SHA256', 'SHA384', 'SHA512'],
+						$protocol->getOptions()->asText());
+				$this->assertEquals('MD5', $protocol->getText());
+			}
 		}
 
 		// Check main text.
 		foreach ($data['page_data'] as $selector => $label) {
 			$this->assertEquals($label, $dialog->query($selector)->one()->getText());
+		}
+
+		// Check link to documentation.
+		if (array_key_exists('link', $data)) {
+			$this->assertEquals($data['link'], $dialog->query('link:IPMI checks')->one()->getAttribute('href'));
 		}
 
 		// Check host and host group fields.
@@ -602,6 +875,15 @@ class testFormHostWizard extends CWebTest {
 		// Check buttons.
 		foreach (['Cancel', 'Back', 'Next'] as $button) {
 			$this->assertTrue($dialog->query('button', $button)->one()->isClickable());
+		}
+
+		// Check dropdowns.
+		if (array_key_exists('dropdowns', $data)) {
+			foreach ($data['dropdowns'] as $xpath => $value) {
+				$dropdown = $dialog->query($xpath)->one()->asDropdown();
+				$this->assertEquals($value['options'], $dropdown->getOptions()->asText());
+				$this->assertEquals($value['value'], $dropdown->getText());
+			}
 		}
 
 		// Check close button.
