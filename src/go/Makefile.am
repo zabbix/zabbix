@@ -186,13 +186,19 @@ GO_COVERAGE_HTML_DIR = ../../tests_results/html-go
 # blocks that inline script by its default CSP, so the page renders nothing
 # but its own black background. Strip the display:none (files render
 # inline, stacked) and drop the now-inert script so the report is readable
-# with or without script execution.
+# with or without script execution. While at it, swap the black theme for
+# white (go tool cover hardcodes a dark theme; its per-line coverage colors
+# still read fine on a light background) and inject the "total:" line from
+# `go tool cover -func` at the top of the report, since go tool cover -html
+# only shows per-file coverage, not an aggregate figure.
 check:
 	-CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test -coverprofile=cover.out ./...
 	-$(GO) tool cover -func=cover.out
 	-mkdir -p $(GO_COVERAGE_HTML_DIR)
 	-$(GO) tool cover -html=cover.out -o $(GO_COVERAGE_HTML_DIR)/index.html
-	-sed -i -e 's/style="display: none"//' -e '/<script>/,/<\/script>/d' $(GO_COVERAGE_HTML_DIR)/index.html
+	-sed -i -e 's/style="display: none"//' -e '/<script>/,/<\/script>/d' -e 's/background: black;/background: white;/' $(GO_COVERAGE_HTML_DIR)/index.html
+	-total=$$($(GO) tool cover -func=cover.out 2>/dev/null | awk '/^total:/{print $$3}'); \
+	sed -i "s#<div id=\"content\">#<div id=\"content\">\n<div id=\"total\" style=\"margin:10px 0 0 10px;font-family:Menlo,monospace;font-weight:bold;\">Total coverage: $$total</div>#" $(GO_COVERAGE_HTML_DIR)/index.html
 	CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test ./...
 style:
 	golangci-lint run --new-from-rev=$(NEW_FROM_REV)  ./...
