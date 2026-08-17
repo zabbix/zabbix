@@ -180,25 +180,19 @@ sbom: sbom-apps sbom-mod
 # same way (reportDir: '.../tests_results/html-go', reportFiles: 'index.html').
 GO_COVERAGE_HTML_DIR = ../../tests_results/html-go
 
-# go tool cover's html output hides every source file behind style="display:
-# none" and relies on an inline <script> to unhide the selected one on load.
-# Jenkins' HTML Publisher serves reports inside a sandboxed iframe that
-# blocks that inline script by its default CSP, so the page renders nothing
-# but its own black background. Strip the display:none (files render
-# inline, stacked) and drop the now-inert script so the report is readable
-# with or without script execution. While at it, swap the black theme for
-# white (go tool cover hardcodes a dark theme; its per-line coverage colors
-# still read fine on a light background) and inject the "total:" line from
-# `go tool cover -func` at the top of the report, since go tool cover -html
-# only shows per-file coverage, not an aggregate figure.
+# go tool cover's own -html output has no line numbers and no per-line hit
+# counts, colors text via inline <span>s rather than row backgrounds, and
+# (Jenkins-specific) hides every file behind style="display: none" undone
+# only by an inline <script> that Jenkins' HTML Publisher's default CSP
+# blocks - the report then renders as nothing but its own black background.
+# cmd/covreport reads the same cover.out profile and renders a
+# self-contained report (line numbers, hit/miss row coloring, per-line hit
+# counts, and an overall total) with no script dependency at all.
 check:
 	-CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test -coverprofile=cover.out ./...
 	-$(GO) tool cover -func=cover.out
 	-mkdir -p $(GO_COVERAGE_HTML_DIR)
-	-$(GO) tool cover -html=cover.out -o $(GO_COVERAGE_HTML_DIR)/index.html
-	-sed -i -e 's/style="display: none"//' -e '/<script>/,/<\/script>/d' -e 's/background: black;/background: white;/' $(GO_COVERAGE_HTML_DIR)/index.html
-	-total=$$($(GO) tool cover -func=cover.out 2>/dev/null | awk '/^total:/{print $$3}'); \
-	sed -i "s#<div id=\"content\">#<div id=\"content\">\n<div id=\"total\" style=\"margin:10px 0 0 10px;font-family:Menlo,monospace;font-weight:bold;\">Total coverage: $$total</div>#" $(GO_COVERAGE_HTML_DIR)/index.html
+	-$(GO) run ./cmd/covreport -profile=cover.out -o=$(GO_COVERAGE_HTML_DIR)/index.html
 	CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test ./...
 style:
 	golangci-lint run --new-from-rev=$(NEW_FROM_REV)  ./...
