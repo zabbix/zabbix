@@ -16,7 +16,9 @@ AGENT_tests = \
 	net_if_in \
 	net_if_out \
 	system_hw_chassis \
-	system_sw_software
+	system_sw_software \
+	vfs_dev_discovery \
+	vfs_dev_get
 endif
 
 noinst_PROGRAMS = $(AGENT_tests)
@@ -228,5 +230,44 @@ system_sw_software_LDFLAGS = @AGENT_LDFLAGS@ $(system_sw_software_WRAP_FUNCS) $(
 	 $(TLS_LDFLAGS)
 
 system_sw_software_CFLAGS = $(COMMON_COMPILER_FLAGS)
+
+# vfs_dev_discovery, vfs_dev_get
+#
+# both dev_type_get() (used by vfs_dev_discovery() and vfs_dev_get()) and devids_init() (used by
+# vfs_dev_get()) additionally need directory listings, block device stat() information, lstat()
+# and realpath() to be mockable, on top of what is wrapped for every other AGENT test
+VFS_DEV_WRAP_FUNCS = \
+	-Wl,--wrap=closedir \
+	-Wl,--wrap=lstat \
+	-Wl,--wrap=realpath \
+	-Wl,--wrap=__isoc99_fscanf
+
+# vfs_dev_discovery
+vfs_dev_discovery_SOURCES = \
+	vfs_dev_discovery.c \
+	$(COMMON_SRC_FILES)
+
+vfs_dev_discovery_LDADD = \
+	$(COMMON_LIB_FILES)
+
+vfs_dev_discovery_LDADD += @AGENT_LIBS@
+
+vfs_dev_discovery_LDFLAGS = @AGENT_LDFLAGS@ $(VFS_DEV_WRAP_FUNCS) $(CMOCKA_LDFLAGS) $(YAML_LDFLAGS) $(TLS_LDFLAGS)
+
+vfs_dev_discovery_CFLAGS = $(COMMON_COMPILER_FLAGS)
+
+# vfs_dev_get
+vfs_dev_get_SOURCES = \
+	vfs_dev_get.c \
+	$(COMMON_SRC_FILES)
+
+vfs_dev_get_LDADD = \
+	$(COMMON_LIB_FILES)
+
+vfs_dev_get_LDADD += @AGENT_LIBS@
+
+vfs_dev_get_LDFLAGS = @AGENT_LDFLAGS@ $(VFS_DEV_WRAP_FUNCS) $(CMOCKA_LDFLAGS) $(YAML_LDFLAGS) $(TLS_LDFLAGS)
+
+vfs_dev_get_CFLAGS = $(COMMON_COMPILER_FLAGS)
 
 endif

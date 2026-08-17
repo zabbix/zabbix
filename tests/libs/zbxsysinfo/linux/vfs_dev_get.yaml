@@ -1,0 +1,245 @@
+---
+test case: too many parameters
+in:
+  key: "vfs.dev.get[disks,foo,bar]"
+out:
+  result: SYSINFO_RET_FAIL
+  error: "Too many parameters."
+---
+test case: invalid first parameter
+in:
+  key: "vfs.dev.get[bogus]"
+out:
+  result: SYSINFO_RET_FAIL
+  error: "Invalid first parameter."
+---
+test case: invalid regular expression in second parameter
+in:
+  key: "vfs.dev.get[disks,(]"
+out:
+  result: SYSINFO_RET_FAIL
+  # the exact wording after the prefix comes from the PCRE2 library and is not asserted verbatim
+  error_prefix: "Invalid regular expression in second parameter:"
+---
+test case: sysfs not available
+in:
+  key: "vfs.dev.get"
+out:
+  result: SYSINFO_RET_FAIL
+  error: "Cannot obtain device information: directory \"/sys/dev/block/\" is not found."
+---
+test case: cannot open /dev directory
+directories:
+  /sys/dev/block/:
+    - 8:0
+in:
+  key: "vfs.dev.get"
+out:
+  result: SYSINFO_RET_FAIL
+  error: "Cannot obtain device list: failed to open \"/dev/\" directory."
+---
+test case: disks mode, no devices found
+directories:
+  /dev/: []
+  /sys/dev/block/:
+    - 8:0
+in:
+  key: "vfs.dev.get"
+out:
+  result: SYSINFO_RET_OK
+  json: '{"config":[]}'
+---
+test case: disks mode, single disk with all sysfs attributes, no by-id devid
+directories:
+  /dev/:
+    - sda
+  /sys/dev/block/:
+    - 8:0
+block devices:
+  /dev/sda:
+    major: 8
+    minor: 0
+files:
+  /sys/dev/block/8:0/uevent: |
+    DEVTYPE=disk
+  /sys/dev/block/8:0/device/model: |
+    ATA Model X
+  /sys/dev/block/8:0/device/serial: |
+    SN12345
+  /sys/dev/block/8:0/device/wwid: |
+    0x5000000000000001
+  /sys/dev/block/8:0/size: |
+    204800
+  /sys/dev/block/8:0/queue/logical_block_size: |
+    512
+  /sys/dev/block/8:0/queue/physical_block_size: |
+    4096
+in:
+  key: "vfs.dev.get[disks]"
+out:
+  result: SYSINFO_RET_OK
+  json: '{"config":[{"name":"sda","type":"disk","path":"/dev/sda","model":"ATA Model X","serial":"SN12345","wwn":"0x5000000000000001","size_bytes":104857600,"logical_block_size":512,"physical_block_size":4096}]}'
+---
+# two symlinks in /dev/disk/by-id/ point to the same device, the devid is disambiguated using the
+# normalized device model
+test case: disks mode, devid resolved via multiple by-id symlinks and the device model
+directories:
+  /dev/:
+    - sda
+  /sys/dev/block/:
+    - 8:0
+  /dev/disk/by-id/:
+    - ata-ATA_Model_X_SN12345
+    - wwn-0x5000000000000001
+block devices:
+  /dev/sda:
+    major: 8
+    minor: 0
+symlinks:
+  /dev/disk/by-id/ata-ATA_Model_X_SN12345: /dev/sda
+  /dev/disk/by-id/wwn-0x5000000000000001: /dev/sda
+files:
+  /sys/dev/block/8:0/uevent: |
+    DEVTYPE=disk
+  /sys/dev/block/8:0/device/model: |
+    ATA Model X
+in:
+  key: "vfs.dev.get[disks]"
+out:
+  result: SYSINFO_RET_OK
+  json: '{"config":[{"name":"sda","devid":"ata-ATA_Model_X_SN12345","type":"disk","path":"/dev/sda","model":"ATA Model X"}]}'
+---
+# a partition and a non-block device are excluded regardless of the regex, a symlinked alias
+# ("dvd") is bypassed entirely, and the regex further excludes "sda" from the "disk"/"rom" results
+test case: disks mode, type filtering combined with devnames regex
+directories:
+  /dev/:
+    - sda
+    - sda1
+    - sr0
+    - dvd
+    - urandom
+  /sys/dev/block/:
+    - 8:0
+    - 8:1
+    - 11:0
+block devices:
+  /dev/sda:
+    major: 8
+    minor: 0
+  /dev/sda1:
+    major: 8
+    minor: 1
+  /dev/sr0:
+    major: 11
+    minor: 0
+  /dev/dvd:
+    major: 11
+    minor: 0
+symlinks:
+  /dev/dvd: /dev/sr0
+files:
+  /dev/urandom: |
+    not a block device
+  /sys/dev/block/8:0/uevent: |
+    DEVTYPE=disk
+  /sys/dev/block/8:1/uevent: |
+    DEVTYPE=partition
+  /sys/dev/block/11:0/device/type: |
+    5
+in:
+  key: "vfs.dev.get[disks,^sr]"
+out:
+  result: SYSINFO_RET_OK
+  json: '{"config":[{"name":"sr0","type":"rom","path":"/dev/sr0"}]}'
+---
+test case: disk_stats mode, full stat line parsed and multiplied by sector size
+directories:
+  /dev/:
+    - sda
+  /sys/dev/block/:
+    - 8:0
+block devices:
+  /dev/sda:
+    major: 8
+    minor: 0
+files:
+  /sys/dev/block/8:0/uevent: |
+    DEVTYPE=disk
+  /sys/dev/block/8:0/size: |
+    100
+  /sys/dev/block/8:0/stat: |
+    100 200 300 400 500 600 700 800 900 1000 1100 0 0 0
+in:
+  key: "vfs.dev.get[disk_stats]"
+out:
+  result: SYSINFO_RET_OK
+  json: '{"config":[{"name":"sda","type":"disk","size_bytes":51200}],"values":[{"name":"sda","stats":{"reads_completed":100,"bytes_read":153600,"writes_completed":500,"bytes_written":358400,"io_time_ms":1100}}]}'
+---
+# "queue" is a sibling directory without a "partition" marker file and must be ignored
+test case: devices mode, partition sizes collected, non-partition subdirectory ignored
+directories:
+  /dev/:
+    - sda
+  /sys/dev/block/:
+    - 8:0
+  /sys/dev/block/8:0:
+    - sda1
+    - sda2
+    - queue
+block devices:
+  /dev/sda:
+    major: 8
+    minor: 0
+files:
+  /sys/dev/block/8:0/uevent: |
+    DEVTYPE=disk
+  /sys/dev/block/8:0/sda1/partition: |
+    1
+  /sys/dev/block/8:0/sda1/size: |
+    204800
+  /sys/dev/block/8:0/sda2/partition: |
+    1
+  /sys/dev/block/8:0/sda2/size: |
+    102400
+in:
+  key: "vfs.dev.get[devices]"
+out:
+  result: SYSINFO_RET_OK
+  json: '{"config":[{"name":"sda","type":"disk","partitions":{"sda1":104857600,"sda2":52428800}}]}'
+---
+# device_stats mode reports both disks and partitions, each with their own (possibly partial) stats
+test case: device_stats mode, disks and partitions both reported
+directories:
+  /dev/:
+    - sda
+    - sda1
+  /sys/dev/block/:
+    - 8:0
+    - 8:1
+block devices:
+  /dev/sda:
+    major: 8
+    minor: 0
+  /dev/sda1:
+    major: 8
+    minor: 1
+files:
+  /sys/dev/block/8:0/uevent: |
+    DEVTYPE=disk
+  /sys/dev/block/8:0/size: |
+    100
+  /sys/dev/block/8:0/stat: |
+    100 200 300 400 500 600 700 800 900 1000 1100 0 0 0
+  /sys/dev/block/8:1/uevent: |
+    DEVTYPE=partition
+  /sys/dev/block/8:1/size: |
+    50
+  /sys/dev/block/8:1/stat: |
+    10 20 30 40
+in:
+  key: "vfs.dev.get[device_stats]"
+out:
+  result: SYSINFO_RET_OK
+  json: '{"config":[{"name":"sda","type":"disk","size_bytes":51200},{"name":"sda1","type":"partition","size_bytes":25600}],"values":[{"name":"sda","stats":{"reads_completed":100,"bytes_read":153600,"writes_completed":500,"bytes_written":358400,"io_time_ms":1100}},{"name":"sda1","stats":{"reads_completed":10,"bytes_read":15360}}]}'
+...

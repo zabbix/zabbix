@@ -1,0 +1,753 @@
+/*
+** Copyright (C) 2001-2026 Zabbix SIA
+**
+** This program is free software: you can redistribute it and/or modify it under the terms of
+** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
+**
+** This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+** without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+** See the GNU Affero General Public License for more details.
+**
+** You should have received a copy of the GNU Affero General Public License along with this program.
+** If not, see <https://www.gnu.org/licenses/>.
+**/
+
+package dev
+
+import (
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"regexp"
+	"testing"
+
+	"github.com/google/go-cmp/cmp"
+	"golang.org/x/sys/unix"
+	"golang.zabbix.com/sdk/zbxerr"
+)
+
+func TestVfsDevGetParseModeParam(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		mode    string
+		want    vfsDevGetMode
+		wantErr bool
+	}{
+		{"+Empty", "", modeDisks, false},
+		{"+Disks", "disks", modeDisks, false},
+		{"+DiskStats", "disk_stats", modeDiskStats, false},
+		{"+Devices", "devices", modeDevices, false},
+		{"+DeviceStats", "device_stats", modeDeviceStats, false},
+		{"-Unknown", "bogus", modeNone, true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := vfsDevGetParseModeParam(tt.mode)
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("vfsDevGetParseModeParam() error = %v, wantErr %v", err, tt.wantErr)
+			}
+
+			if tt.wantErr && !errors.Is(err, errInvalidFirstParam) {
+				t.Fatalf("vfsDevGetParseModeParam() error = %v, want %v", err, errInvalidFirstParam)
+			}
+
+			if got != tt.want {
+				t.Fatalf("vfsDevGetParseModeParam() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestVfsDevGetPrepareRegexParam(t *testing.T) {
+	t.Parallel()
+
+	t.Run("+Empty", func(t *testing.T) {
+		t.Parallel()
+
+		rgx, err := vfsDevGetPrepareRegexParam("")
+		if err != nil {
+			t.Fatalf("vfsDevGetPrepareRegexParam() error = %v", err)
+		}
+
+		if rgx != nil {
+			t.Fatalf("vfsDevGetPrepareRegexParam() = %v, want nil", rgx)
+		}
+	})
+
+	t.Run("+Valid", func(t *testing.T) {
+		t.Parallel()
+
+		rgx, err := vfsDevGetPrepareRegexParam("^sd[a-z]$")
+		if err != nil {
+			t.Fatalf("vfsDevGetPrepareRegexParam() error = %v", err)
+		}
+
+		if rgx == nil || !rgx.MatchString("sda") || rgx.MatchString("sda1") {
+			t.Fatalf("vfsDevGetPrepareRegexParam() = %v, did not compile the expected pattern", rgx)
+		}
+	})
+
+	t.Run("-Invalid", func(t *testing.T) {
+		t.Parallel()
+
+		rgx, err := vfsDevGetPrepareRegexParam("(")
+		if err == nil {
+			t.Fatalf("vfsDevGetPrepareRegexParam() error = nil, want error")
+		}
+
+		if rgx != nil {
+			t.Fatalf("vfsDevGetPrepareRegexParam() = %v, want nil", rgx)
+		}
+	})
+}
+
+func TestVfsDevGetParamsValidate(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		params   []string
+		wantMode vfsDevGetMode
+		wantRgx  bool
+		wantErr  error
+	}{
+		{"+NoParams", nil, modeDisks, false, nil},
+		{"+ModeOnly", []string{"devices"}, modeDevices, false, nil},
+		{"+ModeAndRegex", []string{"disks", "^sd"}, modeDisks, true, nil},
+		{"+DefaultModeAndRegex", []string{"", "^sd"}, modeDisks, true, nil},
+		{"-InvalidMode", []string{"bogus"}, modeNone, false, errInvalidFirstParam},
+		{"-InvalidRegex", []string{"disks", "("}, modeNone, false, nil},
+		{"-TooManyParams", []string{"disks", "^sd", "extra"}, modeNone, false, zbxerr.ErrorTooManyParameters},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			mode, rgx, err := vfsDevGetParamsValidate(tt.params)
+
+			if tt.name == "-InvalidRegex" {
+				if err == nil {
+					t.Fatalf("vfsDevGetParamsValidate() error = nil, want error")
+				}
+			} else if !errors.Is(err, tt.wantErr) {
+				t.Fatalf("vfsDevGetParamsValidate() error = %v, want %v", err, tt.wantErr)
+			}
+
+			if mode != tt.wantMode {
+				t.Fatalf("vfsDevGetParamsValidate() mode = %v, want %v", mode, tt.wantMode)
+			}
+
+			if (rgx != nil) != tt.wantRgx {
+				t.Fatalf("vfsDevGetParamsValidate() rgx = %v, wantRgx %v", rgx, tt.wantRgx)
+			}
+		})
+	}
+}
+
+func TestIsDisk(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		devType string
+		want    bool
+	}{
+		{"disk", true},
+		{"rom", true},
+		{"partition", false},
+		{"", false},
+	}
+
+	for _, tt := range tests {
+		if got := isDisk(tt.devType); got != tt.want {
+			t.Errorf("isDisk(%q) = %v, want %v", tt.devType, got, tt.want)
+		}
+	}
+}
+
+func TestIsPartition(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		devType string
+		want    bool
+	}{
+		{"partition", true},
+		{"disk", false},
+		{"rom", false},
+		{"", false},
+	}
+
+	for _, tt := range tests {
+		if got := isPartition(tt.devType); got != tt.want {
+			t.Errorf("isPartition(%q) = %v, want %v", tt.devType, got, tt.want)
+		}
+	}
+}
+
+func TestDeviceCompare(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		a, b vfsDevice
+		want int
+	}{
+		{"MajorLess", vfsDevice{major: 8}, vfsDevice{major: 11}, -1},
+		{"MajorGreater", vfsDevice{major: 11}, vfsDevice{major: 8}, 1},
+		{"MinorLess", vfsDevice{major: 8, minor: 0}, vfsDevice{major: 8, minor: 1}, -1},
+		{"MinorGreater", vfsDevice{major: 8, minor: 1}, vfsDevice{major: 8, minor: 0}, 1},
+		{
+			"DevidLess",
+			vfsDevice{major: 8, minor: 0, devid: "ata-a"},
+			vfsDevice{major: 8, minor: 0, devid: "wwn-b"},
+			-1,
+		},
+		{
+			"Equal",
+			vfsDevice{major: 8, minor: 0, devid: "ata-a"},
+			vfsDevice{major: 8, minor: 0, devid: "ata-a"},
+			0,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := deviceCompare(tt.a, tt.b)
+
+			switch {
+			case tt.want < 0 && got >= 0:
+				t.Fatalf("deviceCompare() = %d, want negative", got)
+			case tt.want > 0 && got <= 0:
+				t.Fatalf("deviceCompare() = %d, want positive", got)
+			case tt.want == 0 && got != 0:
+				t.Fatalf("deviceCompare() = %d, want 0", got)
+			}
+		})
+	}
+}
+
+func TestFindDeviceRange(t *testing.T) {
+	t.Parallel()
+
+	devices := []vfsDevice{
+		{major: 8, minor: 0, devid: "ata-a"},
+		{major: 8, minor: 0, devid: "wwn-a"},
+		{major: 8, minor: 1, devid: "ata-b"},
+		{major: 11, minor: 0, devid: "ata-c"},
+	}
+
+	tests := []struct {
+		name    string
+		devices []vfsDevice
+		rdev    uint64
+		wantL   int
+		wantR   int
+	}{
+		{"Empty", nil, unix.Mkdev(8, 0), -1, -1},
+		{"NoMatch", devices, unix.Mkdev(9, 9), -1, -1},
+		{"SingleMatch", devices, unix.Mkdev(8, 1), 2, 2},
+		{"MultipleMatch", devices, unix.Mkdev(8, 0), 0, 1},
+		{"LastElement", devices, unix.Mkdev(11, 0), 3, 3},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			l, r := findDeviceRange(tt.devices, tt.rdev)
+			if l != tt.wantL || r != tt.wantR {
+				t.Fatalf("findDeviceRange() = (%d, %d), want (%d, %d)", l, r, tt.wantL, tt.wantR)
+			}
+		})
+	}
+}
+
+func TestIsAlnum(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		c    byte
+		want bool
+	}{
+		{'a', true}, {'Z', true}, {'5', true},
+		{' ', false}, {'.', false}, {'_', false}, {'-', false},
+	}
+
+	for _, tt := range tests {
+		if got := isAlnum(tt.c); got != tt.want {
+			t.Errorf("isAlnum(%q) = %v, want %v", tt.c, got, tt.want)
+		}
+	}
+}
+
+func TestNormalizeModel(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		model string
+		want  string
+	}{
+		{"+Empty", "", ""},
+		{"+AlnumOnly", "ATAModelX", "ATAModelX"},
+		{"+SpacesUnderscored", "ATA Model X", "ATA_Model_X"},
+		{"+DotsKept", "WDC WD10 v1.0", "WDC_WD10_v1.0"},
+		{"+StopsAtInvalidChar", "Model-X 1000", "Model"},
+		{"+StopsAtInvalidCharImmediately", "-Model", ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := normalizeModel(tt.model); got != tt.want {
+				t.Fatalf("normalizeModel(%q) = %q, want %q", tt.model, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestFindDeviceByModel(t *testing.T) {
+	t.Parallel()
+
+	devices := []vfsDevice{
+		{devid: "ata-ATA_Model_X_SN1"},
+		{devid: "wwn-0x5000000000000001"},
+	}
+
+	t.Run("+Found", func(t *testing.T) {
+		t.Parallel()
+
+		if idx := findDeviceByModel(devices, 0, 1, "ATA Model X"); idx != 0 {
+			t.Fatalf("findDeviceByModel() = %d, want 0", idx)
+		}
+	})
+
+	t.Run("-NotFound", func(t *testing.T) {
+		t.Parallel()
+
+		if idx := findDeviceByModel(devices, 0, 1, "Some Other Model"); idx != -1 {
+			t.Fatalf("findDeviceByModel() = %d, want -1", idx)
+		}
+	})
+}
+
+func TestDevIDGet(t *testing.T) {
+	t.Parallel()
+
+	multi := []vfsDevice{
+		{major: 8, minor: 0, devid: "ata-ATA_Model_X_SN1"},
+		{major: 8, minor: 0, devid: "wwn-0x5000000000000001"},
+	}
+	single := []vfsDevice{
+		{major: 8, minor: 0, devid: "ata-ATA_Model_X_SN1"},
+	}
+
+	tests := []struct {
+		name    string
+		devices []vfsDevice
+		rdev    uint64
+		model   string
+		want    string
+	}{
+		{"+NoDevices", nil, unix.Mkdev(8, 0), "ATA Model X", ""},
+		{"+NoMatchingDevice", single, unix.Mkdev(9, 9), "ATA Model X", ""},
+		{"+SingleCandidate", single, unix.Mkdev(8, 0), "ATA Model X", "ata-ATA_Model_X_SN1"},
+		{"+EmptyModelUsesFirst", multi, unix.Mkdev(8, 0), "", "ata-ATA_Model_X_SN1"},
+		{"+ModelMatchDisambiguates", multi, unix.Mkdev(8, 0), "ATA Model X", "ata-ATA_Model_X_SN1"},
+		{"+ModelMismatchUsesFirst", multi, unix.Mkdev(8, 0), "Unrelated Model", "ata-ATA_Model_X_SN1"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := devIDGet(tt.devices, tt.rdev, tt.model); got != tt.want {
+				t.Fatalf("devIDGet() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestDevPathGet(t *testing.T) {
+	t.Parallel()
+
+	if got, want := devPathGet("sda"), "/dev/sda"; got != want {
+		t.Fatalf("devPathGet() = %q, want %q", got, want)
+	}
+}
+
+// withPath temporarily overrides one of the package-level location variables (devLocation,
+// sysBlkdevLocation or devDiskByID), restoring the original value once the test finishes. This is
+// the same seam-via-package-variable approach already used by other plugins in this repository
+// (see netif.Plugin.netDevFilepath) to make filesystem-bound code testable.
+func withPath(t *testing.T, path *string, value string) {
+	t.Helper()
+
+	orig := *path
+	*path = value
+
+	t.Cleanup(func() {
+		*path = orig
+	})
+}
+
+func writeFile(t *testing.T, path, content string) {
+	t.Helper()
+
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
+		t.Fatalf("MkdirAll(%q) error = %v", filepath.Dir(path), err)
+	}
+
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatalf("WriteFile(%q) error = %v", path, err)
+	}
+}
+
+//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
+func TestSysfsStrGet(t *testing.T) {
+	dir := t.TempDir()
+	withPath(t, &sysBlkdevLocation, dir+"/")
+
+	writeFile(t, filepath.Join(dir, "8:0", "device", "model"), "  ATA Model X  \n")
+
+	rdev := unix.Mkdev(8, 0)
+
+	if got, want := sysfsStrGet(rdev, filepath.Join("device", "model")), "ATA Model X"; got != want {
+		t.Fatalf("sysfsStrGet() = %q, want %q", got, want)
+	}
+
+	if got := sysfsStrGet(rdev, filepath.Join("device", "serial")); got != "" {
+		t.Fatalf("sysfsStrGet() for a missing file = %q, want empty string", got)
+	}
+}
+
+//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
+func TestSysfsUintGet(t *testing.T) {
+	dir := t.TempDir()
+	withPath(t, &sysBlkdevLocation, dir+"/")
+
+	writeFile(t, filepath.Join(dir, "8:0", "size"), "204800\n")
+	writeFile(t, filepath.Join(dir, "8:0", "bogus"), "not a number\n")
+
+	rdev := unix.Mkdev(8, 0)
+
+	if got, want := sysfsUintGet(rdev, "size"), uint64(204800); got == nil || *got != want {
+		t.Fatalf("sysfsUintGet() = %v, want %d", got, want)
+	}
+
+	if got := sysfsUintGet(rdev, "bogus"); got != nil {
+		t.Fatalf("sysfsUintGet() for non-numeric content = %v, want nil", got)
+	}
+
+	if got := sysfsUintGet(rdev, "missing"); got != nil {
+		t.Fatalf("sysfsUintGet() for a missing file = %v, want nil", got)
+	}
+}
+
+//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
+func TestSysfsDevAttributeGetters(t *testing.T) {
+	dir := t.TempDir()
+	withPath(t, &sysBlkdevLocation, dir+"/")
+
+	writeFile(t, filepath.Join(dir, "8:0", "device", "model"), "ATA Model X\n")
+	writeFile(t, filepath.Join(dir, "8:0", "device", "serial"), "SN12345\n")
+	writeFile(t, filepath.Join(dir, "8:0", "device", "wwid"), "0x5000000000000001\n")
+	writeFile(t, filepath.Join(dir, "8:0", "size"), "204800\n")
+	writeFile(t, filepath.Join(dir, "8:0", "queue", "logical_block_size"), "512\n")
+	writeFile(t, filepath.Join(dir, "8:0", "queue", "physical_block_size"), "4096\n")
+
+	rdev := unix.Mkdev(8, 0)
+
+	if got, want := devModelGet(rdev), "ATA Model X"; got != want {
+		t.Errorf("devModelGet() = %q, want %q", got, want)
+	}
+
+	if got, want := devSerialGet(rdev), "SN12345"; got != want {
+		t.Errorf("devSerialGet() = %q, want %q", got, want)
+	}
+
+	if got, want := devWWNGet(rdev), "0x5000000000000001"; got != want {
+		t.Errorf("devWWNGet() = %q, want %q", got, want)
+	}
+
+	if got, want := sysfsSizeGet(rdev), uint64(204800*sectorSize); got == nil || *got != want {
+		t.Errorf("sysfsSizeGet() = %v, want %d", got, want)
+	}
+
+	if got, want := sysfsLogicalBlksizeGet(rdev), uint64(512); got == nil || *got != want {
+		t.Errorf("sysfsLogicalBlksizeGet() = %v, want %d", got, want)
+	}
+
+	if got, want := sysfsPhysicalBlksizeGet(rdev), uint64(4096); got == nil || *got != want {
+		t.Errorf("sysfsPhysicalBlksizeGet() = %v, want %d", got, want)
+	}
+}
+
+//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
+func TestSysfsDevStatsGet(t *testing.T) {
+	dir := t.TempDir()
+	withPath(t, &sysBlkdevLocation, dir+"/")
+
+	writeFile(t, filepath.Join(dir, "8:0", "stat"),
+		"100 200 300 400 500 600 700 800 900 1000 1100 0 0 0\n")
+	writeFile(t, filepath.Join(dir, "8:1", "stat"), "10 20 30 40\n")
+
+	full := sysfsDevStatsGet(unix.Mkdev(8, 0))
+	if full == nil {
+		t.Fatalf("sysfsDevStatsGet() = nil, want non-nil")
+	}
+
+	want := vfsStats{
+		ReadsCompleted:  uint64Ptr(100),
+		BytesRead:       uint64Ptr(300 * sectorSize),
+		WritesCompleted: uint64Ptr(500),
+		BytesWritten:    uint64Ptr(700 * sectorSize),
+		IOTimeMs:        uint64Ptr(1100),
+	}
+	//nolint:staticcheck // false positive: t.Fatalf() above stops the goroutine if full is nil
+	if diff := cmp.Diff(want, *full, cmp.Comparer(uint64PtrEqual)); diff != "" {
+		t.Fatalf("sysfsDevStatsGet() mismatch (-want +got):\n%s", diff)
+	}
+
+	partial := sysfsDevStatsGet(unix.Mkdev(8, 1))
+	if partial == nil {
+		t.Fatalf("sysfsDevStatsGet() = nil, want non-nil")
+	}
+
+	wantPartial := vfsStats{
+		ReadsCompleted: uint64Ptr(10),
+		BytesRead:      uint64Ptr(30 * sectorSize),
+	}
+	//nolint:staticcheck // false positive: t.Fatalf() above stops the goroutine if partial is nil
+	if diff := cmp.Diff(wantPartial, *partial, cmp.Comparer(uint64PtrEqual)); diff != "" {
+		t.Fatalf("sysfsDevStatsGet() partial line mismatch (-want +got):\n%s", diff)
+	}
+
+	if got := sysfsDevStatsGet(unix.Mkdev(9, 9)); got != nil {
+		t.Fatalf("sysfsDevStatsGet() for a missing file = %v, want nil", got)
+	}
+}
+
+//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
+func TestSysfsDiskPartitionsGet(t *testing.T) {
+	dir := t.TempDir()
+	withPath(t, &sysBlkdevLocation, dir+"/")
+
+	writeFile(t, filepath.Join(dir, "8:0", "sda1", "partition"), "1\n")
+	writeFile(t, filepath.Join(dir, "8:0", "sda1", "size"), "204800\n")
+	writeFile(t, filepath.Join(dir, "8:0", "sda2", "partition"), "1\n")
+	writeFile(t, filepath.Join(dir, "8:0", "sda2", "size"), "102400\n")
+	// "queue" is a sibling directory without a "partition" marker file and must be ignored
+	writeFile(t, filepath.Join(dir, "8:0", "queue", "size"), "999\n")
+
+	got := sysfsDiskPartitionsGet(unix.Mkdev(8, 0))
+	want := vfsPartitions{"sda1": 204800 * sectorSize, "sda2": 102400 * sectorSize}
+
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Fatalf("sysfsDiskPartitionsGet() mismatch (-want +got):\n%s", diff)
+	}
+
+	if got := sysfsDiskPartitionsGet(unix.Mkdev(9, 9)); len(got) != 0 {
+		t.Fatalf("sysfsDiskPartitionsGet() for a missing directory = %v, want empty", got)
+	}
+}
+
+// TestDevidsInit covers everything reachable without the CAP_MKNOD privilege required to create
+// real block device nodes: a missing /dev/disk/by-id directory, and by-id symlinks that do not
+// resolve to a block device (broken symlink, or a symlink to a regular file). The "happy path" -
+// a symlink that does resolve to an actual block device - is exercised indirectly through
+// TestDevIDGet, which drives the device-id disambiguation algorithm with synthetic device lists.
+//
+//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
+func TestDevidsInit(t *testing.T) {
+	t.Run("-MissingDirectory", func(t *testing.T) {
+		withPath(t, &devDiskByID, t.TempDir()+"/does-not-exist/")
+
+		if got := devidsInit(); got != nil {
+			t.Fatalf("devidsInit() = %v, want nil", got)
+		}
+	})
+
+	t.Run("-SymlinkToRegularFile", func(t *testing.T) {
+		dir := t.TempDir()
+		withPath(t, &devDiskByID, dir+"/")
+
+		target := filepath.Join(dir, "not-a-device")
+		writeFile(t, target, "regular file, not a block device\n")
+
+		if err := os.Symlink(target, filepath.Join(dir, "ata-fake")); err != nil {
+			t.Fatalf("Symlink() error = %v", err)
+		}
+
+		if got := devidsInit(); len(got) != 0 {
+			t.Fatalf("devidsInit() = %v, want empty", got)
+		}
+	})
+
+	t.Run("-BrokenSymlink", func(t *testing.T) {
+		dir := t.TempDir()
+		withPath(t, &devDiskByID, dir+"/")
+
+		if err := os.Symlink(filepath.Join(dir, "does-not-exist"), filepath.Join(dir, "ata-fake")); err != nil {
+			t.Fatalf("Symlink() error = %v", err)
+		}
+
+		if got := devidsInit(); len(got) != 0 {
+			t.Fatalf("devidsInit() = %v, want empty", got)
+		}
+	})
+}
+
+func uint64Ptr(v uint64) *uint64 { return &v }
+
+func uint64PtrEqual(a, b *uint64) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+
+	return *a == *b
+}
+
+//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
+func TestVfsDevGetDisksDevicesModes(t *testing.T) {
+	dir := t.TempDir()
+	withPath(t, &sysBlkdevLocation, dir+"/")
+	withPath(t, &devDiskByID, t.TempDir()+"/") // no by-id devices available
+
+	writeFile(t, filepath.Join(dir, "8:0", "device", "model"), "ATA Model X\n")
+	writeFile(t, filepath.Join(dir, "8:0", "device", "serial"), "SN12345\n")
+	writeFile(t, filepath.Join(dir, "8:0", "size"), "100\n")
+	writeFile(t, filepath.Join(dir, "8:1", "size"), "50\n")
+
+	devs := []*devRecord{
+		{Name: "sda", Type: "disk"},
+		{Name: "sda1", Type: "partition"},
+		{Name: "sr0", Type: "rom"},
+	}
+	rdevs := map[string]uint64{
+		"sda":  unix.Mkdev(8, 0),
+		"sda1": unix.Mkdev(8, 1),
+		"sr0":  unix.Mkdev(11, 0),
+	}
+
+	t.Run("disks mode excludes partitions", func(t *testing.T) {
+		out := vfsDevGetDisks(devs, rdevs, nil)
+		if len(out.Cfg) != 2 {
+			t.Fatalf("vfsDevGetDisks() returned %d entries, want 2: %+v", len(out.Cfg), out.Cfg)
+		}
+
+		for _, cfg := range out.Cfg {
+			if cfg.Name == "sda1" {
+				t.Fatalf("vfsDevGetDisks() unexpectedly included a partition: %+v", cfg)
+			}
+		}
+	})
+
+	t.Run("disks mode applies devnames regex", func(t *testing.T) {
+		out := vfsDevGetDisks(devs, rdevs, regexp.MustCompile("^sr"))
+		if len(out.Cfg) != 1 || out.Cfg[0].Name != "sr0" {
+			t.Fatalf("vfsDevGetDisks() with regex = %+v, want only \"sr0\"", out.Cfg)
+		}
+	})
+
+	t.Run("disks mode reads sysfs attributes", func(t *testing.T) {
+		out := vfsDevGetDisks(devs, rdevs, regexp.MustCompile("^sda$"))
+		if len(out.Cfg) != 1 {
+			t.Fatalf("vfsDevGetDisks() = %+v, want exactly one entry", out.Cfg)
+		}
+
+		cfg := out.Cfg[0]
+		if cfg.Model != "ATA Model X" || cfg.Serial != "SN12345" || cfg.Path != "/dev/sda" {
+			t.Fatalf("vfsDevGetDisks() = %+v, unexpected field values", cfg)
+		}
+
+		if cfg.SizeBytes == nil || *cfg.SizeBytes != 100*sectorSize {
+			t.Fatalf("vfsDevGetDisks() SizeBytes = %v, want %d", cfg.SizeBytes, 100*sectorSize)
+		}
+	})
+
+	t.Run("device_stats mode includes disks, roms and partitions", func(t *testing.T) {
+		// unlike disks/disk_stats/devices mode, device_stats mode also reports "partition"
+		// typed entries (dev_is_partition) alongside "disk" and "rom" (dev_is_disk)
+		out := vfsDevGetDeviceStats(devs, rdevs, nil)
+
+		names := map[string]bool{}
+		for _, cfg := range out.Cfg {
+			names[cfg.Name] = true
+		}
+
+		if len(out.Cfg) != 3 || !names["sda"] || !names["sda1"] || !names["sr0"] {
+			t.Fatalf("vfsDevGetDeviceStats() = %+v, want \"sda\", \"sda1\" and \"sr0\"", out.Cfg)
+		}
+	})
+
+	t.Run("devices mode collects partitions", func(t *testing.T) {
+		writeFile(t, filepath.Join(dir, "8:0", "part1", "partition"), "1\n")
+		writeFile(t, filepath.Join(dir, "8:0", "part1", "size"), "20\n")
+
+		out := vfsDevGetDevices(devs, rdevs, regexp.MustCompile("^sda$"))
+		if len(out.Cfg) != 1 {
+			t.Fatalf("vfsDevGetDevices() = %+v, want exactly one entry", out.Cfg)
+		}
+
+		want := vfsPartitions{"part1": 20 * sectorSize}
+		if diff := cmp.Diff(want, out.Cfg[0].Partitions); diff != "" {
+			t.Fatalf("vfsDevGetDevices() partitions mismatch (-want +got):\n%s", diff)
+		}
+	})
+}
+
+//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
+func TestVfsDevGetEndToEnd(t *testing.T) {
+	t.Run("-TooManyParameters", func(t *testing.T) {
+		_, err := vfsDevGet([]string{"disks", "^sd", "extra"})
+		if !errors.Is(err, zbxerr.ErrorTooManyParameters) {
+			t.Fatalf("vfsDevGet() error = %v, want %v", err, zbxerr.ErrorTooManyParameters)
+		}
+	})
+
+	t.Run("-InvalidMode", func(t *testing.T) {
+		_, err := vfsDevGet([]string{"bogus"})
+		if !errors.Is(err, errInvalidFirstParam) {
+			t.Fatalf("vfsDevGet() error = %v, want %v", err, errInvalidFirstParam)
+		}
+	})
+
+	t.Run("-SysfsNotAvailable", func(t *testing.T) {
+		withPath(t, &sysBlkdevLocation, t.TempDir()+"/does-not-exist/")
+
+		_, err := vfsDevGet(nil)
+		if !errors.Is(err, errCannotObtainDevInfo) {
+			t.Fatalf("vfsDevGet() error = %v, want %v", err, errCannotObtainDevInfo)
+		}
+	})
+
+	t.Run("+NoDevicesFound", func(t *testing.T) {
+		withPath(t, &sysBlkdevLocation, t.TempDir()+"/")
+		withPath(t, &devLocation, t.TempDir()+"/")
+
+		out, err := vfsDevGet(nil)
+		if err != nil {
+			t.Fatalf("vfsDevGet() error = %v", err)
+		}
+
+		var got vfsDevDisks
+		if err := json.Unmarshal([]byte(out), &got); err != nil {
+			t.Fatalf("json.Unmarshal(%q) error = %v", out, err)
+		}
+
+		if len(got.Cfg) != 0 {
+			t.Fatalf("vfsDevGet() = %v, want an empty \"config\" array", out)
+		}
+	})
+}

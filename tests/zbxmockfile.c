@@ -25,6 +25,9 @@
 #undef lseek
 #undef close
 
+#include <limits.h>
+#include <sys/sysmacros.h>
+
 #include "zbxmocktest.h"
 #include "zbxmockdata.h"
 #include "zbxmockutil.h"
@@ -48,6 +51,7 @@ struct zbx_mock_IO_FILE
 FILE	*__wrap_fopen(const char *path, const char *mode);
 int	__wrap_fclose(FILE *fp);
 char	*__wrap_fgets(char *s, int size, FILE *stream);
+int	__wrap___isoc99_fscanf(FILE *stream, const char *format, ...);
 int	__wrap_fstat(int __fildes, struct stat *__stat_buf);
 int	__wrap_connect(int socket, void *addr, socklen_t address_len);
 int	__wrap_poll(struct pollfd *pds, int nfds, int timeout);
@@ -56,6 +60,8 @@ int	__wrap_close(int fd);
 ssize_t	__wrap_read(int fildes, void *buf, size_t nbyte);
 int	__wrap_open(const char *path, int oflag, ...);
 int	__wrap_stat(const char *path, struct stat *buf);
+int	__wrap_lstat(const char *path, struct stat *buf);
+char	*__wrap_realpath(const char *path, char *resolved_path);
 int	__wrap___xstat(int ver, const char *pathname, struct stat *buf);
 #ifdef HAVE_FXSTAT
 int	__wrap___fxstat(int __ver, int __fildes, struct stat *__stat_buf);
@@ -182,6 +188,31 @@ char	*__wrap_fgets(char *s, int size, FILE *stream)
 	assert_int_equal(length, zbx_snprintf(s, size, "%.*s", length, file->contents));
 	file->contents += length;
 	return s;
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Comments: Only mocked streams are supported. The remaining (unconsumed)   *
+ *           contents of the mocked file are scanned every time - this is    *
+ *           good enough as long as callers fscanf() a mocked file only once *
+ *           before closing it, which is the only pattern currently used by  *
+ *           the code under test.                                           *
+ *                                                                            *
+ ******************************************************************************/
+int	__wrap___isoc99_fscanf(FILE *stream, const char *format, ...)
+{
+	struct zbx_mock_IO_FILE	*file = (struct zbx_mock_IO_FILE *)stream;
+	va_list				args;
+	int				ret;
+
+	if (SUCCEED != is_mock_stream(stream))
+		fail_msg("fscanf() is supported only for mocked files in this test binary.");
+
+	va_start(args, format);
+	ret = vsscanf(file->contents, format, args);
+	va_end(args);
+
+	return ret;
 }
 
 int	__wrap_connect(int socket, void *addr, socklen_t address_len)
@@ -407,14 +438,100 @@ int	__wrap_stat(const char *path, struct stat *buf)
 	if (ZBX_MOCK_NO_PARAMETER != error)
 		fail_msg("Error during path \"%s\" lookup among files: %s", path, zbx_mock_error_string(error));
 
-	if (0)	/* directory lookup is not implemented */
+	if (ZBX_MOCK_SUCCESS == (error = zbx_mock_blockdev(path, &handle)))
+	{
+		zbx_mock_handle_t	member;
+		zbx_uint32_t		dev_major, dev_minor;
+
+		if (ZBX_MOCK_SUCCESS != zbx_mock_object_member(handle, "major", &member) ||
+				ZBX_MOCK_SUCCESS != zbx_mock_uint32(member, &dev_major) ||
+				ZBX_MOCK_SUCCESS != zbx_mock_object_member(handle, "minor", &member) ||
+				ZBX_MOCK_SUCCESS != zbx_mock_uint32(member, &dev_minor))
+		{
+			fail_msg("Invalid block device definition for path \"%s\" in test case data", path);
+		}
+
+		buf->st_mode = S_IFMT & S_IFBLK;
+		buf->st_rdev = makedev(dev_major, dev_minor);
+		return 0;
+	}
+
+	if (ZBX_MOCK_NO_PARAMETER != error)
+	{
+		fail_msg("Error during path \"%s\" lookup among block devices: %s", path,
+				zbx_mock_error_string(error));
+	}
+
+	if (ZBX_MOCK_SUCCESS == (error = zbx_mock_directory(path, &handle)))
 	{
 		buf->st_mode = S_IFMT & S_IFDIR;
 		return 0;
 	}
 
+	if (ZBX_MOCK_NO_PARAMETER != error)
+		fail_msg("Error during path \"%s\" lookup among directories: %s", path, zbx_mock_error_string(error));
+
 	errno = ENOENT;	/* No such file or directory */
 	return -1;
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Comments: Symlinks are provided per test case through the "symlinks"      *
+ *           section of test case data, mapping a symlink path to its        *
+ *           target, e.g.:                                                   *
+ *                                                                            *
+ *               symlinks:                                                   *
+ *                 /dev/disk/by-id/foo: /dev/sda                             *
+ *                                                                            *
+ *           Paths not listed there are looked up the same way as in         *
+ *           __wrap_stat().                                                  *
+ *                                                                            *
+ ******************************************************************************/
+int	__wrap_lstat(const char *path, struct stat *buf)
+{
+	zbx_mock_error_t	error;
+	zbx_mock_handle_t	handle;
+
+	if (ZBX_MOCK_SUCCESS == (error = zbx_mock_symlink(path, &handle)))
+	{
+		buf->st_mode = S_IFMT & S_IFLNK;
+		return 0;
+	}
+
+	if (ZBX_MOCK_NO_PARAMETER != error)
+		fail_msg("Error during path \"%s\" lookup among symlinks: %s", path, zbx_mock_error_string(error));
+
+	return __wrap_stat(path, buf);
+}
+
+char	*__wrap_realpath(const char *path, char *resolved_path)
+{
+	zbx_mock_error_t	error;
+	zbx_mock_handle_t	handle;
+	const char		*target;
+
+	if (ZBX_MOCK_SUCCESS != (error = zbx_mock_symlink(path, &handle)))
+	{
+		if (ZBX_MOCK_NO_PARAMETER != error)
+		{
+			fail_msg("Error during path \"%s\" lookup among symlinks: %s", path,
+					zbx_mock_error_string(error));
+		}
+
+		errno = ENOENT;
+		return NULL;
+	}
+
+	if (ZBX_MOCK_SUCCESS != zbx_mock_string(handle, &target))
+		fail_msg("Invalid symlink target for path \"%s\" in test case data", path);
+
+	if (NULL == resolved_path)
+		return zbx_strdup(NULL, target);
+
+	zbx_strlcpy(resolved_path, target, PATH_MAX);
+
+	return resolved_path;
 }
 
 int	__wrap_fstat(int __fildes, struct stat *__stat_buf)

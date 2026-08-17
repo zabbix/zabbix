@@ -1,0 +1,79 @@
+---
+test case: cannot open /dev directory
+out:
+  error: 'Cannot obtain device list: failed to open /dev/ directory.'
+---
+# sysfs is not mounted: dev_type_get() cannot determine the device type, but the block device is
+# still reported with an empty type. Non-device entries ("." and "..", a regular file) are silently
+# ignored, exactly as they would be by dev_type_get() on a real system.
+test case: no sysfs available, empty devtype reported for block devices
+directories:
+  /dev/:
+    - .
+    - ..
+    - sda
+    - urandom
+block devices:
+  /dev/sda:
+    major: 8
+    minor: 0
+files:
+  /dev/urandom: |
+    not a block device
+out:
+  json: '[{"{#DEVNAME}":"sda","{#DEVTYPE}":""}]'
+---
+# sysfs is mounted, device type comes from the "uevent" file since "device/type" is missing
+test case: devtype from uevent file
+directories:
+  /dev/:
+    - sda
+    - sda1
+  /sys/dev/block/:
+    - 8:0
+    - 8:1
+block devices:
+  /dev/sda:
+    major: 8
+    minor: 0
+  /dev/sda1:
+    major: 8
+    minor: 1
+files:
+  /sys/dev/block/8:0/uevent: |
+    MAJOR=8
+    MINOR=0
+    DEVNAME=sda
+    DEVTYPE=disk
+  /sys/dev/block/8:1/uevent: |
+    MAJOR=8
+    MINOR=1
+    DEVNAME=sda1
+    DEVTYPE=partition
+out:
+  json: '[{"{#DEVNAME}":"sda","{#DEVTYPE}":"disk"},{"{#DEVNAME}":"sda1","{#DEVTYPE}":"partition"}]'
+---
+# sysfs is mounted, device type comes from "device/type" containing the SCSI ROM type. A symlink
+# ("dvd") pointing at the same major:minor is bypassed (excluded) entirely.
+test case: rom device detected, symlinked alias to the same device is bypassed
+directories:
+  /dev/:
+    - sr0
+    - dvd
+  /sys/dev/block/:
+    - 11:0
+block devices:
+  /dev/sr0:
+    major: 11
+    minor: 0
+  /dev/dvd:
+    major: 11
+    minor: 0
+symlinks:
+  /dev/dvd: /dev/sr0
+files:
+  /sys/dev/block/11:0/device/type: |
+    5
+out:
+  json: '[{"{#DEVNAME}":"sr0","{#DEVTYPE}":"rom"}]'
+...

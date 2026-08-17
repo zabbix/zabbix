@@ -32,6 +32,9 @@ static const yaml_node_t	*in = NULL;		/* pointer to "in" section of test case do
 static const yaml_node_t	*out = NULL;		/* pointer to "out" section of test case document */
 static const yaml_node_t	*db_data = NULL;	/* pointer to "db data" section of test case document */
 static const yaml_node_t	*files = NULL;		/* pointer to "files" section of test case document */
+static const yaml_node_t	*directories = NULL;	/* pointer to "directories" section of test case document */
+static const yaml_node_t	*blockdevs = NULL;	/* pointer to "block devices" section of test case document */
+static const yaml_node_t	*symlinks = NULL;	/* pointer to "symlinks" section of test case document */
 static const yaml_node_t	*exit_code = NULL;	/* pointer to "exit code" section of test case document */
 
 
@@ -47,7 +50,10 @@ typedef enum
 	ZBX_MOCK_IN,		/* parameter from "in" section of test case data */
 	ZBX_MOCK_OUT,		/* parameter from "out" section of test case data */
 	ZBX_MOCK_DB_DATA,	/* data source from "db data" section of test case data */
-	ZBX_MOCK_FILES		/* file contents from "files" section of test case data */
+	ZBX_MOCK_FILES,		/* file contents from "files" section of test case data */
+	ZBX_MOCK_DIRECTORIES,	/* directory entries from "directories" section of test case data */
+	ZBX_MOCK_BLOCKDEVS,	/* block device major:minor from "block devices" section of test case data */
+	ZBX_MOCK_SYMLINKS	/* symlink targets from "symlinks" section of test case data */
 }
 zbx_mock_parameter_t;
 
@@ -401,6 +407,36 @@ static int	zbx_mock_data_load_test_case(void)
 					break;
 				}
 			}
+			else if (0 == zbx_yaml_scalar_cmp("directories", key))
+			{
+				directories = yaml_document_get_node(&test_case, pair->value);
+
+				if (YAML_MAPPING_NODE != directories->type)
+				{
+					printf("\"directories\" is not a mapping.\n");
+					break;
+				}
+			}
+			else if (0 == zbx_yaml_scalar_cmp("block devices", key))
+			{
+				blockdevs = yaml_document_get_node(&test_case, pair->value);
+
+				if (YAML_MAPPING_NODE != blockdevs->type)
+				{
+					printf("\"block devices\" is not a mapping.\n");
+					break;
+				}
+			}
+			else if (0 == zbx_yaml_scalar_cmp("symlinks", key))
+			{
+				symlinks = yaml_document_get_node(&test_case, pair->value);
+
+				if (YAML_MAPPING_NODE != symlinks->type)
+				{
+					printf("\"symlinks\" is not a mapping.\n");
+					break;
+				}
+			}
 			else if (0 == zbx_yaml_scalar_cmp("exit code", key))
 			{
 				exit_code = yaml_document_get_node(&test_case, 	pair->value);
@@ -594,6 +630,15 @@ static zbx_mock_error_t	zbx_mock_builtin_parameter(zbx_mock_parameter_t type, co
 		case ZBX_MOCK_FILES:
 			source = files;
 			break;
+		case ZBX_MOCK_DIRECTORIES:
+			source = directories;
+			break;
+		case ZBX_MOCK_BLOCKDEVS:
+			source = blockdevs;
+			break;
+		case ZBX_MOCK_SYMLINKS:
+			source = symlinks;
+			break;
 		default:
 			return ZBX_MOCK_INTERNAL_ERROR;
 	}
@@ -641,6 +686,21 @@ zbx_mock_error_t	zbx_mock_db_rows(const char *data_source, zbx_mock_handle_t *ro
 zbx_mock_error_t	zbx_mock_file(const char *path, zbx_mock_handle_t *file)
 {
 	return zbx_mock_builtin_parameter(ZBX_MOCK_FILES, path, file);
+}
+
+zbx_mock_error_t	zbx_mock_directory(const char *path, zbx_mock_handle_t *directory)
+{
+	return zbx_mock_builtin_parameter(ZBX_MOCK_DIRECTORIES, path, directory);
+}
+
+zbx_mock_error_t	zbx_mock_blockdev(const char *path, zbx_mock_handle_t *blockdev)
+{
+	return zbx_mock_builtin_parameter(ZBX_MOCK_BLOCKDEVS, path, blockdev);
+}
+
+zbx_mock_error_t	zbx_mock_symlink(const char *path, zbx_mock_handle_t *symlink)
+{
+	return zbx_mock_builtin_parameter(ZBX_MOCK_SYMLINKS, path, symlink);
 }
 
 zbx_mock_error_t	zbx_mock_exit_code(int *status)

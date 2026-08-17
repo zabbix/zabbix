@@ -33,16 +33,19 @@ import (
 )
 
 const (
-	devLocation       = "/dev/"
-	sysBlkdevLocation = "/sys/dev/block/"
-	devDiskByID       = "/dev/disk/by-id/"
-	devtypePrefix     = "DEVTYPE="
-	diskstatLocation  = "/proc/diskstats"
-	devTypeRom        = 5
-	devTypeRomString  = "rom"
+	devtypePrefix    = "DEVTYPE="
+	diskstatLocation = "/proc/diskstats"
+	devTypeRom       = 5
+	devTypeRomString = "rom"
 )
 
 var errCannotObtainDevInfo = errs.New("cannot obtain device information")
+
+// devLocation, sysBlkdevLocation and devDiskByID are vars rather than consts so that unit tests
+// can point them at a temporary directory tree instead of the real filesystem.
+//
+//nolint:gochecknoglobals // test seam, see comment above
+var devLocation, sysBlkdevLocation, devDiskByID = "/dev/", "/sys/dev/block/", "/dev/disk/by-id/"
 
 type devRecord struct {
 	Name string `json:"{#DEVNAME}"`
@@ -89,6 +92,7 @@ func (p *Plugin) getDeviceName(name string) (devName string, err error) {
 	return "nil", errors.New("no matching record found")
 }
 
+//nolint:decorder // keeping this const next to the functions using it is clearer than hoisting it above devLocation
 const (
 	diskstatMatchNone = iota
 	diskstatMatchMultiple
