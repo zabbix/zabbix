@@ -185,6 +185,14 @@ check:
 	-$(GO) tool cover -func=cover.out
 	-mkdir -p $(GO_COVERAGE_HTML_DIR)
 	-$(GO) tool cover -html=cover.out -o $(GO_COVERAGE_HTML_DIR)/index.html
+	# go tool cover's html output hides every source file behind
+	# style="display: none" and relies on an inline <script> to unhide the
+	# selected one on load. Jenkins' HTML Publisher serves reports inside a
+	# sandboxed iframe that blocks that inline script by its default CSP, so
+	# the page renders nothing but its own black background. Strip the
+	# display:none (files render inline, stacked) and drop the now-inert
+	# script so the report is readable with or without script execution.
+	-sed -i -e 's/style="display: none"//' -e '/<script>/,/<\/script>/d' $(GO_COVERAGE_HTML_DIR)/index.html
 	CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test ./...
 style:
 	golangci-lint run --new-from-rev=$(NEW_FROM_REV)  ./...
