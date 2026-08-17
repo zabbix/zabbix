@@ -181,18 +181,18 @@ sbom: sbom-apps sbom-mod
 GO_COVERAGE_HTML_DIR = ../../tests_results/html-go
 
 # go tool cover's own -html output has no line numbers and no per-line hit
-# counts, colors text via inline <span>s rather than row backgrounds, and
-# (Jenkins-specific) hides every file behind style="display: none" undone
-# only by an inline <script> that Jenkins' HTML Publisher's default CSP
-# blocks - the report then renders as nothing but its own black background.
-# cmd/covreport reads the same cover.out profile and renders a
-# self-contained report (line numbers, hit/miss row coloring, per-line hit
-# counts, and an overall total) with no script dependency at all.
+# counts, colors text via inline <span>s rather than row backgrounds, is a
+# single page with no per-file browsing, and (Jenkins-specific) hides every
+# file behind style="display: none" undone only by an inline <script> that
+# Jenkins' HTML Publisher's default CSP blocks - the report then renders as
+# nothing but its own black background. cmd/covreport reads the same
+# cover.out profile and renders a self-contained, multi-page report (an
+# index of files to browse from, each with line numbers, hit/miss row
+# coloring and per-line hit counts) with no script dependency at all.
 check:
 	-CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test -coverprofile=cover.out ./...
 	-$(GO) tool cover -func=cover.out
-	-mkdir -p $(GO_COVERAGE_HTML_DIR)
-	-$(GO) run ./cmd/covreport -profile=cover.out -o=$(GO_COVERAGE_HTML_DIR)/index.html
+	-$(GO) run ./cmd/covreport -profile=cover.out -o=$(GO_COVERAGE_HTML_DIR)
 	CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test ./...
 style:
 	golangci-lint run --new-from-rev=$(NEW_FROM_REV)  ./...

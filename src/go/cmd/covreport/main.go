@@ -1,232 +1,32 @@
 // covreport renders a Go coverage profile (as produced by
-// `go test -coverprofile`) into a self-contained HTML report with line
-// numbers, per-line hit counts and hit/miss row coloring, plus an overall
-// total - none of which `go tool cover -html` provides.
+// `go test -coverprofile`) into a self-contained, multi-page HTML report:
+// an index listing every file with its coverage percentage, and one page
+// per file with line numbers, per-line hit counts and hit/miss row
+// coloring - none of which `go tool cover -html` provides.
 package main
 
 import (
-	"bufio"
+	"errors"
 	"flag"
 	"fmt"
-	"html"
+	"html/template"
 	"log"
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 )
 
-type block struct {
-	startLine, endLine int
-	numStmt, count     int
-}
-
-type fileProfile struct {
-	name   string // e.g. golang.zabbix.com/agent2/cmd/mock_server/mock_server.go
-	blocks []block
-}
-
-type lineInfo struct {
-	hasStmt bool
-	covered bool
-	count   int
-}
-
-var blockRe = regexp.MustCompile(`^(\d+)\.\d+,(\d+)\.\d+ (\d+) (\d+)$`)
-
-func main() {
-	profilePath := flag.String("profile", "", "coverage profile file, as written by 'go test -coverprofile'")
-	outPath := flag.String("o", "", "output HTML file path")
-	moduleDir := flag.String("moduledir", ".", "directory containing go.mod")
-	flag.Parse()
-
-	if *profilePath == "" || *outPath == "" {
-		log.Fatal("covreport: -profile and -o are required")
-	}
-
-	modulePath, err := readModulePath(filepath.Join(*moduleDir, "go.mod"))
-	if err != nil {
-		log.Fatalf("covreport: %v", err)
-	}
-
-	files, err := parseProfile(*profilePath)
-	if err != nil {
-		log.Fatalf("covreport: %v", err)
-	}
-
-	out, err := os.Create(*outPath)
-	if err != nil {
-		log.Fatalf("covreport: %v", err)
-	}
-	defer out.Close()
-
-	w := bufio.NewWriter(out)
-	defer w.Flush()
-
-	writeReport(w, files, modulePath, *moduleDir)
-}
-
-func readModulePath(goModPath string) (string, error) {
-	data, err := os.ReadFile(goModPath)
-	if err != nil {
-		return "", err
-	}
-	for _, line := range strings.Split(string(data), "\n") {
-		if rest, ok := strings.CutPrefix(line, "module "); ok {
-			return strings.TrimSpace(rest), nil
-		}
-	}
-	return "", fmt.Errorf("no module directive in %s", goModPath)
-}
-
-func parseProfile(path string) ([]fileProfile, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-
-	byFile := map[string][]block{}
-	var order []string
-
-	sc := bufio.NewScanner(f)
-	sc.Buffer(make([]byte, 64*1024), 10*1024*1024)
-	for sc.Scan() {
-		line := sc.Text()
-		if line == "" || strings.HasPrefix(line, "mode:") {
-			continue
-		}
-
-		colon := strings.LastIndex(line, ":")
-		if colon < 0 {
-			continue
-		}
-		name := line[:colon]
-
-		m := blockRe.FindStringSubmatch(line[colon+1:])
-		if m == nil {
-			continue
-		}
-		startLine, _ := strconv.Atoi(m[1])
-		endLine, _ := strconv.Atoi(m[2])
-		numStmt, _ := strconv.Atoi(m[3])
-		count, _ := strconv.Atoi(m[4])
-
-		if _, ok := byFile[name]; !ok {
-			order = append(order, name)
-		}
-		byFile[name] = append(byFile[name], block{startLine, endLine, numStmt, count})
-	}
-	if err := sc.Err(); err != nil {
-		return nil, err
-	}
-
-	sort.Strings(order)
-	files := make([]fileProfile, 0, len(order))
-	for _, name := range order {
-		blocks := byFile[name]
-		sort.Slice(blocks, func(i, j int) bool { return blocks[i].startLine < blocks[j].startLine })
-		files = append(files, fileProfile{name: name, blocks: blocks})
-	}
-	return files, nil
-}
-
-func writeReport(w *bufio.Writer, files []fileProfile, modulePath, moduleDir string) {
-	fmt.Fprint(w, htmlHead)
-
-	var totalStmt, coveredStmt int
-	var bodies []string
-	for _, f := range files {
-		body, stmt, covered := renderFile(f, modulePath, moduleDir)
-		bodies = append(bodies, body)
-		totalStmt += stmt
-		coveredStmt += covered
-	}
-
-	pct := 0.0
-	if totalStmt > 0 {
-		pct = 100 * float64(coveredStmt) / float64(totalStmt)
-	}
-	fmt.Fprintf(w, "<div id=\"total\">Total coverage: %.1f%% (%d/%d statements)</div>\n", pct, coveredStmt, totalStmt)
-
-	for _, body := range bodies {
-		w.WriteString(body)
-	}
-
-	fmt.Fprint(w, htmlTail)
-}
-
-// renderFile returns the HTML for one file plus its total/covered statement counts.
-func renderFile(f fileProfile, modulePath, moduleDir string) (string, int, int) {
-	var b strings.Builder
-
-	rel := strings.TrimPrefix(f.name, modulePath+"/")
-	data, err := os.ReadFile(filepath.Join(moduleDir, rel))
-	if err != nil {
-		fmt.Fprintf(&b, "<h2>%s</h2><p class=\"err\">could not read source: %s</p>\n",
-			html.EscapeString(rel), html.EscapeString(err.Error()))
-		return b.String(), 0, 0
-	}
-
-	lines := strings.Split(strings.TrimSuffix(string(data), "\n"), "\n")
-	li := make([]lineInfo, len(lines)+2)
-
-	var totalStmt, coveredStmt int
-	for _, blk := range f.blocks {
-		totalStmt += blk.numStmt
-		if blk.count > 0 {
-			coveredStmt += blk.numStmt
-		}
-		for ln := blk.startLine; ln <= blk.endLine && ln < len(li); ln++ {
-			li[ln].hasStmt = true
-			if blk.count > li[ln].count {
-				li[ln].count = blk.count
-			}
-			if blk.count > 0 {
-				li[ln].covered = true
-			}
-		}
-	}
-
-	pct := 0.0
-	if totalStmt > 0 {
-		pct = 100 * float64(coveredStmt) / float64(totalStmt)
-	}
-	fmt.Fprintf(&b, "<h2>%s <span class=\"pct\">(%.1f%%)</span></h2>\n", html.EscapeString(rel), pct)
-	b.WriteString("<table class=\"cov\">\n")
-	for i, line := range lines {
-		ln := i + 1
-		info := li[ln]
-		class := "nostmt"
-		count := ""
-		if info.hasStmt {
-			count = strconv.Itoa(info.count)
-			if info.covered {
-				class = "hit"
-			} else {
-				class = "miss"
-			}
-		}
-		fmt.Fprintf(&b, "<tr class=\"%s\"><td class=\"ln\">%d</td><td class=\"cnt\">%s</td><td class=\"src\">%s</td></tr>\n",
-			class, ln, count, html.EscapeString(line))
-	}
-	b.WriteString("</table>\n")
-
-	return b.String(), totalStmt, coveredStmt
-}
-
-const htmlHead = `<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<title>Go Coverage Report</title>
-<style>
-body { font-family: Menlo, Consolas, monospace; background: #ffffff; color: #222; margin: 0; padding: 0 0 40px; }
+const cssStyle = `
+body { font-family: Menlo, Consolas, monospace; background: #fff; color: #222; margin: 0; padding: 0 0 40px; }
+a { color: #06c; text-decoration: none; }
+a:hover { text-decoration: underline; }
 #total { padding: 10px; font-weight: bold; font-size: 14px; border-bottom: 1px solid #ddd; }
-h2 { margin: 20px 10px 4px; font-size: 13px; }
-h2 .pct { color: #777; font-weight: normal; }
+table.files { border-collapse: collapse; margin: 10px; font-size: 13px; }
+table.files th, table.files td { padding: 4px 12px; text-align: left; border-bottom: 1px solid #eee; }
+table.files td.pct { text-align: right; }
 p.err { margin: 0 10px; color: #a00; }
 table.cov { border-collapse: collapse; width: 100%; font-size: 12px; }
 table.cov td { padding: 0 6px; white-space: pre; vertical-align: top; }
@@ -235,11 +35,373 @@ table.cov td.cnt { text-align: right; color: #555; width: 1%; }
 tr.hit { background: #dbf5db; }
 tr.miss { background: #fbdcdc; }
 tr.nostmt { background: transparent; }
-</style>
+`
+
+const pageHead = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>{{.Title}}</title>
+<style>` + cssStyle + `</style>
 </head>
 <body>
 `
 
-const htmlTail = `</body>
+const pageTail = `</body>
 </html>
 `
+
+const indexTemplateSrc = pageHead + `<div id="total">Total coverage: {{printf "%.1f" .Pct}}% ` +
+	`({{.Covered}}/{{.Stmt}} statements)</div>
+<table class="files">
+<tr><th>File</th><th>Statements</th><th>Coverage</th></tr>
+{{range .Files}}<tr><td><a href="{{.Href}}">{{.Rel}}</a></td><td>{{.Covered}}/{{.Stmt}}</td>` +
+	`<td class="pct">{{printf "%.1f" .Pct}}%</td></tr>
+{{end}}</table>
+` + pageTail
+
+const fileTemplateSrc = pageHead + `<div id="total"><a href="index.html">&larr; all files</a> ` +
+	`&mdash; {{.Rel}} ({{printf "%.1f" .Pct}}%)</div>
+<table class="cov">
+{{range .Rows}}<tr class="{{.Class}}"><td class="ln">{{.Num}}</td><td class="cnt">{{.Count}}</td>` +
+	`<td class="src">{{.Src}}</td></tr>
+{{end}}</table>
+` + pageTail
+
+var (
+	//nolint:gochecknoglobals // parsed once at startup and reused for every file page
+	indexTemplate = template.Must(template.New("index").Parse(indexTemplateSrc))
+	//nolint:gochecknoglobals // parsed once at startup and reused for every file page
+	fileTemplate = template.Must(template.New("file").Parse(fileTemplateSrc))
+	blockRe      = regexp.MustCompile(`^(\d+)\.\d+,(\d+)\.\d+ (\d+) (\d+)$`)
+
+	errNoModuleDirective = errors.New("no module directive found in go.mod")
+	errMissingFlags      = errors.New("-profile and -o are required")
+)
+
+type block struct {
+	startLine, endLine int
+	numStmt, count     int
+}
+
+type profile struct {
+	rel    string
+	blocks []block
+}
+
+type lineRow struct {
+	Num   int
+	Count string
+	Class string
+	Src   string
+}
+
+type filePageData struct {
+	Title string
+	Rel   string
+	Pct   float64
+	Rows  []lineRow
+}
+
+type fileSummary struct {
+	Rel     string
+	Href    string
+	Stmt    int
+	Covered int
+	Pct     float64
+}
+
+type indexPageData struct {
+	Title   string
+	Stmt    int
+	Covered int
+	Pct     float64
+	Files   []fileSummary
+}
+
+func main() {
+	profilePath := flag.String("profile", "", "coverage profile file, as written by 'go test -coverprofile'")
+	outDir := flag.String("o", "", "output directory for the HTML report")
+	moduleDir := flag.String("moduledir", ".", "directory containing go.mod")
+
+	flag.Parse()
+
+	err := run(*profilePath, *outDir, *moduleDir)
+	if err != nil {
+		log.Fatalf("covreport: %v", err)
+	}
+}
+
+func run(profilePath, outDir, moduleDir string) error {
+	if profilePath == "" || outDir == "" {
+		return errMissingFlags
+	}
+
+	modulePath, err := readModulePath(filepath.Join(moduleDir, "go.mod"))
+	if err != nil {
+		return err
+	}
+
+	profiles, err := parseProfile(profilePath)
+	if err != nil {
+		return err
+	}
+
+	err = os.MkdirAll(outDir, 0o750)
+	if err != nil {
+		return fmt.Errorf("creating %s: %w", outDir, err)
+	}
+
+	return writeReport(profiles, modulePath, moduleDir, outDir)
+}
+
+func readModulePath(goModPath string) (string, error) {
+	//nolint:gosec // goModPath is a build-time flag under our own control, not attacker input
+	data, err := os.ReadFile(goModPath)
+	if err != nil {
+		return "", fmt.Errorf("reading %s: %w", goModPath, err)
+	}
+
+	for line := range strings.SplitSeq(string(data), "\n") {
+		rest, ok := strings.CutPrefix(line, "module ")
+		if ok {
+			return strings.TrimSpace(rest), nil
+		}
+	}
+
+	return "", fmt.Errorf("%w: %s", errNoModuleDirective, goModPath)
+}
+
+func parseProfile(path string) ([]profile, error) {
+	//nolint:gosec // path is a build-time flag under our own control, not attacker input
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("reading %s: %w", path, err)
+	}
+
+	byFile := make(map[string][]block)
+
+	var order []string
+
+	for line := range strings.SplitSeq(string(data), "\n") {
+		if line == "" || strings.HasPrefix(line, "mode:") {
+			continue
+		}
+
+		name, blk, ok := parseProfileLine(line)
+		if !ok {
+			continue
+		}
+
+		if _, ok := byFile[name]; !ok {
+			order = append(order, name)
+		}
+
+		byFile[name] = append(byFile[name], blk)
+	}
+
+	slices.Sort(order)
+
+	profiles := make([]profile, 0, len(order))
+
+	for _, name := range order {
+		blocks := byFile[name]
+		slices.SortFunc(blocks, func(a, b block) int { return a.startLine - b.startLine })
+		profiles = append(profiles, profile{rel: name, blocks: blocks})
+	}
+
+	return profiles, nil
+}
+
+// parseProfileLine parses one non-empty, non-mode line of a coverage
+// profile: "<file>:<startLine>.<startCol>,<endLine>.<endCol> <numStmt> <count>".
+func parseProfileLine(line string) (string, block, bool) {
+	colon := strings.LastIndex(line, ":")
+	if colon < 0 {
+		return "", block{}, false
+	}
+
+	m := blockRe.FindStringSubmatch(line[colon+1:])
+	if m == nil {
+		return "", block{}, false
+	}
+
+	startLine, err := strconv.Atoi(m[1])
+	if err != nil {
+		return "", block{}, false
+	}
+
+	endLine, err := strconv.Atoi(m[2])
+	if err != nil {
+		return "", block{}, false
+	}
+
+	numStmt, err := strconv.Atoi(m[3])
+	if err != nil {
+		return "", block{}, false
+	}
+
+	count, err := strconv.Atoi(m[4])
+	if err != nil {
+		return "", block{}, false
+	}
+
+	return line[:colon], block{startLine, endLine, numStmt, count}, true
+}
+
+func writeReport(profiles []profile, modulePath, moduleDir, outDir string) error {
+	summaries := make([]fileSummary, 0, len(profiles))
+
+	var totalStmt, totalCovered int
+
+	for _, p := range profiles {
+		rel := strings.TrimPrefix(p.rel, modulePath+"/")
+		href := pageFileName(rel)
+
+		stmt, covered, err := writeFilePage(p, rel, filepath.Join(moduleDir, rel), filepath.Join(outDir, href))
+		if err != nil {
+			return err
+		}
+
+		totalStmt += stmt
+		totalCovered += covered
+		summaries = append(summaries, fileSummary{
+			Rel:     rel,
+			Href:    href,
+			Stmt:    stmt,
+			Covered: covered,
+			Pct:     pct(covered, stmt),
+		})
+	}
+
+	return writeIndexPage(summaries, totalStmt, totalCovered, filepath.Join(outDir, "index.html"))
+}
+
+func writeIndexPage(files []fileSummary, totalStmt, totalCovered int, outPath string) error {
+	out, err := os.Create(outPath) //nolint:gosec // outPath is derived from a build-time flag, not attacker input
+	if err != nil {
+		return fmt.Errorf("creating %s: %w", outPath, err)
+	}
+	defer closeAndLog(out)
+
+	data := indexPageData{
+		Title:   "Go Coverage Report",
+		Stmt:    totalStmt,
+		Covered: totalCovered,
+		Pct:     pct(totalCovered, totalStmt),
+		Files:   files,
+	}
+
+	err = indexTemplate.Execute(out, data)
+	if err != nil {
+		return fmt.Errorf("rendering %s: %w", outPath, err)
+	}
+
+	return nil
+}
+
+// writeFilePage renders one file's annotated source to outPath and returns
+// its total and covered statement counts.
+func writeFilePage(p profile, rel, srcPath, outPath string) (int, int, error) {
+	//nolint:gosec // srcPath is derived from a build-time flag, not attacker input
+	src, err := os.ReadFile(srcPath)
+	if err != nil {
+		return 0, 0, fmt.Errorf("reading %s: %w", srcPath, err)
+	}
+
+	rows, stmt, covered := buildRows(src, p.blocks)
+
+	out, err := os.Create(outPath) //nolint:gosec // outPath is derived from a build-time flag, not attacker input
+	if err != nil {
+		return 0, 0, fmt.Errorf("creating %s: %w", outPath, err)
+	}
+	defer closeAndLog(out)
+
+	data := filePageData{
+		Title: rel + " - Go Coverage Report",
+		Rel:   rel,
+		Pct:   pct(covered, stmt),
+		Rows:  rows,
+	}
+
+	err = fileTemplate.Execute(out, data)
+	if err != nil {
+		return 0, 0, fmt.Errorf("rendering %s: %w", outPath, err)
+	}
+
+	return stmt, covered, nil
+}
+
+// buildRows maps each coverage block onto every source line it spans and
+// returns one lineRow per source line, plus the file's total/covered
+// statement counts.
+func buildRows(src []byte, blocks []block) ([]lineRow, int, int) {
+	lines := strings.Split(strings.TrimSuffix(string(src), "\n"), "\n")
+
+	hasStmt := make(map[int]bool, len(lines))
+	covered := make(map[int]bool, len(lines))
+	counts := make(map[int]int, len(lines))
+
+	var totalStmt, coveredStmt int
+
+	for _, blk := range blocks {
+		totalStmt += blk.numStmt
+
+		if blk.count > 0 {
+			coveredStmt += blk.numStmt
+		}
+
+		for ln := blk.startLine; ln <= blk.endLine; ln++ {
+			hasStmt[ln] = true
+
+			if blk.count > counts[ln] {
+				counts[ln] = blk.count
+			}
+
+			if blk.count > 0 {
+				covered[ln] = true
+			}
+		}
+	}
+
+	rows := make([]lineRow, 0, len(lines))
+
+	for i, src := range lines {
+		ln := i + 1
+
+		row := lineRow{Num: ln, Src: src, Class: "nostmt"}
+		if hasStmt[ln] {
+			row.Count = strconv.Itoa(counts[ln])
+			row.Class = "miss"
+
+			if covered[ln] {
+				row.Class = "hit"
+			}
+		}
+
+		rows = append(rows, row)
+	}
+
+	return rows, totalStmt, coveredStmt
+}
+
+// pageFileName turns a package-relative source path into a report-relative
+// HTML file name, e.g. "pkg/inet/hostname.go" -> "pkg_inet_hostname.go.html".
+func pageFileName(rel string) string {
+	return strings.ReplaceAll(rel, "/", "_") + ".html"
+}
+
+func pct(covered, total int) float64 {
+	if total == 0 {
+		return 0
+	}
+
+	return 100 * float64(covered) / float64(total)
+}
+
+func closeAndLog(f *os.File) {
+	err := f.Close()
+	if err != nil {
+		log.Printf("covreport: closing %s: %v", f.Name(), err)
+	}
+}
