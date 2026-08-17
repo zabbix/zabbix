@@ -68,6 +68,7 @@ clean-go-build:
 	-rm -f bin/mock_server
 	-rm -f bin/zabbix_agent2
 	-rm -f bin/zabbix_web_service
+	-rm -f cover.out cover.html
 
 clean-sbom:
 	-rm -f sbom-mod.json
@@ -166,8 +167,15 @@ sbom-mod: sbom-mod.json
 
 sbom: sbom-apps sbom-mod
 
+# Coverage is collected as a separate, best-effort run after the real pass/fail run above: it
+# must not turn a passing test suite into a failing build (e.g. some toolchains cannot instrument
+# coverage for packages that have no test files at all), so its exit status is deliberately not
+# allowed to fail this target.
 check:
 	CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test ./...
+	-CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test -coverprofile=cover.out ./...
+	-$(GO) tool cover -func=cover.out
+	-$(GO) tool cover -html=cover.out -o cover.html
 style:
 	golangci-lint run --new-from-rev=$(NEW_FROM_REV)  ./...
 format:
