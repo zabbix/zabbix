@@ -91,7 +91,8 @@ func TestGetDiscovery(t *testing.T) {
 	t.Run("-SysfsNotAvailable", func(t *testing.T) {
 		withPath(t, &sysBlkdevLocation, t.TempDir()+"/does-not-exist/")
 
-		if _, err := getDiscovery(); !errors.Is(err, errCannotObtainDevInfo) {
+		_, err := getDiscovery()
+		if !errors.Is(err, errCannotObtainDevInfo) {
 			t.Fatalf("getDiscovery() error = %v, want %v", err, errCannotObtainDevInfo)
 		}
 	})
