@@ -68,7 +68,8 @@ clean-go-build:
 	-rm -f bin/mock_server
 	-rm -f bin/zabbix_agent2
 	-rm -f bin/zabbix_web_service
-	-rm -f cover.out cover.html
+	-rm -f cover.out
+	-rm -rf $(GO_COVERAGE_HTML_DIR)
 
 clean-sbom:
 	-rm -f sbom-mod.json
@@ -167,15 +168,24 @@ sbom-mod: sbom-mod.json
 
 sbom: sbom-apps sbom-mod
 
-# Coverage is collected as a separate, best-effort run after the real pass/fail run above: it
-# must not turn a passing test suite into a failing build (e.g. some toolchains cannot instrument
-# coverage for packages that have no test files at all), so its exit status is deliberately not
-# allowed to fail this target.
+# Coverage is collected first, as a separate, best-effort run, so the HTML report is written to
+# disk (and can be archived/published) even when the real pass/fail run below fails - Make stops a
+# recipe at the first non-prefixed failing command, so if coverage ran *after* that run, a failing
+# test suite would mean no report was ever produced. Its exit status is deliberately not allowed
+# to fail this target (e.g. some toolchains cannot instrument coverage for packages that have no
+# test files at all).
+#
+# The HTML report is written to <top>/tests_results/html-go/index.html - a sibling of the cmocka
+# lcov report at <top>/tests_results/html - so a Jenkins publishHTML step can be pointed at it the
+# same way (reportDir: '.../tests_results/html-go', reportFiles: 'index.html').
+GO_COVERAGE_HTML_DIR = ../../tests_results/html-go
+
 check:
-	CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test ./...
 	-CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test -coverprofile=cover.out ./...
 	-$(GO) tool cover -func=cover.out
-	-$(GO) tool cover -html=cover.out -o cover.html
+	-mkdir -p $(GO_COVERAGE_HTML_DIR)
+	-$(GO) tool cover -html=cover.out -o $(GO_COVERAGE_HTML_DIR)/index.html
+	CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test ./...
 style:
 	golangci-lint run --new-from-rev=$(NEW_FROM_REV)  ./...
 format:
