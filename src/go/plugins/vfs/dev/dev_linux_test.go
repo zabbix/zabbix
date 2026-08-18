@@ -57,87 +57,45 @@ func TestIsSysfsAvailable(t *testing.T) {
 
 //nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestResolveSysfsDevType(t *testing.T) {
-	rdev := unix.Mkdev(8, 0) // matching the "8:0" sysfs directory written by setup() below
-
-	setup := func(t *testing.T, deviceType, uevent string) {
-		t.Helper()
-
-		dir := t.TempDir()
-		withPath(t, &sysBlkdevLocation, dir+"/")
-
-		if deviceType != "" {
-			writeFile(t, filepath.Join(dir, "8:0", "device", "type"), deviceType)
-		}
-
-		if uevent != "" {
-			writeFile(t, filepath.Join(dir, "8:0", "uevent"), uevent)
-		}
+	tests := []struct {
+		name        string
+		deviceType  string // "device/type" file content, or "" to leave the file absent
+		uevent      string // "uevent" file content, or "" to leave the file absent
+		isSymlink   bool
+		wantDevType string
+		wantBypass  bool
+	}{
+		{"+RomDeviceType", "5\n", "DEVTYPE=disk\n", false, devTypeRomString, false},
+		{"+RomDeviceTypeSymlinkIsBypassed", "5\n", "", true, "", true},
+		// device/type only ever identifies the ROM type; any other value is ignored and the
+		// type still comes from uevent
+		{"+NonRomDeviceTypeFallsBackToUevent", "0\n", "DEVTYPE=disk\n", false, "disk", false},
+		{"+MalformedDeviceTypeFallsBackToUevent", "not-a-number\n", "DEVTYPE=disk\n", false, "disk", false},
+		{"+UeventWithoutDeviceType", "", "DEVTYPE=partition\n", false, "partition", false},
+		{"-UeventWithoutDevtypeLine", "", "MAJOR=8\nMINOR=0\n", false, "", false},
+		{"-NeitherFilePresent", "", "", false, "", false},
 	}
 
-	t.Run("+RomDeviceType", func(t *testing.T) {
-		setup(t, "5\n", "DEVTYPE=disk\n")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			withPath(t, &sysBlkdevLocation, dir+"/")
 
-		devType, bypass := resolveSysfsDevType(rdev, false)
-		if devType != devTypeRomString || bypass {
-			t.Fatalf("resolveSysfsDevType() = (%q, %v), want (%q, false)", devType, bypass, devTypeRomString)
-		}
-	})
+			if tt.deviceType != "" {
+				writeFile(t, filepath.Join(dir, "8:0", "device", "type"), tt.deviceType)
+			}
 
-	t.Run("+RomDeviceTypeSymlinkIsBypassed", func(t *testing.T) {
-		setup(t, "5\n", "")
+			if tt.uevent != "" {
+				writeFile(t, filepath.Join(dir, "8:0", "uevent"), tt.uevent)
+			}
 
-		devType, bypass := resolveSysfsDevType(rdev, true)
-		if devType != "" || !bypass {
-			t.Fatalf("resolveSysfsDevType() = (%q, %v), want (\"\", true)", devType, bypass)
-		}
-	})
-
-	// device/type only ever identifies the ROM type; any other value is ignored and the type
-	// still comes from uevent
-	t.Run("+NonRomDeviceTypeFallsBackToUevent", func(t *testing.T) {
-		setup(t, "0\n", "DEVTYPE=disk\n")
-
-		devType, bypass := resolveSysfsDevType(rdev, false)
-		if devType != "disk" || bypass {
-			t.Fatalf("resolveSysfsDevType() = (%q, %v), want (\"disk\", false)", devType, bypass)
-		}
-	})
-
-	t.Run("+MalformedDeviceTypeFallsBackToUevent", func(t *testing.T) {
-		setup(t, "not-a-number\n", "DEVTYPE=disk\n")
-
-		devType, bypass := resolveSysfsDevType(rdev, false)
-		if devType != "disk" || bypass {
-			t.Fatalf("resolveSysfsDevType() = (%q, %v), want (\"disk\", false)", devType, bypass)
-		}
-	})
-
-	t.Run("+UeventWithoutDeviceType", func(t *testing.T) {
-		setup(t, "", "DEVTYPE=partition\n")
-
-		devType, bypass := resolveSysfsDevType(rdev, false)
-		if devType != "partition" || bypass {
-			t.Fatalf("resolveSysfsDevType() = (%q, %v), want (\"partition\", false)", devType, bypass)
-		}
-	})
-
-	t.Run("-UeventWithoutDevtypeLine", func(t *testing.T) {
-		setup(t, "", "MAJOR=8\nMINOR=0\n")
-
-		devType, bypass := resolveSysfsDevType(rdev, false)
-		if devType != "" || bypass {
-			t.Fatalf("resolveSysfsDevType() = (%q, %v), want (\"\", false)", devType, bypass)
-		}
-	})
-
-	t.Run("-NeitherFilePresent", func(t *testing.T) {
-		setup(t, "", "")
-
-		devType, bypass := resolveSysfsDevType(rdev, false)
-		if devType != "" || bypass {
-			t.Fatalf("resolveSysfsDevType() = (%q, %v), want (\"\", false)", devType, bypass)
-		}
-	})
+			devType, bypass := resolveSysfsDevType(unix.Mkdev(8, 0), tt.isSymlink)
+			if devType != tt.wantDevType || bypass != tt.wantBypass {
+				t.Fatalf("resolveSysfsDevType() = (%q, %v), want (%q, %v)",
+					devType, bypass, tt.wantDevType, tt.wantBypass)
+			}
+		})
+	}
 }
 
 //nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially

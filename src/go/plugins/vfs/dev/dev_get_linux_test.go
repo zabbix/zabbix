@@ -748,6 +748,34 @@ func TestVfsDevGetDevicesCollectsPartitions(t *testing.T) {
 	}
 }
 
+// The vfs.dev.get FR requires that vfs.dev.get and vfs.dev.discovery report equal sets of block
+// devices. Both getDiscovery() and vfsDevGet() are built on the very same getDevRecords() device
+// list (devs/rdevs here stand in for it, since populating it for real requires block device nodes
+// - see TestGetDevRecords), so this guards the invariant that device_stats mode - the one mode
+// that reports every recognized type (disks, roms and partitions alike) - never diverges from
+// that shared list, e.g. by silently dropping a type that isDisk/isPartition don't recognize.
+//
+//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
+func TestVfsDevGetDeviceStatsMatchesDiscoverySet(t *testing.T) {
+	_, devs, rdevs := setupDisksDevicesFixture(t)
+
+	discovered := map[string]bool{}
+	for _, dev := range devs {
+		discovered[dev.Name] = true
+	}
+
+	out := vfsDevGetDeviceStats(devs, rdevs, nil)
+
+	reported := map[string]bool{}
+	for _, cfg := range out.Cfg {
+		reported[cfg.Name] = true
+	}
+
+	if diff := cmp.Diff(discovered, reported); diff != "" {
+		t.Fatalf("vfs.dev.get[device_stats] device set != vfs.dev.discovery device set (-discovery +get):\n%s", diff)
+	}
+}
+
 //nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestVfsDevGetEndToEnd(t *testing.T) {
 	t.Run("-TooManyParameters", func(t *testing.T) {
