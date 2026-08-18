@@ -23,6 +23,45 @@ files:
 out:
   json: '[{"{#DEVNAME}":"sda","{#DEVTYPE}":""}]'
 ---
+# sysfs is mounted and "device/type" is readable, but its value is a valid SCSI peripheral type
+# other than ROM (5); it is therefore ignored and the device type still comes from "uevent"
+test case: device/type present but not the SCSI ROM type, devtype still taken from uevent
+directories:
+  /dev/:
+    - sda
+  /sys/dev/block/:
+    - 8:0
+block devices:
+  /dev/sda:
+    major: 8
+    minor: 0
+files:
+  /sys/dev/block/8:0/device/type: |
+    0
+  /sys/dev/block/8:0/uevent: |
+    DEVTYPE=disk
+out:
+  json: '[{"{#DEVNAME}":"sda","{#DEVTYPE}":"disk"}]'
+---
+# sysfs is mounted, "device/type" is missing, and the "uevent" file exists but has no line
+# starting with "DEVTYPE=", so an empty device type is reported
+test case: uevent file without a DEVTYPE line, empty devtype reported
+directories:
+  /dev/:
+    - sda
+  /sys/dev/block/:
+    - 8:0
+block devices:
+  /dev/sda:
+    major: 8
+    minor: 0
+files:
+  /sys/dev/block/8:0/uevent: |
+    MAJOR=8
+    MINOR=0
+out:
+  json: '[{"{#DEVNAME}":"sda","{#DEVTYPE}":""}]'
+---
 # sysfs is mounted, device type comes from the "uevent" file since "device/type" is missing
 test case: devtype from uevent file
 directories:

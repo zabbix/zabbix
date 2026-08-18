@@ -18,6 +18,8 @@ import (
 	"errors"
 	"path/filepath"
 	"testing"
+
+	"golang.org/x/sys/unix"
 )
 
 //nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
@@ -54,6 +56,91 @@ func TestIsSysfsAvailable(t *testing.T) {
 }
 
 //nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
+func TestResolveSysfsDevType(t *testing.T) {
+	rdev := unix.Mkdev(8, 0) // matching the "8:0" sysfs directory written by setup() below
+
+	setup := func(t *testing.T, deviceType, uevent string) {
+		t.Helper()
+
+		dir := t.TempDir()
+		withPath(t, &sysBlkdevLocation, dir+"/")
+
+		if deviceType != "" {
+			writeFile(t, filepath.Join(dir, "8:0", "device", "type"), deviceType)
+		}
+
+		if uevent != "" {
+			writeFile(t, filepath.Join(dir, "8:0", "uevent"), uevent)
+		}
+	}
+
+	t.Run("+RomDeviceType", func(t *testing.T) {
+		setup(t, "5\n", "DEVTYPE=disk\n")
+
+		devType, bypass := resolveSysfsDevType(rdev, false)
+		if devType != devTypeRomString || bypass {
+			t.Fatalf("resolveSysfsDevType() = (%q, %v), want (%q, false)", devType, bypass, devTypeRomString)
+		}
+	})
+
+	t.Run("+RomDeviceTypeSymlinkIsBypassed", func(t *testing.T) {
+		setup(t, "5\n", "")
+
+		devType, bypass := resolveSysfsDevType(rdev, true)
+		if devType != "" || !bypass {
+			t.Fatalf("resolveSysfsDevType() = (%q, %v), want (\"\", true)", devType, bypass)
+		}
+	})
+
+	// device/type only ever identifies the ROM type; any other value is ignored and the type
+	// still comes from uevent
+	t.Run("+NonRomDeviceTypeFallsBackToUevent", func(t *testing.T) {
+		setup(t, "0\n", "DEVTYPE=disk\n")
+
+		devType, bypass := resolveSysfsDevType(rdev, false)
+		if devType != "disk" || bypass {
+			t.Fatalf("resolveSysfsDevType() = (%q, %v), want (\"disk\", false)", devType, bypass)
+		}
+	})
+
+	t.Run("+MalformedDeviceTypeFallsBackToUevent", func(t *testing.T) {
+		setup(t, "not-a-number\n", "DEVTYPE=disk\n")
+
+		devType, bypass := resolveSysfsDevType(rdev, false)
+		if devType != "disk" || bypass {
+			t.Fatalf("resolveSysfsDevType() = (%q, %v), want (\"disk\", false)", devType, bypass)
+		}
+	})
+
+	t.Run("+UeventWithoutDeviceType", func(t *testing.T) {
+		setup(t, "", "DEVTYPE=partition\n")
+
+		devType, bypass := resolveSysfsDevType(rdev, false)
+		if devType != "partition" || bypass {
+			t.Fatalf("resolveSysfsDevType() = (%q, %v), want (\"partition\", false)", devType, bypass)
+		}
+	})
+
+	t.Run("-UeventWithoutDevtypeLine", func(t *testing.T) {
+		setup(t, "", "MAJOR=8\nMINOR=0\n")
+
+		devType, bypass := resolveSysfsDevType(rdev, false)
+		if devType != "" || bypass {
+			t.Fatalf("resolveSysfsDevType() = (%q, %v), want (\"\", false)", devType, bypass)
+		}
+	})
+
+	t.Run("-NeitherFilePresent", func(t *testing.T) {
+		setup(t, "", "")
+
+		devType, bypass := resolveSysfsDevType(rdev, false)
+		if devType != "" || bypass {
+			t.Fatalf("resolveSysfsDevType() = (%q, %v), want (\"\", false)", devType, bypass)
+		}
+	})
+}
+
+//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestGetDevRecords(t *testing.T) {
 	t.Run("-CannotReadDirectory", func(t *testing.T) {
 		withPath(t, &devLocation, t.TempDir()+"/does-not-exist/")
@@ -65,9 +152,10 @@ func TestGetDevRecords(t *testing.T) {
 	})
 
 	// Non-device directory entries (regular files, "." and "..") are never reported, regardless
-	// of whether sysfs is available. Exercising the sysfs-aware branch that resolves a device's
-	// type from /sys/dev/block requires an actual block device node, which cannot be created
-	// without the CAP_MKNOD privilege; that branch is covered manually/in integration testing.
+	// of whether sysfs is available. getDevRecords() itself only gates entries on being a device
+	// node, which cannot be created without the CAP_MKNOD privilege and is covered manually/in
+	// integration testing; the sysfs type-resolution logic it delegates to is covered directly
+	// by TestResolveSysfsDevType, which needs no real device node.
 	t.Run("+NoDeviceEntries", func(t *testing.T) {
 		dir := t.TempDir()
 		withPath(t, &devLocation, dir+"/")

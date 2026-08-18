@@ -109,6 +109,62 @@ out:
   result: SYSINFO_RET_OK
   json: '{"config":[{"name":"sda","devid":"ata-ATA_Model_X_SN12345","type":"disk","path":"/dev/sda","model":"ATA Model X"}]}'
 ---
+# two symlinks in /dev/disk/by-id/ point to the same device, but the device model matches
+# neither symlink name, so the first symlink in lexicographical order is used as the devid
+test case: disks mode, devid falls back to the first by-id symlink when the model matches none
+directories:
+  /dev/:
+    - sda
+  /sys/dev/block/:
+    - 8:0
+  /dev/disk/by-id/:
+    - ata-Some_Other_Vendor
+    - wwn-0x5000000000000001
+block devices:
+  /dev/sda:
+    major: 8
+    minor: 0
+symlinks:
+  /dev/disk/by-id/ata-Some_Other_Vendor: /dev/sda
+  /dev/disk/by-id/wwn-0x5000000000000001: /dev/sda
+files:
+  /sys/dev/block/8:0/uevent: |
+    DEVTYPE=disk
+  /sys/dev/block/8:0/device/model: |
+    ATA Model X
+in:
+  key: "vfs.dev.get[disks]"
+out:
+  result: SYSINFO_RET_OK
+  json: '{"config":[{"name":"sda","devid":"ata-Some_Other_Vendor","type":"disk","path":"/dev/sda","model":"ATA Model X"}]}'
+---
+# /dev/disk/by-id/ contains a dangling symlink whose target is not declared in the "symlinks"
+# section, so realpath() fails for it; devids_init() silently skips it and it does not affect
+# devid resolution for the real device
+test case: disks mode, broken by-id symlink is ignored
+directories:
+  /dev/:
+    - sda
+  /sys/dev/block/:
+    - 8:0
+  /dev/disk/by-id/:
+    - dangling-link
+    - ata-ATA_Model_X_SN12345
+block devices:
+  /dev/sda:
+    major: 8
+    minor: 0
+symlinks:
+  /dev/disk/by-id/ata-ATA_Model_X_SN12345: /dev/sda
+files:
+  /sys/dev/block/8:0/uevent: |
+    DEVTYPE=disk
+in:
+  key: "vfs.dev.get[disks]"
+out:
+  result: SYSINFO_RET_OK
+  json: '{"config":[{"name":"sda","devid":"ata-ATA_Model_X_SN12345","type":"disk","path":"/dev/sda"}]}'
+---
 # a partition and a non-block device are excluded regardless of the regex, a symlinked alias
 # ("dvd") is bypassed entirely, and the regex further excludes "sda" from the "disk"/"rom" results
 test case: disks mode, type filtering combined with devnames regex
@@ -209,6 +265,54 @@ out:
   json: '{"config":[{"name":"sda","type":"disk","partitions":{"sda1":104857600,"sda2":52428800}}]}'
 ---
 # device_stats mode reports both disks and partitions, each with their own (possibly partial) stats
+test case: disk_stats mode, missing stat file omits the stats key entirely
+directories:
+  /dev/:
+    - sda
+  /sys/dev/block/:
+    - 8:0
+block devices:
+  /dev/sda:
+    major: 8
+    minor: 0
+files:
+  /sys/dev/block/8:0/uevent: |
+    DEVTYPE=disk
+in:
+  key: "vfs.dev.get[disk_stats]"
+out:
+  result: SYSINFO_RET_OK
+  json: '{"config":[{"name":"sda","type":"disk"}],"values":[{"name":"sda"}]}'
+---
+# a partition device node also appears directly under /dev/, as it normally would (e.g. /dev/sda1);
+# in "devices" mode only disks/roms are listed as top-level entries, so the partition is excluded
+# even though it is a valid, readable block device
+test case: devices mode, partition-type top-level device is excluded
+directories:
+  /dev/:
+    - sda
+    - sda1
+  /sys/dev/block/:
+    - 8:0
+    - 8:1
+block devices:
+  /dev/sda:
+    major: 8
+    minor: 0
+  /dev/sda1:
+    major: 8
+    minor: 1
+files:
+  /sys/dev/block/8:0/uevent: |
+    DEVTYPE=disk
+  /sys/dev/block/8:1/uevent: |
+    DEVTYPE=partition
+in:
+  key: "vfs.dev.get[devices]"
+out:
+  result: SYSINFO_RET_OK
+  json: '{"config":[{"name":"sda","type":"disk","partitions":{}}]}'
+---
 test case: device_stats mode, disks and partitions both reported
 directories:
   /dev/:

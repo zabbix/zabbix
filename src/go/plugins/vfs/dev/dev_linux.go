@@ -243,7 +243,78 @@ func isSysfsAvailable() (bool, error) {
 	return true, nil
 }
 
-//nolint:gocyclo,gocognit,cyclop // legacy code, suppressed until refactored
+// romTypeFromDeviceType reads "<major>:<minor>/device/type" and reports whether it identifies a
+// SCSI CD/DVD-ROM device (devTypeRom). A missing/unreadable file or a non-ROM value is not an
+// error: it just means the ROM type wasn't found there, and the caller falls back to uevent.
+func romTypeFromDeviceType(dirname string) bool {
+	filename := dirname + "/device/type"
+
+	//nolint:gosec // path is constructed from controlled, trusted components
+	file, err := os.Open(filename)
+	if err != nil {
+		return false
+	}
+	defer func() {
+		if err := file.Close(); err != nil {
+			log.Errf("cannot close file \"%s\"", filename)
+		}
+	}()
+
+	var devtype int
+
+	_, err = fmt.Fscanf(file, "%d\n", &devtype)
+
+	return err == nil && devtype == devTypeRom
+}
+
+// devTypeFromUevent reads the value of the "DEVTYPE=" line in "<major>:<minor>/uevent", or ""
+// if the file is missing/unreadable or has no such line.
+func devTypeFromUevent(dirname string) string {
+	filename := dirname + "uevent"
+
+	//nolint:gosec // path is constructed from controlled, trusted components
+	file, err := os.Open(filename)
+	if err != nil {
+		return ""
+	}
+	defer func() {
+		if err := file.Close(); err != nil {
+			log.Errf("cannot close file \"%s\"", filename)
+		}
+	}()
+
+	var devType string
+
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		if strings.HasPrefix(scanner.Text(), devtypePrefix) {
+			devType = scanner.Text()[len(devtypePrefix):]
+		}
+	}
+
+	return devType
+}
+
+// resolveSysfsDevType determines a device's {#DEVTYPE} from sysfs.
+//
+// "device/type" is consulted only to detect the ROM type; any other value (or a missing/
+// unreadable file) is ignored and the type is instead taken from the "uevent" file. A ROM device
+// whose /dev/ entry is a symlink (isSymlink) is a bypassed alias to an already-reported device
+// and must be excluded entirely by the caller.
+func resolveSysfsDevType(rdev uint64, isSymlink bool) (devType string, bypass bool) {
+	dirname := fmt.Sprintf("%s%d:%d/", sysBlkdevLocation, unix.Major(rdev), unix.Minor(rdev))
+
+	if romTypeFromDeviceType(dirname) {
+		if isSymlink {
+			return "", true
+		}
+
+		return devTypeRomString, false
+	}
+
+	return devTypeFromUevent(dirname), false
+}
+
 func getDevRecords(sysfs bool) ([]*devRecord, map[string]uint64, error) {
 	entries, err := os.ReadDir(devLocation)
 	if err != nil {
@@ -256,7 +327,7 @@ func getDevRecords(sysfs bool) ([]*devRecord, map[string]uint64, error) {
 	for _, entry := range entries {
 		var rdev uint64
 
-		bypass := 0
+		bypass := false
 		devname := devLocation + entry.Name()
 
 		stat, err := os.Stat(devname)
@@ -264,81 +335,32 @@ func getDevRecords(sysfs bool) ([]*devRecord, map[string]uint64, error) {
 			continue
 		}
 
-		//nolint:nestif // legacy code, suppressed until refactored
-		if stat.Mode()&os.ModeType == os.ModeDevice {
-			dev := &devRecord{Name: entry.Name()}
+		if stat.Mode()&os.ModeType != os.ModeDevice {
+			continue
+		}
 
-			if sysfs {
-				sysInfo, ok := stat.Sys().(*syscall.Stat_t)
+		dev := &devRecord{Name: entry.Name()}
 
-				if !ok {
-					// should never happen
-					log.Errf("cannot get device major and minor for \"%s\"", devname)
+		if sysfs {
+			sysInfo, ok := stat.Sys().(*syscall.Stat_t)
+			if !ok {
+				// should never happen
+				log.Errf("cannot get device major and minor for \"%s\"", devname)
 
-					continue
-				}
-
-				rdev = sysInfo.Rdev
-
-				dirname := fmt.Sprintf(
-					"%s%d:%d/",
-					sysBlkdevLocation,
-					unix.Major(rdev),
-					unix.Minor(rdev),
-				)
-
-				lstat, err := os.Lstat(devname)
-				if err == nil {
-					filename := dirname + "/device/type"
-					//nolint:gosec // path is constructed from controlled, trusted components
-					file, err := os.Open(filename)
-					if err == nil {
-						var devtype int
-
-						_, err = fmt.Fscanf(file, "%d\n", &devtype)
-						if err == nil {
-							//nolint:revive,nolintlint // legacy code, suppressed until refactored
-							if devtype == devTypeRom {
-								dev.Type = devTypeRomString
-
-								if lstat.Mode()&os.ModeSymlink != 0 {
-									bypass = 1
-								}
-							}
-						}
-
-						err = file.Close()
-						if err != nil {
-							log.Errf("cannot close file \"%s\"", filename)
-						}
-					}
-				}
-
-				if dev.Type == "" {
-					filename := dirname + "uevent"
-					//nolint:gosec // path is constructed from controlled, trusted components
-					file, err := os.Open(filename)
-					if err == nil {
-						scanner := bufio.NewScanner(file)
-						for scanner.Scan() {
-							//nolint:revive,nolintlint // legacy code, suppressed until refactored
-							if strings.HasPrefix(scanner.Text(), devtypePrefix) {
-								dev.Type = scanner.Text()[len(devtypePrefix):]
-							}
-						}
-
-						err = file.Close()
-						if err != nil {
-							log.Errf("cannot close file \"%s\"", filename)
-						}
-					}
-				}
+				continue
 			}
 
-			if bypass == 0 {
-				devs = append(devs, dev)
-				rdevs[entry.Name()] = rdev
+			rdev = sysInfo.Rdev
+
+			lstat, err := os.Lstat(devname)
+			if err == nil {
+				dev.Type, bypass = resolveSysfsDevType(rdev, lstat.Mode()&os.ModeSymlink != 0)
 			}
+		}
+
+		if !bypass {
+			devs = append(devs, dev)
+			rdevs[entry.Name()] = rdev
 		}
 	}
 

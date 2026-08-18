@@ -691,6 +691,26 @@ func TestVfsDevGetDisksReadsSysfsAttributes(t *testing.T) {
 	}
 }
 
+// a partition device node normally also appears directly under /dev/ (e.g. /dev/sda1); in
+// "devices" mode only disks/roms are listed as top-level entries, so it must be excluded even
+// without a devnames regex narrowing the results down to it
+//
+//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
+func TestVfsDevGetDevicesExcludesPartitions(t *testing.T) {
+	_, devs, rdevs := setupDisksDevicesFixture(t)
+
+	out := vfsDevGetDevices(devs, rdevs, nil)
+
+	names := map[string]bool{}
+	for _, cfg := range out.Cfg {
+		names[cfg.Name] = true
+	}
+
+	if len(out.Cfg) != 2 || !names["sda"] || !names["sr0"] {
+		t.Fatalf("vfsDevGetDevices() = %+v, want only \"sda\" and \"sr0\"", out.Cfg)
+	}
+}
+
 // unlike disks/disk_stats/devices mode, device_stats mode also reports "partition" typed entries
 // (dev_is_partition) alongside "disk" and "rom" (dev_is_disk)
 //
