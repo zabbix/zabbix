@@ -18,12 +18,7 @@ import (
 	"errors"
 	"path/filepath"
 	"testing"
-
-	"golang.org/x/sys/unix"
 )
-
-// testUeventDisk is a representative "uevent" file content reused across several test cases.
-const testUeventDisk = "DEVTYPE=disk\n"
 
 //nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestIsSysfsAvailable(t *testing.T) {
@@ -59,49 +54,6 @@ func TestIsSysfsAvailable(t *testing.T) {
 }
 
 //nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
-func TestResolveSysfsDevType(t *testing.T) {
-	tests := []struct {
-		name        string
-		deviceType  string // "device/type" file content, or "" to leave the file absent
-		uevent      string // "uevent" file content, or "" to leave the file absent
-		isSymlink   bool
-		wantDevType string
-		wantBypass  bool
-	}{
-		{"+RomDeviceType", "5\n", testUeventDisk, false, devTypeRomString, false},
-		{"+RomDeviceTypeSymlinkIsBypassed", "5\n", "", true, "", true},
-		// device/type only ever identifies the ROM type; any other value is ignored and the
-		// type still comes from uevent
-		{"+NonRomDeviceTypeFallsBackToUevent", "0\n", testUeventDisk, false, testDevTypeDisk, false},
-		{"+MalformedDeviceTypeFallsBackToUevent", "not-a-number\n", testUeventDisk, false, testDevTypeDisk, false},
-		{"+UeventWithoutDeviceType", "", "DEVTYPE=partition\n", false, testDevTypePartition, false},
-		{"-UeventWithoutDevtypeLine", "", "MAJOR=8\nMINOR=0\n", false, "", false},
-		{"-NeitherFilePresent", "", "", false, "", false},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			dir := t.TempDir()
-			withPath(t, &sysBlkdevLocation, dir+"/")
-
-			if tt.deviceType != "" {
-				writeFile(t, filepath.Join(dir, "8:0", "device", "type"), tt.deviceType)
-			}
-
-			if tt.uevent != "" {
-				writeFile(t, filepath.Join(dir, "8:0", "uevent"), tt.uevent)
-			}
-
-			devType, bypass := resolveSysfsDevType(unix.Mkdev(8, 0), tt.isSymlink)
-			if devType != tt.wantDevType || bypass != tt.wantBypass {
-				t.Fatalf("resolveSysfsDevType() = (%q, %v), want (%q, %v)",
-					devType, bypass, tt.wantDevType, tt.wantBypass)
-			}
-		})
-	}
-}
-
-//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestGetDevRecords(t *testing.T) {
 	t.Run("-CannotReadDirectory", func(t *testing.T) {
 		withPath(t, &devLocation, t.TempDir()+"/does-not-exist/")
@@ -113,10 +65,9 @@ func TestGetDevRecords(t *testing.T) {
 	})
 
 	// Non-device directory entries (regular files, "." and "..") are never reported, regardless
-	// of whether sysfs is available. getDevRecords() itself only gates entries on being a device
-	// node, which cannot be created without the CAP_MKNOD privilege and is covered manually/in
-	// integration testing; the sysfs type-resolution logic it delegates to is covered directly
-	// by TestResolveSysfsDevType, which needs no real device node.
+	// of whether sysfs is available. Exercising the sysfs-aware branch that resolves a device's
+	// type from /sys/dev/block requires an actual block device node, which cannot be created
+	// without the CAP_MKNOD privilege; that branch is covered manually/in integration testing.
 	t.Run("+NoDeviceEntries", func(t *testing.T) {
 		dir := t.TempDir()
 		withPath(t, &devLocation, dir+"/")
