@@ -33,10 +33,12 @@ const (
 	// testATAModel is a representative "device/model" sysfs value reused across several test cases.
 	testATAModel = "ATA Model X"
 
-	testModeDisks   = "disks"
-	testModeDevices = "devices"
-	testInvalidMode = "bogus"
-	testRegexSD     = "^sd"
+	testModeDisks       = "disks"
+	testModeDiskStats   = "disk_stats"
+	testModeDevices     = "devices"
+	testModeDeviceStats = "device_stats"
+	testInvalidMode     = "bogus"
+	testRegexSD         = "^sd"
 
 	testDevTypeDisk      = "disk"
 	testDevTypePartition = "partition"
@@ -62,9 +64,9 @@ func TestVfsDevGetParseModeParam(t *testing.T) {
 	}{
 		{"+Empty", "", modeDisks, false},
 		{"+Disks", testModeDisks, modeDisks, false},
-		{"+DiskStats", "disk_stats", modeDiskStats, false},
+		{"+DiskStats", testModeDiskStats, modeDiskStats, false},
 		{"+Devices", testModeDevices, modeDevices, false},
-		{"+DeviceStats", "device_stats", modeDeviceStats, false},
+		{"+DeviceStats", testModeDeviceStats, modeDeviceStats, false},
 		{"-Unknown", testInvalidMode, modeNone, true},
 	}
 
@@ -843,6 +845,46 @@ func TestVfsDevGetDisksManyDevices(t *testing.T) {
 	}
 }
 
+// disk_stats mode uses the same isDisk() gate as disks mode, so a partition must be excluded here too
+//
+//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
+func TestVfsDevGetDiskStatsExcludesPartitions(t *testing.T) {
+	_, devs, rdevs := setupDisksDevicesFixture(t)
+
+	out := vfsDevGetDiskStats(devs, rdevs, nil)
+
+	names := map[string]bool{}
+	for _, cfg := range out.Cfg {
+		names[cfg.Name] = true
+	}
+
+	if len(out.Cfg) != 2 || len(out.Val) != 2 || !names[testDeviceSda] || !names[testDeviceSr0] {
+		t.Fatalf("vfsDevGetDiskStats() = %+v, want only %q and %q", out.Cfg, testDeviceSda, testDeviceSr0)
+	}
+}
+
+//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
+func TestVfsDevGetDiskStatsAppliesDevnamesRegexAndReadsAttributes(t *testing.T) {
+	dir, devs, rdevs := setupDisksDevicesFixture(t)
+
+	writeFile(t, filepath.Join(dir, "8:0", "stat"), "100 200 300 400 500 600 700 800 900 1000 1100 0 0 0\n")
+
+	out := vfsDevGetDiskStats(devs, rdevs, regexp.MustCompile("^sda$"))
+	if len(out.Cfg) != 1 || len(out.Val) != 1 {
+		t.Fatalf("vfsDevGetDiskStats() with regex = %+v, want exactly one config/value entry", out)
+	}
+
+	cfg := out.Cfg[0]
+	if cfg.Name != testDeviceSda || cfg.SizeBytes == nil || *cfg.SizeBytes != 100*sectorSize {
+		t.Fatalf("vfsDevGetDiskStats() config = %+v, unexpected field values", cfg)
+	}
+
+	val := out.Val[0]
+	if val.Stats == nil || val.Stats.ReadsCompleted == nil || *val.Stats.ReadsCompleted != 100 {
+		t.Fatalf("vfsDevGetDiskStats() value = %+v, want reads_completed = 100", val)
+	}
+}
+
 // a partition device node normally also appears directly under /dev/ (e.g. /dev/sda1); in
 // "devices" mode only disks/roms are listed as top-level entries, so it must be excluded even
 // without a devnames regex narrowing the results down to it
@@ -971,6 +1013,34 @@ func TestVfsDevGetEndToEnd(t *testing.T) {
 
 		if len(got.Cfg) != 0 {
 			t.Fatalf("vfsDevGet() = %v, want an empty \"config\" array", out)
+		}
+	})
+
+	// exercises vfsDevGet()'s mode dispatch for the three modes not already covered above
+	// ("disks" via the no-params default): an empty device list is enough to reach and return
+	// from each branch, without needing real block device nodes.
+	t.Run("+NoDevicesFoundOtherModes", func(t *testing.T) {
+		withPath(t, &sysBlkdevLocation, t.TempDir()+"/")
+		withPath(t, &devLocation, t.TempDir()+"/")
+
+		tests := []struct {
+			mode string
+			want string
+		}{
+			{testModeDiskStats, `{"config":[],"values":[]}`},
+			{testModeDevices, `{"config":[]}`},
+			{testModeDeviceStats, `{"config":[],"values":[]}`},
+		}
+
+		for _, tt := range tests {
+			out, err := vfsDevGet([]string{tt.mode})
+			if err != nil {
+				t.Fatalf("vfsDevGet([%q]) error = %v", tt.mode, err)
+			}
+
+			if out != tt.want {
+				t.Fatalf("vfsDevGet([%q]) = %q, want %q", tt.mode, out, tt.want)
+			}
 		}
 	})
 }
