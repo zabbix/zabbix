@@ -283,6 +283,36 @@ class testGoAgentDataCollection extends CIntegrationTest {
 			'type' => ITEM_TYPE_ZABBIX_ACTIVE,
 			'valueType' => ITEM_VALUE_TYPE_TEXT
 		],
+		[// vfs.dev.get and vfs.dev.get[devices] return an array of devices built by enumerating
+			// /dev/: the agent uses plain readdir() (filesystem order), while agent2 uses Go's
+			// os.ReadDir(), which always returns entries sorted by filename. The two arrays can
+			// therefore list the same devices in a different order, so neither is compared for
+			// exact equality below (unlike vfs.dev.discovery above, which is - left as-is since it
+			// already passes without this caveat causing issues in practice).
+			'key' => 'vfs.dev.get',
+			'type' => ITEM_TYPE_ZABBIX_ACTIVE,
+			'valueType' => ITEM_VALUE_TYPE_TEXT,
+			'do_not_compare' => '1'
+		],
+		[
+			'key' => 'vfs.dev.get[devices]',
+			'type' => ITEM_TYPE_ZABBIX_ACTIVE,
+			'valueType' => ITEM_VALUE_TYPE_TEXT,
+			'do_not_compare' => '1'
+		],
+		[// disk_stats/device_stats embed live I/O counters that keep incrementing between the
+			// agent's and agent2's independent polls, so an exact string match would be flaky.
+			'key' => 'vfs.dev.get[disk_stats]',
+			'type' => ITEM_TYPE_ZABBIX_ACTIVE,
+			'valueType' => ITEM_VALUE_TYPE_TEXT,
+			'do_not_compare' => '1'
+		],
+		[
+			'key' => 'vfs.dev.get[device_stats]',
+			'type' => ITEM_TYPE_ZABBIX_ACTIVE,
+			'valueType' => ITEM_VALUE_TYPE_TEXT,
+			'do_not_compare' => '1'
+		],
 		[
 			'key' => 'proc.cpu.util[apache2,www-data,,,]',
 			'type' => ITEM_TYPE_ZABBIX,
