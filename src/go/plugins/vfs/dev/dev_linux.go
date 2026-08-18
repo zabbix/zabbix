@@ -39,6 +39,12 @@ const (
 	devTypeRomString = "rom"
 )
 
+const (
+	diskstatMatchNone = iota
+	diskstatMatchMultiple
+	diskstatMatchSingle
+)
+
 var errCannotObtainDevInfo = errs.New("cannot obtain device information")
 
 // devLocation, sysBlkdevLocation and devDiskByID are vars rather than consts so that unit tests
@@ -91,13 +97,6 @@ func (p *Plugin) getDeviceName(name string) (devName string, err error) {
 
 	return "nil", errors.New("no matching record found")
 }
-
-//nolint:decorder // keeping this const next to the functions using it is clearer than hoisting it above devLocation
-const (
-	diskstatMatchNone = iota
-	diskstatMatchMultiple
-	diskstatMatchSingle
-)
 
 func (p *Plugin) matchDiskstatFields(name string, rdev uint64, fields []string) (match int, err error) {
 	if name == "" {
