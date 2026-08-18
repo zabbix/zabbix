@@ -22,6 +22,9 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+// testUeventDisk is a representative "uevent" file content reused across several test cases.
+const testUeventDisk = "DEVTYPE=disk\n"
+
 //nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestIsSysfsAvailable(t *testing.T) {
 	t.Run("+Available", func(t *testing.T) {
@@ -65,13 +68,13 @@ func TestResolveSysfsDevType(t *testing.T) {
 		wantDevType string
 		wantBypass  bool
 	}{
-		{"+RomDeviceType", "5\n", "DEVTYPE=disk\n", false, devTypeRomString, false},
+		{"+RomDeviceType", "5\n", testUeventDisk, false, devTypeRomString, false},
 		{"+RomDeviceTypeSymlinkIsBypassed", "5\n", "", true, "", true},
 		// device/type only ever identifies the ROM type; any other value is ignored and the
 		// type still comes from uevent
-		{"+NonRomDeviceTypeFallsBackToUevent", "0\n", "DEVTYPE=disk\n", false, "disk", false},
-		{"+MalformedDeviceTypeFallsBackToUevent", "not-a-number\n", "DEVTYPE=disk\n", false, "disk", false},
-		{"+UeventWithoutDeviceType", "", "DEVTYPE=partition\n", false, "partition", false},
+		{"+NonRomDeviceTypeFallsBackToUevent", "0\n", testUeventDisk, false, testDevTypeDisk, false},
+		{"+MalformedDeviceTypeFallsBackToUevent", "not-a-number\n", testUeventDisk, false, testDevTypeDisk, false},
+		{"+UeventWithoutDeviceType", "", "DEVTYPE=partition\n", false, testDevTypePartition, false},
 		{"-UeventWithoutDevtypeLine", "", "MAJOR=8\nMINOR=0\n", false, "", false},
 		{"-NeitherFilePresent", "", "", false, "", false},
 	}

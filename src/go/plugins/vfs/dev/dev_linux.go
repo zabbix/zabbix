@@ -254,8 +254,10 @@ func romTypeFromDeviceType(dirname string) bool {
 	if err != nil {
 		return false
 	}
+
 	defer func() {
-		if err := file.Close(); err != nil {
+		closeErr := file.Close()
+		if closeErr != nil {
 			log.Errf("cannot close file \"%s\"", filename)
 		}
 	}()
@@ -277,8 +279,10 @@ func devTypeFromUevent(dirname string) string {
 	if err != nil {
 		return ""
 	}
+
 	defer func() {
-		if err := file.Close(); err != nil {
+		closeErr := file.Close()
+		if closeErr != nil {
 			log.Errf("cannot close file \"%s\"", filename)
 		}
 	}()
@@ -295,13 +299,14 @@ func devTypeFromUevent(dirname string) string {
 	return devType
 }
 
-// resolveSysfsDevType determines a device's {#DEVTYPE} from sysfs.
+// resolveSysfsDevType determines a device's {#DEVTYPE} from sysfs, returning the type and
+// whether the caller must exclude the device entirely as a bypassed alias.
 //
 // "device/type" is consulted only to detect the ROM type; any other value (or a missing/
 // unreadable file) is ignored and the type is instead taken from the "uevent" file. A ROM device
 // whose /dev/ entry is a symlink (isSymlink) is a bypassed alias to an already-reported device
 // and must be excluded entirely by the caller.
-func resolveSysfsDevType(rdev uint64, isSymlink bool) (devType string, bypass bool) {
+func resolveSysfsDevType(rdev uint64, isSymlink bool) (string, bool) {
 	dirname := fmt.Sprintf("%s%d:%d/", sysBlkdevLocation, unix.Major(rdev), unix.Minor(rdev))
 
 	if romTypeFromDeviceType(dirname) {

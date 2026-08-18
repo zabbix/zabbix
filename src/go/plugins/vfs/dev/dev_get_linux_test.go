@@ -27,8 +27,26 @@ import (
 	"golang.zabbix.com/sdk/zbxerr"
 )
 
-// testATAModel is a representative "device/model" sysfs value reused across several test cases.
-const testATAModel = "ATA Model X"
+const (
+	// testATAModel is a representative "device/model" sysfs value reused across several test cases.
+	testATAModel = "ATA Model X"
+
+	testModeDisks   = "disks"
+	testModeDevices = "devices"
+	testInvalidMode = "bogus"
+	testRegexSD     = "^sd"
+
+	testDevTypeDisk      = "disk"
+	testDevTypePartition = "partition"
+
+	// testDevIDShort and testDevIDFull are representative /dev/disk/by-id/ symlink names, reused
+	// across the devIDGet()/findDeviceByModel() fixtures.
+	testDevIDShort = "ata-a"
+	testDevIDFull  = "ata-ATA_Model_X_SN1"
+
+	testDeviceSda1 = "sda1"
+	testDeviceSr0  = "sr0"
+)
 
 func TestVfsDevGetParseModeParam(t *testing.T) {
 	t.Parallel()
@@ -40,11 +58,11 @@ func TestVfsDevGetParseModeParam(t *testing.T) {
 		wantErr bool
 	}{
 		{"+Empty", "", modeDisks, false},
-		{"+Disks", "disks", modeDisks, false},
+		{"+Disks", testModeDisks, modeDisks, false},
 		{"+DiskStats", "disk_stats", modeDiskStats, false},
-		{"+Devices", "devices", modeDevices, false},
+		{"+Devices", testModeDevices, modeDevices, false},
 		{"+DeviceStats", "device_stats", modeDeviceStats, false},
-		{"-Unknown", "bogus", modeNone, true},
+		{"-Unknown", testInvalidMode, modeNone, true},
 	}
 
 	for _, tt := range tests {
@@ -91,7 +109,7 @@ func TestVfsDevGetPrepareRegexParam(t *testing.T) {
 			t.Fatalf("vfsDevGetPrepareRegexParam() error = %v", err)
 		}
 
-		if rgx == nil || !rgx.MatchString("sda") || rgx.MatchString("sda1") {
+		if rgx == nil || !rgx.MatchString("sda") || rgx.MatchString(testDeviceSda1) {
 			t.Fatalf("vfsDevGetPrepareRegexParam() = %v, did not compile the expected pattern", rgx)
 		}
 	})
@@ -121,12 +139,16 @@ func TestVfsDevGetParamsValidate(t *testing.T) {
 		wantErr  error
 	}{
 		{"+NoParams", nil, modeDisks, false, nil},
-		{"+ModeOnly", []string{"devices"}, modeDevices, false, nil},
-		{"+ModeAndRegex", []string{"disks", "^sd"}, modeDisks, true, nil},
-		{"+DefaultModeAndRegex", []string{"", "^sd"}, modeDisks, true, nil},
-		{"-InvalidMode", []string{"bogus"}, modeNone, false, errInvalidFirstParam},
-		{"-InvalidRegex", []string{"disks", "("}, modeNone, false, nil},
-		{"-TooManyParams", []string{"disks", "^sd", "extra"}, modeNone, false, zbxerr.ErrorTooManyParameters},
+		{"+ModeOnly", []string{testModeDevices}, modeDevices, false, nil},
+		{"+ModeAndRegex", []string{testModeDisks, testRegexSD}, modeDisks, true, nil},
+		{"+DefaultModeAndRegex", []string{"", testRegexSD}, modeDisks, true, nil},
+		{"-InvalidMode", []string{testInvalidMode}, modeNone, false, errInvalidFirstParam},
+		{"-InvalidRegex", []string{testModeDisks, "("}, modeNone, false, nil},
+		{
+			"-TooManyParams",
+			[]string{testModeDisks, testRegexSD, "extra"},
+			modeNone, false, zbxerr.ErrorTooManyParameters,
+		},
 	}
 
 	for _, tt := range tests {
@@ -161,9 +183,9 @@ func TestIsDisk(t *testing.T) {
 		devType string
 		want    bool
 	}{
-		{"disk", true},
-		{"rom", true},
-		{"partition", false},
+		{testDevTypeDisk, true},
+		{devTypeRomString, true},
+		{testDevTypePartition, false},
 		{"", false},
 	}
 
@@ -181,9 +203,9 @@ func TestIsPartition(t *testing.T) {
 		devType string
 		want    bool
 	}{
-		{"partition", true},
-		{"disk", false},
-		{"rom", false},
+		{testDevTypePartition, true},
+		{testDevTypeDisk, false},
+		{devTypeRomString, false},
 		{"", false},
 	}
 
@@ -208,14 +230,14 @@ func TestDeviceCompare(t *testing.T) {
 		{"MinorGreater", vfsDevice{major: 8, minor: 1}, vfsDevice{major: 8, minor: 0}, 1},
 		{
 			"DevidLess",
-			vfsDevice{major: 8, minor: 0, devid: "ata-a"},
+			vfsDevice{major: 8, minor: 0, devid: testDevIDShort},
 			vfsDevice{major: 8, minor: 0, devid: "wwn-b"},
 			-1,
 		},
 		{
 			"Equal",
-			vfsDevice{major: 8, minor: 0, devid: "ata-a"},
-			vfsDevice{major: 8, minor: 0, devid: "ata-a"},
+			vfsDevice{major: 8, minor: 0, devid: testDevIDShort},
+			vfsDevice{major: 8, minor: 0, devid: testDevIDShort},
 			0,
 		},
 	}
@@ -242,7 +264,7 @@ func TestFindDeviceRange(t *testing.T) {
 	t.Parallel()
 
 	devices := []vfsDevice{
-		{major: 8, minor: 0, devid: "ata-a"},
+		{major: 8, minor: 0, devid: testDevIDShort},
 		{major: 8, minor: 0, devid: "wwn-a"},
 		{major: 8, minor: 1, devid: "ata-b"},
 		{major: 11, minor: 0, devid: "ata-c"},
@@ -323,7 +345,7 @@ func TestFindDeviceByModel(t *testing.T) {
 	t.Parallel()
 
 	devices := []vfsDevice{
-		{devid: "ata-ATA_Model_X_SN1"},
+		{devid: testDevIDFull},
 		{devid: "wwn-0x5000000000000001"},
 	}
 
@@ -348,11 +370,11 @@ func TestDevIDGet(t *testing.T) {
 	t.Parallel()
 
 	multi := []vfsDevice{
-		{major: 8, minor: 0, devid: "ata-ATA_Model_X_SN1"},
+		{major: 8, minor: 0, devid: testDevIDFull},
 		{major: 8, minor: 0, devid: "wwn-0x5000000000000001"},
 	}
 	single := []vfsDevice{
-		{major: 8, minor: 0, devid: "ata-ATA_Model_X_SN1"},
+		{major: 8, minor: 0, devid: testDevIDFull},
 	}
 
 	tests := []struct {
@@ -364,10 +386,10 @@ func TestDevIDGet(t *testing.T) {
 	}{
 		{"+NoDevices", nil, unix.Mkdev(8, 0), testATAModel, ""},
 		{"+NoMatchingDevice", single, unix.Mkdev(9, 9), testATAModel, ""},
-		{"+SingleCandidate", single, unix.Mkdev(8, 0), testATAModel, "ata-ATA_Model_X_SN1"},
-		{"+EmptyModelUsesFirst", multi, unix.Mkdev(8, 0), "", "ata-ATA_Model_X_SN1"},
-		{"+ModelMatchDisambiguates", multi, unix.Mkdev(8, 0), testATAModel, "ata-ATA_Model_X_SN1"},
-		{"+ModelMismatchUsesFirst", multi, unix.Mkdev(8, 0), "Unrelated Model", "ata-ATA_Model_X_SN1"},
+		{"+SingleCandidate", single, unix.Mkdev(8, 0), testATAModel, testDevIDFull},
+		{"+EmptyModelUsesFirst", multi, unix.Mkdev(8, 0), "", testDevIDFull},
+		{"+ModelMatchDisambiguates", multi, unix.Mkdev(8, 0), testATAModel, testDevIDFull},
+		{"+ModelMismatchUsesFirst", multi, unix.Mkdev(8, 0), "Unrelated Model", testDevIDFull},
 	}
 
 	for _, tt := range tests {
@@ -540,15 +562,15 @@ func TestSysfsDiskPartitionsGet(t *testing.T) {
 	dir := t.TempDir()
 	withPath(t, &sysBlkdevLocation, dir+"/")
 
-	writeFile(t, filepath.Join(dir, "8:0", "sda1", "partition"), "1\n")
-	writeFile(t, filepath.Join(dir, "8:0", "sda1", "size"), "204800\n")
+	writeFile(t, filepath.Join(dir, "8:0", testDeviceSda1, "partition"), "1\n")
+	writeFile(t, filepath.Join(dir, "8:0", testDeviceSda1, "size"), "204800\n")
 	writeFile(t, filepath.Join(dir, "8:0", "sda2", "partition"), "1\n")
 	writeFile(t, filepath.Join(dir, "8:0", "sda2", "size"), "102400\n")
 	// "queue" is a sibling directory without a "partition" marker file and must be ignored
 	writeFile(t, filepath.Join(dir, "8:0", "queue", "size"), "999\n")
 
 	got := sysfsDiskPartitionsGet(unix.Mkdev(8, 0))
-	want := vfsPartitions{"sda1": 204800 * sectorSize, "sda2": 102400 * sectorSize}
+	want := vfsPartitions{testDeviceSda1: 204800 * sectorSize, "sda2": 102400 * sectorSize}
 
 	if diff := cmp.Diff(want, got); diff != "" {
 		t.Fatalf("sysfsDiskPartitionsGet() mismatch (-want +got):\n%s", diff)
@@ -633,14 +655,14 @@ func setupDisksDevicesFixture(t *testing.T) (string, []*devRecord, map[string]ui
 	writeFile(t, filepath.Join(dir, "8:1", "size"), "50\n")
 
 	devs := []*devRecord{
-		{Name: "sda", Type: "disk"},
-		{Name: "sda1", Type: "partition"},
-		{Name: "sr0", Type: "rom"},
+		{Name: "sda", Type: testDevTypeDisk},
+		{Name: testDeviceSda1, Type: testDevTypePartition},
+		{Name: testDeviceSr0, Type: devTypeRomString},
 	}
 	rdevs := map[string]uint64{
-		"sda":  unix.Mkdev(8, 0),
-		"sda1": unix.Mkdev(8, 1),
-		"sr0":  unix.Mkdev(11, 0),
+		"sda":          unix.Mkdev(8, 0),
+		testDeviceSda1: unix.Mkdev(8, 1),
+		testDeviceSr0:  unix.Mkdev(11, 0),
 	}
 
 	return dir, devs, rdevs
@@ -656,7 +678,7 @@ func TestVfsDevGetDisksExcludesPartitions(t *testing.T) {
 	}
 
 	for _, cfg := range out.Cfg {
-		if cfg.Name == "sda1" {
+		if cfg.Name == testDeviceSda1 {
 			t.Fatalf("vfsDevGetDisks() unexpectedly included a partition: %+v", cfg)
 		}
 	}
@@ -667,7 +689,7 @@ func TestVfsDevGetDisksAppliesDevnamesRegex(t *testing.T) {
 	_, devs, rdevs := setupDisksDevicesFixture(t)
 
 	out := vfsDevGetDisks(devs, rdevs, regexp.MustCompile("^sr"))
-	if len(out.Cfg) != 1 || out.Cfg[0].Name != "sr0" {
+	if len(out.Cfg) != 1 || out.Cfg[0].Name != testDeviceSr0 {
 		t.Fatalf("vfsDevGetDisks() with regex = %+v, want only \"sr0\"", out.Cfg)
 	}
 }
@@ -706,7 +728,7 @@ func TestVfsDevGetDevicesExcludesPartitions(t *testing.T) {
 		names[cfg.Name] = true
 	}
 
-	if len(out.Cfg) != 2 || !names["sda"] || !names["sr0"] {
+	if len(out.Cfg) != 2 || !names["sda"] || !names[testDeviceSr0] {
 		t.Fatalf("vfsDevGetDevices() = %+v, want only \"sda\" and \"sr0\"", out.Cfg)
 	}
 }
@@ -725,7 +747,7 @@ func TestVfsDevGetDeviceStatsIncludesDisksRomsAndPartitions(t *testing.T) {
 		names[cfg.Name] = true
 	}
 
-	if len(out.Cfg) != 3 || !names["sda"] || !names["sda1"] || !names["sr0"] {
+	if len(out.Cfg) != 3 || !names["sda"] || !names[testDeviceSda1] || !names[testDeviceSr0] {
 		t.Fatalf("vfsDevGetDeviceStats() = %+v, want \"sda\", \"sda1\" and \"sr0\"", out.Cfg)
 	}
 }
@@ -772,21 +794,21 @@ func TestVfsDevGetDeviceStatsMatchesDiscoverySet(t *testing.T) {
 	}
 
 	if diff := cmp.Diff(discovered, reported); diff != "" {
-		t.Fatalf("vfs.dev.get[device_stats] device set != vfs.dev.discovery device set (-discovery +get):\n%s", diff)
+		t.Fatalf("vfsDevGetDeviceStats() device set mismatch, want equal to discovery set (-discovery +get):\n%s", diff)
 	}
 }
 
 //nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestVfsDevGetEndToEnd(t *testing.T) {
 	t.Run("-TooManyParameters", func(t *testing.T) {
-		_, err := vfsDevGet([]string{"disks", "^sd", "extra"})
+		_, err := vfsDevGet([]string{testModeDisks, testRegexSD, "extra"})
 		if !errors.Is(err, zbxerr.ErrorTooManyParameters) {
 			t.Fatalf("vfsDevGet() error = %v, want %v", err, zbxerr.ErrorTooManyParameters)
 		}
 	})
 
 	t.Run("-InvalidMode", func(t *testing.T) {
-		_, err := vfsDevGet([]string{"bogus"})
+		_, err := vfsDevGet([]string{testInvalidMode})
 		if !errors.Is(err, errInvalidFirstParam) {
 			t.Fatalf("vfsDevGet() error = %v, want %v", err, errInvalidFirstParam)
 		}

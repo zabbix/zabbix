@@ -68,7 +68,7 @@ DIR	*__wrap_opendir(const char *name)
 	for (i = 0; i < ZBX_MOCK_MAX_DIRS && 0 != mock_dirs[i].used; i++)
 		;
 
-	if (i == ZBX_MOCK_MAX_DIRS)
+	if (ZBX_MOCK_MAX_DIRS == i)
 	{
 		errno = EMFILE;
 		return NULL;
