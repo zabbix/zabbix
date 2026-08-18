@@ -21,7 +21,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -301,10 +301,7 @@ func devidsInit() []vfsDevice {
 		})
 	}
 
-	//nolint:revive // should be refactored to slices.SortFun, no-linting for now.
-	sort.Slice(devices, func(i, j int) bool {
-		return deviceCompare(devices[i], devices[j]) < 0
-	})
+	slices.SortFunc(devices, deviceCompare)
 
 	return devices
 }
