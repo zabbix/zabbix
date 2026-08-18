@@ -17,9 +17,11 @@ package dev
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -44,6 +46,7 @@ const (
 	testDevIDShort = "ata-a"
 	testDevIDFull  = "ata-ATA_Model_X_SN1"
 
+	testDeviceSda  = "sda"
 	testDeviceSda1 = "sda1"
 	testDeviceSr0  = "sr0"
 )
@@ -109,7 +112,7 @@ func TestVfsDevGetPrepareRegexParam(t *testing.T) {
 			t.Fatalf("vfsDevGetPrepareRegexParam() error = %v", err)
 		}
 
-		if rgx == nil || !rgx.MatchString("sda") || rgx.MatchString(testDeviceSda1) {
+		if rgx == nil || !rgx.MatchString(testDeviceSda) || rgx.MatchString(testDeviceSda1) {
 			t.Fatalf("vfsDevGetPrepareRegexParam() = %v, did not compile the expected pattern", rgx)
 		}
 	})
@@ -406,7 +409,7 @@ func TestDevIDGet(t *testing.T) {
 func TestDevPathGet(t *testing.T) {
 	t.Parallel()
 
-	if got, want := devPathGet("sda"), "/dev/sda"; got != want {
+	if got, want := devPathGet(testDeviceSda), "/dev/sda"; got != want {
 		t.Fatalf("devPathGet() = %q, want %q", got, want)
 	}
 }
@@ -446,6 +449,7 @@ func TestSysfsStrGet(t *testing.T) {
 	withPath(t, &sysBlkdevLocation, dir+"/")
 
 	writeFile(t, filepath.Join(dir, "8:0", "device", "model"), "  "+testATAModel+"  \n")
+	writeFile(t, filepath.Join(dir, "8:0", "device", "wwid"), "   \n")
 
 	rdev := unix.Mkdev(8, 0)
 
@@ -455,6 +459,12 @@ func TestSysfsStrGet(t *testing.T) {
 
 	if got := sysfsStrGet(rdev, filepath.Join("device", "serial")); got != "" {
 		t.Fatalf("sysfsStrGet() for a missing file = %q, want empty string", got)
+	}
+
+	// a file that exists but contains only whitespace is indistinguishable from a missing one:
+	// both trim down to an empty string, which the caller then omits from the JSON output
+	if got := sysfsStrGet(rdev, filepath.Join("device", "wwid")); got != "" {
+		t.Fatalf("sysfsStrGet() for a whitespace-only file = %q, want empty string", got)
 	}
 }
 
@@ -528,6 +538,8 @@ func TestSysfsDevStatsGet(t *testing.T) {
 	writeFile(t, filepath.Join(dir, "8:0", "stat"),
 		"100 200 300 400 500 600 700 800 900 1000 1100 0 0 0\n")
 	writeFile(t, filepath.Join(dir, "8:1", "stat"), "10 20 30 40\n")
+	// bytes_read (index 2) is corrupted; every other field must still parse independently
+	writeFile(t, filepath.Join(dir, "8:2", "stat"), "100 200 garbage 400 500 600 700 800 900 1000 1100\n")
 
 	full := sysfsDevStatsGet(unix.Mkdev(8, 0))
 
@@ -550,6 +562,18 @@ func TestSysfsDevStatsGet(t *testing.T) {
 	}
 	if diff := cmp.Diff(wantPartial, partial, cmp.Comparer(uint64PtrEqual)); diff != "" {
 		t.Fatalf("sysfsDevStatsGet() partial line mismatch (-want +got):\n%s", diff)
+	}
+
+	corrupted := sysfsDevStatsGet(unix.Mkdev(8, 2))
+
+	wantCorrupted := &vfsStats{
+		ReadsCompleted:  uint64Ptr(100),
+		WritesCompleted: uint64Ptr(500),
+		BytesWritten:    uint64Ptr(700 * sectorSize),
+		IOTimeMs:        uint64Ptr(1100),
+	}
+	if diff := cmp.Diff(wantCorrupted, corrupted, cmp.Comparer(uint64PtrEqual)); diff != "" {
+		t.Fatalf("sysfsDevStatsGet() corrupted-token mismatch (-want +got):\n%s", diff)
 	}
 
 	if got := sysfsDevStatsGet(unix.Mkdev(9, 9)); got != nil {
@@ -655,12 +679,12 @@ func setupDisksDevicesFixture(t *testing.T) (string, []*devRecord, map[string]ui
 	writeFile(t, filepath.Join(dir, "8:1", "size"), "50\n")
 
 	devs := []*devRecord{
-		{Name: "sda", Type: testDevTypeDisk},
+		{Name: testDeviceSda, Type: testDevTypeDisk},
 		{Name: testDeviceSda1, Type: testDevTypePartition},
 		{Name: testDeviceSr0, Type: devTypeRomString},
 	}
 	rdevs := map[string]uint64{
-		"sda":          unix.Mkdev(8, 0),
+		testDeviceSda:  unix.Mkdev(8, 0),
 		testDeviceSda1: unix.Mkdev(8, 1),
 		testDeviceSr0:  unix.Mkdev(11, 0),
 	}
@@ -713,6 +737,112 @@ func TestVfsDevGetDisksReadsSysfsAttributes(t *testing.T) {
 	}
 }
 
+// the "device/model" sysfs file is attacker-influenceable content (e.g. a spoofed/malicious USB
+// device), so vfsDevGetDisks()'s output must remain valid, correctly-escaped JSON no matter what
+// bytes it contains - this exercises encoding/json's escaping directly on that path, since
+// production code marshals exactly this struct the same way in vfsDevGet().
+//
+//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
+func TestVfsDevGetDisksModelJSONEncoding(t *testing.T) {
+	tests := []struct {
+		name      string
+		model     string
+		wantModel string // the JSON-encoded form of the "model" field's value, quotes included
+	}{
+		{
+			"+QuotesBackslashesAndControlChars",
+			"Weird\"Model\\With\tTab\nAnd\rReturn",
+			`"Weird\"Model\\With\tTab\nAnd\rReturn"`,
+		},
+		// encoding/json HTML-escapes '<', '>' and '&' by default; this documents that behavior
+		// rather than assuming it, since a C agent's zbx_json library does not do the same
+		{"+HTMLUnsafeCharacters", `<script>&nbsp;'quoted'`, "\"\\u003cscript\\u003e\\u0026nbsp;'quoted'\""},
+		{"+EmojiAndAccentedUnicode", "Emoji Model 🚀 Ünïcödé", `"Emoji Model 🚀 Ünïcödé"`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			withPath(t, &sysBlkdevLocation, dir+"/")
+			withPath(t, &devDiskByID, t.TempDir()+"/")
+
+			writeFile(t, filepath.Join(dir, "8:0", "device", "model"), tt.model+"\n")
+
+			devs := []*devRecord{{Name: testDeviceSda, Type: testDevTypeDisk}}
+			rdevs := map[string]uint64{testDeviceSda: unix.Mkdev(8, 0)}
+
+			out := vfsDevGetDisks(devs, rdevs, nil)
+
+			b, err := json.Marshal(out)
+			if err != nil {
+				t.Fatalf("json.Marshal() error = %v", err)
+			}
+
+			wantFragment := `"model":` + tt.wantModel
+			if !strings.Contains(string(b), wantFragment) {
+				t.Fatalf("vfsDevGetDisks() JSON = %s, want it to contain %s", b, wantFragment)
+			}
+		})
+	}
+}
+
+// device/model is read via a fixed-size buffer in the C agent (MAX_STRING_LEN, 2048 bytes) but
+// has no such limit in the Go plugin; this locks in that a model longer than that buffer is
+// still reported in full rather than silently truncated to match the C agent's behavior.
+//
+//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
+func TestVfsDevGetDisksLargeModel(t *testing.T) {
+	dir := t.TempDir()
+	withPath(t, &sysBlkdevLocation, dir+"/")
+	withPath(t, &devDiskByID, t.TempDir()+"/")
+
+	longModel := strings.Repeat("A", 4000)
+	writeFile(t, filepath.Join(dir, "8:0", "device", "model"), longModel+"\n")
+
+	devs := []*devRecord{{Name: testDeviceSda, Type: testDevTypeDisk}}
+	rdevs := map[string]uint64{testDeviceSda: unix.Mkdev(8, 0)}
+
+	out := vfsDevGetDisks(devs, rdevs, nil)
+	if len(out.Cfg) != 1 || out.Cfg[0].Model != longModel {
+		t.Fatalf("vfsDevGetDisks() Model length = %d, want %d preserved in full", len(out.Cfg[0].Model), len(longModel))
+	}
+}
+
+// a host can legitimately have dozens of block devices (disks, partitions, multipath aliases);
+// this is a coarse sanity check that aggregating many of them doesn't lose or duplicate entries.
+//
+//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
+func TestVfsDevGetDisksManyDevices(t *testing.T) {
+	dir := t.TempDir()
+	withPath(t, &sysBlkdevLocation, dir+"/")
+	withPath(t, &devDiskByID, t.TempDir()+"/")
+
+	const deviceCount = 200
+
+	devs := make([]*devRecord, 0, deviceCount)
+	rdevs := make(map[string]uint64, deviceCount)
+
+	for i := range deviceCount {
+		name := fmt.Sprintf("sd%d", i)
+		devs = append(devs, &devRecord{Name: name, Type: testDevTypeDisk})
+		rdevs[name] = unix.Mkdev(8, uint32(i))
+	}
+
+	out := vfsDevGetDisks(devs, rdevs, nil)
+	if len(out.Cfg) != deviceCount {
+		t.Fatalf("vfsDevGetDisks() returned %d entries, want %d", len(out.Cfg), deviceCount)
+	}
+
+	seen := make(map[string]bool, deviceCount)
+	for _, cfg := range out.Cfg {
+		if seen[cfg.Name] {
+			t.Fatalf("vfsDevGetDisks() duplicated entry %q", cfg.Name)
+		}
+
+		seen[cfg.Name] = true
+	}
+}
+
 // a partition device node normally also appears directly under /dev/ (e.g. /dev/sda1); in
 // "devices" mode only disks/roms are listed as top-level entries, so it must be excluded even
 // without a devnames regex narrowing the results down to it
@@ -728,7 +858,7 @@ func TestVfsDevGetDevicesExcludesPartitions(t *testing.T) {
 		names[cfg.Name] = true
 	}
 
-	if len(out.Cfg) != 2 || !names["sda"] || !names[testDeviceSr0] {
+	if len(out.Cfg) != 2 || !names[testDeviceSda] || !names[testDeviceSr0] {
 		t.Fatalf("vfsDevGetDevices() = %+v, want only \"sda\" and \"sr0\"", out.Cfg)
 	}
 }
@@ -747,7 +877,7 @@ func TestVfsDevGetDeviceStatsIncludesDisksRomsAndPartitions(t *testing.T) {
 		names[cfg.Name] = true
 	}
 
-	if len(out.Cfg) != 3 || !names["sda"] || !names[testDeviceSda1] || !names[testDeviceSr0] {
+	if len(out.Cfg) != 3 || !names[testDeviceSda] || !names[testDeviceSda1] || !names[testDeviceSr0] {
 		t.Fatalf("vfsDevGetDeviceStats() = %+v, want \"sda\", \"sda1\" and \"sr0\"", out.Cfg)
 	}
 }

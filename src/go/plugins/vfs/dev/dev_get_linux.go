@@ -210,7 +210,6 @@ func vfsDevGet(params []string) (string, error) {
 		return "", err
 	}
 
-	//nolint:revive // should be refactored to include default statement, no-lint for now
 	switch mode {
 	case modeDisks:
 		out = vfsDevGetDisks(devs, rdevs, devNamesRgx)
@@ -220,6 +219,8 @@ func vfsDevGet(params []string) (string, error) {
 		out = vfsDevGetDevices(devs, rdevs, devNamesRgx)
 	case modeDeviceStats:
 		out = vfsDevGetDeviceStats(devs, rdevs, devNamesRgx)
+	default:
+		// unreachable: vfsDevGetParamsValidate() only ever returns one of the modes above
 	}
 
 	b, err := json.Marshal(out)
@@ -341,7 +342,28 @@ func sysfsPhysicalBlksizeGet(rdev uint64) *uint64 {
 	return sysfsUintGet(rdev, path.Join("queue", "physical_block_size"))
 }
 
-//nolint:gocyclo,cyclop // large switch over independent token indices, not genuinely complex
+// applyDevStatToken stores the value of the token at the given index of
+// /sys/dev/block/<major>:<minor>/stat into the matching vfsStats field, per
+// https://docs.kernel.org/block/stat.html. Indices with no matching field (the default case)
+// are ignored.
+func applyDevStatToken(stats *vfsStats, idx int, val uint64) {
+	switch idx {
+	case 0:
+		stats.ReadsCompleted = &val
+	case 2:
+		v := val * sectorSize
+		stats.BytesRead = &v
+	case 4:
+		stats.WritesCompleted = &val
+	case 6:
+		v := val * sectorSize
+		stats.BytesWritten = &v
+	case 10:
+		stats.IOTimeMs = &val
+	default:
+	}
+}
+
 func sysfsDevStatsGet(rdev uint64) *vfsStats {
 	var stats vfsStats
 
@@ -365,21 +387,7 @@ func sysfsDevStatsGet(rdev uint64) *vfsStats {
 			continue
 		}
 
-		//nolint:revive // should be refactored to include default statement, no-lint for now
-		switch idx {
-		case 0:
-			stats.ReadsCompleted = &val
-		case 2:
-			v := val * sectorSize
-			stats.BytesRead = &v
-		case 4:
-			stats.WritesCompleted = &val
-		case 6:
-			v := val * sectorSize
-			stats.BytesWritten = &v
-		case 10:
-			stats.IOTimeMs = &val
-		}
+		applyDevStatToken(&stats, idx, val)
 	}
 
 	return &stats

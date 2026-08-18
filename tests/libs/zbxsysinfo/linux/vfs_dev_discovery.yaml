@@ -43,6 +43,43 @@ files:
 out:
   json: '[{"{#DEVNAME}":"sda","{#DEVTYPE}":"disk"}]'
 ---
+# sysfs is mounted and "device/type" is readable, but its content is not a number at all; fscanf()
+# fails to match it, so it is ignored exactly like a non-ROM value would be, and the device type
+# still comes from "uevent"
+test case: malformed device/type content, devtype still taken from uevent
+directories:
+  /dev/:
+    - sda
+  /sys/dev/block/:
+    - 8:0
+block devices:
+  /dev/sda:
+    major: 8
+    minor: 0
+files:
+  /sys/dev/block/8:0/device/type: |
+    not-a-number
+  /sys/dev/block/8:0/uevent: |
+    DEVTYPE=disk
+out:
+  json: '[{"{#DEVNAME}":"sda","{#DEVTYPE}":"disk"}]'
+---
+# sysfs is mounted, but neither "device/type" nor "uevent" exist for this device at all (as
+# opposed to uevent existing but lacking a DEVTYPE= line); an empty device type is reported either
+# way, but this exercises the "both files missing" branch specifically
+test case: sysfs mounted but neither device/type nor uevent present, empty devtype reported
+directories:
+  /dev/:
+    - sda
+  /sys/dev/block/:
+    - 8:0
+block devices:
+  /dev/sda:
+    major: 8
+    minor: 0
+out:
+  json: '[{"{#DEVNAME}":"sda","{#DEVTYPE}":""}]'
+---
 # sysfs is mounted, "device/type" is missing, and the "uevent" file exists but has no line
 # starting with "DEVTYPE=", so an empty device type is reported
 test case: uevent file without a DEVTYPE line, empty devtype reported
@@ -91,6 +128,20 @@ files:
     DEVTYPE=partition
 out:
   json: '[{"{#DEVNAME}":"sda","{#DEVTYPE}":"disk"},{"{#DEVNAME}":"sda1","{#DEVTYPE}":"partition"}]'
+---
+# a /dev/ entry name is not expected to contain characters needing JSON-escaping on a real system,
+# but readdir() itself does not validate names, so {#DEVNAME} must still come out as valid,
+# correctly-escaped JSON no matter what bytes the entry actually contains
+test case: device name with quote and backslash characters is properly JSON-escaped
+directories:
+  /dev/:
+    - 'sd"\a'
+block devices:
+  '/dev/sd"\a':
+    major: 8
+    minor: 0
+out:
+  json: '[{"{#DEVNAME}":"sd\"\\a","{#DEVTYPE}":""}]'
 ---
 # sysfs is mounted, device type comes from "device/type" containing the SCSI ROM type. A symlink
 # ("dvd") pointing at the same major:minor is bypassed (excluded) entirely.

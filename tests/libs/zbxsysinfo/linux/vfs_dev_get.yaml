@@ -138,6 +138,134 @@ out:
   result: SYSINFO_RET_OK
   json: '{"config":[{"name":"sda","devid":"ata-Some_Other_Vendor","type":"disk","path":"/dev/sda","model":"ATA Model X"}]}'
 ---
+# two symlinks in /dev/disk/by-id/ point to the same device; the device has no readable
+# device/model file (empty model), so the model-matching step is skipped entirely (0 == strlen()
+# branch) and the first symlink in lexicographical order is used, same outcome as when the model
+# fails to match any symlink but reached via a different code path
+test case: disks mode, devid uses the first by-id symlink when the model is empty
+directories:
+  /dev/:
+    - sda
+  /sys/dev/block/:
+    - 8:0
+  /dev/disk/by-id/:
+    - ata-ATA_Model_X_SN12345
+    - wwn-0x5000000000000001
+block devices:
+  /dev/sda:
+    major: 8
+    minor: 0
+symlinks:
+  /dev/disk/by-id/ata-ATA_Model_X_SN12345: /dev/sda
+  /dev/disk/by-id/wwn-0x5000000000000001: /dev/sda
+files:
+  /sys/dev/block/8:0/uevent: |
+    DEVTYPE=disk
+in:
+  key: "vfs.dev.get[disks]"
+out:
+  result: SYSINFO_RET_OK
+  json: '{"config":[{"name":"sda","devid":"ata-ATA_Model_X_SN12345","type":"disk","path":"/dev/sda"}]}'
+---
+# a by-id symlink resolves successfully via realpath(), but its target is a regular file rather
+# than a block device; devids_init() skips it via the S_ISBLK check, just like a broken symlink,
+# and it does not affect devid resolution for the real device
+test case: disks mode, by-id symlink to a non-block-device target is ignored
+directories:
+  /dev/:
+    - sda
+  /sys/dev/block/:
+    - 8:0
+  /dev/disk/by-id/:
+    - not-a-block-device
+    - ata-ATA_Model_X_SN12345
+block devices:
+  /dev/sda:
+    major: 8
+    minor: 0
+symlinks:
+  /dev/disk/by-id/not-a-block-device: /dev/some-regular-file
+  /dev/disk/by-id/ata-ATA_Model_X_SN12345: /dev/sda
+files:
+  /dev/some-regular-file: |
+    not a block device
+  /sys/dev/block/8:0/uevent: |
+    DEVTYPE=disk
+in:
+  key: "vfs.dev.get[disks]"
+out:
+  result: SYSINFO_RET_OK
+  json: '{"config":[{"name":"sda","devid":"ata-ATA_Model_X_SN12345","type":"disk","path":"/dev/sda"}]}'
+---
+# device/model is attacker-influenceable content (e.g. a spoofed/malicious device); the emitted
+# JSON must remain valid and correctly escaped no matter what bytes it contains
+test case: disks mode, quote and backslash characters in model are properly JSON-escaped
+directories:
+  /dev/:
+    - sda
+  /sys/dev/block/:
+    - 8:0
+block devices:
+  /dev/sda:
+    major: 8
+    minor: 0
+files:
+  /sys/dev/block/8:0/uevent: |
+    DEVTYPE=disk
+  /sys/dev/block/8:0/device/model: |
+    Weird"Model\Value
+in:
+  key: "vfs.dev.get[disks]"
+out:
+  result: SYSINFO_RET_OK
+  json: '{"config":[{"name":"sda","type":"disk","path":"/dev/sda","model":"Weird\"Model\\Value"}]}'
+---
+# multi-byte UTF-8 content (accented letters, an emoji) is passed through as-is; zbx_json only
+# escapes '"', '\' and control characters, not valid UTF-8 sequences
+test case: disks mode, UTF-8 characters in model including an emoji are passed through unescaped
+directories:
+  /dev/:
+    - sda
+  /sys/dev/block/:
+    - 8:0
+block devices:
+  /dev/sda:
+    major: 8
+    minor: 0
+files:
+  /sys/dev/block/8:0/uevent: |
+    DEVTYPE=disk
+  /sys/dev/block/8:0/device/model: |
+    Emoji Model 🚀 Ünïcödé
+in:
+  key: "vfs.dev.get[disks]"
+out:
+  result: SYSINFO_RET_OK
+  json: '{"config":[{"name":"sda","type":"disk","path":"/dev/sda","model":"Emoji Model 🚀 Ünïcödé"}]}'
+---
+# the device/model file exists (fopen() succeeds) but is completely empty, so fgets() fails
+# immediately; this reaches the same "model stays empty" outcome as a missing file, but through a
+# different branch (a successfully opened file with no content, rather than a failed fopen())
+test case: disks mode, empty model file yields an omitted model field
+directories:
+  /dev/:
+    - sda
+  /sys/dev/block/:
+    - 8:0
+block devices:
+  /dev/sda:
+    major: 8
+    minor: 0
+files:
+  /sys/dev/block/8:0/uevent: |
+    DEVTYPE=disk
+  /sys/dev/block/8:0/device/model: ""
+in:
+  key: "vfs.dev.get[disks]"
+out:
+  result: SYSINFO_RET_OK
+  json: '{"config":[{"name":"sda","type":"disk","path":"/dev/sda"}]}'
+---
 # /dev/disk/by-id/ contains a dangling symlink whose target is not declared in the "symlinks"
 # section, so realpath() fails for it; devids_init() silently skips it and it does not affect
 # devid resolution for the real device
