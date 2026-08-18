@@ -53,6 +53,7 @@ var errCannotObtainDevInfo = errs.New("cannot obtain device information")
 //nolint:gochecknoglobals // test seam, see comment above
 var devLocation, sysBlkdevLocation, devDiskByID = "/dev/", "/sys/dev/block/", "/dev/disk/by-id/"
 
+//nolint:tagliatelle // LLD macro names are fixed by the Zabbix discovery protocol, not a style choice
 type devRecord struct {
 	Name string `json:"{#DEVNAME}"`
 	Type string `json:"{#DEVTYPE}"`
