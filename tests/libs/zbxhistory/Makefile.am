@@ -57,7 +57,7 @@ history_clickhouse_parse_response_WRAP = \
 	-Wl,--wrap=zbx_recalc_time_period
 
 history_clickhouse_parse_response_LDADD = $(HISTORY_LIBS) \
-	$(top_srcdir)/tests/mocks/valuecache/libvaluecachemock.a \
+	$(top_builddir)/tests/mocks/valuecache/libvaluecachemock.a \
 	@SERVER_LIBS@ $(CMOCKA_LIBS) $(YAML_LIBS)
 
 history_clickhouse_parse_response_LDFLAGS = @SERVER_LDFLAGS@ \
@@ -88,7 +88,7 @@ history_provider_parse_options_WRAP = \
 	-Wl,--wrap=zbx_recalc_time_period
 
 history_provider_parse_options_LDADD = $(HISTORY_LIBS) \
-	$(top_srcdir)/tests/mocks/valuecache/libvaluecachemock.a \
+	$(top_builddir)/tests/mocks/valuecache/libvaluecachemock.a \
 	@SERVER_LIBS@ $(CMOCKA_LIBS) $(YAML_LIBS)
 
 history_provider_parse_options_LDFLAGS = @SERVER_LDFLAGS@ \

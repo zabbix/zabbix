@@ -14,7 +14,7 @@ COMMON_SRC_FILES = \
 # zbxcommon MUST not depend on any other zabbix library
 
 COMMON_LIBS = \
-	$(top_srcdir)/src/libs/zbxcommon/libzbxcommon.a \
+	$(top_builddir)/src/libs/zbxcommon/libzbxcommon.a \
 	$(MOCK_TEST_DEPS) \
 	$(MOCK_DATA_DEPS) 
 

@@ -108,74 +108,74 @@ install-bin/zabbix_web_service: bin/zabbix_web_service
 install-exec-local: ${INSTALL_TARGETS}
 
 sbom-za2.json:
-	GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
+	cd $(srcdir) && GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
 		cyclonedx-gomod app \
 		-main cmd/zabbix_agent2 \
 		-licenses -assert-licenses \
 		-json \
 		-output-version 1.4 \
-		-output "$@"
+		-output "$(abs_builddir)/$@"
 
 # cyclonedx-gomod defaults to xml as the output format if the -json flag is not given
 # there is no way to specify this explicitly
 sbom-za2.xml:
-	GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
+	cd $(srcdir) && GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
 		cyclonedx-gomod app \
 		-main cmd/zabbix_agent2 \
 		-licenses -assert-licenses \
 		-output-version 1.4 \
-		-output "$@"
+		-output "$(abs_builddir)/$@"
 
 sbom-za2: sbom-za2.json
 
 sbom-zws.json:
-	GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
+	cd $(srcdir) && GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
 		cyclonedx-gomod app \
 		-main cmd/zabbix_web_service \
 		-licenses -assert-licenses \
 		-json \
 		-output-version 1.4 \
-		-output "$@"
+		-output "$(abs_builddir)/$@"
 
 # cyclonedx-gomod defaults to xml as the output format if the -json flag is not given
 # there is no way to specify this explicitly
 sbom-zws.xml:
-	GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
+	cd $(srcdir) && GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
 		cyclonedx-gomod app \
 		-main cmd/zabbix_web_service \
 		-licenses -assert-licenses \
 		-output-version 1.4 \
-		-output "$@"
+		-output "$(abs_builddir)/$@"
 
 sbom-zws: sbom-zws.json
 
 sbom-apps: sbom-za2 sbom-zws
 
 sbom-mod.json:
-	GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
+	cd $(srcdir) && GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
 		cyclonedx-gomod mod \
 		-licenses -assert-licenses \
 		-json \
 		-output-version 1.4 \
-		-output "$@"
+		-output "$(abs_builddir)/$@"
 
 sbom-mod.xml:
-	GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
+	cd $(srcdir) && GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
 		cyclonedx-gomod mod \
 		-licenses -assert-licenses \
 		-output-version 1.4 \
-		-output "$@"
+		-output "$(abs_builddir)/$@"
 
 sbom-mod: sbom-mod.json
 
 sbom: sbom-apps sbom-mod
 
 check:
-	CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test ./...
+	CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test -C $(srcdir) ./...
 style:
-	golangci-lint run --new-from-rev=$(NEW_FROM_REV)  ./...
+	cd $(srcdir) && golangci-lint run --new-from-rev=$(NEW_FROM_REV) ./...
 format:
-	$(GO) fmt ./...
+	$(GO) fmt -C $(srcdir) ./...
 
 .PHONY: all build check clean clean-go-build clean-sbom format sbom sbom-apps sbom-mod sbom-za2 sbom-zws style
 

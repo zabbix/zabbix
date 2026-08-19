@@ -39,7 +39,7 @@ zbx_baseline_get_data_SOURCES = \
 	$(COMMON_SRC_FILES)
 
 zbx_baseline_get_data_LDADD = \
-	$(top_srcdir)/src/libs/zbxtrends/libzbxtrends.a \
+	$(top_builddir)/src/libs/zbxtrends/libzbxtrends.a \
 	$(COMMON_LIB_FILES)
 
 zbx_baseline_get_data_LDADD += @SERVER_LIBS@

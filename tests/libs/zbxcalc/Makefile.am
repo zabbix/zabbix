@@ -21,7 +21,7 @@ EVALUATE_LIB_FILES = \
 	$(MOCK_TEST_DEPS)
 
 if HAVE_IPMI
-EVALUATE_LIB_FILES += $(top_srcdir)/src/libs/zbxipmi/libzbxipmi.a
+EVALUATE_LIB_FILES += $(top_builddir)/src/libs/zbxipmi/libzbxipmi.a
 endif
 
 COMMON_COMPILER_FLAGS = -I@top_srcdir@/tests $(CMOCKA_CFLAGS) $(YAML_CFLAGS)
@@ -69,7 +69,7 @@ zbx_evaluate_function_CFLAGS = $(COMMON_COMPILER_FLAGS) $(TLS_CFLAGS) \
 	-I@top_srcdir@/src/libs/zbxhistory
 
 zbx_evaluate_function_LDADD = \
-	$(top_srcdir)/tests/mocks/valuecache/libvaluecachemock.a
+	$(top_builddir)/tests/mocks/valuecache/libvaluecachemock.a
 
 zbx_evaluate_function_LDADD += $(EVALUATE_LIB_FILES) $(TLS_LIBS)
 
@@ -93,7 +93,7 @@ zbx_STL_CFLAGS = $(COMMON_COMPILER_FLAGS) $(TLS_CFLAGS) \
 	-I@top_srcdir@/src/libs/zbxhistory
 
 zbx_STL_LDADD = \
-	$(top_srcdir)/tests/mocks/valuecache/libvaluecachemock.a
+	$(top_builddir)/tests/mocks/valuecache/libvaluecachemock.a
 
 zbx_STL_LDADD += $(EVALUATE_LIB_FILES) $(TLS_LIBS)
 
@@ -114,7 +114,7 @@ zbx_get_percentage_of_deviations_in_stl_remainder_CFLAGS = $(COMMON_COMPILER_FLA
 	-I@top_srcdir@/src/libs/zbxhistory
 
 zbx_get_percentage_of_deviations_in_stl_remainder_LDADD = \
-	$(top_srcdir)/tests/mocks/valuecache/libvaluecachemock.a
+	$(top_builddir)/tests/mocks/valuecache/libvaluecachemock.a
 
 zbx_get_percentage_of_deviations_in_stl_remainder_LDADD += $(EVALUATE_LIB_FILES) $(TLS_LIBS)
 
@@ -155,7 +155,7 @@ zbx_format_value_CFLAGS = $(COMMON_COMPILER_FLAGS) $(TLS_CFLAGS) \
 	-I@top_srcdir@/src/libs/zbxhistory
 
 zbx_format_value_LDADD = \
-	$(top_srcdir)/tests/mocks/valuecache/libvaluecachemock.a
+	$(top_builddir)/tests/mocks/valuecache/libvaluecachemock.a
 
 zbx_format_value_LDADD += $(EVALUATE_LIB_FILES) $(TLS_LIBS)
 

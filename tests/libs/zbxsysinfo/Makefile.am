@@ -44,7 +44,7 @@ SYSINFO_SERVER_LIBS = \
 zbx_parse_item_key_LDADD = $(SYSINFO_SERVER_LIBS)
 
 if HAVE_IPMI
-zbx_parse_item_key_LDADD += $(top_srcdir)/src/libs/zbxipmi/libzbxipmi.a
+zbx_parse_item_key_LDADD += $(top_builddir)/src/libs/zbxipmi/libzbxipmi.a
 endif
 
 zbx_parse_item_key_LDADD += @SERVER_LIBS@ $(CMOCKA_LIBS) $(YAML_LIBS)
@@ -72,8 +72,8 @@ zbx_execute_agent_check_SOURCES = \
 	../../zbxmocktest.h
 
 zbx_execute_agent_check_LDADD = $(AGENT_LIB_FILES) \
-	$(top_srcdir)/src/libs/zbxsysinfo/common/libcommonsysinfo_http.a \
-	$(top_srcdir)/src/libs/zbxhttp/libzbxhttp.a
+	$(top_builddir)/src/libs/zbxsysinfo/common/libcommonsysinfo_http.a \
+	$(top_builddir)/src/libs/zbxhttp/libzbxhttp.a
 
 zbx_execute_agent_check_WRAP_FUNCS = \
 	-Wl,--wrap=system_localtime \
@@ -146,10 +146,10 @@ zbx_check_key_access_rules_SOURCES = \
 	../../zbxmocktest.h
 
 zbx_check_key_access_rules_LDADD = $(AGENT_LIB_FILES) \
-	$(top_srcdir)/src/libs/zbxjson/libzbxjson.a \
-	$(top_srcdir)/src/libs/zbxalgo/libzbxalgo.a \
-	$(top_srcdir)/src/libs/zbxsysinfo/common/libcommonsysinfo_http.a \
-	$(top_srcdir)/src/libs/zbxhttp/libzbxhttp.a
+	$(top_builddir)/src/libs/zbxjson/libzbxjson.a \
+	$(top_builddir)/src/libs/zbxalgo/libzbxalgo.a \
+	$(top_builddir)/src/libs/zbxsysinfo/common/libcommonsysinfo_http.a \
+	$(top_builddir)/src/libs/zbxhttp/libzbxhttp.a
 
 zbx_check_key_access_rules_LDADD += @AGENT_LIBS@
 
@@ -164,10 +164,10 @@ zbx_parse_item_key_check_get_fqdn_SOURCES = \
 	../../zbxmocktest.h
 
 zbx_parse_item_key_check_get_fqdn_LDADD = $(AGENT_LIB_FILES) \
-	$(top_srcdir)/src/libs/zbxjson/libzbxjson.a \
-	$(top_srcdir)/src/libs/zbxalgo/libzbxalgo.a \
-	$(top_srcdir)/src/libs/zbxsysinfo/common/libcommonsysinfo_http.a \
-	$(top_srcdir)/src/libs/zbxhttp/libzbxhttp.a
+	$(top_builddir)/src/libs/zbxjson/libzbxjson.a \
+	$(top_builddir)/src/libs/zbxalgo/libzbxalgo.a \
+	$(top_builddir)/src/libs/zbxsysinfo/common/libcommonsysinfo_http.a \
+	$(top_builddir)/src/libs/zbxhttp/libzbxhttp.a
 
 zbx_parse_item_key_check_get_fqdn_LDADD += @AGENT_LIBS@
 

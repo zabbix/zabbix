@@ -201,7 +201,7 @@ tests_build: modules_build
 
 tests: tests_build
 	export LD_LIBRARY_PATH=$$LD_LIBRARY_PATH:$(CMOCKA_LIBRARY_PATH):$(YAML_LIBRARY_PATH); \
-	tests/tests_run.pl
+	$(srcdir)/tests/tests_run.pl --builddir=$(abs_builddir)/tests
 
 clean: clean-recursive modules_clean build_test_zbxcommon_clean
 	cd tests && $(MAKE) clean

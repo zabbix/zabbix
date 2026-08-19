@@ -119,17 +119,26 @@ sub launch($$$)
 my $xml;
 my $target_suite;
 my $help = 0;
+my $builddir;
 
 GetOptions(
-	'suite=s'  => \$target_suite,
-	'xml:s'    => \$xml,
-	'valgrind' => \$valgrind,
-	'help|?'   => \$help
+	'suite=s'    => \$target_suite,
+	'xml:s'      => \$xml,
+	'valgrind'   => \$valgrind,
+	'builddir=s' => \$builddir,
+	'help|?'     => \$help
 ) or pod2usage(2);
 
 pod2usage(-verbose => 2, -noperldoc => 1) if ($help);
 
-my $iter = path(dirname(Cwd::abs_path(__FILE__)))->iterator({
+# Test case (.yaml) fixtures always live next to their sources, so they are found by walking this
+# script's own directory. The compiled test executables, however, only live there for in-tree builds;
+# for a build done in a separate directory they live under --builddir instead, mirroring the same
+# relative layout.
+my $srcdir = path(dirname(Cwd::abs_path(__FILE__)));
+my $bindir = defined($builddir) ? path(Cwd::abs_path($builddir)) : $srcdir;
+
+my $iter = $srcdir->iterator({
 	'recurse'		=> 1,
 	'follow_symlinks'	=> 0
 });
@@ -153,9 +162,11 @@ while (my $path = $iter->())
 		'testcases'	=> []
 	};
 
+	my $exec_dir = $bindir->child($path->parent()->relative($srcdir));
+
 	foreach my $test_case (LoadFile($path))
 	{
-		launch($test_suite, $path->parent() . "/$1", $test_case);
+		launch($test_suite, $exec_dir . "/$1", $test_case);
 	}
 
 	push(@test_suites, $test_suite);
@@ -417,6 +428,9 @@ tests_run.pl [options]
     -s|--suite <suite>        run specific test suite instead of all
     -x|--xml                  output in XML format
     -v|--valgrind             run tests with valgrind
+    --builddir <dir>          look for compiled test executables under <dir> instead of
+                               alongside the .yaml fixtures (for builds done in a separate
+                               build directory)
     -h|--help                 show help message
 
 =head1 OPTIONS
@@ -430,6 +444,13 @@ Run the test cases of specified test suite. Usually it's the name of the functio
 =item B<--xml>
 
 Output results in XML format.
+
+=item B<--builddir> dir
+
+Test case (.yaml) fixtures are always discovered next to this script. By default the
+compiled test executables are expected in the same directory as their fixture. When the
+build was done in a separate directory (out-of-tree build), pass its tests/ directory here
+so executables are located there instead, using the same relative layout as the fixtures.
 
 =item B<--help>
 

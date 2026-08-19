@@ -557,7 +557,7 @@ zbx_substitute_item_key_params_SOURCES = \
 
 zbx_substitute_item_key_params_LDADD = \
 	$(EXPR_LIBS) \
-	$(top_srcdir)/src/libs/zbxparam/libzbxparam.a
+	$(top_builddir)/src/libs/zbxparam/libzbxparam.a
 
 zbx_substitute_item_key_params_LDADD += @SERVER_LIBS@
 
@@ -571,7 +571,7 @@ zbx_substitute_snmp_oid_params_SOURCES = \
 
 zbx_substitute_snmp_oid_params_LDADD = \
 	$(EXPR_LIBS) \
-	$(top_srcdir)/src/libs/zbxparam/libzbxparam.a
+	$(top_builddir)/src/libs/zbxparam/libzbxparam.a
 
 zbx_substitute_snmp_oid_params_LDADD += @SERVER_LIBS@
 
@@ -600,7 +600,7 @@ zbx_calculate_macro_function_SOURCES = \
 	$(COMMON_SRC_FILES)
 
 zbx_calculate_macro_function_LDADD = \
-	$(top_srcdir)/tests/mocks/valuecache/libvaluecachemock.a
+	$(top_builddir)/tests/mocks/valuecache/libvaluecachemock.a
 
 zbx_calculate_macro_function_LDADD += \
 	$(EXPR_LIBS) \

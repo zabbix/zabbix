@@ -21,7 +21,7 @@ zbx_db_get_expression_macro_result_SOURCES = \
 	$(COMMON_SRC_FILES)
 
 zbx_db_get_expression_macro_result_LDADD = \
-	$(top_srcdir)/tests/mocks/valuecache/libvaluecachemock.a
+	$(top_builddir)/tests/mocks/valuecache/libvaluecachemock.a
 
 zbx_db_get_expression_macro_result_LDADD += $(EVALUATE_LIB_FILES) $(TLS_LIBS)
 
