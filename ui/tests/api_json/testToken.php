@@ -1,6 +1,6 @@
 <?php declare(strict_types = 0);
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -1139,7 +1139,7 @@ class testToken extends CAPITest {
 		);
 
 		// The generated token hash matches record in DB.
-		$this->assertEquals(hash('sha512', $token),
+		$this->assertEquals(CApiTokenHelper::hashToken($token),
 				CDBHelper::getValue('SELECT token FROM token WHERE tokenid='.zbx_dbstr($user_tokenid)),
 				'User token value updated'
 		);
@@ -1158,11 +1158,11 @@ class testToken extends CAPITest {
 		);
 
 		// The generated token hash matches record in DB.
-		$this->assertEquals(hash('sha512', $user_token),
+		$this->assertEquals(CApiTokenHelper::hashToken($user_token),
 				CDBHelper::getValue('SELECT token FROM token WHERE tokenid='.zbx_dbstr($user_tokenid)),
 				'User token value updated'
 		);
-		$this->assertEquals(hash('sha512', $admin_token),
+		$this->assertEquals(CApiTokenHelper::hashToken($admin_token),
 				CDBHelper::getValue('SELECT token FROM token WHERE tokenid='.zbx_dbstr($admin_tokenid)),
 				'Admin token value re-updated'
 		);

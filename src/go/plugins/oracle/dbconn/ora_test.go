@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -182,7 +182,7 @@ func Test_prepareConnectString(t *testing.T) {
 	type args = struct {
 		tnsType        TNSNameType
 		cd             *ConnDetails
-		connectTimeout time.Duration
+		connectTimeout int
 	}
 
 	type want struct {
@@ -201,7 +201,7 @@ func Test_prepareConnectString(t *testing.T) {
 			args{
 				tnsKey,
 				newConnDetHostname(t, "zbx_tns", "XE"), //hostname any
-				1,                                      //any
+				0,                                      //any
 			},
 			want{"zbx_tns", false, false},
 		},
@@ -210,7 +210,7 @@ func Test_prepareConnectString(t *testing.T) {
 			args{
 				tnsValue,
 				newConnDetHostname(t, "(DESCRIPTION=..", "XE"),
-				1, //any
+				0, //any
 			},
 			want{"(DESCRIPTION=..", false, false},
 		},
@@ -219,7 +219,7 @@ func Test_prepareConnectString(t *testing.T) {
 			args{
 				tnsNone,
 				newConnDetHostname(t, "tcp://myhost:1521", "XE"),
-				1000000000, //any
+				1, //any
 			},
 			want{
 				`(DESCRIPTION=(ADDRESS=(PROTOCOL=tcp)(HOST=myhost)(PORT=1521))` +
@@ -233,7 +233,7 @@ func Test_prepareConnectString(t *testing.T) {
 			args{
 				tnsNone,
 				newConnDetHostname(t, "localhost", ""), //hostname any
-				1,
+				0,
 			},
 			want{
 				`(DESCRIPTION=(ADDRESS=(PROTOCOL=tcp)(HOST=localhost)(PORT=))` +
@@ -246,12 +246,14 @@ func Test_prepareConnectString(t *testing.T) {
 			"+tnsServiceDecodeOk",
 			args{
 				tnsNone,
-				newConnDetHostname(t, "localhost", "XE%23"),
-				1,
+				// service name can only be [a...z] [A...Z] [0...9] _ with first alphanumeric.
+				// QueryEscape removes the hashtag in the result.
+				newConnDetHostname(t, "localhost", "XE#"),
+				0,
 			},
 			want{
 				`(DESCRIPTION=(ADDRESS=(PROTOCOL=tcp)(HOST=localhost)(PORT=))` +
-					`(CONNECT_DATA=(SERVICE_NAME="XE#"))(CONNECT_TIMEOUT=0)(RETRY_COUNT=0))`,
+					`(CONNECT_DATA=(SERVICE_NAME="XE"))(CONNECT_TIMEOUT=0)(RETRY_COUNT=0))`,
 				false,
 				false,
 			},
@@ -261,7 +263,7 @@ func Test_prepareConnectString(t *testing.T) {
 			args{
 				tnsNone,
 				newConnDetHostname(t, "tcps://myhost:2484", "XE"),
-				1000000000, //any
+				1, //any
 			},
 			want{
 				`(DESCRIPTION=(ADDRESS=(PROTOCOL=tcps)(HOST=myhost)(PORT=2484))` +
@@ -271,16 +273,17 @@ func Test_prepareConnectString(t *testing.T) {
 			},
 		},
 		{
-			"-tnsServiceDecodeFail",
+			"+tnsServiceDecodeQueryEscapes",
 			args{
 				tnsNone,
 				newConnDetHostname(t, "localhost", "XE%ZZ"),
-				1, //any
+				0, //any
 			},
 			want{
-				"",
+				"(DESCRIPTION=(ADDRESS=(PROTOCOL=tcp)(HOST=localhost)(PORT=))" +
+					"(CONNECT_DATA=(SERVICE_NAME=\"XE%25ZZ\"))" +
+					"(CONNECT_TIMEOUT=0)(RETRY_COUNT=0))", false,
 				false,
-				true,
 			},
 		},
 		{
@@ -288,7 +291,7 @@ func Test_prepareConnectString(t *testing.T) {
 			args{
 				TNSNameType(100),
 				newConnDetHostname(t, "any", "any"),
-				1, //any
+				0, //any
 			},
 			want{
 				"",

@@ -1,6 +1,6 @@
 <?php declare(strict_types = 0);
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -48,7 +48,7 @@ $table = (new CTableInfo())
 		(new CColHeader(_('Status')))->addStyle('width: 14%;'),
 		(new CColHeader(_('Root cause')))->addStyle('width: 25%;'),
 		(new CColHeader(_('Created at')))->addStyle('width: 10%;'),
-		(new CColHeader(_('Tags')))->addClass(ZBX_STYLE_COLUMN_TAGS_3)
+		(new CColHeader(_('Tags')))->addClass(ZBX_STYLE_COLUMN_TAGS)
 	]))
 	->setPageNavigation($data['paging']);
 

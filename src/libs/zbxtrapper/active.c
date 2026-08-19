@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -471,12 +471,12 @@ int	send_list_of_active_checks_json(zbx_socket_t *sock, zbx_json_parse_t *jp,
 		zbx_autoreg_update_host_func_t autoreg_update_host_cb)
 {
 	char			host[ZBX_HOSTNAME_BUF_LEN], tmp[MAX_STRING_LEN], ip[ZBX_INTERFACE_IP_LEN_MAX],
-				error[MAX_STRING_LEN], *host_metadata = NULL, *interface = NULL, *buffer = NULL;
+				error[MAX_STRING_LEN], host_metadata[MAX_BUFFER_LEN], *interface = NULL,
+				*buffer = NULL;
 	struct zbx_json		json;
 	int			ret = FAIL, version, num = 0;
 	zbx_uint64_t		hostid, revision, agent_config_revision;
-	size_t			host_metadata_alloc = 1,	/* for at least NUL-terminated string */
-				interface_alloc = 1,		/* for at least NUL-terminated string */
+	size_t			interface_alloc = 1,		/* for at least NUL-terminated string */
 				buffer_size, reserved = 0;
 	unsigned short		port;
 	zbx_conn_flags_t	flag = ZBX_CONN_DEFAULT;
@@ -496,12 +496,15 @@ int	send_list_of_active_checks_json(zbx_socket_t *sock, zbx_json_parse_t *jp,
 		goto error;
 	}
 
-	host_metadata = (char *)zbx_malloc(host_metadata, host_metadata_alloc);
-
-	if (FAIL == zbx_json_value_by_name_dyn(jp, ZBX_PROTO_TAG_HOST_METADATA,
-			&host_metadata, &host_metadata_alloc, NULL))
+	if (NULL == zbx_json_pair_by_name(jp, ZBX_PROTO_TAG_HOST_METADATA))
 	{
 		*host_metadata = '\0';
+	}
+	else if (FAIL == zbx_json_value_by_name(jp, ZBX_PROTO_TAG_HOST_METADATA, host_metadata,
+			sizeof(host_metadata), NULL))
+	{
+		zbx_snprintf(error, MAX_STRING_LEN, "host metadata is too long");
+		goto error;
 	}
 
 	interface = (char *)zbx_malloc(interface, interface_alloc);
@@ -629,8 +632,9 @@ int	send_list_of_active_checks_json(zbx_socket_t *sock, zbx_json_parse_t *jp,
 			}
 
 			dc_items[i].key = zbx_strdup(dc_items[i].key, dc_items[i].key_orig);
-			zbx_substitute_item_key_params(&dc_items[i].key, NULL, 0, zbx_item_key_subst_cb,
-					um_handle_secure, &dc_items[i]);
+			zbx_substitute_item_key_params_default(&dc_items[i].key, NULL, 0, um_handle_secure,
+					dc_items[i].host.hostid, dc_items[i].host.host, dc_items[i].host.name,
+					dc_items[i].itemid, &dc_items[i].interface);
 
 			zbx_json_addobject(&json, NULL);
 			zbx_json_addstring(&json, ZBX_PROTO_TAG_KEY, dc_items[i].key, ZBX_JSON_TYPE_STRING);
@@ -709,6 +713,7 @@ int	send_list_of_active_checks_json(zbx_socket_t *sock, zbx_json_parse_t *jp,
 		for (int i = 0; i < regexps.values_num; i++)
 		{
 			zbx_expression_t	*regexp = regexps.values[i];
+			char			exp_delimiter = regexp->exp_delimiter;
 
 			zbx_json_addobject(&json, NULL);
 			zbx_json_addstring(&json, "name", regexp->name, ZBX_JSON_TYPE_STRING);
@@ -717,7 +722,13 @@ int	send_list_of_active_checks_json(zbx_socket_t *sock, zbx_json_parse_t *jp,
 			zbx_snprintf(str, sizeof(str), "%d", regexp->expression_type);
 			zbx_json_addstring(&json, "expression_type", str, ZBX_JSON_TYPE_INT);
 
-			zbx_snprintf(str, sizeof(str), "%c", regexp->exp_delimiter);
+			/* By Zabbix 5.0.0, agent 2 was already reporting its version without a patch component. */
+			/* Zabbix agent and agent 2 report their version with a patch component in a unified */
+			/* way starting from Zabbix 7.0.0rc1. */
+			if ('\0' == exp_delimiter && ZBX_COMPONENT_VERSION(6, 0, 4) > version)
+				exp_delimiter = ',';
+
+			zbx_snprintf(str, sizeof(str), "%c", exp_delimiter);
 			zbx_json_addstring(&json, "exp_delimiter", str, ZBX_JSON_TYPE_STRING);
 
 			zbx_snprintf(str, sizeof(str), "%d", regexp->case_sensitive);
@@ -792,7 +803,6 @@ out:
 	zbx_regexp_clean_expressions(&regexps);
 	zbx_vector_expression_destroy(&regexps);
 
-	zbx_free(host_metadata);
 	zbx_free(interface);
 	zbx_free(buffer);
 

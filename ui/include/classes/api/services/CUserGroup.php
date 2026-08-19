@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -1186,6 +1186,7 @@ class CUserGroup extends CApiService {
 		$this->validateDelete($usrgrpids, $db_usrgrps);
 
 		self::unlinkUsers($db_usrgrps);
+		self::deleteUnusedUgSetGroups($usrgrpids);
 
 		DB::delete('usrgrp', ['usrgrpid' => $usrgrpids]);
 
@@ -1346,6 +1347,14 @@ class CUserGroup extends CApiService {
 
 		self::addAffectedObjects($groups, $db_groups);
 		self::updateUsers($groups, $db_groups);
+	}
+
+	/**
+	 * Deletes ugset groups of user group sets that have no users linked to them.
+	 * This may happen during parallel deletion of users which have the same user group set.
+	 */
+	private static function deleteUnusedUgSetGroups(array $usrgrpids): void {
+		DB::delete('ugset_group', ['usrgrpid' => $usrgrpids]);
 	}
 
 	protected function addRelatedObjects(array $options, array $result) {

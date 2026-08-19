@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -16,11 +16,15 @@
 
 class APIException extends Exception {
 
-	/**
-	 * @param int    $code
-	 * @param string $message
-	 */
-	public function __construct($code = ZBX_API_ERROR_INTERNAL, $message = '') {
+	private string $debug_info;
+
+	public function __construct(int $code = ZBX_API_ERROR_INTERNAL, string $message = '', string $debug_info = '') {
+		$this->debug_info = trim($debug_info);
+
 		parent::__construct($message, $code);
+	}
+
+	public function getDebugMessage(): string {
+		return $this->debug_info === '' ? $this->getMessage() : $this->getMessage().' '.$this->debug_info;
 	}
 }

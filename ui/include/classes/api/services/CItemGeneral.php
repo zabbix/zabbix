@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -341,6 +341,14 @@ abstract class CItemGeneral extends CApiService {
 							_('both username and password should be either present or empty')
 						));
 					}
+				}
+			}
+
+			if ($item['type'] == ITEM_TYPE_TRAPPER || $item['type'] == ITEM_TYPE_HTTPAGENT && $item['allow_traps'] == HTTPCHECK_ALLOW_TRAPS_ON) {
+				if ($db_item !== null && $db_item['type'] != ITEM_TYPE_TRAPPER && ($db_item['type'] != ITEM_TYPE_HTTPAGENT || $db_item['allow_traps'] != HTTPCHECK_ALLOW_TRAPS_ON)) {
+					$item['trapper_hosts'] = !array_key_exists('trapper_hosts', $item)
+						? ZBX_DEFAULT_TRAPPER_HOSTS
+						: $item['trapper_hosts'];
 				}
 			}
 

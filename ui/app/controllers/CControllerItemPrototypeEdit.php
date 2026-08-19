@@ -1,6 +1,6 @@
 <?php declare(strict_types=0);
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -135,7 +135,7 @@ class CControllerItemPrototypeEdit extends CControllerItemPrototype {
 
 		$data = [
 			'js_test_validation_rules' => (new CFormValidator(
-				CControllerPopupItemTestSend::getValidationRules(allow_lld_macro: true)
+				CControllerPopupItemTestEdit::getValidationRules(allow_lld_macro: true)
 			))->getRules(),
 			'js_validation_rules' => !$this->hasInput('itemid') || $this->hasInput('clone')
 				? (new CFormValidator(CControllerItemPrototypeCreate::getValidationRules()))->getRules()

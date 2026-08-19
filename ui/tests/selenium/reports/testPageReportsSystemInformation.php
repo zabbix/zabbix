@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -38,9 +38,12 @@ class testPageReportsSystemInformation extends testSystemInformation {
 		];
 		$this->assertTableHasData($data);
 
+		// Check that system information export button is clickable.
+		$this->assertTrue($this->query('xpath://a[text() = "Export"]')->one()->isClickable());
+
 		// Remove zabbix version due to unstable screenshot which depends on column width with different version length.
 		CElementQuery::getDriver()->executeScript("arguments[0].textContent = '';",
-				[$this->query('xpath://table[@class="list-table sticky-header"]/tbody/tr[3]/td[1]')->one()]
+				[$this->query('xpath://table[@class="list-table sticky-header rounded-surface"]/tbody/tr[3]/td[1]')->one()]
 		);
 		$this->assertScreenshotExcept(null, $this->query('xpath://footer')->one(), 'report_without_ha');
 	}
@@ -50,6 +53,10 @@ class testPageReportsSystemInformation extends testSystemInformation {
 	 */
 	public function testPageReportsSystemInformation_checkEnabledHA() {
 		$this->assertEnabledHACluster();
+
+		// Check that system information export button is clickable.
+		$this->assertTrue($this->query('xpath://a[text() = "Export"]')->one()->isClickable());
+
 		$this->assertScreenshotExcept(null, self::$skip_fields, 'report_with_ha');
 	}
 

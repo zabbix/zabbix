@@ -1,6 +1,6 @@
 <?php declare(strict_types = 0);
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -65,6 +65,18 @@ class CTagHelper {
 		}
 	}
 
+	public static function getTagsList(array $object, array $options = []): array {
+		$options += [
+			'filter_tags' => [],
+			'tag_priority' => ''
+		];
+
+		$filter_tags = self::getFilterTagsIndexedByTag($options['filter_tags']);
+		$priority_tags = self::getPriorityTags($options['tag_priority']);
+
+		return self::getReorderedTags($object['tags'], $filter_tags, $priority_tags);
+	}
+
 	public static function getTagsHtml(array $objects, int $object_type, array $options = []): array {
 		$options += [
 			'filter_tags' => [],
@@ -118,6 +130,7 @@ class CTagHelper {
 			}
 
 			$html_elements[$objectid][] = (new CButtonIcon(ZBX_ICON_MORE))
+				->setAttribute('aria-label', _('Show all tags'))
 				->setHint($all_tag_html_elements, ZBX_STYLE_HINTBOX_WRAP.' '.ZBX_STYLE_TAGS_WRAPPER);
 		}
 
@@ -164,7 +177,7 @@ class CTagHelper {
 			self::orderByPriorityTagsFirst($tags, $priority_tags);
 		}
 
-		return $tags;
+		return array_values($tags);
 	}
 
 	private static function orderByFilterTagsFirst(array &$tags, array $filter_tags): void {

@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -55,7 +55,14 @@ try {
 	API::setWrapper();
 
 	$jsonRpc = new CJsonRpc($apiClient, $data);
-	echo $jsonRpc->execute($http_request);
+
+	$http_response = $jsonRpc->execute($http_request);
+
+	foreach ($http_response->headers as $header) {
+		header($header);
+	}
+
+	echo $http_response->body;
 }
 catch (Throwable $e) {
 	$json_data = json_decode($data, true);

@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -22,14 +22,14 @@ abstract class CApiClient {
 	/**
 	 * Call the given API service method and return the response.
 	 *
-	 * @param string $api
-	 * @param string $method
-	 * @param array  $params
-	 * @param array  $auth
-	 * @param int    $auth['type']  CJsonRpc::AUTH_TYPE_HEADER, CJsonRpc::AUTH_TYPE_COOKIE
-	 * @param string $auth['auth']
+	 * @param string   $api
+	 * @param string   $method
+	 * @param array    $params
+	 * @param int|null $auth_type  CJsonRpc::AUTH_TYPE_BEARER, CJsonRpc::AUTH_TYPE_COOKIE, CJsonRpc::AUTH_TYPE_DPOP
 	 *
 	 * @return CApiClientResponse
 	 */
-	abstract public function callMethod(string $api, string $method, array $params, array $auth);
+	abstract public function callMethod(string $api, string $method, array $params, ?int $auth_type);
+
+	abstract public function getUserData(): ?array;
 }

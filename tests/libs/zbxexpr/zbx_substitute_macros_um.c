@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -84,14 +84,15 @@ static void	load_um_cache(zbx_um_mock_cache_t *mock_cache, zbx_mock_handle_t hco
 	zbx_um_mock_cache_t	mock_cache0;
 	zbx_dc_config_t		*config;
 	zbx_dbsync_t		gmacros, hmacros, htmpls;
-	zbx_config_vault_t	config_vault = {NULL, NULL, NULL, NULL, NULL, NULL, NULL};
+	zbx_config_vault_t	config_vault = {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL};
 
 	const char		*config_source_ip = "";
 	char			*config_ssl_ca_location = NULL, *config_ssl_cert_location = NULL,
 				*config_ssl_key_location = NULL;
 
 	char			*vault = mock_get_vault(zbx_mock_get_object_member_handle(hconfig, "vault"));
-
+	double			um_cache_dup_sec = 0;
+	zbx_int64_t		um_cache_dup_size = 0;
 	um_mock_config_init();
 	config = get_dc_config();
 
@@ -105,7 +106,8 @@ static void	load_um_cache(zbx_um_mock_cache_t *mock_cache, zbx_mock_handle_t hco
 
 	um_mock_cache_diff(&mock_cache0, mock_cache, &gmacros, &hmacros, &htmpls);
 	config->um_cache = um_cache_create();
-	config->um_cache = um_cache_sync(config->um_cache, 0, &gmacros, &hmacros, &htmpls, &config_vault);
+	config->um_cache = um_cache_sync(config->um_cache, 0, &gmacros, &hmacros, &htmpls, &config_vault,
+			&um_cache_dup_sec, &um_cache_dup_size);
 
 	mock_dbsync_clear(&gmacros);
 	mock_dbsync_clear(&hmacros);
@@ -117,7 +119,7 @@ static void	load_um_cache(zbx_um_mock_cache_t *mock_cache, zbx_mock_handle_t hco
 		fail_msg("invalid vault json");
 
 	zbx_dc_sync_kvs_paths(&jp, &config_vault, config_source_ip, config_ssl_ca_location,
-			config_ssl_cert_location, config_ssl_key_location);
+			config_ssl_cert_location, config_ssl_key_location, NULL);
 	config->um_cache->refcount++;
 
 	zbx_free(vault);
@@ -137,7 +139,9 @@ void	zbx_mock_test_entry(void **state)
 
 	ZBX_UNUSED(state);
 
+	zbx_config_wlock_set_locked();
 	load_um_cache(&mock_cache, hconfig);
+	zbx_config_wlock_set_unlocked();
 
 	hostid = zbx_mock_get_parameter_uint64("in.hostid");
 	um = zbx_mock_get_parameter_uint64("in.user_macro");

@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -43,6 +43,9 @@ const (
 	tnsValue
 )
 
+// characters that can cause escape.
+const forbiddenCharsInNames = "()\"'=#"
+
 var (
 	_ OraClient = (*OraConn)(nil)
 
@@ -73,7 +76,6 @@ type OraConn struct {
 	version          godror.VersionInfo
 	lastAccessTime   time.Time
 	lastAccessTimeMu sync.Mutex
-	ctx              context.Context //nolint:containedctx
 	queryStorage     *yarn.Yarn
 	username         string
 }
@@ -177,10 +179,10 @@ func (conn *OraConn) closeWithLog() {
 }
 
 // createDBConnector function creates a connection string and godror connection by ConnDetails.
-func createDBConnector(cd *ConnDetails, connectTimeout time.Duration, resolveTNS bool) (driver.Connector, error) {
+func createDBConnector(cd *ConnDetails, connectionTimeout int, resolveTNS bool) (driver.Connector, error) {
 	tnsInterpretationType := getTNSType(cd.Uri.Host(), cd.OnlyHostname, resolveTNS)
 
-	connectString, err := prepareConnectString(tnsInterpretationType, cd, connectTimeout)
+	connectString, err := prepareConnectString(tnsInterpretationType, cd, connectionTimeout)
 	if err != nil {
 		return nil, errs.WrapConst(err, zbxerr.ErrorInvalidParams)
 	}
@@ -219,18 +221,28 @@ func getTNSType(host string, onlyHostname, resolveTNS bool) TNSNameType {
 	return tnsNone
 }
 
-func prepareConnectString(tnsType TNSNameType, cd *ConnDetails, connectTimeout time.Duration) (string, error) {
-	service, err := url.QueryUnescape(cd.Uri.GetParam("service"))
-	if err != nil {
-		return "", err //nolint:wrapcheck
-	}
-
+func prepareConnectString(tnsType TNSNameType, cd *ConnDetails, connectionTimeout int) (string, error) {
 	var connectString string
 
 	switch tnsType {
 	case tnsKey, tnsValue:
 		connectString = cd.Uri.Host()
 	case tnsNone:
+		var (
+			service = url.QueryEscape(cd.Uri.GetParam("service"))
+			host    = cd.Uri.Host()
+		)
+
+		err := checkForbiddenCharacters(service)
+		if err != nil {
+			return "", err
+		}
+
+		err = checkForbiddenCharacters(host)
+		if err != nil {
+			return "", err
+		}
+
 		connectString = fmt.Sprintf(
 			`(DESCRIPTION=(ADDRESS=(PROTOCOL=%s)(HOST=%s)(PORT=%s))`+
 				`(CONNECT_DATA=(SERVICE_NAME="%s"))(CONNECT_TIMEOUT=%d)(RETRY_COUNT=0))`,
@@ -238,11 +250,22 @@ func prepareConnectString(tnsType TNSNameType, cd *ConnDetails, connectTimeout t
 			cd.Uri.Host(),
 			cd.Uri.Port(),
 			service,
-			connectTimeout/time.Second,
+			connectionTimeout,
 		)
 	default:
 		panic(fmt.Sprintf("unknown TNS interpretation type: %d", tnsType))
 	}
 
 	return connectString, nil
+}
+
+func checkForbiddenCharacters(s string) error {
+	if strings.ContainsAny(s, forbiddenCharsInNames) {
+		return errs.WrapConst(
+			errs.New("invalid characters in: "+s),
+			zbxerr.ErrorInvalidParams,
+		)
+	}
+
+	return nil
 }

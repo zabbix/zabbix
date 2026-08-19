@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -18,6 +18,7 @@ require_once 'vendor/autoload.php';
 require_once __DIR__.'/../CElement.php';
 
 use Facebook\WebDriver\WebDriverKeys;
+use Facebook\WebDriver\Exception\TimeoutException;
 
 /**
  * Color picker element.
@@ -117,8 +118,26 @@ class CColorPickerElement extends CElement {
 	 * @return CElement
 	 */
 	public function open() {
-		$this->query('xpath:./button['.CXPathHelper::fromClass('color-picker-preview').']')->one()->click();
-		return (new CElementQuery('id:color_picker'))->waitUntilVisible()->one();
+		$button = $this->query('xpath:./button['.CXPathHelper::fromClass('color-picker-preview').']')->one();
+
+		/*
+		 * The color picker closes itself on any scroll event. WebDriver scrolls the button into view when clicking it,
+		 * and that scroll can dismiss the just-opened dialog. Scroll the button into view first to minimise the click
+		 * scroll; if the dialog still gets dismissed, click again (button is in view, so it does not scroll).
+		 */
+		$button->scrollIntoView();
+		$button->click();
+
+		$popup = new CElementQuery('id:color_picker');
+
+		try {
+			return $popup->waitUntilVisible(3)->one();
+		}
+		catch (TimeoutException $exception) {
+			$button->click();
+
+			return $popup->waitUntilVisible()->one();
+		}
 	}
 
 	/**

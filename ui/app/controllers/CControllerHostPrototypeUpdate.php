@@ -1,6 +1,6 @@
 <?php declare(strict_types = 0);
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -87,9 +87,20 @@ class CControllerHostPrototypeUpdate extends CController {
 						],
 						['db interface.dns', 'required', 'not_empty', 'when' => ['useip', 'in' => [INTERFACE_USE_DNS]]]
 					],
-					'port' => ['db interface.port', 'required', 'not_empty',
-						'use' => [CPortParser::class, ['usermacros' => true]],
-						'messages' => ['use' => _('Incorrect port.')]
+					'port' => [
+						['db interface.port'],
+						['db interface.port', 'required', 'not_empty',
+							'use' => [CNumberValidator::class, ['usermacros' => true, 'with_float' => false,
+								'min' => ZBX_MIN_PORT_NUMBER, 'max' => ZBX_MAX_PORT_NUMBER
+							]]
+						],
+						['db interface.port', 'required', 'not_empty',
+							'use' => [CNumberValidator::class, ['usermacros' => true, 'with_float' => false,
+								'min' => ZBX_AGENT_INTERFACE_MIN_PORT_NUMBER,
+								'max' => ZBX_AGENT_INTERFACE_MAX_PORT_NUMBER
+							]],
+							'when' => ['type', 'in' => [INTERFACE_TYPE_AGENT]]
+						]
 					],
 					'details' => ['object', 'fields' => [
 						'version' => ['db interface_snmp.version', 'required', 'in' => [SNMP_V1, SNMP_V2C, SNMP_V3]],
@@ -151,7 +162,10 @@ class CControllerHostPrototypeUpdate extends CController {
 					'messages' => ['uniq' => _('Tag name and value combination is not unique.')],
 					'fields' => [
 						'value' => ['db host_tag.value'],
-						'tag' => ['db host_tag.tag', 'required', 'not_empty', 'when' => ['value', 'not_empty']]
+						'tag' => [
+							['db host_tag.tag'],
+							['db host_tag.tag', 'required', 'not_empty', 'when' => ['value', 'not_empty']]
+						]
 					]
 				],
 				'macros' => ['objects', 'uniq' => ['macro'],
@@ -191,7 +205,7 @@ class CControllerHostPrototypeUpdate extends CController {
 	}
 
 	protected function checkInput(): bool {
-		$ret = $this->validateInput($this->getValidationRules());
+		$ret = $this->validateInput(self::getValidationRules());
 
 		if (!$ret) {
 			$form_errors = $this->getValidationError();

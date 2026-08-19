@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -286,6 +286,7 @@ require_once __DIR__.'/tags/testFormTagsServices.php';
 require_once __DIR__.'/tags/testFormTagsServicesProblemTags.php';
 require_once __DIR__.'/tags/testFormTagsItem.php';
 require_once __DIR__.'/tags/testFormTagsItemPrototype.php';
+require_once __DIR__.'/tags/testFormTagsMaintenance.php';
 require_once __DIR__.'/tags/testFormTagsTemplate.php';
 require_once __DIR__.'/tags/testFormTagsTrigger.php';
 require_once __DIR__.'/tags/testFormTagsTriggerPrototype.php';
@@ -636,6 +637,7 @@ class SeleniumTests {
 		$suite->addTestSuite('testFormTagsServicesProblemTags');
 		$suite->addTestSuite('testFormTagsItem');
 		$suite->addTestSuite('testFormTagsItemPrototype');
+		$suite->addTestSuite('testFormTagsMaintenance');
 		$suite->addTestSuite('testFormTagsTemplate');
 		$suite->addTestSuite('testFormTagsTrigger');
 		$suite->addTestSuite('testFormTagsTriggerPrototype');

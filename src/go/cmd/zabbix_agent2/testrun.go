@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -25,7 +25,7 @@ import (
 func checkMetric(s scheduler.Scheduler, metric string) {
 	const timeoutForTestrunChecks = time.Minute
 
-	value, err := s.PerformTask(metric, timeoutForTestrunChecks, agent.TestrunClientID)
+	value, err := s.PerformTask(metric, timeoutForTestrunChecks, false, agent.TestrunClientID)
 	if err != nil {
 		fmt.Printf("%-46s[m|ZBX_NOTSUPPORTED] [%s]\n", metric, err.Error())
 	} else if value == nil {

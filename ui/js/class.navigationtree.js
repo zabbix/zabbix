@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -308,7 +308,7 @@ class CNavigationTree {
 
 		hint.appendChild(value);
 
-		element.dataset.hintboxContents = hint.outerHTML;
+		element.dataset.hintboxHtml = hint.outerHTML;
 	}
 
 	/**
@@ -350,7 +350,7 @@ class CNavigationTree {
 
 		const description = maintenance.description !== '' ? `\n${maintenance.description}` : '';
 
-		element.dataset.hintboxContents = `${maintenance.name} [${type}]${description}`;
+		element.dataset.hintboxHtml = `${escapeHtml(maintenance.name)} [${type}]${escapeHtml(description)}`;
 	}
 
 	/**
@@ -449,7 +449,7 @@ class CNavigationTree {
 			row.appendChild(count);
 		}
 
-		element.dataset.hintboxContents = hint.outerHTML;
+		element.dataset.hintboxHtml = hint.outerHTML;
 	}
 
 	/**

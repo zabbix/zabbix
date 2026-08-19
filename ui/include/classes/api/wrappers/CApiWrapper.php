@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -98,6 +98,6 @@ class CApiWrapper {
 	 * @return CApiClientResponse
 	 */
 	protected function callClientMethod($method, array $params) {
-		return $this->client->callMethod($this->api, $method, $params, $this->auth);
+		return $this->client->callMethod($this->api, $method, $params, $this->auth['type']);
 	}
 }

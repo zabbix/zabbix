@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -28,6 +28,8 @@ class CControllerExport extends CController {
 			'mediatypeids' =>	'not_empty|array_db media_type.mediatypeid',
 			'maps' =>			'not_empty|array_db sysmaps.sysmapid',
 			'templates' =>		'not_empty|array_db hosts.hostid',
+			'dashboardids' =>	'not_empty|array_db dashboard.dashboardid',
+			'regexpids' =>		'not_empty|array_db regexps.regexpid',
 			'format' =>			'in '.implode(',', [CExportWriterFactory::YAML, CExportWriterFactory::XML, CExportWriterFactory::JSON])
 		];
 
@@ -36,8 +38,7 @@ class CControllerExport extends CController {
 		if (!$ret) {
 			$this->setResponse(new CControllerResponseFatal());
 		}
-
-		if (!CHtmlUrlValidator::validateSameSite($this->getInput('backurl'))) {
+		elseif (!CHtmlUrlValidator::validateSameSite($this->getInput('backurl'))) {
 			throw new CAccessDeniedException();
 		}
 
@@ -57,6 +58,12 @@ class CControllerExport extends CController {
 
 			case 'export.sysmaps':
 				return $this->checkAccess(CRoleHelper::UI_MONITORING_MAPS);
+
+			case 'export.dashboards':
+				return $this->checkAccess(CRoleHelper::UI_MONITORING_DASHBOARD);
+
+			case 'export.regexes':
+				return $this->checkAccess(CRoleHelper::UI_ADMINISTRATION_GENERAL);
 
 			default:
 				return false;
@@ -86,6 +93,14 @@ class CControllerExport extends CController {
 
 			case 'export.templates':
 				$params['options']['templates'] = $this->getInput('templates', []);
+				break;
+
+			case 'export.dashboards':
+				$params['options']['dashboards'] = $this->getInput('dashboardids', []);
+				break;
+
+			case 'export.regexes':
+				$params['options']['global_regexes'] = $this->getInput('regexpids', []);
 				break;
 
 			default:

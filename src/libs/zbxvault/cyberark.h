@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -17,8 +17,10 @@
 
 #include "zbxkvs.h"
 
-int	zbx_vault_get_kvs_cyberark(const char *vault_url, const char *prefix, const char *token,
+int	zbx_vault_get_kvs_cyberark(const char *vault_url, const char *prefix, const char *token, const char *approle,
 		const char *ssl_cert_file, const char *ssl_key_file, const char *config_source_ip,
 		const char *config_ssl_ca_location, const char *config_ssl_cert_location,
-		const char *config_ssl_key_location, const char *path, long timeout, zbx_kvs_t *kvs, char **error);
+		const char *config_ssl_key_location, const char *path, long timeout, zbx_kvs_t *kvs,
+		int *vault_ret, char **error);
+
 #endif

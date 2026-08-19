@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -30,6 +30,7 @@
 #define ZBX_IPC_ALERTER_SMS		1102
 #define ZBX_IPC_ALERTER_EXEC		1104
 #define ZBX_IPC_ALERTER_WEBHOOK		1105
+#define ZBX_IPC_ALERTER_PUSH		1106
 
 /* process -> manager */
 #define ZBX_IPC_ALERTER_DIAG_STATS		1200

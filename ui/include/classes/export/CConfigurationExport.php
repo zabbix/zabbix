@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -63,7 +63,9 @@ class CConfigurationExport {
 			'host_groups' => [],
 			'images' => [],
 			'maps' => [],
-			'mediaTypes' => []
+			'mediaTypes' => [],
+			'dashboards' => [],
+			'global_regexes' => []
 		], $options);
 
 		$this->unlink_templates_data = $unlink_templates_data;
@@ -130,7 +132,9 @@ class CConfigurationExport {
 			'graphPrototypes' => [],
 			'images' => [],
 			'maps' => [],
-			'mediaTypes' => []
+			'mediaTypes' => [],
+			'dashboards' => [],
+			'global_regexes' => []
 		];
 
 		$this->dataFields = [
@@ -202,7 +206,6 @@ class CConfigurationExport {
 	public function export() {
 		try {
 			$this->gatherData();
-
 			// Parameter in CImportValidatorFactory is irrelevant here, since export does not validate data.
 			$schema = (new CImportValidatorFactory(CExportWriterFactory::YAML))
 				->getObject(ZABBIX_EXPORT_VERSION)
@@ -261,6 +264,14 @@ class CConfigurationExport {
 				$this->builder->buildMediaTypes($schema['rules']['media_types'], $this->data['mediaTypes']);
 			}
 
+			if ($this->data['dashboards']) {
+				$this->builder->buildDashboards($schema['rules']['dashboards'], $this->data['dashboards']);
+			}
+
+			if ($this->data['global_regexes']) {
+				$this->builder->buildGlobalRegexes($schema['rules']['global_regexes'], $this->data['global_regexes']);
+			}
+
 			return $this->writer->write($this->builder->getExport());
 		}
 		catch (CConfigurationExportException $e) {
@@ -306,6 +317,14 @@ class CConfigurationExport {
 
 		if ($options['mediaTypes'] && CApiService::$userData['type'] == USER_TYPE_SUPER_ADMIN) {
 			$this->gatherMediaTypes($options['mediaTypes']);
+		}
+
+		if ($options['dashboards']) {
+			$this->gatherDashboards($options['dashboards']);
+		}
+
+		if ($options['global_regexes']) {
+			$this->gatherGlobalRegexes($options['global_regexes']);
 		}
 	}
 
@@ -493,6 +512,27 @@ class CConfigurationExport {
 	}
 
 	/**
+	 * Get global dashboards for export from database.
+	 *
+	 * @param array $dashboardids
+	 */
+	protected function gatherDashboards(array $dashboardids): void {
+		$dashboards = API::Dashboard()->get([
+			'output' => ['name', 'display_period', 'auto_start'],
+			'selectPages' => ['dashboard_pageid', 'name', 'display_period', 'widgets'],
+			'dashboardids' => $dashboardids,
+			'preservekeys' => true
+		]);
+
+		foreach ($dashboards as &$dashboard) {
+			$dashboard['pages'] = $this->prepareDashboardPages($dashboard['pages']);
+		}
+		unset($dashboard);
+
+		$this->data['dashboards'] = $dashboards;
+	}
+
+	/**
 	 * Get dashboard pages' related objects from database.
 	 *
 	 * @param array $dashboard_pages
@@ -500,6 +540,7 @@ class CConfigurationExport {
 	 * @return array
 	 */
 	protected function prepareDashboardPages(array $dashboard_pages): array {
+		$hostgroupids = [];
 		$hostids = [];
 		$itemids = [];
 		$graphids = [];
@@ -515,6 +556,10 @@ class CConfigurationExport {
 			foreach ($dashboard_page['widgets'] as $widget) {
 				foreach ($widget['fields'] as $field) {
 					switch ($field['type']) {
+						case ZBX_WIDGET_FIELD_TYPE_GROUP:
+							$hostgroupids[$field['value']] = true;
+							break;
+
 						case ZBX_WIDGET_FIELD_TYPE_HOST:
 							$hostids[$field['value']] = true;
 							break;
@@ -557,6 +602,7 @@ class CConfigurationExport {
 			}
 		}
 
+		$host_groups = $this->getGroupsReferences(array_keys($hostgroupids));
 		$hosts = $this->getHostsReferences(array_keys($hostids));
 		$items = $this->getItemsReferences(array_keys($itemids));
 		$graphs = $this->getGraphsReferences(array_keys($graphids));
@@ -572,6 +618,10 @@ class CConfigurationExport {
 			foreach ($dashboard_page['widgets'] as &$widget) {
 				foreach ($widget['fields'] as &$field) {
 					switch ($field['type']) {
+						case ZBX_WIDGET_FIELD_TYPE_GROUP:
+							$field['value'] = $host_groups[$field['value']];
+							break;
+
 						case ZBX_WIDGET_FIELD_TYPE_HOST:
 							$field['value'] = $hosts[$field['value']];
 							break;
@@ -1579,6 +1629,21 @@ class CConfigurationExport {
 			],
 			'selectMessageTemplates' => ['eventsource', 'recovery', 'subject', 'message'],
 			'mediatypeids' => $mediatypeids,
+			'filter' => ['type' => CMediatypeHelper::getSupportedMediaTypes()],
+			'preservekeys' => true
+		]);
+	}
+
+	/**
+	 * Get global regexes for export builder from database.
+	 *
+	 * @param array $regexids
+	 */
+	protected function gatherGlobalRegexes(array $regexids): void {
+		$this->data['global_regexes'] = API::Regexp()->get([
+			'output' => ['regexpid', 'name', 'description'],
+			'selectExpressions' => ['expression', 'expression_type', 'exp_delimiter', 'case_sensitive'],
+			'regexpids' => $regexids,
 			'preservekeys' => true
 		]);
 	}

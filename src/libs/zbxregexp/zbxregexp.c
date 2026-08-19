@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -413,7 +413,8 @@ static int	regexp_exec(const char *string, const zbx_regexp_t *regexp, int flags
 				err_tmp = decode_pcre2_match_error(r);
 
 			zabbix_log(LOG_LEVEL_DEBUG, "%s() pcre2_match() returned error %d '%s' while matching"
-					" against subject string '%s'", __func__, r, err_tmp, string);
+					" against subject string '%s'", __func__, r, ZBX_NULL2EMPTY_STR(err_tmp),
+					string);
 
 			if (NULL != err_msg)
 				*err_msg = err_tmp;
@@ -594,6 +595,16 @@ static int	zbx_regexp2(const char *string, const char *pattern, uint32_t flags, 
 
 /*************************************************************************************************
  *                                                                                               *
+ * Purpose: find a match looking line-by-line for a regular expression pattern                   *
+ *                                                                                               *
+ * Parameters: string  - [IN] input string                                                       *
+ *             pattern - [IN] regular expression pattern                                         *
+ *             len     - [OUT] length of matched string,                                         *
+ *                             0 in case of no match or                                          *
+ *                             FAIL if an error occurred.                                        *
+ *                                                                                               *
+ * Return value: pointer to the matched substring or null                                        *
+ *                                                                                               *
  *  Comments: Note, that although the input 'string' was const, the return is not, as the caller *
  *            owns it and can modify it. This is similar to strstr() and strcasestr() functions. *
  *            We may need to find a way how to silence the resulting '-Wcast-qual' warning.      *
@@ -602,6 +613,28 @@ static int	zbx_regexp2(const char *string, const char *pattern, uint32_t flags, 
 char	*zbx_regexp_match(const char *string, const char *pattern, int *len)
 {
 	return zbx_regexp(string, pattern, PCRE2_MULTILINE, len);
+}
+
+/*************************************************************************************************
+ *                                                                                               *
+ * Purpose: find a match looking fully for a regular expression pattern                          *
+ *                                                                                               *
+ * Parameters: string  - [IN] input string                                                       *
+ *             pattern - [IN] regular expression pattern                                         *
+ *             len     - [OUT] length of matched string,                                         *
+ *                             0 in case of no match or                                          *
+ *                             FAIL if an error occurred.                                        *
+ *                                                                                               *
+ * Return value: pointer to the matched substring or null                                        *
+ *                                                                                               *
+ *  Comments: Note, that although the input 'string' was const, the return is not, as the caller *
+ *            owns it and can modify it. This is similar to strstr() and strcasestr() functions. *
+ *            We may need to find a way how to silence the resulting '-Wcast-qual' warning.      *
+ *                                                                                               *
+ ************************************************************************************************/
+char	*zbx_regexp_match_full(const char *string, const char *pattern, int *len)
+{
+	return zbx_regexp(string, pattern, 0, len);
 }
 
 /******************************************************************************
@@ -1389,11 +1422,11 @@ static int	regexp_match_ex_substring_list(const char *string, char *pattern, int
  *                                                                                *
  **********************************************************************************/
 /* regular expressions */
-#define EXPRESSION_TYPE_INCLUDED	0
-#define EXPRESSION_TYPE_ANY_INCLUDED	1
-#define EXPRESSION_TYPE_NOT_INCLUDED	2
-#define EXPRESSION_TYPE_TRUE		3
-#define EXPRESSION_TYPE_FALSE		4
+#define REGEX_TYPE_CONTAINS_STRING	0
+#define REGEX_TYPE_CONTAINS_ANY_SUBSTRING	1
+#define REGEX_TYPE_NOT_CONTAINS_STRING	2
+#define REGEX_TYPE_MATCHES_REGEX	3
+#define REGEX_TYPE_NOT_MATCHES_REGEX	4
 int	zbx_regexp_sub_ex(const zbx_vector_expression_t *regexps, const char *string, const char *pattern,
 		int case_sensitive, const char *output_template, char **output)
 {
@@ -1425,7 +1458,7 @@ int	zbx_regexp_sub_ex(const zbx_vector_expression_t *regexps, const char *string
 
 		switch (regexp->expression_type)
 		{
-			case EXPRESSION_TYPE_TRUE:
+			case REGEX_TYPE_MATCHES_REGEX:
 				if (NULL != output)
 				{
 					char	*output_tmp = NULL;
@@ -1444,21 +1477,21 @@ int	zbx_regexp_sub_ex(const zbx_vector_expression_t *regexps, const char *string
 							NULL, NULL);
 				}
 				break;
-			case EXPRESSION_TYPE_FALSE:
+			case REGEX_TYPE_NOT_MATCHES_REGEX:
 				ret = regexp_match_ex_regsub(string, regexp->expression, regexp->case_sensitive,
 						NULL, NULL);
 				if (FAIL != ret)	/* invert output value */
 					ret = (ZBX_REGEXP_MATCH == ret ? ZBX_REGEXP_NO_MATCH : ZBX_REGEXP_MATCH);
 				break;
-			case EXPRESSION_TYPE_INCLUDED:
+			case REGEX_TYPE_CONTAINS_STRING:
 				ret = regexp_match_ex_substring(string, regexp->expression, regexp->case_sensitive);
 				break;
-			case EXPRESSION_TYPE_NOT_INCLUDED:
+			case REGEX_TYPE_NOT_CONTAINS_STRING:
 				ret = regexp_match_ex_substring(string, regexp->expression, regexp->case_sensitive);
 				/* invert output value */
 				ret = (ZBX_REGEXP_MATCH == ret ? ZBX_REGEXP_NO_MATCH : ZBX_REGEXP_MATCH);
 				break;
-			case EXPRESSION_TYPE_ANY_INCLUDED:
+			case REGEX_TYPE_CONTAINS_ANY_SUBSTRING:
 				ret = regexp_match_ex_substring_list(string, regexp->expression, regexp->case_sensitive,
 						regexp->exp_delimiter);
 				break;
@@ -1484,7 +1517,7 @@ out:
 	{
 		/* Handle output value allocation for global regular expression types   */
 		/* that cannot perform output_template substitution (practically        */
-		/* all global regular expression types except EXPRESSION_TYPE_TRUE).    */
+		/* all global regular expression types except REGEX_TYPE_MATCHES_REGEX).    */
 		size_t	offset = 0, size = 0;
 
 		zbx_strcpy_alloc(output, &size, &offset, string);
@@ -1562,7 +1595,7 @@ int	zbx_regexp_sub_ex2(const zbx_vector_expression_t *regexps, const char *strin
 
 		switch (regexp->expression_type)
 		{
-			case EXPRESSION_TYPE_TRUE:
+			case REGEX_TYPE_MATCHES_REGEX:
 				if (NULL != output)
 				{
 					char	*output_tmp = NULL;
@@ -1588,7 +1621,7 @@ int	zbx_regexp_sub_ex2(const zbx_vector_expression_t *regexps, const char *strin
 				}
 
 				break;
-			case EXPRESSION_TYPE_FALSE:
+			case REGEX_TYPE_NOT_MATCHES_REGEX:
 				ret = regexp_match_ex_regsub2(string, regexp->expression, regexp->case_sensitive,
 						NULL, NULL, err_msg);
 
@@ -1607,15 +1640,15 @@ int	zbx_regexp_sub_ex2(const zbx_vector_expression_t *regexps, const char *strin
 				}
 
 				break;
-			case EXPRESSION_TYPE_INCLUDED:
+			case REGEX_TYPE_CONTAINS_STRING:
 				ret = regexp_match_ex_substring(string, regexp->expression, regexp->case_sensitive);
 				break;
-			case EXPRESSION_TYPE_NOT_INCLUDED:
+			case REGEX_TYPE_NOT_CONTAINS_STRING:
 				ret = regexp_match_ex_substring(string, regexp->expression, regexp->case_sensitive);
 				/* invert output value */
 				ret = (ZBX_REGEXP_MATCH == ret ? ZBX_REGEXP_NO_MATCH : ZBX_REGEXP_MATCH);
 				break;
-			case EXPRESSION_TYPE_ANY_INCLUDED:
+			case REGEX_TYPE_CONTAINS_ANY_SUBSTRING:
 				ret = regexp_match_ex_substring_list(string, regexp->expression, regexp->case_sensitive,
 						regexp->exp_delimiter);
 				break;
@@ -1653,7 +1686,7 @@ out:
 	{
 		/* Handle output value allocation for global regular expression types   */
 		/* that cannot perform output_template substitution (practically        */
-		/* all global regular expression types except EXPRESSION_TYPE_TRUE).    */
+		/* all global regular expression types except REGEX_TYPE_MATCHES_REGEX).    */
 		size_t	offset = 0, size = 0;
 
 		zbx_strcpy_alloc(output, &size, &offset, string);
@@ -1661,11 +1694,11 @@ out:
 
 	return ret;
 }
-#undef EXPRESSION_TYPE_INCLUDED
-#undef EXPRESSION_TYPE_ANY_INCLUDED
-#undef EXPRESSION_TYPE_NOT_INCLUDED
-#undef EXPRESSION_TYPE_TRUE
-#undef EXPRESSION_TYPE_FALSE
+#undef REGEX_TYPE_CONTAINS_STRING
+#undef REGEX_TYPE_CONTAINS_ANY_SUBSTRING
+#undef REGEX_TYPE_NOT_CONTAINS_STRING
+#undef REGEX_TYPE_MATCHES_REGEX
+#undef REGEX_TYPE_NOT_MATCHES_REGEX
 
 int	zbx_regexp_match_ex(const zbx_vector_expression_t *regexps, const char *string, const char *pattern,
 		int case_sensitive)

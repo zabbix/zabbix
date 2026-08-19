@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -102,7 +102,7 @@ class testDashboardsListPage extends CWebTest {
 
 		// Check header buttons.
 		$this->assertTrue($this->query('button:Create dashboard')->exists());
-		$this->assertTrue($this->query('xpath://button[@title="Kiosk mode"]')->exists());
+		$this->assertTrue($this->query('xpath://button[@aria-label="Enter full screen mode"]')->exists());
 	}
 
 	public static function getCheckFilterData() {

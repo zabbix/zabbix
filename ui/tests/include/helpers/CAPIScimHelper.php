@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -51,7 +51,7 @@ class CAPIScimHelper extends CAPIHelper {
 	 *
 	 * @throws Exception      if API SCIM call fails.
 	 */
-	public static function callRaw($data, ?string $auth_token = null): array {
+	public static function callRaw($data, ?string $auth_token = null, ?string $dpop_jwt = null): array {
 		[$class, $method_type] = explode('.', $data['method'], 2) + ['', ''];
 
 		$url = PHPUNIT_URL.'api_scim.php/'.ucfirst($class);

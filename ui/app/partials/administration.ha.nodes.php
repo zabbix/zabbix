@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -23,6 +23,7 @@ $nodes_table = (new CTableInfo())
 	->setHeader([_('Name'), _('Address'), _('Last access'), _('Status')])
 	->setHeadingColumn(0)
 	->addClass(ZBX_STYLE_LIST_TABLE_STICKY_HEADER)
+	->addClass(ZBX_STYLE_ROUNDED_SURFACE)
 	->addClass(ZBX_STYLE_LIST_TABLE_STICKY_FOOTER);
 
 if ($data['ha_cluster_enabled']) {

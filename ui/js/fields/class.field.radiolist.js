@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -54,5 +54,34 @@ class CFieldRadioList extends CField {
 	focusErrorField() {
 		super.focusErrorField();
 		this._field.focus();
+	}
+
+	lock() {
+		let res = false;
+
+		for (const input of Object.values(this._radiobuttons)) {
+			if (!input.disabled) {
+				input.dataset.formDisabled = '';
+				input.disabled = true;
+				res = true;
+			}
+		}
+
+		return res;
+	}
+
+	unlock() {
+		let res = false;
+
+		for (const input of Object.values(this._radiobuttons)) {
+			if ('formDisabled' in input.dataset) {
+				input.disabled = false;
+				delete input.dataset.formDisabled;
+
+				res = true;
+			}
+		}
+
+		return res;
 	}
 }

@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -31,7 +31,7 @@ $html_page = (new CHtmlPage())
 		))->setAttribute('aria-label', _('Content controls'))
 	);
 
-$table = (new CTableInfo())->setHeader([_('Name'), _('Icon map')]);
+$table = (new CTableInfo())->setHeader([_('Name'), _('Icon map')])->addClass(ZBX_STYLE_ROUNDED_SURFACE);
 
 foreach ($data['iconmaps'] as $icon_map) {
 	$mappings = [];

@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -13,6 +13,7 @@
 **/
 
 #include "nodecommand.h"
+#include "trapper.h"
 
 #include "zbxtrapper.h"
 
@@ -313,7 +314,7 @@ static int	validate_manualinput(const char *manualinput, const char *validator,
 	switch (validator_type)
 	{
 		case ZBX_SCRIPT_MANUALINPUT_VALIDATOR_TYPE_REGEX:
-			ret = (NULL != zbx_regexp_match(manualinput, validator, NULL) ? SUCCEED : FAIL);
+			ret = (NULL != zbx_regexp_match_full(manualinput, validator, NULL) ? SUCCEED : FAIL);
 			break;
 		case ZBX_SCRIPT_MANUALINPUT_VALIDATOR_TYPE_LIST:
 			ret = zbx_str_in_list(validator, manualinput, ',');
@@ -418,6 +419,16 @@ static int	execute_script(zbx_uint64_t scriptid, zbx_uint64_t hostid, zbx_uint64
 			zbx_strlcpy(error, "Unknown host identifier.", sizeof(error));
 			goto fail;
 		}
+
+		if (HOST_MONITORED_BY_PROXY_GROUP == host.monitored_by)
+		{
+			zbx_uint64_t	proxyid;
+
+			if (SUCCEED == zbx_dc_get_host_proxyid_by_name(host.host, &proxyid))
+				host.proxyid = proxyid;
+			else
+				host.proxyid = 0;
+		}
 	}
 	else /* eventid */
 	{
@@ -491,6 +502,15 @@ static int	execute_script(zbx_uint64_t scriptid, zbx_uint64_t hostid, zbx_uint64
 		{
 			goto fail;
 		}
+	}
+
+	if (HOST_MONITORED_BY_PROXY_GROUP == host.monitored_by && 0 == host.proxyid &&
+			ZBX_SCRIPT_EXECUTE_ON_SERVER != script.execute_on &&
+			ZBX_SCRIPT_TYPE_WEBHOOK != script.type)
+	{
+		zbx_snprintf(error, sizeof(error), "Host is monitored by proxy group, "
+				"but its proxy assignment is still pending.");
+		goto fail;
 	}
 
 	if (SUCCEED != zbx_check_script_permissions(groupid, host.hostid))
@@ -677,14 +697,6 @@ fail:
 	return ret;
 }
 
-/* user role permissions */
-typedef enum
-{
-	ROLE_PERM_DENY = 0,
-	ROLE_PERM_ALLOW = 1,
-}
-zbx_user_role_permission_t;
-
 /******************************************************************************
  *                                                                            *
  * Purpose: Checks if the user has specific or default access for             *
@@ -838,7 +850,7 @@ int	node_process_command(zbx_socket_t *sock, const char *data, const struct zbx_
 		}
 	}
 
-	/* It appears that IPv6 specification allows entries like "<IPv6 ADDR>%<NIC NAME>" */
+	/* It appears that IPv6 specification allows entries like "<IPv6 ADDR>%<NIC NAME>" */
 	/* which do not pass our current IPv6 address validation. In the future, when we   */
 	/* fix our IPv6 address validation we could consider adding it here.               */
 	if (SUCCEED != zbx_json_value_by_name(jp, ZBX_PROTO_TAG_CLIENTIP, clientip, sizeof(clientip), NULL))

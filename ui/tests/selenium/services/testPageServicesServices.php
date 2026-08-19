@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -19,7 +19,7 @@ require_once __DIR__.'/../behaviors/CMessageBehavior.php';
 require_once __DIR__.'/../behaviors/CTableBehavior.php';
 
 /**
- * @dataSource EntitiesTags, Services, Actions
+ * @dataSource EntitiesTags, Services, Actions, MonitoringOverview
  *
  * @backup services
  */
@@ -53,10 +53,14 @@ class testPageServicesServices extends CWebTest {
 	const BREADCRUMB_SELECTOR = 'xpath://ul[@class="breadcrumbs"]';
 	const TABLE_SELECTOR = 'id:service-list';
 
+	protected static $monitoring_overview_eventids;
+
 	/**
 	 * Set parent and child services to Problem status and link the child services to the corresponding problem events.
 	 */
 	public static function prepareServiceProblemsData() {
+		self::$monitoring_overview_eventids = CDataHelper::get('MonitoringOverview.eventids');
+
 		// Statuses: Warning = 2, Average = 3, High = 4.
 		$service_statuses = [
 			self::ROOTCAUSE_PARENT => 4,
@@ -66,8 +70,8 @@ class testPageServicesServices extends CWebTest {
 		];
 
 		$service_ids = [];
-		$i = 1;
 
+		$i = 0;
 		foreach ($service_statuses as $service => $status) {
 			$service_ids[$service] = CDBHelper::getValue('SELECT serviceid FROM services WHERE name='.zbx_dbstr($service));
 
@@ -76,9 +80,10 @@ class testPageServicesServices extends CWebTest {
 
 			// Link child services to the corresponding problem events.
 			if ($service !== self::ROOTCAUSE_PARENT) {
-				// Corresponding trigger problem events have ids starting from 9001 in data_test.sql, so "9000 + $i" is used.
+				// Add service problem for each eventid from MoitoringOverview data source. Warning trigger has the smallest ID.
 				DBexecute('INSERT into service_problem (service_problemid, eventid, serviceid, severity) '.
-						'VALUES ('.$i.', '.(9000 + $i).', '.$service_ids[$service].', '.$status.')'
+						'VALUES ('.(1 + $i).', '.(self::$monitoring_overview_eventids['1_trigger_Warning'] + $i).', '.
+						$service_ids[$service].', '.$status.')'
 				);
 
 				$i++;
@@ -118,7 +123,7 @@ class testPageServicesServices extends CWebTest {
 		$this->checkParentChildLayout($table, self::LAYOUT_PARENT, self::LAYOUT_CHILD);
 
 		// Check Kiosk mode.
-		$this->query('xpath://button[@title="Kiosk mode"]')->one()->click();
+		$this->query('xpath://button[@aria-label="Enter full screen mode"]')->one()->click();
 		$this->page->waitUntilReady();
 
 		// Check that Header and Filter disappeared.
@@ -126,7 +131,7 @@ class testPageServicesServices extends CWebTest {
 		$this->assertFalse($this->query('xpath://div[@aria-label="Filter"]')->exists());
 		$this->assertTrue($this->query('id:service-list')->exists());
 
-		$this->query('xpath://button[@title="Normal view"]')->waitUntilPresent()->one()->click(true);
+		$this->query('xpath://button[@aria-label="Exit full screen mode"]')->waitUntilPresent()->one()->click(true);
 		$this->page->waitUntilReady();
 
 		// Check that Header and Filter are visible again.
@@ -156,7 +161,7 @@ class testPageServicesServices extends CWebTest {
 		$this->checkServiceButtons($table->findRow('Name', self::LAYOUT_CHILD2, true), true);
 
 		// Check there is no Kiosk mode button.
-		$this->assertFalse($this->query('xpath://button[@title="Kiosk mode"]')->exists());
+		$this->assertFalse($this->query('xpath://button[@aria-label="Enter full screen mode"]')->exists());
 
 		// Check Info/Filter tabs switching.
 		foreach (['Filter' => 'tab_1', 'Info' => 'tab_info'] as $tab => $id) {

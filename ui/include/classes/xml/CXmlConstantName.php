@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -246,6 +246,7 @@ class CXmlConstantName {
 	const UNSIGNED = 'UNSIGNED';
 	const TEXT = 'TEXT';
 	const BINARY = 'BINARY';
+	// const JSON = 'JSON'; // Duplicate.
 
 	const ORIGINAL_ERROR = 'ORIGINAL_ERROR';
 	const DISCARD_VALUE = 'DISCARD_VALUE';
@@ -297,6 +298,7 @@ class CXmlConstantName {
 	const SCRIPT = 'SCRIPT';
 	const SMS = 'SMS';
 	const WEBHOOK = 'WEBHOOK';
+	const PUSH = 'PUSH';
 
 	const GENERIC_SMTP = 'GENERIC_SMTP';
 	const GMAIL = 'GMAIL';
@@ -370,6 +372,7 @@ class CXmlConstantName {
 	// Constants for widget field types.
 	const DASHBOARD_WIDGET_FIELD_TYPE_INTEGER = 'INTEGER';
 	const DASHBOARD_WIDGET_FIELD_TYPE_STRING = 'STRING';
+	const DASHBOARD_WIDGET_FIELD_TYPE_GROUP = 'GROUP';
 	const DASHBOARD_WIDGET_FIELD_TYPE_HOST = 'HOST';
 	const DASHBOARD_WIDGET_FIELD_TYPE_ITEM = 'ITEM';
 	const DASHBOARD_WIDGET_FIELD_TYPE_ITEM_PROTOTYPE = 'ITEM_PROTOTYPE';
@@ -403,4 +406,11 @@ class CXmlConstantName {
 	public const INDICATOR_TYPE_STATIC_LINK = 'STATIC_LINK';
 	public const INDICATOR_TYPE_TRIGGER = 'TRIGGER';
 	public const INDICATOR_TYPE_ITEM_VALUE = 'ITEM_VALUE';
+
+	// Regular expression types.
+	public const REGEX_TYPE_CONTAINS_STRING = 'CONTAINS_STRING';
+	public const REGEX_TYPE_CONTAINS_ANY_SUBSTRING = 'CONTAINS_ANY_SUBSTRING';
+	public const REGEX_TYPE_NOT_CONTAINS_STRING = 'NOT_CONTAINS_STRING';
+	public const REGEX_TYPE_MATCHES_REGEX = 'MATCHES_REGEX';
+	public const REGEX_TYPE_NOT_MATCHES_REGEX = 'NOT_MATCHES_REGEX';
 }

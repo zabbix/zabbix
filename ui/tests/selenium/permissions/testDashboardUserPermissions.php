@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -396,13 +396,13 @@ class testDashboardUserPermissions extends CWebTest {
 	protected function checkAccessViaMonitoringHosts($data) {
 		// Open host list in monitorting section.
 		$this->page->open('zabbix.php?action=host.view&groupids%5B%5D='.self::$host_groupid)->waitUntilReady();
-		$table = $this->query('class:list-table')->waitUntilPresent()->asTable()->one();
+		$table = $this->query('id:datatable-hosts')->asDatatable()->one()->waitUntilReady();
 
 		if ($data['view']) {
 			$column = $table->findRow('Name', self::HOSTNAME)->getColumn('Dashboards');
 
 			// Check dashboard counter.
-			$this->assertEquals('1', $column->query('xpath:./sup')->one()->getText());
+			$this->assertEquals('1', $column->query('xpath:.//sup')->one()->getText());
 
 			// Open inherited dashboard.
 			$link = $column->query('link:Dashboards')->one();

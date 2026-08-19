@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -18,7 +18,11 @@
 
 #include "zbxnum.h"
 
-void cm_print_error(const char * const format, ...);
+/* in newer versions of cmocka cm_print_error is declared in header */
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wredundant-decls"
+void cm_print_error(const char* const format, ...) CMOCKA_PRINTF_ATTRIBUTE(1, 2);
+#pragma GCC diagnostic pop
 
 #define _FAIL(file, line, prefix, message, ...)						\
 											\

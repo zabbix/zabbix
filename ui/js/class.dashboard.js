@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -40,6 +40,11 @@ class CDashboard {
 
 	static EVENT_REFERRED_UPDATE = 'dashboard-referred-update';
 	static EVENT_FEEDBACK = 'dashboard-feedback';
+
+	static EVENT_PAGE_SELECT = 'dashboard-page-select';
+
+	static EVENT_SLIDESHOW_START = 'dashboard-slideshow-start';
+	static EVENT_SLIDESHOW_STOP = 'dashboard-slideshow-stop';
 
 	#broadcast_options;
 
@@ -160,7 +165,7 @@ class CDashboard {
 
 	// Logical state control methods.
 
-	activate() {
+	activate(start_slideshow = false) {
 		if (this._dashboard_pages.size === 0) {
 			throw new Error('Cannot activate dashboard without dashboard pages.');
 		}
@@ -182,7 +187,7 @@ class CDashboard {
 		if (!this._is_edit_mode) {
 			this._startConfigurationChecker();
 
-			if (this._data.auto_start === '1' && this._dashboard_pages.size > 1) {
+			if (start_slideshow && this._dashboard_pages.size > 1) {
 				this._startSlideshow();
 			}
 		}
@@ -299,6 +304,8 @@ class CDashboard {
 
 		this._slideshow_switch_time = Date.now() + timeout_ms;
 		this._slideshow_timeout_id = setTimeout(() => this._switchSlideshow(), timeout_ms);
+
+		this.fire(CDashboard.EVENT_SLIDESHOW_START);
 	}
 
 	_stopSlideshow() {
@@ -324,6 +331,8 @@ class CDashboard {
 
 		this._slideshow_switch_time = null;
 		this._slideshow_timeout_id = null;
+
+		this.fire(CDashboard.EVENT_SLIDESHOW_STOP);
 	}
 
 	_switchSlideshow() {
@@ -437,13 +446,20 @@ class CDashboard {
 
 		curl.setArgument('action', 'dashboard.config.hash');
 
+		const data = {
+			dashboardid: this._data.dashboardid
+		};
+
+		if (this._data.templateid !== null
+				&& this.#broadcast_cache.get(CWidgetsData.DATA_TYPE_HOST_ID)
+					!== CWidgetsData.getDefault(CWidgetsData.DATA_TYPE_HOST_ID)) {
+			data.hostid = this.#broadcast_cache.get(CWidgetsData.DATA_TYPE_HOST_ID)[0];
+		}
+
 		return fetch(curl.getUrl(), {
 			method: 'POST',
 			headers: {'Content-Type': 'application/json'},
-			body: JSON.stringify({
-				templateid: this._data.templateid ?? undefined,
-				dashboardid: this._data.dashboardid
-			})
+			body: JSON.stringify(data)
 		})
 			.then(response => response.json())
 			.then(response => {
@@ -1135,9 +1151,9 @@ class CDashboard {
 	}
 
 	_selectDashboardPage(dashboard_page, {is_async = false} = {}) {
-		if (this._data.templateid === null || !this._is_edit_mode) {
-			this._setInitialDashboardPage(dashboard_page);
-		}
+		const dashboard_page_index = this.getDashboardPageIndex(dashboard_page);
+
+		this.fire(CDashboard.EVENT_PAGE_SELECT, {dashboard_page_index});
 
 		if (!this._is_edit_mode) {
 			this._keepSteadyConfigurationChecker();
@@ -1255,21 +1271,6 @@ class CDashboard {
 		dashboard_page.off(CDashboardPage.EVENT_REQUIRE_DATA_SOURCE, this._events.dashboardPageRequireDataSource);
 
 		dashboard_page.destroy();
-	}
-
-	_setInitialDashboardPage(dashboard_page) {
-		const dashboard_page_index = this.getDashboardPageIndex(dashboard_page);
-
-		const url = new URL(location.href);
-
-		if (dashboard_page_index > 0) {
-			url.searchParams.set('page', `${dashboard_page_index + 1}`);
-		}
-		else {
-			url.searchParams.delete('page');
-		}
-
-		history.replaceState(null, null, url);
 	}
 
 	_getInitialDashboardPage() {
@@ -2292,7 +2293,9 @@ class CDashboard {
 			},
 
 			tabsSort: () => {
-				this._setInitialDashboardPage(this._selected_dashboard_page);
+				const dashboard_page_index = this.getDashboardPageIndex(this._selected_dashboard_page);
+
+				this.fire(CDashboard.EVENT_PAGE_SELECT, {dashboard_page_index});
 
 				this._is_unsaved = true;
 			},

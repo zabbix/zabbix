@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -107,15 +107,15 @@ class testFormTotp extends CWebTest {
 
 		$help_link = $links->query('link:Help')->one();
 		$this->assertTrue($help_link->isClickable());
-		$this->assertEquals(1,
-				preg_match('/^https:\/\/www.zabbix.com\/documentation\/\d.\d\/$/', $help_link->getAttribute('href'))
+		$this->assertEquals('https://www.zabbix.com/documentation/'.ZABBIX_EXPORT_VERSION.'/en/manual',
+				$help_link->getAttribute('href')
 		);
 		$this->assertEquals('_blank', $help_link->getAttribute('target')); // opens link in a new tab
 
-		$support_link = $links->query('link:Support')->one();
-		$this->assertTrue($support_link->isClickable());
-		$this->assertEquals('https://www.zabbix.com/support', $support_link->getAttribute('href'));
-		$this->assertEquals('_blank', $support_link->getAttribute('target')); // opens link in a new tab
+		$subscriptions_link = $links->query('link:Subscriptions')->one();
+		$this->assertTrue($subscriptions_link->isClickable());
+		$this->assertEquals('https://www.zabbix.com/subscriptions', $subscriptions_link->getAttribute('href'));
+		$this->assertEquals('_blank', $subscriptions_link->getAttribute('target')); // opens link in a new tab
 
 		$copyright = $this->page->query('xpath://footer[@role="contentinfo"]')->one();
 		$this->assertTrue($copyright->isVisible());

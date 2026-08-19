@@ -1,6 +1,6 @@
 <?php declare(strict_types = 0);
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -157,10 +157,13 @@ class CControllerHintboxEventlist extends CController {
 			}
 
 			if (bccomp($problem['eventid'], $this->getInput('eventid_till')) == 0) {
-				$trigger['comments'] = CMacrosResolverHelper::resolveTriggerDescription($trigger + [
-						'clock' => $problem['clock'],
-						'ns' => $problem['ns']
-					], ['events' => true]);
+				$trigger['comments'] = CMacrosResolverHelper::resolveEventDescriptions([$problem['eventid'] => [
+					'triggerid' => $trigger['triggerid'],
+					'expression' => $trigger['expression'],
+					'comments' => $trigger['comments'],
+					'clock' => $problem['clock'],
+					'ns' => $problem['ns']
+				]])[$problem['eventid']]['comments'];
 			}
 		}
 		unset($problem);

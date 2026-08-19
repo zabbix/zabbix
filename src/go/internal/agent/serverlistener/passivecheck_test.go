@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -81,7 +81,7 @@ func Test_parsePassiveCheckJSONRequest(t *testing.T) {
 		},
 		{
 			name:       "-invalidTimeout",
-			givenInput: `{"request":"passive checks","data":[{"key":"system.cpu.load","timeout":"0"}]}`,
+			givenInput: `{"request":"passive checks","data":[{"key":"system.cpu.load","timeout":"-1"}]}`,
 			expect: expectations{
 				hasError: true,
 			},

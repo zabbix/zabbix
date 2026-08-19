@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -20,7 +20,6 @@ import (
 	"errors"
 	"net"
 	"net/http"
-	"net/url"
 	"strings"
 	"sync"
 	"time"
@@ -62,8 +61,6 @@ var (
 // Options contains parameters for ConnManager.
 type Options struct {
 	KeepAlive            time.Duration
-	ConnectTimeout       time.Duration
-	CallTimeout          time.Duration
 	CustomQueriesEnabled bool
 	CustomQueriesPath    string
 	ResolveTNS           bool
@@ -107,8 +104,6 @@ func NewConnDetails(uriStr, user, pwd, service string) (*ConnDetails, error) {
 		return nil, errs.WrapConst(err, ErrNewConnDetails)
 	}
 
-	service = url.QueryEscape(service)
-
 	onlyHostname, err := isOnlyHostnameOrIP(uriStr)
 	if err != nil {
 		return nil, errs.WrapConst(err, ErrNewConnDetails)
@@ -144,7 +139,7 @@ func NewConnManager(logr log.Logger, opt *Options) *ConnManager {
 }
 
 // GetConnection returns an existing connection or creates a new one.
-func (c *ConnManager) GetConnection(cd ConnDetails) (*OraConn, error) { //nolint:gocritic
+func (c *ConnManager) GetConnection(cd ConnDetails, connectionTimeout int) (*OraConn, error) { //nolint:gocritic
 	conn := c.getConn(cd)
 	if conn != nil {
 		conn.updateLastAccessTime(time.Now())
@@ -152,22 +147,12 @@ func (c *ConnManager) GetConnection(cd ConnDetails) (*OraConn, error) { //nolint
 		return conn, nil
 	}
 
-	conn, err := c.createConn(&cd)
+	conn, err := c.createConn(&cd, connectionTimeout)
 	if err != nil {
 		return nil, err
 	}
 
 	return c.setConn(cd, conn)
-}
-
-// GetContextWithTimeout function returns context with specified timeout.
-func (conn *OraConn) GetContextWithTimeout(timeout time.Duration) (context.Context, context.CancelFunc) {
-	return context.WithTimeout(conn.ctx, timeout)
-}
-
-// GetContextWithCallTimeout function returns context with timeout = conn.callTimeout.
-func (conn *OraConn) GetContextWithCallTimeout() (context.Context, context.CancelFunc) {
-	return context.WithTimeout(conn.ctx, conn.callTimeout)
 }
 
 // closeUnused closes each connection that has not been accessed at least within the KeepAlive interval.
@@ -216,16 +201,20 @@ func (c *ConnManager) housekeeper(ctx context.Context) {
 }
 
 // createConn creates a new connection for given credentials in cd.
-func (c *ConnManager) createConn(cd *ConnDetails) (*OraConn, error) {
+func (c *ConnManager) createConn(cd *ConnDetails, connectionTimeout int) (*OraConn, error) {
+	ctxTimeout, cancel := context.WithTimeout(context.Background(), time.Duration(connectionTimeout)*time.Second)
+
+	defer cancel()
+
 	ctx := godror.ContextWithTraceTag(
-		context.Background(),
+		ctxTimeout,
 		godror.TraceTag{
 			ClientInfo: "zbx_monitor",
 			Module:     godror.DriverName,
 		},
 	)
 
-	connector, err := createDBConnector(cd, c.Opt.ConnectTimeout, c.Opt.ResolveTNS)
+	connector, err := createDBConnector(cd, connectionTimeout, c.Opt.ResolveTNS)
 	if err != nil {
 		return nil, err
 	}
@@ -234,25 +223,26 @@ func (c *ConnManager) createConn(cd *ConnDetails) (*OraConn, error) {
 
 	var serverVersion godror.VersionInfo
 
-	var errVer error
-
 	if c.versionCheckF == nil {
 		panic("unassigned Oracle server version check function")
 	}
 
-	serverVersion, errVer = c.versionCheckF(ctx, client)
-	if errVer != nil {
-		return nil, errs.Wrap(errVer, "server version check failed")
+	serverVersion, err = c.versionCheckF(ctx, client)
+	if err != nil {
+		clientCloseErr := client.Close()
+		if clientCloseErr != nil {
+			c.logr.Debugf("Error closing connection: %s", clientCloseErr.Error())
+		}
+
+		return nil, errs.Wrap(err, "server version check failed")
 	}
 
 	log.Debugf("[Oracle] Created new connection: %s", cd.Uri.Addr())
 
 	return &OraConn{
 		Client:         client,
-		callTimeout:    c.Opt.CallTimeout,
 		version:        serverVersion,
 		lastAccessTime: time.Now(),
-		ctx:            ctx,
 		queryStorage:   &c.QueryStorage,
 		username:       cd.Uri.User(),
 	}, nil

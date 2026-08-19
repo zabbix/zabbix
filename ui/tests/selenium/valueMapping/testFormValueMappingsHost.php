@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -19,6 +19,8 @@ require_once __DIR__.'/../common/testFormValueMappings.php';
 /**
  * @backup valuemap, hosts
  *
+ * @dataSource HostAvailabilityWidget
+ *
  * @onBefore prepareHostValueMappings
  */
 class testFormValueMappingsHost extends testFormValueMappings {
@@ -26,7 +28,7 @@ class testFormValueMappingsHost extends testFormValueMappings {
 	/**
 	 * Function creates the given value mappings for the specified host.
 	 */
-	public static function prepareHostValueMappings() {
+	public function prepareHostValueMappings() {
 		self::$hostids = CDataHelper::get('HostAvailabilityWidget.hostids');
 		CDataHelper::call('valuemap.create', [
 			[
@@ -97,6 +99,16 @@ class testFormValueMappingsHost extends testFormValueMappings {
 				]
 			]
 		]);
+
+		// Update hosts datatable layout before the test to make host names fully visible.
+		$layout = '{"columns":[{"id":"name","resized":true,"width":"117px"},{"id":"items","width":"67px"},'.
+				'{"id":"triggers","width":"80px"},{"id":"graphs","width":"68px"},{"id":"discovery","width":"83px"},'.
+				'{"id":"web","width":"53px"},{"id":"interface","width":"100px"},{"id":"proxy","resized":true,"width":"137px"},'.
+				'{"id":"templates","resized":true,"width":"273px"},{"id":"status","width":"62px"},'.
+				'{"id":"availability","resized":true,"width":"149px"},{"id":"encryption","width":"115px"},'.
+				'{"id":"info","width":"40px"},{"id":"tags","width":"334px"},{"id":"tagvalue"},{"id":"custom_text"}],'.
+				'"options":{},"sort_field":"name","sort_order":"ASC"}';
+		$this->updateDatatableLayout($layout, 'web.hosts.datatable');
 	}
 
 	public function testFormValueMappingsHost_Layout() {

@@ -1,6 +1,6 @@
 <?php declare(strict_types = 0);
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -103,6 +103,11 @@ final class CSettingsSchema {
 			'column' => 'value_str',
 			'default' => 'system',
 			'length' => 50
+		],
+		'device_link_timeout' => [
+			'column' => 'value_str',
+			'default' => '60s',
+			'length' => 32
 		],
 		'disabled_usrgrpid' => [
 			'column' => 'value_usrgrpid'
@@ -403,6 +408,11 @@ final class CSettingsSchema {
 			'column' => 'value_str',
 			'default' => '',
 			'length' => 65535
+		],
+		'serverid' => [
+			'column' => 'value_str',
+			'default' => '',
+			'length' => 36
 		],
 		'session_key' => [
 			'column' => 'value_str',

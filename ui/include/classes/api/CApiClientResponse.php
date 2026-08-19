@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -46,4 +46,26 @@ class CApiClientResponse {
 	 * @var	array
 	 */
 	public $debug;
+
+	public function setErrorByException(Exception $e, bool $is_debug = false): void {
+		if ($e instanceof APIException) {
+			$this->errorCode = $e->getCode();
+		}
+		elseif ($e instanceof DBException) {
+			$this->errorCode = ZBX_API_ERROR_DB;
+		}
+		else {
+			$this->errorCode = ZBX_API_ERROR_INTERNAL;
+		}
+
+		$this->errorMessage = $e->getMessage();
+
+		if ($is_debug) {
+			$this->debug = $e->getTrace();
+
+			if ($e instanceof APIException) {
+				$this->errorMessage = $e->getDebugMessage();
+			}
+		}
+	}
 }

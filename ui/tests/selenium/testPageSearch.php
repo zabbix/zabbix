@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -294,8 +294,8 @@ class testPageSearch extends CWebTest {
 		$this->assertFalse($search_button->isClickable());
 
 		$search_field->fill($this->search_string);
-		$search_button->waitUntilClickable()->click();
-		$this->page->assertHeader('Search: ' . $this->search_string);
+		$search_button->waitUntilClickable()->click()->waitUntilStalled();
+		$this->page->assertHeader('Search: '.$this->search_string);
 	}
 
 	/**
@@ -340,11 +340,11 @@ class testPageSearch extends CWebTest {
 			// Check expanding functionality.
 			$widget_body = $widget->query('class:section-body')->one();
 			$toggle_button = $widget->query('class:toggle')->one();
-			$this->assertEquals('Collapse', $toggle_button->getAttribute('title'));
+			$this->assertEquals('Collapse section', $toggle_button->getAttribute('aria-label'));
 
 			$toggle_button->click();
 			$widget_body->waitUntilNotVisible();
-			$this->assertEquals('Expand', $toggle_button->getAttribute('title'));
+			$this->assertEquals('Expand section', $toggle_button->getAttribute('aria-label'));
 
 			$toggle_button->click();
 			$widget_body->waitUntilVisible();
@@ -497,8 +497,9 @@ class testPageSearch extends CWebTest {
 			}
 			else {
 				$footer_text = $widget->query('xpath:.//div[@class="section-foot"]')->one()->getText();
-				// Only a maximum of 100 records are displayed at once.
-				$this->assertEquals('Displaying '.(min($expected_count, 100)).' of '.$expected_count.' found', $footer_text);
+
+				// Only a maximum of 150 records are displayed at once.
+				$this->assertEquals('Displaying '.(min($expected_count, 150)).' of '.$expected_count.' found', $footer_text);
 			}
 		}
 	}

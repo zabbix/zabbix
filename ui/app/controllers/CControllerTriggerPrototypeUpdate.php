@@ -1,6 +1,6 @@
 <?php declare(strict_types = 0);
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -25,7 +25,7 @@ class CControllerTriggerPrototypeUpdate extends CController {
 		return ['object', 'fields' => [
 			'triggerid' => ['db triggers.triggerid', 'required'],
 			'name' => ['db triggers.description', 'required', 'not_empty'],
-			'event_name' => ['db triggers.event_name'],
+			'event_name' => ['db triggers.event_name', 'use' => [CEventNameValidator::class]],
 			'opdata' => ['db triggers.opdata'],
 			'priority' => ['db triggers.priority', 'required', 'in' => [TRIGGER_SEVERITY_NOT_CLASSIFIED,
 				TRIGGER_SEVERITY_INFORMATION, TRIGGER_SEVERITY_WARNING, TRIGGER_SEVERITY_AVERAGE, TRIGGER_SEVERITY_HIGH,
@@ -54,14 +54,20 @@ class CControllerTriggerPrototypeUpdate extends CController {
 				ZBX_TRIGGER_MANUAL_CLOSE_ALLOWED
 			]],
 			'url_name' => ['db triggers.url_name'],
-			'url' => ['db triggers.url', 'use' => [CUrlValidator::class, []]],
+			'url' => ['db triggers.url', 'use' => [CUrlValidator::class, [
+				'user_macro' => true,
+				'schemes' => CSettingsHelper::getAllowedUriSchemes()
+			]]],
 			'description' => ['db triggers.comments'],
 			'status' => ['db triggers.status', 'in' => [TRIGGER_STATUS_ENABLED, TRIGGER_STATUS_DISABLED]],
 			'tags' => ['objects', 'uniq' => ['tag', 'value'],
 				'messages' => ['uniq' => _('Tag name and value combination is not unique.')],
 				'fields' => [
 					'value' => ['db trigger_tag.value'],
-					'tag' => ['db trigger_tag.tag', 'required', 'not_empty', 'when' => ['value', 'not_empty']]
+					'tag' => [
+						['db trigger_tag.tag'],
+						['db trigger_tag.tag', 'required', 'not_empty', 'when' => ['value', 'not_empty']]
+					]
 				]
 			],
 			'dependencies' => ['array', 'field' => ['db triggers.triggerid']],

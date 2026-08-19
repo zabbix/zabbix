@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -285,10 +285,11 @@ abstract class CController {
 	 * Validate input parameters.
 	 *
 	 * @param array $validation_rules
+	 * @param bool  $global_errors     Add validation errors to global errors for INPUT_VALIDATION_FORM.
 	 *
 	 * @return bool
 	 */
-	protected function validateInput(array $validation_rules): bool {
+	protected function validateInput(array $validation_rules, bool $global_errors = false): bool {
 		if ($this->raw_input === null && $this->raw_files === null) {
 			$this->validation_result = self::VALIDATION_FATAL_ERROR;
 
@@ -296,18 +297,19 @@ abstract class CController {
 		}
 
 		return $this->input_validation_method == self::INPUT_VALIDATION_FORM
-			? $this->validateWithFormValidator($validation_rules)
+			? $this->validateWithFormValidator($validation_rules, $global_errors)
 			: $this->validateWithNewValidator($validation_rules);
 	}
 
 	/**
 	 * Validate input using CFormValidator.
 	 *
-	 * @param array    $validation_rules  Validation rules.
+	 * @param array $validation_rules  Validation rules.
+	 * @param bool  $global_errors     Add validation errors as global errors.
 	 *
 	 * @return bool
 	 */
-	protected function validateWithFormValidator(array $validation_rules): bool {
+	protected function validateWithFormValidator(array $validation_rules, bool $global_errors = false): bool {
 		$validator = new CFormValidator($validation_rules);
 		$data = $this->raw_input;
 		$files = $this->raw_files;
@@ -331,25 +333,11 @@ abstract class CController {
 				break;
 		}
 
+		if ($global_errors) {
+			$validator->addErrorsToGlobal();
+		}
+
 		return $this->validation_result == self::VALIDATION_OK;
-	}
-
-	public function addFormError(string $path, string $message, $level = CFormValidator::ERROR_LEVEL_UNKNOWN): void {
-		if (!array_key_exists($path, $this->validation_errors)) {
-			$this->validation_errors[$path] = [];
-		}
-
-		$same_error = array_filter($this->validation_errors[$path],
-			static fn ($error) => $error['message'] === $message && $error['level'] == $level
-		);
-
-		if (!$same_error) {
-			$this->validation_errors[$path][] = [
-				'message' => $message,
-				'level' => $level
-			];
-			$this->validation_result = self::VALIDATION_ERROR;
-		}
 	}
 
 	/**

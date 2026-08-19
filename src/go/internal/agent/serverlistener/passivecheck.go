@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -16,6 +16,7 @@ package serverlistener
 
 import (
 	"encoding/json"
+	"strings"
 	"time"
 
 	"golang.zabbix.com/agent2/internal/agent"
@@ -89,7 +90,7 @@ func parsePassiveCheckJSONRequest(rawRequest []byte) (string, time.Duration, err
 		return "", 0, errs.Errorf("unknown request type %q", request.Request)
 	}
 
-	timeout, err := scheduler.ParseItemTimeoutAny(request.Data[0].Timeout)
+	timeout, err := scheduler.ParseAndValidateItemTimeout(request.Data[0].Timeout)
 	if err != nil {
 		return "", 0, errs.Wrap(err, "failed to parse passive check timeout")
 	}
@@ -181,7 +182,7 @@ func formatJSONParsingError(errText string) ([]byte, error) {
 }
 
 func processPlainTextRequest(conn zbxcomms.ConnectionInterface, sched scheduler.Scheduler, key string) {
-	result, err := sched.PerformTask(key, time.Minute, agent.PassiveChecksClientID)
+	result, err := sched.PerformTask(key, time.Minute, true, agent.PassiveChecksClientID)
 	if err != nil {
 		sendTaskErrorResponse(conn, err.Error(), false)
 
@@ -208,7 +209,7 @@ func processJSONRequest(conn zbxcomms.ConnectionInterface, sched scheduler.Sched
 		return
 	}
 
-	result, err := sched.PerformTask(key, timeout, agent.PassiveChecksClientID)
+	result, err := sched.PerformTask(key, timeout, false, agent.PassiveChecksClientID)
 	if err != nil {
 		sendTaskErrorResponse(conn, err.Error(), true)
 
@@ -221,7 +222,19 @@ func processJSONRequest(conn zbxcomms.ConnectionInterface, sched scheduler.Sched
 		return
 	}
 
-	payload, err := formatJSONCheckDataPayload(*result)
+	var payload []byte
+
+	if *result == notsupported || strings.HasPrefix(*result, notsupported+"\x00") {
+		errMessage := ""
+		if len(*result) > len(notsupported)+1 {
+			errMessage = (*result)[len(notsupported)+1:]
+		}
+
+		payload, err = formatCheckErrorPayload(errMessage, true)
+	} else {
+		payload, err = formatJSONCheckDataPayload(*result)
+	}
+
 	if err != nil {
 		log.Debugf("could not format JSON response: %s", err.Error())
 
