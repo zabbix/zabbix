@@ -107,7 +107,9 @@ class CElasticsearchHelper {
 			}
 		}
 
-		if (is_array($request) && (!array_key_exists('size', $request) || $request['size'] > self::MAX_RESULT_WINDOW)) {
+		if (substr($endpoint, -strlen('/_search')) === '/_search'
+				&& is_array($request)
+				&& (!array_key_exists('size', $request) || $request['size'] > self::MAX_RESULT_WINDOW)) {
 			// Scroll API should be used to retrieve all data.
 			$results = [];
 			$limit = array_key_exists('size', $request) ? $request['size'] : null;
