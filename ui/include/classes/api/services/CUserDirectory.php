@@ -1191,11 +1191,16 @@ class CUserDirectory extends CApiService {
 				);
 			}
 
-			$userdirectory += reset($db_userdirectory);
-			$userdirectory += DB::select('userdirectory_ldap', [
-				'output' => ['bind_password'],
-				'userdirectoryids' => [$userdirectory['userdirectoryid']]
-			])[0];
+			$db_ldap_userdirectory = reset($db_userdirectory);
+			$userdirectory += $db_ldap_userdirectory;
+
+			if ($userdirectory['host'] === $db_ldap_userdirectory['host']
+					&& $userdirectory['port'] === $db_ldap_userdirectory['port']) {
+				$userdirectory += DB::select('userdirectory_ldap', [
+					'output' => ['bind_password'],
+					'userdirectoryids' => [$userdirectory['userdirectoryid']]
+				])[0];
+			}
 
 			if ($userdirectory['provision_status'] == JIT_PROVISIONING_ENABLED) {
 				$userdirectory += $this->get([
