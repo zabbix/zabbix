@@ -1194,8 +1194,7 @@ class CUserDirectory extends CApiService {
 			$db_ldap_userdirectory = reset($db_userdirectory);
 			$userdirectory += $db_ldap_userdirectory;
 
-			if ($userdirectory['host'] === $db_ldap_userdirectory['host']
-					&& $userdirectory['port'] === $db_ldap_userdirectory['port']) {
+			if ($userdirectory['host'] === $db_ldap_userdirectory['host']) {
 				$userdirectory += DB::select('userdirectory_ldap', [
 					'output' => ['bind_password'],
 					'userdirectoryids' => [$userdirectory['userdirectoryid']]
