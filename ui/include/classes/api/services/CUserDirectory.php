@@ -968,8 +968,7 @@ class CUserDirectory extends CApiService {
 			$db_userdirectory = $db_userdirectories[$userdirectory['userdirectoryid']];
 
 			if (array_key_exists('host', $userdirectory) && $userdirectory['host'] !== $db_userdirectory['host']
-					&& !array_key_exists('bind_password', $userdirectory)
-					&& $db_userdirectory['bind_password'] !== '') {
+					&& !array_key_exists('bind_password', $userdirectory)) {
 				self::exception(ZBX_API_ERROR_PARAMETERS, _s('Invalid parameter "%1$s": %2$s.', '/'.($i + 1),
 					_s('the parameter "%1$s" is missing', 'bind_password')
 				));
@@ -1192,14 +1191,19 @@ class CUserDirectory extends CApiService {
 			}
 
 			$db_ldap_userdirectory = reset($db_userdirectory);
+			$db_ldap_bind_password = DB::select('userdirectory_ldap', [
+				'output' => ['bind_password'],
+				'userdirectoryids' => [$userdirectory['userdirectoryid']]
+			])[0];
+
 			$userdirectory += $db_ldap_userdirectory;
 
-			if ($userdirectory['host'] === $db_ldap_userdirectory['host']) {
-				$userdirectory += DB::select('userdirectory_ldap', [
-					'output' => ['bind_password'],
-					'userdirectoryids' => [$userdirectory['userdirectoryid']]
-				])[0];
-			}
+			self::checkLdapBindPassword(
+				[$userdirectory],
+				[$userdirectory['userdirectoryid'] => $db_ldap_userdirectory + $db_ldap_bind_password]
+			);
+
+			$userdirectory += $db_ldap_bind_password;
 
 			if ($userdirectory['provision_status'] == JIT_PROVISIONING_ENABLED) {
 				$userdirectory += $this->get([
