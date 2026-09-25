@@ -128,8 +128,7 @@ class CControllerAuthenticationUpdate extends CController {
 		$ldap_auth = $ldap_auth_original;
 		$this->getInputs($ldap_auth, array_merge($ldap_fields, ['ldap_bind_dn', 'ldap_bind_password']));
 
-		if ($ldap_auth['ldap_host'] !== $ldap_auth_original['ldap_host']
-				|| $ldap_auth['ldap_port'] !== $ldap_auth_original['ldap_port']) {
+		if ($ldap_auth['ldap_host'] !== $ldap_auth_original['ldap_host']) {
 			$ldap_auth['ldap_bind_password'] = '';
 		}
 
