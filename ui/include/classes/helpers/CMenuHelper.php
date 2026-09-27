@@ -174,10 +174,10 @@ class CMenuHelper {
 					->setAliases([
 						'template.dashboard.list', 'template.dashboard.edit', 'item.list?context=template',
 						'trigger.list?context=template', 'graph.list?context=template',
-						'host_discovery.php?context=template', 'item.prototype.list?context=template',
+						'lldrule.list?context=template', 'item.prototype.list?context=template',
 						'trigger.prototype.list?context=template', 'graph.prototype.list?context=template',
 						'host.prototype.list?context=template', 'httpconf.php?context=template',
-						'host_discovery_prototypes.php?context=template'
+						'lldrule.prototype.list?context=template'
 					])
 				: null,
 			CWebUser::checkAccess(CRoleHelper::UI_CONFIGURATION_HOSTS)
@@ -185,19 +185,19 @@ class CMenuHelper {
 					->setAction('host.list')
 					->setAliases([
 						'item.list?context=host', 'trigger.list?context=host', 'graph.list?context=host',
-						'host_discovery.php?context=host', 'item.prototype.list?context=host',
+						'lldrule.list?context=host', 'item.prototype.list?context=host',
 						'trigger.prototype.list?context=host', 'graph.prototype.list?context=host',
 						'host.prototype.list?context=host', 'httpconf.php?context=host',
-						'host_discovery_prototypes.php?context=host'
+						'lldrule.prototype.list?context=host'
 					])
 				: null,
 			CWebUser::checkAccess(CRoleHelper::UI_CONFIGURATION_MAINTENANCE)
 				? (new CMenuItem(_('Maintenance')))->setAction('maintenance.list')
 				: null,
-			CWebUser::checkAccess(CRoleHelper::UI_CONFIGURATION_EVENT_CORRELATION)
-				? (new CMenuItem(_('Event correlation')))
-					->setAction('correlation.list')
-					->setAliases(['correlation.edit'])
+			CWebUser::checkAccess(CRoleHelper::UI_CONFIGURATION_CEPRULES)
+				? (new CMenuItem(_('Event processing')))
+					->setAction('ceprule.list')
+					->setAliases(['ceprule.edit'])
 				: null,
 			CWebUser::checkAccess(CRoleHelper::UI_CONFIGURATION_DISCOVERY)
 				? (new CMenuItem(_('Discovery')))
@@ -337,6 +337,13 @@ class CMenuHelper {
 		}
 
 		$submenu_administration = [
+			CWebUser::checkAccess(CRoleHelper::UI_ADMINISTRATION_DATA_SOURCE)
+				? (new CMenuItem(_('Data source')))
+					->setSubMenu(new CMenu([
+						(new CMenuItem(_('APM')))
+							->setAction('apm.db.edit')
+					]))
+				: null,
 			CWebUser::checkAccess(CRoleHelper::UI_ADMINISTRATION_GENERAL)
 				? (new CMenuItem(_('General')))
 					->setId('main-menu-general')

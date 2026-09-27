@@ -9,7 +9,7 @@ EXTRA_DIST = \
 	startup.sh
 
 ZJG = bin/zabbix-java-gateway-$(VERSION).jar
-LIB = $(srcdir)/lib/android-json-4.3_r3.1.jar:$(srcdir)/lib/logback-core-1.5.16.jar:$(srcdir)/lib/logback-classic-1.5.16.jar:$(srcdir)/lib/slf4j-api-2.0.16.jar:$(srcdir)/lib/dnsjava-3.6.4.jar
+LIB = $(srcdir)/lib/android-json-4.3_r3.1.jar:$(srcdir)/lib/logback-core-1.5.25.jar:$(srcdir)/lib/logback-classic-1.5.25.jar:$(srcdir)/lib/slf4j-api-2.0.16.jar:$(srcdir)/lib/dnsjava-3.6.4.jar
 
 JUNIT = $(srcdir)/tests/junit-4.8.2.jar
 
