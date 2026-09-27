@@ -87,7 +87,7 @@ evaluate_nodata_proxied_SOURCES = \
 	$(COMMON_SRC_FILES)
 
 evaluate_nodata_proxied_LDADD = \
-	$(top_srcdir)/tests/mocks/valuecache/libvaluecachemock.a
+	$(top_builddir)/tests/mocks/valuecache/libvaluecachemock.a
 
 evaluate_nodata_proxied_LDADD += $(EVALUATE_LIB_FILES) $(TLS_LIBS)
 
