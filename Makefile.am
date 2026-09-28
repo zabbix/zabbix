@@ -147,12 +147,15 @@ MODULES = \
 
 modules_build:
 	-@for module in $(MODULES); do \
-		$(MAKE) -C src/modules/$$module; \
+		$(MKDIR_P) src/modules/$$module; \
+		$(MAKE) -C src/modules/$$module -f $(abs_srcdir)/src/modules/$$module/Makefile \
+			srcdir=$(abs_srcdir)/src/modules/$$module; \
 	done
 
 modules_clean:
 	-@for module in $(MODULES); do \
-		$(MAKE) -C src/modules/$$module; \
+		$(MAKE) -C src/modules/$$module -f $(abs_srcdir)/src/modules/$$module/Makefile \
+			srcdir=$(abs_srcdir)/src/modules/$$module; \
 	done
 
 ## cmocka test support

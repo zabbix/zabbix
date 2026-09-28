@@ -67,7 +67,7 @@ build: ${TARGETS}
 clean: clean-go-build clean-sbom
 
 clean-go-build:
-	-$(GO) clean ./...
+	-$(GO) clean -C $(srcdir) ./...
 	-$(GO) clean -cache
 	-rm -f bin/mock_server
 	-rm -f bin/zabbix_agent2

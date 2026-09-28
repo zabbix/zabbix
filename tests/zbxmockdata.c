@@ -136,6 +136,21 @@ static int	zbx_yaml_add_node(yaml_document_t *dst_doc, yaml_document_t *src_doc,
 	return new_node;
 }
 
+/******************************************************************************
+ *                                                                            *
+ * Purpose: loads include file and adds its content to destination document   *
+ *                                                                            *
+ * Parameters: dst_doc  - [IN/OUT] document to add include file content to    *
+ *             filename - [IN] include file name                              *
+ *                                                                            *
+ * Return value: index of added root node or -1 on failure                    *
+ *                                                                            *
+ * Comments: Relative file name is resolved against directory from            *
+ *           ZBX_MOCK_FIXTURE_DIR environment variable when it is set, so     *
+ *           include files are found also when test executable runs outside   *
+ *           of source tree (build in separate directory).                    *
+ *                                                                            *
+ ******************************************************************************/
 static int	zbx_yaml_include_file(yaml_document_t *dst_doc, const char *filename)
 {
 	yaml_parser_t		parser;
@@ -143,6 +158,11 @@ static int	zbx_yaml_include_file(yaml_document_t *dst_doc, const char *filename)
 	yaml_node_t		*src_root;
 	FILE			*fp;
 	int			index = -1;
+	char			*path = NULL;
+	const char		*fixture_dir;
+
+	if ('/' != *filename && NULL != (fixture_dir = getenv("ZBX_MOCK_FIXTURE_DIR")) && '\0' != *fixture_dir)
+		filename = path = zbx_dsprintf(NULL, "%s/%s", fixture_dir, filename);
 
 	if (NULL == (fp = __real_fopen(filename, "r")))
 	{
@@ -165,6 +185,8 @@ static int	zbx_yaml_include_file(yaml_document_t *dst_doc, const char *filename)
 	yaml_document_delete(&doc);
 	yaml_parser_delete(&parser);
 out:
+	zbx_free(path);
+
 	return index;
 }
 

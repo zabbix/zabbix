@@ -164,6 +164,9 @@ while (my $path = $iter->())
 
 	my $exec_dir = $bindir->child($path->parent()->relative($srcdir));
 
+	# test executable runs from $exec_dir, include files (.inc.yaml) are looked up next to fixture
+	$ENV{'ZBX_MOCK_FIXTURE_DIR'} = $path->parent()->stringify();
+
 	foreach my $test_case (LoadFile($path))
 	{
 		launch($test_suite, $exec_dir . "/$1", $test_case);
