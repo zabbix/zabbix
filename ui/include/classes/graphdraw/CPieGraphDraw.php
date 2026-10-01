@@ -165,10 +165,6 @@ class CPieGraphDraw extends CGraphDraw {
 			$from_time = $this->from_time;
 			$to_time = $this->to_time;
 
-			if (!in_array($item['value_type'], [ITEM_VALUE_TYPE_UINT64, ITEM_VALUE_TYPE_FLOAT])) {
-				continue;
-			}
-
 			$to_resolve = [];
 
 			// Override item history setting with housekeeping settings, if they are enabled in config.
@@ -260,9 +256,11 @@ class CPieGraphDraw extends CGraphDraw {
 					$fncName = 'avg';
 			}
 
-			$item_value = empty($this->data[$item['itemid']][$fncName])
-				? 0
-				: abs($this->data[$item['itemid']][$fncName]);
+			$is_numeric_item = in_array($item['value_type'], [ITEM_VALUE_TYPE_FLOAT, ITEM_VALUE_TYPE_UINT64]);
+
+			$item_value = $is_numeric_item && !empty($this->data[$item['itemid']][$fncName])
+				? abs($this->data[$item['itemid']][$fncName])
+				: 0;
 
 			if ($item['calc_type'] == GRAPH_ITEM_SUM) {
 				$this->background = $i;
