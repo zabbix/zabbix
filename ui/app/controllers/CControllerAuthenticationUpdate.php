@@ -126,12 +126,10 @@ class CControllerAuthenticationUpdate extends CController {
 			'ldap_bind_password' => CAuthenticationHelper::get(CAuthenticationHelper::LDAP_BIND_PASSWORD)
 		];
 		$ldap_auth = $ldap_auth_original;
-		$this->getInputs($ldap_auth, array_merge($ldap_fields, ['ldap_bind_dn']));
+		$this->getInputs($ldap_auth, array_merge($ldap_fields, ['ldap_bind_dn', 'ldap_bind_password']));
 
-		if ($this->hasInput('ldap_bind_password')) {
-			$this->getInputs($ldap_auth, ['ldap_bind_password']);
-		}
-		elseif ($ldap_auth['ldap_host'] !== $ldap_auth_original['ldap_host']) {
+		if ($ldap_auth['ldap_host'] !== $ldap_auth_original['ldap_host']
+				&& !$this->hasInput('ldap_bind_password')) {
 			$ldap_auth['ldap_bind_password'] = '';
 		}
 
