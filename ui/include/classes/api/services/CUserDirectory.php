@@ -1168,66 +1168,66 @@ class CUserDirectory extends CApiService {
 	 */
 	protected function validateTest(array &$userdirectory): void {
 		$api_input_rules = ['type' => API_OBJECT, 'flags' => API_ALLOW_UNEXPECTED, 'fields' => [
-			'userdirectoryid' =>	['type' => API_ID, 'default' => 0]
+			'userdirectoryid' =>	['type' => API_ID, 'default' => 0],
+			'provision_status' =>	['type' => API_INT32, 'in' => implode(',', [JIT_PROVISIONING_DISABLED, JIT_PROVISIONING_ENABLED]), 'default' => JIT_PROVISIONING_DISABLED]
 		]];
 
 		if (!CApiInputValidator::validate($api_input_rules, $userdirectory, '/', $error)) {
 			self::exception(ZBX_API_ERROR_PARAMETERS, $error);
 		}
 
+		$db_userdirectory = [];
+
 		if ($userdirectory['userdirectoryid'] != 0) {
-			$db_userdirectory = $this->get([
+			$options = [
 				'output' => ['host', 'port', 'base_dn', 'bind_dn', 'search_attribute', 'start_tls', 'search_filter',
 					'provision_status', 'idp_type'
 				],
 				'userdirectoryids' => [$userdirectory['userdirectoryid']],
 				'filter' => ['idp_type' => IDP_TYPE_LDAP]
-			]);
+			];
 
-			if (!$db_userdirectory) {
+			if ($userdirectory['provision_status'] == JIT_PROVISIONING_ENABLED) {
+				$options['output'] = array_merge($options['output'], ['group_basedn', 'group_name', 'group_member',
+					'group_filter', 'group_membership', 'user_ref_attr', 'user_username', 'user_lastname'
+				]);
+				$options += [
+					'selectProvisionMedia' => self::MEDIA_OUTPUT_FIELDS,
+					'selectProvisionGroups' => ['name', 'roleid', 'user_groups']
+				];
+			}
+
+			$db_userdirectories = $this->get($options);
+
+			if (!$db_userdirectories) {
 				self::exception(ZBX_API_ERROR_PERMISSIONS,
 					_('No permissions to referred object or it does not exist!')
 				);
 			}
 
-			$db_ldap_userdirectory = reset($db_userdirectory);
-			$db_ldap_bind_password = DB::select('userdirectory_ldap', [
+			$db_userdirectory = reset($db_userdirectories);
+			$userdirectory += $db_userdirectory;
+
+			$db_userdirectory += DB::select('userdirectory_ldap', [
 				'output' => ['bind_password'],
 				'userdirectoryids' => [$userdirectory['userdirectoryid']]
 			])[0];
-
-			$userdirectory += $db_ldap_userdirectory;
-
-			self::checkLdapBindPassword(
-				[$userdirectory],
-				[$userdirectory['userdirectoryid'] => $db_ldap_userdirectory + $db_ldap_bind_password]
-			);
-
-			$userdirectory += $db_ldap_bind_password;
-
-			if ($userdirectory['provision_status'] == JIT_PROVISIONING_ENABLED) {
-				$userdirectory += $this->get([
-					'output' => ['group_basedn', 'group_name', 'group_member', 'group_filter', 'group_membership',
-						'user_ref_attr', 'user_username', 'user_lastname'
-					],
-					'userdirectoryids' => $userdirectory['userdirectoryid'],
-					'selectProvisionMedia' => self::MEDIA_OUTPUT_FIELDS,
-					'selectProvisionGroups' => ['name', 'roleid', 'user_groups']
-				])[0];
-			}
 		}
 
 		$api_input_rules = ['type' => API_OBJECT, 'fields' => [
-			'userdirectoryid' =>	['type' => API_ID, 'default' => 0],
+			'userdirectoryid' =>	['type' => API_ANY],
 			'host' =>				['type' => API_STRING_UTF8, 'flags' => API_REQUIRED | API_NOT_EMPTY, 'length' => DB::getFieldLength('userdirectory_ldap', 'host')],
 			'port' =>				['type' => API_PORT, 'flags' => API_REQUIRED | API_NOT_EMPTY],
 			'base_dn' =>			['type' => API_STRING_UTF8, 'flags' => API_REQUIRED | API_NOT_EMPTY, 'length' => DB::getFieldLength('userdirectory_ldap', 'base_dn')],
 			'bind_dn' =>			['type' => API_STRING_UTF8, 'length' => DB::getFieldLength('userdirectory_ldap', 'bind_dn'), 'default' => ''],
-			'bind_password' =>		['type' => API_STRING_UTF8, 'length' => DB::getFieldLength('userdirectory_ldap', 'bind_password')],
+			'bind_password' =>		['type' => API_MULTIPLE, 'rules' => [
+										['if' => static fn (array $data): bool => $data['userdirectoryid'] != 0 && $data['host'] !== $db_userdirectory['host'], 'type' => API_STRING_UTF8, 'flags' => API_REQUIRED, 'length' => DB::getFieldLength('userdirectory_ldap', 'bind_password')],
+										['else' => true, 'type' => API_STRING_UTF8, 'length' => DB::getFieldLength('userdirectory_ldap', 'bind_password')]
+			]],
 			'search_attribute' =>	['type' => API_STRING_UTF8, 'flags' => API_REQUIRED | API_NOT_EMPTY, 'length' => DB::getFieldLength('userdirectory_ldap', 'search_attribute')],
 			'start_tls' =>			['type' => API_INT32, 'in' => ZBX_AUTH_START_TLS_OFF.','.ZBX_AUTH_START_TLS_ON, 'default' => ZBX_AUTH_START_TLS_OFF],
 			'search_filter' =>		['type' => API_STRING_UTF8, 'length' => DB::getFieldLength('userdirectory_ldap', 'search_filter'), 'default' => ''],
-			'provision_status' =>	['type' => API_INT32, 'in' => implode(',', [JIT_PROVISIONING_DISABLED, JIT_PROVISIONING_ENABLED]), 'default' => JIT_PROVISIONING_DISABLED],
+			'provision_status' =>	['type' => API_ANY],
 			'group_basedn' =>		['type' => API_STRING_UTF8],
 			'group_name' =>			['type' => API_STRING_UTF8],
 			'group_member' =>		['type' => API_STRING_UTF8],
@@ -1267,6 +1267,10 @@ class CUserDirectory extends CApiService {
 
 		if (!CApiInputValidator::validate($api_input_rules, $userdirectory, '/', $error)) {
 			self::exception(ZBX_API_ERROR_PARAMETERS, $error);
+		}
+
+		if ($userdirectory['userdirectoryid'] != 0) {
+			$userdirectory += array_intersect_key($db_userdirectory, array_flip(['bind_password']));
 		}
 	}
 
