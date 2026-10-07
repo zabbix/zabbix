@@ -1168,8 +1168,12 @@ class CUserDirectory extends CApiService {
 	 */
 	protected function validateTest(array &$userdirectory): void {
 		$api_input_rules = ['type' => API_OBJECT, 'flags' => API_ALLOW_UNEXPECTED, 'fields' => [
-			'userdirectoryid' =>	['type' => API_ID, 'default' => 0]
-		]];
+			'userdirectoryid' =>	['type' => API_ID, 'default' => 0],
+			'provision_status' => ['type' => API_MULTIPLE, 'rules' => [
+				['if' => static fn (array $data): bool => $data['userdirectoryid'] != 0, 'type' => API_INT32, 'in' => implode(',', [JIT_PROVISIONING_DISABLED, JIT_PROVISIONING_ENABLED])],
+				['else' => true, 'type' => API_INT32, 'in' => implode(',', [JIT_PROVISIONING_DISABLED, JIT_PROVISIONING_ENABLED]), 'default' => JIT_PROVISIONING_DISABLED]]
+			]]
+		];
 
 		if (!CApiInputValidator::validate($api_input_rules, $userdirectory, '/', $error)) {
 			self::exception(ZBX_API_ERROR_PARAMETERS, $error);
@@ -1225,7 +1229,7 @@ class CUserDirectory extends CApiService {
 			'search_attribute' =>	['type' => API_STRING_UTF8, 'flags' => API_REQUIRED | API_NOT_EMPTY, 'length' => DB::getFieldLength('userdirectory_ldap', 'search_attribute')],
 			'start_tls' =>			['type' => API_INT32, 'in' => ZBX_AUTH_START_TLS_OFF.','.ZBX_AUTH_START_TLS_ON, 'default' => ZBX_AUTH_START_TLS_OFF],
 			'search_filter' =>		['type' => API_STRING_UTF8, 'length' => DB::getFieldLength('userdirectory_ldap', 'search_filter'), 'default' => ''],
-			'provision_status' =>	['type' => API_INT32, 'in' => implode(',', [JIT_PROVISIONING_DISABLED, JIT_PROVISIONING_ENABLED]), 'default' => JIT_PROVISIONING_DISABLED],
+			'provision_status' =>	['type' => API_ANY],
 			'group_basedn' =>		['type' => API_STRING_UTF8],
 			'group_name' =>			['type' => API_STRING_UTF8],
 			'group_member' =>		['type' => API_STRING_UTF8],
