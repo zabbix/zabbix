@@ -209,10 +209,9 @@ tests: tests_build
 clean: clean-recursive modules_clean build_test_zbxcommon_clean
 	cd tests && $(MAKE) clean
 else
-# cmocka tests require "./bootstrap.sh tests" and are supported only when building in source directory
 tests_build tests:
-	@echo "cmocka tests are not configured (they require \"./bootstrap.sh tests\" and building in source directory)" >&2; \
-	exit 1
+	@test "$(abs_srcdir)" = "$(abs_builddir)" || \
+		{ echo "cmocka tests are not supported when building in separate directory" >&2; exit 1; }
 endif
 
 build_test_zbxcommon:
