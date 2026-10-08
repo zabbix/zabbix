@@ -1495,7 +1495,11 @@ AM_CONDITIONAL(IPV6, test "x$ipv6" = "xyes")
 
 AM_CONDITIONAL([DBSCHEMA], [test -d ${srcdir}/create])
 
-dnl relative path is intentional: cmocka tests are supported only when building in source directory
+dnl cmocka tests are supported only when building in source directory
+if test -f "${srcdir}/m4/conf_tests.m4" && test "`cd ${srcdir} && pwd`" != "`pwd`"; then
+	AC_MSG_ERROR([cmocka tests are not supported when building in separate directory, run "./bootstrap.sh" without "tests" in source directory first])
+fi
+
 AM_CONDITIONAL([USE_TESTS], [(test -f m4/conf_tests.m4) && (test "x$server" = "xyes" || test "x$proxy" = "xyes" || test "x$agent" = "xyes")])
 
 have_db="no"
