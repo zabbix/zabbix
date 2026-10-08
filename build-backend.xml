@@ -207,31 +207,6 @@
 		</sequential>
 	</macrodef>
 
-	<macrodef name="make-tests-builddir">
-		<!-- Build Zabbix cmocka tests in separate build directory (out-of-tree build) -->
-		<attribute name="conf"/>
-		<attribute name="conf-name"/>
-		<sequential>
-			<delete dir="builddir"/>
-			<mkdir dir="builddir"/>
-			<exec executable="${basedir}/configure" dir="builddir" failonerror="on">
-				<arg line="@{conf}"/>
-			</exec>
-			<exec executable="make" dir="builddir" failonerror="on">
-				<arg line="build_test_zbxcommon"/>
-			</exec>
-			<exec executable="make" dir="builddir" failonerror="on">
-				<arg line="tests_build"/>
-			</exec>
-			<mkdir dir="tests_results/@{conf-name}"/>
-			<exec executable="${basedir}/tests/tests_run.pl" dir="builddir" failonerror="off"
-					output="tests_results/@{conf-name}/output.xml">
-				<arg line="--builddir=${basedir}/builddir/tests -x @{conf-name}"/>
-			</exec>
-			<delete dir="builddir"/>
-		</sequential>
-	</macrodef>
-
 	<target name="init-cmocka-test-conf-options">
 		<!-- Zabbix various configuration parameters for cmocka tests -->
 		<!-- Configuration option name must consist of prefix 'cmocka-', configuration order number
@@ -242,9 +217,6 @@
 		<property name="cmocka-4-proxy-only" value="CONFIG_SITE='share/config.site.d/gcc-debug' -q --enable-proxy --with-sqlite3 --with-libcurl"/>
 		<property name="cmocka-5-sanitizer" value="CONFIG_SITE='share/config.site.d/clang-debug-sanitize' -q ${ZBX_BASE_FLAGS} --with-openssl --with-openipmi --enable-ipv6 --with-mysql --with-libmodbus --with-iconv --with-zlib"/>
 
-		<!-- Configuration for cmocka tests built in separate build directory, name must not have 'cmocka-' prefix -->
-		<property name="builddir.cmocka.conf" value="CONFIG_SITE='${basedir}/share/config.site.d/gcc-debug' -q ${ZBX_BASE_FLAGS} --enable-ipv6 --with-mysql --with-openipmi --with-openssl --with-iconv"/>
-
 	</target>
 
 	<target name="cmocka-tests" depends="init-cmocka-test-conf-options">
@@ -254,8 +226,6 @@
 		<exec executable="./bootstrap.sh" failonerror="on">
 			<arg line="tests"/>
 		</exec>
-		<!-- must run before in-tree configurations, configure refuses to run if source directory is configured -->
-		<make-tests-builddir conf="${builddir.cmocka.conf}" conf-name="builddir-default"/>
 		<propertyselector property="conf.list" delimiter="," match="cmocka-(.*)" select="\1"/>
 		<sortlist property="conf.list" delimiter="," value="${conf.list}" override="true"/>
 		<for list="${conf.list}" param="name" delimiter=",">
@@ -352,15 +322,13 @@
 	</target>
 
 	<target name="agent2-tests">
-		<!-- Create, build & test agent2 in separate build directory (out-of-tree build) -->
+		<!-- Create, build & test agent2 -->
 		<exec executable="./bootstrap.sh" failonerror="on"/>
-		<delete dir="builddir-agent2"/>
-		<mkdir dir="builddir-agent2"/>
-		<exec executable="${basedir}/configure" dir="builddir-agent2" failonerror="on">
+		<exec executable="./configure" failonerror="on">
 			<arg line="--quiet"/>
 			<arg line="--enable-agent2"/>
 		</exec>
-		<exec executable="make" dir="builddir-agent2" failonerror="on">
+		<exec executable="make" failonerror="on">
 			<arg line="-s"/>
 			<arg line="-j5"/>
 			<arg line="check"/>
@@ -368,18 +336,7 @@
 	</target>
 
 	<target name="java-tests" depends="make-dist">
-		<!-- source directory is configured by make-dist, it must be cleaned for building in separate directory -->
 		<exec executable="make" failonerror="on">
-			<arg line="-s"/>
-			<arg line="distclean"/>
-		</exec>
-		<delete dir="builddir-java"/>
-		<mkdir dir="builddir-java"/>
-		<exec executable="${basedir}/configure" dir="builddir-java" failonerror="on">
-			<arg line="--quiet"/>
-			<arg line="--enable-java"/>
-		</exec>
-		<exec executable="make" dir="builddir-java" failonerror="on">
 			<arg line="-C"/>
 			<arg line="src/zabbix_java"/>
 			<arg line="test"/>

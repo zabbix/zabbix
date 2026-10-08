@@ -147,15 +147,12 @@ MODULES = \
 
 modules_build:
 	-@for module in $(MODULES); do \
-		$(MKDIR_P) src/modules/$$module; \
-		$(MAKE) -C src/modules/$$module -f $(abs_srcdir)/src/modules/$$module/Makefile \
-			srcdir=$(abs_srcdir)/src/modules/$$module; \
+		$(MAKE) -C src/modules/$$module; \
 	done
 
 modules_clean:
 	-@for module in $(MODULES); do \
-		$(MAKE) -C src/modules/$$module -f $(abs_srcdir)/src/modules/$$module/Makefile \
-			srcdir=$(abs_srcdir)/src/modules/$$module; \
+		$(MAKE) -C src/modules/$$module; \
 	done
 
 ## cmocka test support
@@ -207,10 +204,15 @@ tests_build: modules_build
 
 tests: tests_build
 	export LD_LIBRARY_PATH=$$LD_LIBRARY_PATH:$(CMOCKA_LIBRARY_PATH):$(YAML_LIBRARY_PATH); \
-	$(srcdir)/tests/tests_run.pl --builddir=$(abs_builddir)/tests
+	tests/tests_run.pl
 
 clean: clean-recursive modules_clean build_test_zbxcommon_clean
 	cd tests && $(MAKE) clean
+else
+# cmocka tests require "./bootstrap.sh tests" and are supported only when building in source directory
+tests_build tests:
+	@echo "cmocka tests are not configured (they require \"./bootstrap.sh tests\" and building in source directory)" >&2; \
+	exit 1
 endif
 
 build_test_zbxcommon:

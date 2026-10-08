@@ -195,11 +195,6 @@
 		</exec>
 		<move file="${basedir}/conf/zabbix_agentd.conf" tofile="${basedir}/conf/zabbix_agentd_3.0.conf"/>
 		<move file="${basedir}/sbin/zabbix_agentd" tofile="${basedir}/sbin/zabbix_agentd_3.0"/>
-		<!-- source directory must not stay configured, other binaries are built in separate build directories -->
-		<exec executable="make" failonerror="on">
-			<arg line="-s"/>
-			<arg line="distclean"/>
-		</exec>
 		<exec executable="git" failonerror="on">
 			<arg line="checkout"/>
 			<arg line="${git.initial_rev}"/>
@@ -207,10 +202,7 @@
 	</target>
 
 	<target name="make-binaries-agent2">
-		<!-- build in separate build directory (out-of-tree build) -->
-		<delete dir="builddir-agent2"/>
-		<mkdir dir="builddir-agent2"/>
-		<exec executable="${basedir}/configure" dir="builddir-agent2" failonerror="on">
+		<exec executable="./configure" failonerror="on">
 			<arg line="--quiet"/>
 			<arg line="--enable-agent2"/>
 			<arg line="--prefix=${basedir}"/>
@@ -220,7 +212,7 @@
 			<arg line="--with-net-snmp"/>
 			<arg line="--with-ssh2"/>
 		</exec>
-		<exec executable="make" dir="builddir-agent2" failonerror="on">
+		<exec executable="make" failonerror="on">
 			<arg line="-j12"/>
 			<arg line="-s"/>
 			<arg line="install"/>
@@ -232,13 +224,9 @@
 
 		<antcall target="make-binaries-agent2"/>
 
-		<!-- Binaries for integration tests, built in separate build directory (out-of-tree build) -->
-		<delete dir="builddir-integration"/>
-		<mkdir dir="builddir-integration"/>
-		<!-- database schema is generated in build directory, used by create-db-* and init-proxy-* targets -->
-		<property name="dbschema.dir" value="${basedir}/builddir-integration/database"/>
-		<exec executable="${basedir}/configure" dir="builddir-integration" failonerror="on">
-			<arg line="CONFIG_SITE='${basedir}/share/config.site.d/clang-debug-sanitize'"/>
+		<!-- Binaries for integration tests -->
+		<exec executable="./configure" failonerror="on">
+			<arg line="CONFIG_SITE='share/config.site.d/clang-debug-sanitize'"/>
 			<arg line="--quiet"/>
 			<arg line="--enable-server"/>
 			<arg line="--enable-proxy"/>
@@ -253,24 +241,19 @@
 			<arg line="--with-net-snmp"/>
 			<arg line="--with-ssh2"/>
 		</exec>
-		<exec executable="make" dir="builddir-integration" failonerror="on">
+		<exec executable="make" failonerror="on">
 			<arg line="-j12"/>
 			<arg line="-s"/>
 			<arg line="dbschema"/>
 		</exec>
-		<exec executable="make" dir="builddir-integration" failonerror="on">
+		<exec executable="make" failonerror="on">
 			<arg line="-j12"/>
 			<arg line="-s"/>
 			<arg line="install"/>
 		</exec>
 	</target>
 
-	<target name="init-dbschema-dir">
-		<!-- generated database schema location, unless already set by make-binaries-* (separate build directory) -->
-		<property name="dbschema.dir" value="${basedir}/database"/>
-	</target>
-
-	<target name="create-db-postgresql" depends="drop-db-postgresql,init-dbschema-dir">
+	<target name="create-db-postgresql" depends="drop-db-postgresql">
 		<!-- Create PostgreSQL database -->
 		<exec executable="psql" failonerror="on">
 			<env key="PGPASSWORD" value="${dbpassword}"/>
@@ -281,7 +264,7 @@
 			<arg line="--set ON_ERROR_STOP=1"/>
 			<arg line="-c 'create database ${dbname} ENCODING = UTF8 TEMPLATE = template0'"/>
 		</exec>
-		<exec executable="psql" input="${dbschema.dir}/postgresql/schema.sql" failonerror="on">
+		<exec executable="psql" input="database/postgresql/schema.sql" failonerror="on">
 			<env key="PGPASSWORD" value="${dbpassword}"/>
 			<arg line="-q"/>
 			<arg line="-h '${dbhost}'"/>
@@ -301,7 +284,7 @@
 			<arg line="--set ON_ERROR_STOP=1"/>
 			<arg line="${dbname}"/>
 		</exec>
-		<exec executable="psql" input="${dbschema.dir}/postgresql/data.sql" failonerror="on">
+		<exec executable="psql" input="database/postgresql/data.sql" failonerror="on">
 			<env key="PGPASSWORD" value="${dbpassword}"/>
 			<arg line="-q"/>
 			<arg line="-h '${dbhost}'"/>
@@ -347,7 +330,7 @@
 			<arg line="--set ON_ERROR_STOP=1"/>
 			<arg line="-c 'create extension if not exists timescaledb cascade;'"/>
 		</exec>
-		<exec executable="psql" input="${dbschema.dir}/postgresql/timescaledb/schema.sql" failonerror="on">
+		<exec executable="psql" input="database/postgresql/timescaledb/schema.sql" failonerror="on">
 			<env key="PGPASSWORD" value="${dbpassword}"/>
 			<arg line="-q"/>
 			<arg line="-h '${dbhost}'"/>
@@ -358,7 +341,7 @@
 		</exec>
 	</target>
 
-	<target name="init-proxy-postgresql" depends="init-dbschema-dir">
+	<target name="init-proxy-postgresql" depends="">
 		<!-- Create PostgreSQL database -->
 		<exec executable="psql" failonerror="on">
 			<env key="PGPASSWORD" value="${dbpassword}"/>
@@ -387,7 +370,7 @@
 			<arg line="--set ON_ERROR_STOP=1"/>
 			<arg line="-c 'create database ${dbname}_proxy ENCODING = UTF8 TEMPLATE = template0'"/>
 		</exec>
-		<exec executable="psql" input="${dbschema.dir}/postgresql/schema.sql" failonerror="on">
+		<exec executable="psql" input="database/postgresql/schema.sql" failonerror="on">
 			<env key="PGPASSWORD" value="${dbpassword}"/>
 			<arg line="-q"/>
 			<arg line="-h '${dbhost}'"/>
@@ -406,7 +389,7 @@
 			<arg line="--set ON_ERROR_STOP=1"/>
 			<arg line="-c 'create database ${dbname}_proxy_ha1 ENCODING = UTF8 TEMPLATE = template0'"/>
 		</exec>
-		<exec executable="psql" input="${dbschema.dir}/postgresql/schema.sql" failonerror="on">
+		<exec executable="psql" input="database/postgresql/schema.sql" failonerror="on">
 			<env key="PGPASSWORD" value="${dbpassword}"/>
 			<arg line="-q"/>
 			<arg line="-h '${dbhost}'"/>
@@ -774,13 +757,9 @@
 
 		<antcall target="make-binaries-agent2"/>
 
-		<!-- Binaries for integration tests, built in separate build directory (out-of-tree build) -->
-		<delete dir="builddir-integration"/>
-		<mkdir dir="builddir-integration"/>
-		<!-- database schema is generated in build directory, used by create-db-* and init-proxy-* targets -->
-		<property name="dbschema.dir" value="${basedir}/builddir-integration/database"/>
-		<exec executable="${basedir}/configure" dir="builddir-integration" failonerror="on">
-			<arg line="CONFIG_SITE='${basedir}/share/config.site.d/clang-debug-sanitize'"/>
+		<!-- Binaries for integration tests -->
+		<exec executable="./configure" failonerror="on">
+			<arg line="CONFIG_SITE='share/config.site.d/clang-debug-sanitize'"/>
 			<arg line="--quiet"/>
 			<arg line="--enable-server"/>
 			<arg line="--enable-proxy"/>
@@ -794,12 +773,12 @@
 			<arg line="--with-net-snmp"/>
 			<arg line="--with-ssh2"/>
 		</exec>
-		<exec executable="make" dir="builddir-integration" failonerror="on">
+		<exec executable="make" failonerror="on">
 			<arg line="-j12"/>
 			<arg line="-s"/>
 			<arg line="dbschema"/>
 		</exec>
-		<exec executable="make" dir="builddir-integration" failonerror="on">
+		<exec executable="make" failonerror="on">
 			<arg line="-j12"/>
 			<arg line="-s"/>
 			<arg line="install"/>
@@ -820,7 +799,7 @@
 		<fail unless="db-check-command" message="Neither mysqlcheck nor mariadb-check was found in PATH."/>
 	</target>
 
-	<target name="create-db-mysql" depends="drop-db-mysql,detect-db-check-command,init-dbschema-dir">
+	<target name="create-db-mysql" depends="drop-db-mysql,detect-db-check-command">
 		<!-- Create MySQL database -->
 		<exec executable="mysql" failonerror="on">
 			<env key="MYSQL_PWD" value="${dbpassword}"/>
@@ -829,7 +808,7 @@
 			<arg line="--user=${dbuser}"/>
 			<arg line="--execute='create database ${dbname} character set utf8mb4 collate utf8mb4_bin'"/>
 		</exec>
-		<exec executable="mysql" input="${dbschema.dir}/mysql/schema.sql" failonerror="on">
+		<exec executable="mysql" input="database/mysql/schema.sql" failonerror="on">
 			<env key="MYSQL_PWD" value="${dbpassword}"/>
 			<arg line="--host=${dbhost}"/>
 			<arg line="--port=${dbport}"/>
@@ -843,7 +822,7 @@
 			<arg line="--user=${dbuser}"/>
 			<arg line="${dbname}"/>
 		</exec>
-		<exec executable="mysql" input="${dbschema.dir}/mysql/data.sql" failonerror="on">
+		<exec executable="mysql" input="database/mysql/data.sql" failonerror="on">
 			<env key="MYSQL_PWD" value="${dbpassword}"/>
 			<arg line="--host=${dbhost}"/>
 			<arg line="--port=${dbport}"/>
@@ -872,7 +851,7 @@
 		</exec>
 	</target>
 
-	<target name="init-proxy-mysql" depends="init-dbschema-dir">
+	<target name="init-proxy-mysql" depends="">
 		<!-- Create MySQL database -->
 		<exec executable="mysql" failonerror="on">
 			<env key="MYSQL_PWD" value="${dbpassword}"/>
@@ -895,7 +874,7 @@
 			<arg line="--user=${dbuser}"/>
 			<arg line="--execute='create database ${dbname}_proxy character set utf8mb4 collate utf8mb4_bin'"/>
 		</exec>
-		<exec executable="mysql" input="${dbschema.dir}/mysql/schema.sql" failonerror="on">
+		<exec executable="mysql" input="database/mysql/schema.sql" failonerror="on">
 			<env key="MYSQL_PWD" value="${dbpassword}"/>
 			<arg line="--host=${dbhost}"/>
 			<arg line="--port=${dbport}"/>
@@ -909,7 +888,7 @@
 			<arg line="--user=${dbuser}"/>
 			<arg line="--execute='create database ${dbname}_proxy_ha1 character set utf8mb4 collate utf8mb4_bin'"/>
 		</exec>
-		<exec executable="mysql" input="${dbschema.dir}/mysql/schema.sql" failonerror="on">
+		<exec executable="mysql" input="database/mysql/schema.sql" failonerror="on">
 			<env key="MYSQL_PWD" value="${dbpassword}"/>
 			<arg line="--host=${dbhost}"/>
 			<arg line="--port=${dbport}"/>

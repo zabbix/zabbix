@@ -67,6 +67,7 @@ build: ${TARGETS}
 clean: clean-go-build clean-sbom
 
 clean-go-build:
+	-$(GO) clean ./...
 	-$(GO) clean -cache
 	-rm -f bin/mock_server
 	-rm -f bin/zabbix_agent2
@@ -107,75 +108,78 @@ install-bin/zabbix_web_service: bin/zabbix_web_service
 install-exec-local: ${INSTALL_TARGETS}
 
 sbom-za2.json:
-	cd $(srcdir) && GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
+	GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
 		cyclonedx-gomod app \
 		-main cmd/zabbix_agent2 \
 		-licenses -assert-licenses \
 		-json \
 		-output-version 1.4 \
-		-output "$(abs_builddir)/$@"
+		-output "$@"
 
 # cyclonedx-gomod defaults to xml as the output format if the -json flag is not given
 # there is no way to specify this explicitly
 sbom-za2.xml:
-	cd $(srcdir) && GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
+	GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
 		cyclonedx-gomod app \
 		-main cmd/zabbix_agent2 \
 		-licenses -assert-licenses \
 		-output-version 1.4 \
-		-output "$(abs_builddir)/$@"
+		-output "$@"
 
 sbom-za2: sbom-za2.json
 
 sbom-zws.json:
-	cd $(srcdir) && GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
+	GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
 		cyclonedx-gomod app \
 		-main cmd/zabbix_web_service \
 		-licenses -assert-licenses \
 		-json \
 		-output-version 1.4 \
-		-output "$(abs_builddir)/$@"
+		-output "$@"
 
 # cyclonedx-gomod defaults to xml as the output format if the -json flag is not given
 # there is no way to specify this explicitly
 sbom-zws.xml:
-	cd $(srcdir) && GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
+	GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
 		cyclonedx-gomod app \
 		-main cmd/zabbix_web_service \
 		-licenses -assert-licenses \
 		-output-version 1.4 \
-		-output "$(abs_builddir)/$@"
+		-output "$@"
 
 sbom-zws: sbom-zws.json
 
 sbom-apps: sbom-za2 sbom-zws
 
 sbom-mod.json:
-	cd $(srcdir) && GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
+	GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
 		cyclonedx-gomod mod \
 		-licenses -assert-licenses \
 		-json \
 		-output-version 1.4 \
-		-output "$(abs_builddir)/$@"
+		-output "$@"
 
 sbom-mod.xml:
-	cd $(srcdir) && GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
+	GOARCH="${GOARC}" GOOS="${GOOS}" CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
 		cyclonedx-gomod mod \
 		-licenses -assert-licenses \
 		-output-version 1.4 \
-		-output "$(abs_builddir)/$@"
+		-output "$@"
 
 sbom-mod: sbom-mod.json
 
 sbom: sbom-apps sbom-mod
 
 check:
-	CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test -C $(srcdir) ./...
+	@test "$(abs_srcdir)" = "$(abs_builddir)" || \
+		{ echo "Go tests are not supported when building in separate directory" >&2; exit 1; }
+	CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test ./...
 style:
-	cd $(srcdir) && CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
-		golangci-lint run --new-from-rev=$(NEW_FROM_REV) ./...
+	@test "$(abs_srcdir)" = "$(abs_builddir)" || \
+		{ echo "Go linters are not supported when building in separate directory" >&2; exit 1; }
+	golangci-lint run --new-from-rev=$(NEW_FROM_REV)  ./...
 format:
-	$(GO) fmt -C $(srcdir) ./...
+	$(GO) fmt ./...
 
 .PHONY: all build check clean clean-go-build clean-sbom format sbom sbom-apps sbom-mod sbom-za2 sbom-zws style
 

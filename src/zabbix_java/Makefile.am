@@ -11,11 +11,9 @@ EXTRA_DIST = \
 ZJG = bin/zabbix-java-gateway-$(VERSION).jar
 LIB = $(srcdir)/lib/android-json-4.3_r3.1.jar:$(srcdir)/lib/logback-core-1.5.25.jar:$(srcdir)/lib/logback-classic-1.5.25.jar:$(srcdir)/lib/slf4j-api-2.0.16.jar:$(srcdir)/lib/dnsjava-3.6.4.jar
 
-JUNIT = $(srcdir)/tests/junit-4.8.2.jar
+JUNIT = tests/junit-4.8.2.jar
 
 ZJG_DEST = $(DESTDIR)$(sbindir)/zabbix_java
-
-JMX_TEST_BEANS = tests/com/zabbix/gateway/jmx_test_beans
 
 all: $(ZJG)
 
@@ -24,12 +22,13 @@ $(ZJG): class $(srcdir)/src/com/zabbix/gateway/*.java
 	$(JAR) cf $(ZJG) -C class/src .
 
 test: $(ZJG)
-	$(JAVAC) -d $(JMX_TEST_BEANS) $(srcdir)/$(JMX_TEST_BEANS)/*.java
-	echo "badger useruser" > $(JMX_TEST_BEANS)/jmxremote.password
-	chmod 600 $(JMX_TEST_BEANS)/jmxremote.password
-	$(JAVAC) -d class/tests -classpath class/src:$(JUNIT) $(srcdir)/tests/com/zabbix/gateway/*.java
-	java -Dzabbix.test.srcdir=$(abs_srcdir) -Dzabbix.test.builddir=$(abs_builddir) \
-		-classpath class/tests:$(LIB):$(ZJG):$(JUNIT) com.zabbix.gateway.AllTestRunner
+	@test "$(abs_srcdir)" = "$(abs_builddir)" || \
+		{ echo "Java tests are not supported when building in separate directory" >&2; exit 1; }
+	echo "badger useruser" > tests/com/zabbix/gateway/jmx_test_beans/jmxremote.password
+	chmod 600 tests/com/zabbix/gateway/jmx_test_beans/jmxremote.password
+	$(JAVAC) tests/com/zabbix/gateway/jmx_test_beans/*.java
+	$(JAVAC) -d class/tests -classpath class/src:$(JUNIT) tests/com/zabbix/gateway/*.java
+	java -classpath class/tests:$(LIB):$(ZJG):$(JUNIT) com.zabbix.gateway.AllTestRunner
 
 class:
 	$(MKDIR_P) bin
@@ -47,7 +46,10 @@ install: all
 	if test ! -f "$(ZJG_DEST)/lib/logback-console.xml"; then cp $(srcdir)/lib/logback-console.xml "$(ZJG_DEST)/lib"; fi
 
 clean:
+	rm -f tests/com/zabbix/gateway/jmx_test_beans/*.class
+	rm -f bin/*
+	rm -f $(ZJG)
+	rm -f tests/com/zabbix/gateway/jmx_test_beans/*.class
 	rm -f bin/*
 	rm -rf class/src/*
 	rm -rf class/tests/*
-	rm -f $(JMX_TEST_BEANS)/*.class
