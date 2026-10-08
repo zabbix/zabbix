@@ -523,10 +523,17 @@ class testFormHostWizard extends CWebTest {
 							'aria-required' => 'true'
 						],
 						'xpath:.//input[@id="interfaces_0_details_max_repetitions"]' => [
-							'maxlength' => 10
+							'maxlength' => 255
 						],
-						'xpath:.//button[@class="btn-icon zi-help-filled-small btn-small"]' => [
+						'xpath:.//div[@class="form-field js-snmp-repetition-count"]/label/button' => [
 							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
+						],
+						'xpath:.//input[@id="interfaces_0_details_retries"]' => [
+							'maxlength' => 255
+						],
+						'xpath:.//div[@class="form-field js-snmp-retries"]/label/button' => [
+							'data-hintbox-html' => 'Maximum number of retries after a timeout for walk[]/get[] items.'.
+								' For walk[], retries are shared across the entire walk. 0 disables retries.'
 						]
 					],
 					'dropdowns' => [
@@ -569,10 +576,17 @@ class testFormHostWizard extends CWebTest {
 							'aria-required' => 'true'
 						],
 						'xpath:.//input[@id="interfaces_0_details_max_repetitions"]' => [
-							'maxlength' => 10
+							'maxlength' => 255
 						],
-						'xpath:.//button[@class="btn-icon zi-help-filled-small btn-small"]' => [
+						'xpath:.//div[@class="form-field js-snmp-repetition-count"]/label/button' => [
 							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
+						],
+						'xpath:.//input[@id="interfaces_0_details_retries"]' => [
+							'maxlength' => 255
+						],
+						'xpath:.//div[@class="form-field js-snmp-retries"]/label/button' => [
+							'data-hintbox-html' => 'Maximum number of retries after a timeout for walk[]/get[] items.'.
+								' For walk[], retries are shared across the entire walk. 0 disables retries.'
 						]
 					],
 					'dropdowns' => [
@@ -615,16 +629,23 @@ class testFormHostWizard extends CWebTest {
 							'aria-required' => 'true'
 						],
 						'xpath:.//input[@id="interfaces_0_details_max_repetitions"]' => [
-							'maxlength' => 10
+							'maxlength' => 255
+						],
+						'xpath:.//div[@class="form-field js-snmp-repetition-count"]/label/button' => [
+							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
+						],
+						'xpath:.//input[@id="interfaces_0_details_retries"]' => [
+							'maxlength' => 255
+						],
+						'xpath:.//div[@class="form-field js-snmp-retries"]/label/button' => [
+							'data-hintbox-html' => 'Maximum number of retries after a timeout for walk[]/get[] items.'.
+								' For walk[], retries are shared across the entire walk. 0 disables retries.'
 						],
 						'xpath:.//input[@id="interfaces_0_details_contextname"]' => [
 							'maxlength' => 255
 						],
 						'xpath:.//input[@id="interfaces_0_details_securityname"]' => [
 							'maxlength' => 64
-						],
-						'xpath:.//button[@class="btn-icon zi-help-filled-small btn-small"]' => [
-							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
 						]
 					],
 					'dropdowns' => [
@@ -672,7 +693,17 @@ class testFormHostWizard extends CWebTest {
 							'aria-required' => 'true'
 						],
 						'xpath:.//input[@id="interfaces_0_details_max_repetitions"]' => [
-							'maxlength' => 10
+							'maxlength' => 255
+						],
+						'xpath:.//div[@class="form-field js-snmp-repetition-count"]/label/button' => [
+							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
+						],
+						'xpath:.//input[@id="interfaces_0_details_retries"]' => [
+							'maxlength' => 255
+						],
+						'xpath:.//div[@class="form-field js-snmp-retries"]/label/button' => [
+							'data-hintbox-html' => 'Maximum number of retries after a timeout for walk[]/get[] items.'.
+								' For walk[], retries are shared across the entire walk. 0 disables retries.'
 						],
 						'xpath:.//input[@id="interfaces_0_details_contextname"]' => [
 							'maxlength' => 255
@@ -682,9 +713,6 @@ class testFormHostWizard extends CWebTest {
 						],
 						'xpath:.//input[@id="interfaces_0_details_authpassphrase"]' => [
 							'maxlength' => 64
-						],
-						'xpath:.//button[@class="btn-icon zi-help-filled-small btn-small"]' => [
-							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
 						]
 					],
 					'dropdowns' => [
@@ -736,7 +764,17 @@ class testFormHostWizard extends CWebTest {
 							'aria-required' => 'true'
 						],
 						'xpath:.//input[@id="interfaces_0_details_max_repetitions"]' => [
-							'maxlength' => 10
+							'maxlength' => 255
+						],
+						'xpath:.//div[@class="form-field js-snmp-repetition-count"]/label/button' => [
+							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
+						],
+						'xpath:.//input[@id="interfaces_0_details_retries"]' => [
+							'maxlength' => 255
+						],
+						'xpath:.//div[@class="form-field js-snmp-retries"]/label/button' => [
+							'data-hintbox-html' => 'Maximum number of retries after a timeout for walk[]/get[] items.'.
+								' For walk[], retries are shared across the entire walk. 0 disables retries.'
 						],
 						'xpath:.//input[@id="interfaces_0_details_contextname"]' => [
 							'maxlength' => 255
@@ -749,9 +787,6 @@ class testFormHostWizard extends CWebTest {
 						],
 						'xpath:.//input[@id="interfaces_0_details_privpassphrase"]' => [
 							'maxlength' => 64
-						],
-						'xpath:.//button[@class="btn-icon zi-help-filled-small btn-small"]' => [
-							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
 						]
 					],
 					'dropdowns' => [
@@ -795,7 +830,9 @@ class testFormHostWizard extends CWebTest {
 							' file (zabbix_server.conf), set the StartIPMIPollers parameter to a non-zero value.',
 						'xpath:.//div[@class="form-description markdown"]/p[2]' => 'For more details, see IPMI checks'
 					],
-					'link' => 'https://www.zabbix.com/documentation/8.0/en/manual/config/items/itemtypes/ipmi',
+					'links' => [
+						'IPMI checks' => 'https://www.zabbix.com/documentation/8.0/en/manual/config/items/itemtypes/ipmi'
+					],
 					'inputs' => [
 						'xpath:.//input[@id="interfaces_0_address"]' => [
 							'maxlength' => 255,
@@ -823,7 +860,103 @@ class testFormHostWizard extends CWebTest {
 						]
 					]
 				]
-			]
+			],
+			// #4 JMX.
+			[
+				[
+					'template' => self::WIZARD_TEMPLATE_JMX,
+					'page_data' => [
+						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
+							.self::WIZARD_TEMPLATE_JMX,
+						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
+						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
+						'xpath:.//div[@class="progress-step"]' => 'Configure host',
+						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_JMX.')'.
+							' requires the Java Management Extensions (JMX) interface to be added to the host (TEST).',
+						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: JMX must be configured and enabled on your'.
+							' monitoring target.',
+						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address and port of'.
+							' your JMX-enabled monitoring target.',
+						'xpath:.//div[@class="form-description markdown"]/h4' => 'Enable remote JMX monitoring',
+						'xpath:.//div[@class="form-description markdown"]/p[1]' => '1. Install Java Gateway on the same'.
+							' machine running Zabbix server by following the instructions in Zabbix documentation',
+						'xpath:.//div[@class="form-description markdown"]/p[2]' => '2. Configure your Java application'.
+							' to support remote JMX monitoring. For example:',
+						'xpath:.//div[@class="form-description markdown"]/pre' => "JAVA_OPTS=\"-Dcom.sun.management.jmxremote".
+							" \\\n-Dcom.sun.management.jmxremote.local.only=false".
+							" \\\n-Dcom.sun.management.jmxremote.port=<JMX port>".
+							" \\\n-Dcom.sun.management.jmxremote.rmi.port=<JMX port>".
+							" \\\n-Dcom.sun.management.jmxremote.authenticate=false".
+							" \\\n-Dcom.sun.management.jmxremote.ssl=false".
+							" \\\n-Djava.rmi.server.hostname=<JMX address>\"",
+						'xpath:.//div[@class="form-description markdown"]/p[3]' => 'For more details, see JMX monitoring'
+					],
+					'links' => [
+						'Zabbix documentation' => 'https://www.zabbix.com/documentation/8.0/en/manual/config/items/itemtypes/jmx_monitoring',
+						'JMX monitoring' => 'https://www.zabbix.com/documentation/8.0/en/manual/concepts/java'
+					],
+					'inputs' => [
+						'xpath:.//input[@id="interfaces_0_address"]' => [
+							'maxlength' => 255,
+							'aria-required' => 'true'
+						],
+						'xpath:.//input[@id="interfaces_0_port"]' => [
+							'maxlength' => 64,
+							'aria-required' => 'true'
+						]
+					]
+				]
+			],
+//			// #4 TODO AGENT
+//			[
+//				[
+//					'template' => self::WIZARD_TEMPLATE_AGENT,
+//					'page_data' => [
+//						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
+//							.self::WIZARD_TEMPLATE_AGENT,
+//						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
+//						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
+//						'xpath:.//div[@class="progress-step"]' => 'Configure host',
+//						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_AGENT.')'.
+//							' requires the Java Management Extensions (JMX) to be added to the host (TEST).',
+//						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: JMX must be configured and enabled on your'.
+//							' monitoring target.',
+//						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address and port of'.
+//							' your JMX-enabled monitoring target.',
+//						'xpath:.//div[@class="form-description markdown"]/h4' => 'Enable remote JMX monitoring',
+//						'xpath:.//div[@class="form-description markdown"]/p[1]' => 'In the Zabbix server configuration'.
+//							' file (zabbix_server.conf), set the StartIPMIPollers parameter to a non-zero value.',
+//						'xpath:.//div[@class="form-description markdown"]/p[2]' => 'For more details, see IPMI checks'
+//					],
+//					'link' => 'https://www.zabbix.com/documentation/8.0/en/manual/config/items/itemtypes/ipmi',
+//					'inputs' => [
+//						'xpath:.//input[@id="interfaces_0_address"]' => [
+//							'maxlength' => 255,
+//							'aria-required' => 'true'
+//						],
+//						'xpath:.//input[@id="interfaces_0_port"]' => [
+//							'maxlength' => 64,
+//							'aria-required' => 'true'
+//						],
+//						'xpath:.//input[@id="ipmi_username"]' => [
+//							'maxlength' => 16
+//						],
+//						'xpath:.//input[@id="ipmi_password"]' => [
+//							'maxlength' => 20
+//						]
+//					],
+//					'dropdowns' => [
+//						'xpath:.//z-select[@name="ipmi_authtype"]' => [
+//							'options' => ['Default', 'None', 'MD2', 'MD5', 'Straight', 'OEM', 'RMCP+'],
+//							'value' => 'Default'
+//						],
+//						'xpath:.//z-select[@name="ipmi_privilege"]' => [
+//							'options' => ['Callback', 'User', 'Operator', 'Admin', 'OEM'],
+//							'value' => 'User'
+//						]
+//					]
+//				]
+//			]
 		];
 	}
 
@@ -861,8 +994,10 @@ class testFormHostWizard extends CWebTest {
 		}
 
 		// Check link to documentation.
-		if (array_key_exists('link', $data)) {
-			$this->assertEquals($data['link'], $dialog->query('link:IPMI checks')->one()->getAttribute('href'));
+		if (array_key_exists('links', $data)) {
+			foreach ($data['links'] as $name => $url) {
+				$this->assertEquals($url, $dialog->query('link:'.$name)->one()->getAttribute('href'));
+			}
 		}
 
 		// Check host and host group fields.
@@ -1431,19 +1566,6 @@ class testFormHostWizard extends CWebTest {
 		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
 	}
 
-	// TODO: Uncomment and check if console error appears after ZBX-27996 is merged.
-//	public function testFormHostWizard_NavigatonError() {
-//		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
-//		$this->query('button:Host Wizard')->one()->click();
-//		$dialog = $this->selectWizardStep('host', self::WIZARD_TEMPLATE_EMPTY);
-//		$dialog->getFooter()->query('button:Back')->one()->click();
-//		$dialog->getFooter()->query('button:Next')->one()->click();
-//		$dialog->getFooter()->query('button:Back')->one()->click();
-//		$dialog->getFooter()->query('button:Next')->one()->click();
-//
-//		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
-//	}
-
 	/**
 	 * Proceed to specific step and return COverlayDialog element.
 	 *
@@ -1451,7 +1573,7 @@ class testFormHostWizard extends CWebTest {
 	 * @param string $template    name of the template to select
 	 * @param string $host    name of the host
 	 * @param string $host_group    name of the host group
-	 * $param bolean $interface    interface of the template
+	 * $param boolean $interface    interface of the template
 	 *
 	 * return $dialog
 	 */
