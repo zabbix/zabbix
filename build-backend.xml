@@ -352,13 +352,15 @@
 	</target>
 
 	<target name="agent2-tests">
-		<!-- Create, build & test agent2 -->
+		<!-- Create, build & test agent2 in separate build directory (out-of-tree build) -->
 		<exec executable="./bootstrap.sh" failonerror="on"/>
-		<exec executable="./configure" failonerror="on">
+		<delete dir="builddir-agent2"/>
+		<mkdir dir="builddir-agent2"/>
+		<exec executable="${basedir}/configure" dir="builddir-agent2" failonerror="on">
 			<arg line="--quiet"/>
 			<arg line="--enable-agent2"/>
 		</exec>
-		<exec executable="make" failonerror="on">
+		<exec executable="make" dir="builddir-agent2" failonerror="on">
 			<arg line="-s"/>
 			<arg line="-j5"/>
 			<arg line="check"/>
@@ -366,7 +368,18 @@
 	</target>
 
 	<target name="java-tests" depends="make-dist">
+		<!-- source directory is configured by make-dist, it must be cleaned for building in separate directory -->
 		<exec executable="make" failonerror="on">
+			<arg line="-s"/>
+			<arg line="distclean"/>
+		</exec>
+		<delete dir="builddir-java"/>
+		<mkdir dir="builddir-java"/>
+		<exec executable="${basedir}/configure" dir="builddir-java" failonerror="on">
+			<arg line="--quiet"/>
+			<arg line="--enable-java"/>
+		</exec>
+		<exec executable="make" dir="builddir-java" failonerror="on">
 			<arg line="-C"/>
 			<arg line="src/zabbix_java"/>
 			<arg line="test"/>
