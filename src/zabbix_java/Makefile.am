@@ -17,9 +17,6 @@ ZJG_DEST = $(DESTDIR)$(sbindir)/zabbix_java
 
 JMX_TEST_BEANS = tests/com/zabbix/gateway/jmx_test_beans
 
-# static test resources, copied from source tree when building in separate directory
-JMX_TEST_RESOURCES = jmxremote.access k_tools
-
 all: $(ZJG)
 
 $(ZJG): class $(srcdir)/src/com/zabbix/gateway/*.java
@@ -28,15 +25,11 @@ $(ZJG): class $(srcdir)/src/com/zabbix/gateway/*.java
 
 test: $(ZJG)
 	$(JAVAC) -d $(JMX_TEST_BEANS) $(srcdir)/$(JMX_TEST_BEANS)/*.java
-	if test "`cd $(srcdir) && pwd`" != "`pwd`"; then \
-		for _r in $(JMX_TEST_RESOURCES); do \
-			cp -R $(srcdir)/$(JMX_TEST_BEANS)/$${_r} $(JMX_TEST_BEANS)/ || exit 1; \
-		done; \
-	fi
 	echo "badger useruser" > $(JMX_TEST_BEANS)/jmxremote.password
 	chmod 600 $(JMX_TEST_BEANS)/jmxremote.password
 	$(JAVAC) -d class/tests -classpath class/src:$(JUNIT) $(srcdir)/tests/com/zabbix/gateway/*.java
-	java -classpath class/tests:$(LIB):$(ZJG):$(JUNIT) com.zabbix.gateway.AllTestRunner
+	java -Dzabbix.test.srcdir=$(abs_srcdir) -Dzabbix.test.builddir=$(abs_builddir) \
+		-classpath class/tests:$(LIB):$(ZJG):$(JUNIT) com.zabbix.gateway.AllTestRunner
 
 class:
 	$(MKDIR_P) bin
@@ -58,8 +51,3 @@ clean:
 	rm -rf class/src/*
 	rm -rf class/tests/*
 	rm -f $(JMX_TEST_BEANS)/*.class
-	if test "`cd $(srcdir) && pwd`" != "`pwd`"; then \
-		for _r in $(JMX_TEST_RESOURCES); do \
-			rm -rf $(JMX_TEST_BEANS)/$${_r}; \
-		done; \
-	fi

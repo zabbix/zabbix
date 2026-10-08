@@ -38,17 +38,22 @@ public class JMXTest {
 	final static String JMX_USER = "badger";
 	final static String JMX_APP_URL = "service:jmx:rmi:///jndi/rmi://" + HOST + ":" + PORT + "/jmxrmi";
 	final static String APP_LOG = "/tmp/ZABBIX_JMX_HELLO_APP.log";
-	final static String JMX_TESTS_PATH = System.getProperty("user.dir") +
-			"/tests/com/zabbix/gateway/jmx_test_beans";
-	final static String CERT1_PATH = JMX_TESTS_PATH + "/k_tools/cert1/";
-	final static String CERT2_PATH = JMX_TESTS_PATH + "/k_tools/cert2/";
+	final static String JMX_TESTS_SUBDIR = "/tests/com/zabbix/gateway/jmx_test_beans";
+	/* static resources (certificates, access file) are taken from source tree, */
+	/* compiled classes and generated password file - from build tree           */
+	final static String JMX_TESTS_SRC_PATH = System.getProperty("zabbix.test.srcdir",
+			System.getProperty("user.dir")) + JMX_TESTS_SUBDIR;
+	final static String JMX_TESTS_BUILD_PATH = System.getProperty("zabbix.test.builddir",
+			System.getProperty("user.dir")) + JMX_TESTS_SUBDIR;
+	final static String CERT1_PATH = JMX_TESTS_SRC_PATH + "/k_tools/cert1/";
+	final static String CERT2_PATH = JMX_TESTS_SRC_PATH + "/k_tools/cert2/";
 	final static String VALID_TARGET_APP_KEYSTORE_FILE = CERT1_PATH + "SimpleAgent.keystore";
 	final static String VALID_MONITOR_APP_TRUSTSTORE_FILE = CERT1_PATH + "junit_test.truststore";
 	final static String VALID_TARGET_APP_TRUSTSTORE_FILE = CERT1_PATH + "SimpleAgent.truststore";
 	final static String INVALID_TARGET_APP_KEYSTORE_FILE = CERT2_PATH + "SimpleAgent.keystore";
 	final static String INVALID_TARGET_APP_TRUSTSTORE_FILE = CERT2_PATH + "SimpleAgent.truststore";
-	final static String JMXREMOTE_ACCESS_FILE = "jmxremote.access";
-	final static String JMXREMOTE_PASSWORD_FILE = "jmxremote.password";
+	final static String JMXREMOTE_ACCESS_FILE = JMX_TESTS_SRC_PATH + "/jmxremote.access";
+	final static String JMXREMOTE_PASSWORD_FILE = JMX_TESTS_BUILD_PATH + "/jmxremote.password";
 
 	final static int TIME_FOR_APP_TO_START = 1000;
 
@@ -75,6 +80,7 @@ public class JMXTest {
 		{
 			ProcessBuilder pb = new ProcessBuilder(
 					"java",
+					"-classpath", JMX_TESTS_BUILD_PATH,
 					"-Djava.rmi.server.hostname=" + HOST,
 					"-Dcom.sun.management.jmxremote=true",
 					"-Dcom.sun.management.jmxremote.port=" + PORT,
@@ -92,7 +98,7 @@ public class JMXTest {
 							String.valueOf(targetAppUsesRegistrySSL),
 					"SimpleAgent");
 
-			pb.directory(new File(JMX_TESTS_PATH));
+			pb.directory(new File(JMX_TESTS_BUILD_PATH));
 			pb.redirectErrorStream(true);
 			pb.redirectOutput(ProcessBuilder.Redirect.appendTo(new File(APP_LOG)));
 			p = pb.start();
