@@ -208,10 +208,6 @@ tests: tests_build
 
 clean: clean-recursive modules_clean build_test_zbxcommon_clean
 	cd tests && $(MAKE) clean
-else
-tests_build tests:
-	@test "$(abs_srcdir)" = "$(abs_builddir)" || \
-		{ echo "cmocka tests are not supported when building in separate directory" >&2; exit 1; }
 endif
 
 build_test_zbxcommon:
