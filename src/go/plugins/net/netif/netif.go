@@ -15,6 +15,8 @@
 package netif
 
 import (
+	"io/fs"
+
 	"golang.zabbix.com/sdk/plugin"
 )
 
@@ -38,6 +40,9 @@ type Plugin struct {
 	netDevFilepath     string
 	netDevStatsCount   int
 	sysClassNetDirpath string
+
+	// reader allows unit tests to use an in-memory filesystem.
+	reader fs.FS
 }
 
 type networkDirection uint8

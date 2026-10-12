@@ -1,0 +1,4 @@
+ERR: failure 1
+INFO: success
+ERR: failure 2
+ERR: failure 3

@@ -18,6 +18,7 @@ import (
 	"bufio"
 	"bytes"
 	"fmt"
+	"io/fs"
 	"os"
 	"regexp"
 	"strings"
@@ -30,6 +31,7 @@ const parserLogPrefix = "[File Parser]"
 
 // Parser holds the configuration for the file parsing process.
 type Parser struct {
+	reader              fs.FS
 	maxMatches          int
 	scanStrategy        ScanStrategy
 	matchMode           MatchMode
@@ -76,24 +78,9 @@ func (p *Parser) Parse(path string) ([]string, error) {
 
 // reads all file into memory.
 func (p *Parser) parseByReadingAllIntoMemory(path string, reg *regexp.Regexp) ([]string, error) {
-	var (
-		content []byte
-		err     error
-	)
-
-	switch p.scanStrategy {
-	case StrategyReadAll:
-		content, err = ReadAll(path)
-	case StrategyOSReadFile:
-		// G304: The path is sanitized using filepath.Clean and validated against a strict allowlist (allowedPrefixes).
-		//nolint:gosec
-		content, err = os.ReadFile(path)
-	default:
-		return nil, errs.Errorf("unknown scan strategy: %d", p.scanStrategy)
-	}
-
+	content, err := p.readFile(path)
 	if err != nil {
-		return nil, errs.Wrapf(err, "failed to read file %s", path)
+		return nil, err
 	}
 
 	var (
@@ -129,11 +116,49 @@ func (p *Parser) parseByReadingAllIntoMemory(path string, reg *regexp.Regexp) ([
 	return results, nil
 }
 
+func (p *Parser) readFile(path string) ([]byte, error) {
+	var (
+		content []byte
+		err     error
+	)
+
+	if p.reader != nil {
+		content, err = fs.ReadFile(p.reader, path)
+	} else {
+		switch p.scanStrategy {
+		case StrategyReadAll:
+			content, err = ReadAll(path)
+		case StrategyOSReadFile:
+			// G304: The caller sanitizes and validates the path against a strict allowlist.
+			//nolint:gosec
+			content, err = os.ReadFile(path)
+		default:
+			return nil, errs.Errorf("unknown scan strategy: %d", p.scanStrategy)
+		}
+	}
+
+	if err != nil {
+		return nil, errs.Wrapf(err, "failed to read file %s", path)
+	}
+
+	return content, nil
+}
+
 // reads file one by one.
 func (p *Parser) parseLineByScanning(path string, reg *regexp.Regexp) ([]string, error) {
-	// G304: The path is sanitized using filepath.Clean and validated against a strict allowlist (allowedPrefixes).
-	//nolint:gosec
-	file, err := os.Open(path)
+	var (
+		file fs.File
+		err  error
+	)
+
+	if p.reader != nil {
+		file, err = p.reader.Open(path)
+	} else {
+		// G304: The path is sanitized using filepath.Clean and validated against a strict allowlist (allowedPrefixes).
+		//nolint:gosec
+		file, err = os.Open(path)
+	}
+
 	if err != nil {
 		return nil, errs.Wrapf(err, "failed to open file %s", path)
 	}
