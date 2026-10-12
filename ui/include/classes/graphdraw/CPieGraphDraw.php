@@ -692,13 +692,14 @@ class CPieGraphDraw extends CGraphDraw {
 		// for each metric
 		$values = [];
 		for ($i = 0; $i < $this->num; $i++) {
-			$data = &$this->data[$this->items[$i]['itemid']];
+			$item = $this->items[$i];
+			$data = &$this->data[$item['itemid']];
 
 			if (!isset($data)) {
 				continue;
 			}
 
-			switch ($this->items[$i]['calc_fnc']) {
+			switch ($item['calc_fnc']) {
 				case CALC_FNC_MIN:
 					$fncName = 'min';
 					break;
@@ -713,19 +714,19 @@ class CPieGraphDraw extends CGraphDraw {
 					$fncName = 'avg';
 			}
 
-			$values[$i] = empty($this->data[$this->items[$i]['itemid']][$fncName])
-				? 0
-				: abs($this->data[$this->items[$i]['itemid']][$fncName]);
+			$is_numeric_item = in_array($item['value_type'], [ITEM_VALUE_TYPE_FLOAT, ITEM_VALUE_TYPE_UINT64]);
+
+			$values[$i] = $is_numeric_item && !empty($this->data[$item['itemid']][$fncName])
+				? abs($this->data[$item['itemid']][$fncName])
+				: 0;
 		}
 
 		switch ($this->type) {
 			case GRAPH_TYPE_EXPLODED:
 				$this->drawElementPie($values);
 				break;
-			case GRAPH_TYPE_3D:
-				$this->drawElementPie3D($values);
-				break;
 			case GRAPH_TYPE_3D_EXPLODED:
+			case GRAPH_TYPE_3D:
 				$this->drawElementPie3D($values);
 				break;
 			default:
