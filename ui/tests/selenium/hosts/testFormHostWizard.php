@@ -54,6 +54,7 @@ class testFormHostWizard extends CWebTest {
 	const MACRO_REGEX_SECRET = '{$REGEX_SECRET}';
 	const SECTION_1 = 'First section';
 	const SECTION_2 = 'Second section';
+	const EXISTING_HOST = 'Existing host for Host Wizard';
 
 	public function prepareWizardTemplate() {
 		CDataHelper::call('template.create', [
@@ -300,6 +301,17 @@ class testFormHostWizard extends CWebTest {
 		]);
 		$templateid = CDataHelper::getIds('host');
 
+		CDataHelper::call('host.create', [
+			[
+				'host' => self::EXISTING_HOST,
+				'groups' => [
+					[
+						'groupid' => 4 // Zabbix servers.
+					]
+				]
+			]
+		]);
+
 		CDataHelper::call('item.create', [
 			[
 				'hostid' => $templateid[self::WIZARD_TEMPLATE_AGENT],
@@ -490,6 +502,98 @@ class testFormHostWizard extends CWebTest {
 		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
 	}
 
+	public function getHostGroupLayoutData() {
+		return [
+			// #0 New host.
+			[
+				[
+					'host' => 'TEST',
+					'progress' => "Create or select a host:\nTEST (new)",
+					'groups_required' => true
+				]
+			],
+			// #1 Existing host.
+			[
+				[
+					'host' => self::EXISTING_HOST,
+					'progress' => "Create or select a host:\n".self::EXISTING_HOST,
+					'groups_required' => false,
+					'groups_description' => 'Specifying new or existing host groups will add the host to these groups'.
+						' without removing it from any current groups.'
+				]
+			]
+		];
+	}
+
+	/**
+	 * @dataProvider getHostGroupLayoutData
+	 */
+	public function testFormHostWizard_HostGroupLayout($data) {
+		$page_data = [
+			'xpath:.//div[@class="progress-step progress-step-complete"]' => "Select a template:\n".self::WIZARD_TEMPLATE,
+			'xpath:.//div[@class="progress-step progress-step-current"]' => $data['progress'],
+			'xpath:.//div[@class="progress-step progress-step-disabled"]' => 'A few more steps',
+			'xpath:.//div/section[1]/div/div/h1' => 'Create or select a host',
+			'xpath:(.//div/section[2]//label)[1]' => 'Host name',
+			'xpath:(.//div/section[2]//label)[2]' => 'Host groups',
+			'xpath:(.//div/section[2]//div[@class="form-fields-hint"])[1]' => 'Start typing or click Select to choose'.
+				' an existing host, or enter a new host name.',
+			'xpath:(.//div/section[2]//div[@class="form-fields-hint"])[2]' => 'Start typing or click Select to choose'.
+				' existing host groups, or enter a new host group name.'
+		];
+
+		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
+		$this->query('button:Host Wizard')->one()->click();
+
+		// Open host creation step in Host Wizard and fill only the host name.
+		$dialog = $this->selectWizardStep('host_group', self::WIZARD_TEMPLATE, $data['host']);
+
+		// Check main text.
+		foreach ($page_data as $selector => $label) {
+			$this->assertEquals($label, $dialog->query($selector)->one()->getText());
+		}
+
+		// Host name is always mandatory, host groups - only for a new host.
+		$this->assertStringContainsString('form-label-asterisk',
+				$dialog->query('xpath:(.//div/section[2]//label)[1]')->one()->getAttribute('class')
+		);
+		$this->assertEquals($data['groups_required'], str_contains(
+				$dialog->query('xpath:(.//div/section[2]//label)[2]')->one()->getAttribute('class'),
+				'form-label-asterisk'
+		));
+
+		// Host groups description is displayed only for an existing host.
+		$description = $dialog->query('class:js-groups-description')->one();
+
+		if (array_key_exists('groups_description', $data)) {
+			$this->assertTrue($description->isDisplayed());
+			$this->assertEquals($data['groups_description'], $description->getText());
+		}
+		else {
+			$this->assertFalse($description->isDisplayed());
+		}
+
+		// Check host groups field.
+		$attributes = [
+			'maxlength' => 255,
+			'placeholder' => 'type here to search'
+		];
+
+		foreach ($attributes as $attribute => $value) {
+			$this->assertEquals($value, $dialog->query('xpath:.//div[@id="groups_"]/input')->one()
+					->getAttribute($attribute)
+			);
+		}
+
+		// Check buttons.
+		foreach (['Cancel', 'Back', 'Next'] as $button) {
+			$this->assertTrue($dialog->query('button', $button)->one()->isClickable());
+		}
+
+		// Check close button.
+		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
+	}
+
 	public function getHostInterfaceLayoutData() {
 		return [
 			// #0 SNMPv2.
@@ -660,7 +764,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #2 SNMPv3 - authNoPriv.
+			// #3 SNMPv3 - authNoPriv.
 			[
 				[
 					'template' => self::WIZARD_TEMPLATE_SNMP,
@@ -731,7 +835,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #3 SNMPv3 - authPriv.
+			// #4 SNMPv3 - authPriv.
 			[
 				[
 					'template' => self::WIZARD_TEMPLATE_SNMP,
@@ -809,7 +913,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #4 IPMI.
+			// #5 IPMI.
 			[
 				[
 					'template' => self::WIZARD_TEMPLATE_IPMI,
@@ -861,7 +965,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #4 JMX.
+			// #6 JMX.
 			[
 				[
 					'template' => self::WIZARD_TEMPLATE_JMX,
@@ -907,56 +1011,37 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-//			// #4 TODO AGENT
-//			[
-//				[
-//					'template' => self::WIZARD_TEMPLATE_AGENT,
-//					'page_data' => [
-//						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
-//							.self::WIZARD_TEMPLATE_AGENT,
-//						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
-//						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
-//						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-//						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_AGENT.')'.
-//							' requires the Java Management Extensions (JMX) to be added to the host (TEST).',
-//						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: JMX must be configured and enabled on your'.
-//							' monitoring target.',
-//						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address and port of'.
-//							' your JMX-enabled monitoring target.',
-//						'xpath:.//div[@class="form-description markdown"]/h4' => 'Enable remote JMX monitoring',
-//						'xpath:.//div[@class="form-description markdown"]/p[1]' => 'In the Zabbix server configuration'.
-//							' file (zabbix_server.conf), set the StartIPMIPollers parameter to a non-zero value.',
-//						'xpath:.//div[@class="form-description markdown"]/p[2]' => 'For more details, see IPMI checks'
-//					],
-//					'link' => 'https://www.zabbix.com/documentation/8.0/en/manual/config/items/itemtypes/ipmi',
-//					'inputs' => [
-//						'xpath:.//input[@id="interfaces_0_address"]' => [
-//							'maxlength' => 255,
-//							'aria-required' => 'true'
-//						],
-//						'xpath:.//input[@id="interfaces_0_port"]' => [
-//							'maxlength' => 64,
-//							'aria-required' => 'true'
-//						],
-//						'xpath:.//input[@id="ipmi_username"]' => [
-//							'maxlength' => 16
-//						],
-//						'xpath:.//input[@id="ipmi_password"]' => [
-//							'maxlength' => 20
-//						]
-//					],
-//					'dropdowns' => [
-//						'xpath:.//z-select[@name="ipmi_authtype"]' => [
-//							'options' => ['Default', 'None', 'MD2', 'MD5', 'Straight', 'OEM', 'RMCP+'],
-//							'value' => 'Default'
-//						],
-//						'xpath:.//z-select[@name="ipmi_privilege"]' => [
-//							'options' => ['Callback', 'User', 'Operator', 'Admin', 'OEM'],
-//							'value' => 'User'
-//						]
-//					]
-//				]
-//			]
+			// #7 Agent.
+			[
+				[
+					'template' => self::WIZARD_TEMPLATE_AGENT,
+					'install_agent' => true,
+					'page_data' => [
+						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
+							.self::WIZARD_TEMPLATE_AGENT,
+						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
+						'xpath:.//div[@class="progress-step progress-step-complete"][3]' => 'Install Zabbix agent',
+						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
+						'xpath:.//div[@class="progress-step"]' => 'Configure host',
+						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_AGENT.')'.
+							' requires the Agent interface to be added to the host (TEST).',
+						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: Agent must be configured and enabled on your'.
+							' monitoring target.',
+						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address and port of'.
+							' the Zabbix agent installed on your monitoring target.'
+					],
+					'inputs' => [
+						'xpath:.//input[@id="interfaces_0_address"]' => [
+							'maxlength' => 255,
+							'aria-required' => 'true'
+						],
+						'xpath:.//input[@id="interfaces_0_port"]' => [
+							'maxlength' => 64,
+							'aria-required' => 'true'
+						]
+					]
+				]
+			]
 		];
 	}
 
@@ -968,7 +1053,9 @@ class testFormHostWizard extends CWebTest {
 		$this->query('button:Host Wizard')->one()->click();
 
 		//Open template selection page in Host Wizard.
-		$dialog = $this->selectWizardStep('interface', $data['template']);
+		$dialog = $this->selectWizardStep('interface', $data['template'], 'TEST', 'TEST',
+				array_key_exists('install_agent', $data)
+		);
 
 		if (array_key_exists('snmp_switch', $data)) {
 			$dialog->query('xpath:.//z-select[@name="interfaces[0][details][version]"]')->one()
@@ -1030,7 +1117,7 @@ class testFormHostWizard extends CWebTest {
 		$data = [
 			'xpath:.//div/section[1]/div/div/h1' => 'Cancel Host Wizard?',
 			'xpath:.//div/section[1]/div/div/p[1]' => 'Your progress will be discarded and you will exit the'.
-				' Host Wizard. Are you sure you want to cancel?',
+				' Host Wizard. Are you sure you want to cancel?'
 		];
 
 		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
@@ -1069,7 +1156,7 @@ class testFormHostWizard extends CWebTest {
 		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
 		$this->query('button:Host Wizard')->one()->click();
 		$this->selectWizardStep('configure');
-		$dialog = COverlayDialogElement::find()->waitUntilready()->one();
+		$dialog = COverlayDialogElement::find()->waitUntilReady()->one();
 
 		// Check the text in configure form.
 		foreach ($data as $selector => $label) {
@@ -1569,15 +1656,15 @@ class testFormHostWizard extends CWebTest {
 	/**
 	 * Proceed to specific step and return COverlayDialog element.
 	 *
-	 * @param string $step    template, host, , interface, configure, macros, success
+	 * @param string $step    template, host, host_group, interface, configure, macros, success
 	 * @param string $template    name of the template to select
 	 * @param string $host    name of the host
 	 * @param string $host_group    name of the host group
-	 * $param boolean $interface    interface of the template
+	 * @param boolean $agent    true, if "Install Zabbix agent" step should be skipped (agent templates)
 	 *
-	 * return $dialog
+	 * @return COverlayDialogElement
 	 */
-	protected function selectWizardStep($step, $template = self::WIZARD_TEMPLATE, $host = 'TEST', $host_group = 'TEST', $interface = false) {
+	protected function selectWizardStep($step, $template = self::WIZARD_TEMPLATE, $host = 'TEST', $host_group = 'TEST', $agent = false) {
 		$dialog = COverlayDialogElement::find()->waitUntilReady()->one();
 		$dialog->getFooter()->query('button:Next')->one()->click();
 
@@ -1586,6 +1673,15 @@ class testFormHostWizard extends CWebTest {
 			$form->getField('id:template_search_query')->fill($template);
 			$form->query('class:radio-card-label')->one()->click();
 			$dialog->getFooter()->query('button:Next')->one()->click();
+		}
+
+		// Fill only host name to check the host group field state for a new host.
+		if ($step === 'host_group') {
+			$form->query('xpath:.//div/section[2]/div/div[1]/div[1]')->asMultiselect()->one()->fill($host);
+
+			// Wait for progress step to be updated with the host name.
+			$dialog->query('xpath:..//div[@class="progress-step progress-step-current"]')
+				->one()->waitUntilTextPresent($host);
 		}
 
 		if ($step === 'configure' || $step === 'macros' || $step === 'success' || $step === 'interface') {
@@ -1598,8 +1694,12 @@ class testFormHostWizard extends CWebTest {
 				->one()->waitUntilTextNotPresent('Create or select a host');
 		}
 
-		if ($interface === true) {
+		if ($agent === true) {
 			$dialog->getFooter()->query('button:Next')->one()->click();
+
+			// Wait for step to change to stabilize the test.
+			$dialog->query('xpath:..//div[@class="progress-step progress-step-current"]')
+				->one()->waitUntilTextNotPresent('Install Zabbix agent');
 		}
 
 		if ($step === 'macros' || $step === 'success') {
