@@ -1169,7 +1169,7 @@ class CUserDirectory extends CApiService {
 	protected function validateTest(array &$userdirectory): void {
 		$api_input_rules = ['type' => API_OBJECT, 'flags' => API_ALLOW_UNEXPECTED, 'fields' => [
 			'userdirectoryid' =>	['type' => API_ID, 'default' => 0],
-			'provision_status' => ['type' => API_MULTIPLE, 'rules' => [
+			'provision_status' =>	['type' => API_MULTIPLE, 'rules' => [
 				['if' => static fn (array $data): bool => $data['userdirectoryid'] != 0, 'type' => API_INT32, 'in' => implode(',', [JIT_PROVISIONING_DISABLED, JIT_PROVISIONING_ENABLED])],
 				['else' => true, 'type' => API_INT32, 'in' => implode(',', [JIT_PROVISIONING_DISABLED, JIT_PROVISIONING_ENABLED]), 'default' => JIT_PROVISIONING_DISABLED]]
 			]]
