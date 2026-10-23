@@ -823,7 +823,7 @@ class testDataCollection extends CIntegrationTest {
 	}
 
 	/**
-	 * Create host with LLD rule, item with preprocessing and item without preprocessing.
+	 * Create host with LLD rule, JSON item, item with preprocessing and item without preprocessing.
 	 *
 	 * @param string $host     host name
 	 * @param array  $extra    additional host properties
@@ -851,25 +851,27 @@ class testDataCollection extends CIntegrationTest {
 		$itemids = ['lld.trap' => $response['result']['itemids'][0]];
 
 		$items = [
-			'pp.trap' => [[
-				'type' => ZBX_PREPROC_RTRIM,
-				'params' => ' ',
-				'error_handler' => ZBX_PREPROC_FAIL_DEFAULT,
-				'error_handler_params' => ''
-			]],
-			'control.trap' => []
+			'json.trap' => ['value_type' => ITEM_VALUE_TYPE_JSON],
+			'pp.trap' => [
+				'value_type' => ITEM_VALUE_TYPE_STR,
+				'preprocessing' => [[
+					'type' => ZBX_PREPROC_RTRIM,
+					'params' => ' ',
+					'error_handler' => ZBX_PREPROC_FAIL_DEFAULT,
+					'error_handler_params' => ''
+				]]
+			],
+			'control.trap' => ['value_type' => ITEM_VALUE_TYPE_STR]
 		];
 
-		foreach ($items as $key => $preprocessing) {
+		foreach ($items as $key => $item) {
 			$response = $this->call('item.create', [
 				'hostid' => $hostid,
 				'name' => $key,
 				'key_' => $key,
 				'type' => ITEM_TYPE_TRAPPER,
-				'value_type' => ITEM_VALUE_TYPE_STR,
-				'trapper_hosts' => '{$TRAPPER.ALLOWED_HOSTS}',
-				'preprocessing' => $preprocessing
-			]);
+				'trapper_hosts' => '{$TRAPPER.ALLOWED_HOSTS}'
+			] + $item);
 			$this->assertArrayHasKey('itemids', $response['result']);
 			$itemids[$key] = $response['result']['itemids'][0];
 		}
@@ -880,17 +882,20 @@ class testDataCollection extends CIntegrationTest {
 	}
 
 	/**
-	 * Send trapper values with response timeout large enough for multi-megabyte requests.
+	 * Send trapper values.
 	 *
 	 * @param string $component    component to send the values to
 	 * @param string $host         host name
 	 * @param array  $values       item key => value
+	 * @param int    $timeout      response timeout
+	 * @param string $error        [OUT] error message on failure
 	 *
-	 * @return array    processing result
+	 * @return array|false    processing result or false on failure
 	 */
-	private function sendHistoryCacheFullValues(string $component, string $host, array $values): array {
-		$client = new CZabbixClient('localhost', self::getConfigurationValue($component, 'ListenPort'), 10, 120,
-			ZBX_SOCKET_BYTES_LIMIT, tls_config: ['ACTIVE' => false]
+	private function sendHistoryCacheFullData(string $component, string $host, array $values, int $timeout,
+			?string &$error = null) {
+		$client = new CZabbixClient('localhost', self::getConfigurationValue($component, 'ListenPort'), 10,
+			$timeout, ZBX_SOCKET_BYTES_LIMIT, tls_config: ['ACTIVE' => false]
 		);
 
 		$data = [];
@@ -900,7 +905,24 @@ class testDataCollection extends CIntegrationTest {
 		}
 
 		$result = $client->sendDataValues('sender', $data);
-		$this->assertNotFalse($result, 'Component "'.$component.'" failed to receive data: '.$client->getError());
+		$error = $client->getError();
+
+		return $result;
+	}
+
+	/**
+	 * Send trapper values and check that the component has processed the request.
+	 *
+	 * @param string $component    component to send the values to
+	 * @param string $host         host name
+	 * @param array  $values       item key => value
+	 *
+	 * @return array    processing result
+	 */
+	private function sendHistoryCacheFullValues(string $component, string $host, array $values): array {
+		$result = $this->sendHistoryCacheFullData($component, $host, $values, 10, $error);
+
+		$this->assertNotFalse($result, 'Component "'.$component.'" failed to receive data: '.$error);
 		$this->assertArrayHasKey('processed', $result);
 
 		return $result;
@@ -929,8 +951,9 @@ class testDataCollection extends CIntegrationTest {
 	}
 
 	/**
-	 * Send LLD value larger than the whole history cache, then check that values of items with and without
-	 * preprocessing are still delivered to server.
+	 * Send LLD and JSON values larger than the whole history cache, then check that the component did not get
+	 * stuck waiting for history cache space and values of items with and without preprocessing are still
+	 * delivered to server.
 	 *
 	 * @param string $component    component to send the values to
 	 * @param string $host         host name
@@ -961,8 +984,14 @@ class testDataCollection extends CIntegrationTest {
 		unset($rows);
 		$this->assertGreaterThan(self::HC_FULL_CACHE_SIZE * ZBX_MEBIBYTE, strlen($value));
 
-		// The large value itself may be rejected, the component must only stay operational.
-		$this->sendHistoryCacheFullValues($component, $host, ['lld.trap' => $value]);
+		/*
+		 * The large values themselves may be rejected, the component must only stay operational. LLD value goes
+		 * through preprocessing manager, which replies to trapper before flushing it. JSON value without
+		 * preprocessing is flushed by trapper before the reply, so a blocked trapper never replies and the
+		 * response is not checked.
+		 */
+		$this->sendHistoryCacheFullData($component, $host, ['lld.trap' => $value], 10);
+		$this->sendHistoryCacheFullData($component, $host, ['json.trap' => $value], 10);
 		unset($value);
 
 		// Unique marker, so values from probes or previous runs cannot satisfy the checks.
@@ -971,19 +1000,19 @@ class testDataCollection extends CIntegrationTest {
 		$result = $this->sendHistoryCacheFullValues($component, $host, ['pp.trap' => $marker,
 			'control.trap' => $marker
 		]);
-		$this->assertEquals(2, $result['processed'], 'Values after the large LLD value were not accepted.');
+		$this->assertEquals(2, $result['processed'], 'Values after the large values were not accepted.');
 
 		// Item without preprocessing bypasses preprocessing manager, its value shows the data path is flushed.
 		$this->waitForHistoryCacheFullValue($itemids['control.trap'], $marker, 30,
 			'Value of item without preprocessing was not received by server.'
 		);
 
-		// Preprocessing manager waiting for history cache space that will never be freed.
+		// Preprocessing manager or trapper waiting for history cache space that will never be freed.
 		if (self::isLogLinePresent($component, 'History cache is full.', false)) {
 			// Blocked process would only delay the shutdown until it is killed.
 			self::killComponent($component);
 
-			$this->fail('Preprocessing manager of '.$component.' is blocked by the value larger than history cache.');
+			$this->fail('Process of '.$component.' is blocked by the value larger than history cache.');
 		}
 
 		// Both values were sent in one request, the one with preprocessing may only lag by a data sender cycle.
@@ -993,7 +1022,7 @@ class testDataCollection extends CIntegrationTest {
 	}
 
 	/**
-	 * Test that proxy keeps processing values after receiving LLD value larger than history cache.
+	 * Test that proxy keeps processing values after receiving LLD and JSON values larger than history cache.
 	 *
 	 * @required-components server, proxy
 	 * @configurationDataProvider historyCacheFullConfigurationProvider
@@ -1024,7 +1053,7 @@ class testDataCollection extends CIntegrationTest {
 	}
 
 	/**
-	 * Test that server keeps processing values after receiving LLD value larger than history cache.
+	 * Test that server keeps processing values after receiving LLD and JSON values larger than history cache.
 	 *
 	 * @required-components server
 	 * @configurationDataProvider historyCacheFullConfigurationProvider
