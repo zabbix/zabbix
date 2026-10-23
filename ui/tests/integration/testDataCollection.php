@@ -808,7 +808,9 @@ class testDataCollection extends CIntegrationTest {
 	 */
 	public function historyCacheFullConfigurationProvider() {
 		return [
+			// Single trapper, so a trapper blocked by the large value is detected by the following requests.
 			self::COMPONENT_SERVER => [
+				'StartTrappers' => 1,
 				'HistoryCacheSize' => self::HC_FULL_CACHE_SIZE.'M'
 			],
 			self::COMPONENT_PROXY => [
@@ -817,6 +819,7 @@ class testDataCollection extends CIntegrationTest {
 				'Server' => '127.0.0.1:'.self::getConfigurationValue(self::COMPONENT_SERVER, 'ListenPort'),
 				'ConfigFrequency' => 1,
 				'DataSenderFrequency' => 1,
+				'StartTrappers' => 1,
 				'HistoryCacheSize' => self::HC_FULL_CACHE_SIZE.'M'
 			]
 		];
@@ -929,31 +932,113 @@ class testDataCollection extends CIntegrationTest {
 	}
 
 	/**
-	 * Wait until item value is present in history.
+	 * Fail the test as soon as the component reports that it waits for history cache space, which will never be
+	 * freed for the value larger than the whole cache.
 	 *
-	 * @param string $itemid
-	 * @param string $value
-	 * @param int    $iterations    wait iteration count
-	 * @param string $error         message to report if the value is not present
+	 * @param string $component    component the values were sent to
+	 * @param string $after        description of the large value sent last
 	 */
-	private function waitForHistoryCacheFullValue(string $itemid, string $value, int $iterations,
-			string $error): void {
-		$this->callUntilDataIsPresent('history.get', [
-			'output' => ['value'],
-			'history' => ITEM_VALUE_TYPE_STR,
-			'itemids' => [$itemid],
-			'sortfield' => 'clock',
-			'sortorder' => ZBX_SORT_DOWN,
-			'limit' => 10
-		], $iterations, 1, function ($response) use ($value, $error) {
-			return in_array($value, array_column($response['result'], 'value'), true) ? true : $error;
-		});
+	private function failIfHistoryCacheFull(string $component, string $after): void {
+		if (!self::isLogLinePresent($component, 'History cache is full.', false)) {
+			return;
+		}
+
+		// Blocked processes would only delay the shutdown until they are killed.
+		self::killComponent($component);
+
+		$this->fail('Component "'.$component.'" waits for history cache space after '.$after.
+			' larger than history cache ("History cache is full." is logged).'
+		);
 	}
 
 	/**
-	 * Send LLD and JSON values larger than the whole history cache, then check that the component did not get
-	 * stuck waiting for history cache space and values of items with and without preprocessing are still
-	 * delivered to server.
+	 * Check if item value is present in history, polling until the timeout expires.
+	 *
+	 * @param string $component    component the values were sent to
+	 * @param string $after        description of the large value sent last
+	 * @param string $itemid
+	 * @param string $value
+	 * @param int    $timeout      timeout in seconds
+	 *
+	 * @return bool
+	 */
+	private function isHistoryCacheFullValuePresent(string $component, string $after, string $itemid,
+			string $value, int $timeout): bool {
+		$end = microtime(true) + $timeout;
+
+		do {
+			$this->failIfHistoryCacheFull($component, $after);
+
+			$response = $this->call('history.get', [
+				'output' => ['value'],
+				'history' => ITEM_VALUE_TYPE_STR,
+				'itemids' => [$itemid],
+				'sortfield' => 'clock',
+				'sortorder' => ZBX_SORT_DOWN,
+				'limit' => 10
+			]);
+
+			if (in_array($value, array_column($response['result'], 'value'), true)) {
+				return true;
+			}
+
+			usleep(200000);
+		}
+		while (microtime(true) < $end);
+
+		return false;
+	}
+
+	/**
+	 * Send marker values for items with and without preprocessing and check that both reach server.
+	 *
+	 * @param string $component    component to send the values to
+	 * @param string $host         host name
+	 * @param array  $itemids      item key => itemid
+	 * @param string $after        description of the large value sent last
+	 *
+	 * @return string|null    failure description or null if both values were received
+	 */
+	private function checkHistoryCacheFullMarkers(string $component, string $host, array $itemids,
+			string $after): ?string {
+		// Unique marker, so values from probes or previous runs cannot satisfy the checks.
+		$marker = 'HC-'.bin2hex(random_bytes(8));
+
+		$result = $this->sendHistoryCacheFullData($component, $host, ['pp.trap' => $marker,
+			'control.trap' => $marker
+		], 10, $error);
+
+		/*
+		 * Single trapper is configured, so a trapper blocked by the large value makes the component deaf. Timeout
+		 * leaves time for the large value to be processed if the trapper is still busy with it.
+		 */
+		if ($result === false) {
+			$this->failIfHistoryCacheFull($component, $after);
+
+			return 'trapper does not reply ('.$error.')';
+		}
+
+		if (!array_key_exists('processed', $result) || $result['processed'] != 2) {
+			return 'values were not accepted: '.json_encode($result);
+		}
+
+		// Item without preprocessing bypasses preprocessing manager, its value shows the data path is flushed.
+		if (!$this->isHistoryCacheFullValuePresent($component, $after, $itemids['control.trap'], $marker, 30)) {
+			return 'value of item without preprocessing was not received by server';
+		}
+
+		// Both values were sent in one request, the one with preprocessing may only lag by a data sender cycle.
+		if (!$this->isHistoryCacheFullValuePresent($component, $after, $itemids['pp.trap'], $marker, 5)) {
+			return 'value of item with preprocessing was not received by server, preprocessing manager is blocked';
+		}
+
+		return null;
+	}
+
+	/**
+	 * Send LLD and JSON values larger than the whole history cache, then check that the component does not wait
+	 * for history cache space (fails early on the log line) and still accepts values and delivers values of items
+	 * with and without preprocessing to server (functional check, if the log line is missing).
 	 *
 	 * @param string $component    component to send the values to
 	 * @param string $host         host name
@@ -984,41 +1069,40 @@ class testDataCollection extends CIntegrationTest {
 		unset($rows);
 		$this->assertGreaterThan(self::HC_FULL_CACHE_SIZE * ZBX_MEBIBYTE, strlen($value));
 
+		$failures = [];
+
 		/*
 		 * The large values themselves may be rejected, the component must only stay operational. LLD value goes
-		 * through preprocessing manager, which replies to trapper before flushing it. JSON value without
-		 * preprocessing is flushed by trapper before the reply, so a blocked trapper never replies and the
-		 * response is not checked.
+		 * through preprocessing manager, which can be blocked only after the trapper has replied.
 		 */
 		$this->sendHistoryCacheFullData($component, $host, ['lld.trap' => $value], 10);
-		$this->sendHistoryCacheFullData($component, $host, ['json.trap' => $value], 10);
-		unset($value);
+		$this->failIfHistoryCacheFull($component, 'LLD value');
 
-		// Unique marker, so values from probes or previous runs cannot satisfy the checks.
-		$marker = 'HC-'.bin2hex(random_bytes(8));
-
-		$result = $this->sendHistoryCacheFullValues($component, $host, ['pp.trap' => $marker,
-			'control.trap' => $marker
-		]);
-		$this->assertEquals(2, $result['processed'], 'Values after the large values were not accepted.');
-
-		// Item without preprocessing bypasses preprocessing manager, its value shows the data path is flushed.
-		$this->waitForHistoryCacheFullValue($itemids['control.trap'], $marker, 30,
-			'Value of item without preprocessing was not received by server.'
-		);
-
-		// Preprocessing manager or trapper waiting for history cache space that will never be freed.
-		if (self::isLogLinePresent($component, 'History cache is full.', false)) {
-			// Blocked process would only delay the shutdown until it is killed.
-			self::killComponent($component);
-
-			$this->fail('Process of '.$component.' is blocked by the value larger than history cache.');
+		if (($failure = $this->checkHistoryCacheFullMarkers($component, $host, $itemids, 'LLD value')) !== null) {
+			$failures[] = 'after LLD value: '.$failure;
 		}
 
-		// Both values were sent in one request, the one with preprocessing may only lag by a data sender cycle.
-		$this->waitForHistoryCacheFullValue($itemids['pp.trap'], $marker, 10,
-			'Value of item with preprocessing was not received by server.'
-		);
+		/*
+		 * JSON value without preprocessing is flushed by trapper before the reply, so a blocked trapper never
+		 * replies and the response is not checked.
+		 */
+		$this->sendHistoryCacheFullData($component, $host, ['json.trap' => $value], 5);
+		unset($value);
+		$this->failIfHistoryCacheFull($component, 'JSON value');
+
+		if (($failure = $this->checkHistoryCacheFullMarkers($component, $host, $itemids, 'JSON value')) !== null) {
+			$failures[] = 'after JSON value: '.$failure;
+		}
+
+		// Secondary check, the component is not operational although it did not log that history cache is full.
+		if ($failures) {
+			// Blocked processes would only delay the shutdown until they are killed.
+			self::killComponent($component);
+
+			$this->fail('Component "'.$component.'" is not operational after the value larger than history cache: '.
+				implode('; ', $failures)
+			);
+		}
 	}
 
 	/**
