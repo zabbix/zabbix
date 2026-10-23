@@ -937,18 +937,18 @@ class testDataCollection extends CIntegrationTest {
 	 * @param array  $itemids      item key => itemid
 	 */
 	private function checkHistoryCacheFull(string $component, string $host, array $itemids): void {
-		// Configuration is already synced, the probe only covers the gap until the new cache is used.
+		// Proxy logs the received configuration before syncing it into the cache, probe covers this short gap.
 		$probe = ['pp.trap' => 'probe', 'control.trap' => 'probe'];
 
-		for ($i = 0; $i < 20; $i++) {
+		for ($i = 0; $i < 50; $i++) {
 			if ($this->sendHistoryCacheFullValues($component, $host, $probe)['processed'] == count($probe)) {
 				break;
 			}
 
-			usleep(500000);
+			usleep(100000);
 		}
 
-		$this->assertLessThan(20, $i, 'Component "'.$component.'" does not accept values for host "'.$host.'".');
+		$this->assertLessThan(50, $i, 'Component "'.$component.'" does not accept values for host "'.$host.'".');
 
 		$filler = str_repeat('A', 1000);
 		$rows = [];
