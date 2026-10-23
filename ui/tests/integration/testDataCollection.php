@@ -24,6 +24,11 @@ require_once dirname(__FILE__).'/../include/helpers/CDataHelper.php';
  */
 class testDataCollection extends CIntegrationTest {
 
+	const HC_FULL_PROXY = 'hc_full_proxy';
+
+	// History cache size in MiB used by tests with LLD value twice as large.
+	const HC_FULL_CACHE_SIZE = 8;
+
 	private static $hostids = [];
 	private static $itemids = [];
 	private static $itemidsToDelete = [];
@@ -794,6 +799,242 @@ class testDataCollection extends CIntegrationTest {
 		], 60, 1);
 		$this->assertCount(1, $response['result']);
 		$this->assertEquals('valid', $response['result'][0]['value']);
+	}
+
+	/**
+	 * Component configuration provider for tests with LLD value larger than history cache.
+	 *
+	 * @return array
+	 */
+	public function historyCacheFullConfigurationProvider() {
+		return [
+			self::COMPONENT_SERVER => [
+				'HistoryCacheSize' => self::HC_FULL_CACHE_SIZE.'M'
+			],
+			self::COMPONENT_PROXY => [
+				'ProxyMode' => PROXY_OPERATING_MODE_ACTIVE,
+				'Hostname' => self::HC_FULL_PROXY,
+				'Server' => '127.0.0.1:'.self::getConfigurationValue(self::COMPONENT_SERVER, 'ListenPort'),
+				'ConfigFrequency' => 1,
+				'DataSenderFrequency' => 1,
+				'HistoryCacheSize' => self::HC_FULL_CACHE_SIZE.'M'
+			]
+		];
+	}
+
+	/**
+	 * Create host with LLD rule, item with preprocessing and item without preprocessing.
+	 *
+	 * @param string $host     host name
+	 * @param array  $extra    additional host properties
+	 *
+	 * @return array    item key => itemid
+	 */
+	private function createHistoryCacheFullHost(string $host, array $extra): array {
+		$response = $this->call('host.create', [
+			'host' => $host,
+			'groups' => [['groupid' => 4]],
+			'status' => HOST_STATUS_MONITORED
+		] + $extra);
+		$this->assertArrayHasKey('hostids', $response['result']);
+		$hostid = $response['result']['hostids'][0];
+		self::$hostids = array_merge(self::$hostids, [$hostid]);
+
+		$response = $this->call('discoveryrule.create', [
+			'hostid' => $hostid,
+			'name' => 'lld.trap',
+			'key_' => 'lld.trap',
+			'type' => ITEM_TYPE_TRAPPER,
+			'trapper_hosts' => '{$TRAPPER.ALLOWED_HOSTS}'
+		]);
+		$this->assertArrayHasKey('itemids', $response['result']);
+		$itemids = ['lld.trap' => $response['result']['itemids'][0]];
+
+		$items = [
+			'pp.trap' => [[
+				'type' => ZBX_PREPROC_RTRIM,
+				'params' => ' ',
+				'error_handler' => ZBX_PREPROC_FAIL_DEFAULT,
+				'error_handler_params' => ''
+			]],
+			'control.trap' => []
+		];
+
+		foreach ($items as $key => $preprocessing) {
+			$response = $this->call('item.create', [
+				'hostid' => $hostid,
+				'name' => $key,
+				'key_' => $key,
+				'type' => ITEM_TYPE_TRAPPER,
+				'value_type' => ITEM_VALUE_TYPE_STR,
+				'trapper_hosts' => '{$TRAPPER.ALLOWED_HOSTS}',
+				'preprocessing' => $preprocessing
+			]);
+			$this->assertArrayHasKey('itemids', $response['result']);
+			$itemids[$key] = $response['result']['itemids'][0];
+		}
+
+		self::$itemidsToDelete = array_merge(self::$itemidsToDelete, array_values($itemids));
+
+		return $itemids;
+	}
+
+	/**
+	 * Send trapper values with response timeout large enough for multi-megabyte requests.
+	 *
+	 * @param string $component    component to send the values to
+	 * @param string $host         host name
+	 * @param array  $values       item key => value
+	 *
+	 * @return array    processing result
+	 */
+	private function sendHistoryCacheFullValues(string $component, string $host, array $values): array {
+		$client = new CZabbixClient('localhost', self::getConfigurationValue($component, 'ListenPort'), 10, 120,
+			ZBX_SOCKET_BYTES_LIMIT, tls_config: ['ACTIVE' => false]
+		);
+
+		$data = [];
+
+		foreach ($values as $key => $value) {
+			$data[] = ['host' => $host, 'key' => $key, 'value' => $value];
+		}
+
+		$result = $client->sendDataValues('sender', $data);
+		$this->assertNotFalse($result, 'Component "'.$component.'" failed to receive data: '.$client->getError());
+		$this->assertArrayHasKey('processed', $result);
+
+		return $result;
+	}
+
+	/**
+	 * Wait until item value is present in history.
+	 *
+	 * @param string $itemid
+	 * @param string $value
+	 * @param int    $iterations    wait iteration count
+	 * @param string $error         message to report if the value is not present
+	 */
+	private function waitForHistoryCacheFullValue(string $itemid, string $value, int $iterations,
+			string $error): void {
+		$this->callUntilDataIsPresent('history.get', [
+			'output' => ['value'],
+			'history' => ITEM_VALUE_TYPE_STR,
+			'itemids' => [$itemid],
+			'sortfield' => 'clock',
+			'sortorder' => ZBX_SORT_DOWN,
+			'limit' => 10
+		], $iterations, 1, function ($response) use ($value, $error) {
+			return in_array($value, array_column($response['result'], 'value'), true) ? true : $error;
+		});
+	}
+
+	/**
+	 * Send LLD value larger than the whole history cache, then check that values of items with and without
+	 * preprocessing are still delivered to server.
+	 *
+	 * @param string $component    component to send the values to
+	 * @param string $host         host name
+	 * @param array  $itemids      item key => itemid
+	 */
+	private function checkHistoryCacheFull(string $component, string $host, array $itemids): void {
+		// Configuration is already synced, the probe only covers the gap until the new cache is used.
+		$probe = ['pp.trap' => 'probe', 'control.trap' => 'probe'];
+
+		for ($i = 0; $i < 20; $i++) {
+			if ($this->sendHistoryCacheFullValues($component, $host, $probe)['processed'] == count($probe)) {
+				break;
+			}
+
+			usleep(500000);
+		}
+
+		$this->assertLessThan(20, $i, 'Component "'.$component.'" does not accept values for host "'.$host.'".');
+
+		$filler = str_repeat('A', 1000);
+		$rows = [];
+
+		for ($i = 0, $n = intdiv(self::HC_FULL_CACHE_SIZE * 2 * ZBX_MEBIBYTE, 1024); $i < $n; $i++) {
+			$rows[] = ['{#NAME}' => $i.'-'.$filler];
+		}
+
+		$value = json_encode($rows);
+		unset($rows);
+		$this->assertGreaterThan(self::HC_FULL_CACHE_SIZE * ZBX_MEBIBYTE, strlen($value));
+
+		// The large value itself may be rejected, the component must only stay operational.
+		$this->sendHistoryCacheFullValues($component, $host, ['lld.trap' => $value]);
+		unset($value);
+
+		// Unique marker, so values from probes or previous runs cannot satisfy the checks.
+		$marker = 'HC-'.bin2hex(random_bytes(8));
+
+		$result = $this->sendHistoryCacheFullValues($component, $host, ['pp.trap' => $marker,
+			'control.trap' => $marker
+		]);
+		$this->assertEquals(2, $result['processed'], 'Values after the large LLD value were not accepted.');
+
+		// Item without preprocessing bypasses preprocessing manager, its value shows the data path is flushed.
+		$this->waitForHistoryCacheFullValue($itemids['control.trap'], $marker, 30,
+			'Value of item without preprocessing was not received by server.'
+		);
+
+		// Preprocessing manager waiting for history cache space that will never be freed.
+		if (self::isLogLinePresent($component, 'History cache is full.', false)) {
+			// Blocked process would only delay the shutdown until it is killed.
+			self::killComponent($component);
+
+			$this->fail('Preprocessing manager of '.$component.' is blocked by the value larger than history cache.');
+		}
+
+		// Both values were sent in one request, the one with preprocessing may only lag by a data sender cycle.
+		$this->waitForHistoryCacheFullValue($itemids['pp.trap'], $marker, 10,
+			'Value of item with preprocessing was not received by server.'
+		);
+	}
+
+	/**
+	 * Test that proxy keeps processing values after receiving LLD value larger than history cache.
+	 *
+	 * @required-components server, proxy
+	 * @configurationDataProvider historyCacheFullConfigurationProvider
+	 */
+	public function testDataCollection_historyCacheFullViaProxy() {
+		// Server does not know the proxy before the reload, so its configuration cannot arrive earlier.
+		self::skipLog(self::COMPONENT_PROXY);
+
+		// Separate plaintext proxy, the "proxy" record is switched to certificates by other tests.
+		$response = $this->call('proxy.create', [
+			'name' => self::HC_FULL_PROXY,
+			'operating_mode' => PROXY_OPERATING_MODE_ACTIVE
+		]);
+		$this->assertArrayHasKey('proxyids', $response['result']);
+		self::$proxyid[self::HC_FULL_PROXY] = $response['result']['proxyids'][0];
+
+		$itemids = $this->createHistoryCacheFullHost('hc_full_proxy_host', [
+			'monitored_by' => ZBX_MONITORED_BY_PROXY,
+			'proxyid' => self::$proxyid[self::HC_FULL_PROXY]
+		]);
+
+		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
+		self::waitForLogLineToBePresent(self::COMPONENT_PROXY, 'received configuration data from server', true, 30,
+			1
+		);
+
+		$this->checkHistoryCacheFull(self::COMPONENT_PROXY, 'hc_full_proxy_host', $itemids);
+	}
+
+	/**
+	 * Test that server keeps processing values after receiving LLD value larger than history cache.
+	 *
+	 * @required-components server
+	 * @configurationDataProvider historyCacheFullConfigurationProvider
+	 */
+	public function testDataCollection_historyCacheFullViaServer() {
+		$itemids = $this->createHistoryCacheFullHost('hc_full_server_host', []);
+
+		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
+
+		$this->checkHistoryCacheFull(self::COMPONENT_SERVER, 'hc_full_server_host', $itemids);
 	}
 
 	public static function clearData(): void {

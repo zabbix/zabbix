@@ -1,7 +1,7 @@
 PERFORMANCE_RATIO_THRESHOLD=3.0
 
 declare -A BASELINE_TIMES=(
-  [Integration]=4606
+  [Integration]=4631
   [testTriggerCEPRestart]=1800
   [testTriggerCEP]=900
   [testVfsFsGet]=730
@@ -20,6 +20,7 @@ declare -A BASELINE_TIMES=(
   [testServiceRoles]=122
   [testBinaryAndJSONValueTypesDataCollection]=113
   [testCalculatedExpression]=102
+  [testDataCollection]=102
   [testActiveAvailability]=100
   [testHostConnMacroValidation]=99
   [testItemState]=98
@@ -28,7 +29,6 @@ declare -A BASELINE_TIMES=(
   [testBridgeAdapter]=86
   [testAutoregistrationPSK]=85
   [testLowLevelDiscovery]=84
-  [testDataCollection]=77
   [testEncryptionDataCollection]=240
   [testProxyConfSync]=70
   [testComplexServiceStatus]=66
