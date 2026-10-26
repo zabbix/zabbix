@@ -851,7 +851,8 @@ class testDataCollection extends CIntegrationTest {
 			'trapper_hosts' => '{$TRAPPER.ALLOWED_HOSTS}'
 		]);
 		$this->assertArrayHasKey('itemids', $response['result']);
-		$itemids = ['lld.trap' => $response['result']['itemids'][0]];
+		$lld_itemid = $response['result']['itemids'][0];
+		$itemids = [];
 
 		$items = [
 			'json.trap' => ['value_type' => ITEM_VALUE_TYPE_JSON],
@@ -879,9 +880,10 @@ class testDataCollection extends CIntegrationTest {
 			$itemids[$key] = $response['result']['itemids'][0];
 		}
 
+		// Discovery rule is not accepted by item.delete, it is removed together with the host.
 		self::$itemidsToDelete = array_merge(self::$itemidsToDelete, array_values($itemids));
 
-		return $itemids;
+		return ['lld.trap' => $lld_itemid] + $itemids;
 	}
 
 	/**
