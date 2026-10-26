@@ -3323,6 +3323,51 @@ void	zbx_hc_log_high_cache_usage(zbx_vector_uint64_pair_t *items)
 
 /******************************************************************************
  *                                                                            *
+ * Purpose: replace values that cannot fit in history cache with an error     *
+ *                                                                            *
+ ******************************************************************************/
+static void	hc_check_value_size(dc_item_value_t *item_value)
+{
+	zbx_uint64_t	size = zbx_shmem_required_chunk_size(sizeof(zbx_hc_data_t));
+	const char	*error = "Value is too large for history cache. Increase HistoryCacheSize.";
+
+	if (ITEM_STATE_NOTSUPPORTED == item_value->state || 0 != (item_value->flags & ZBX_DC_FLAG_LLD))
+	{
+		size += zbx_shmem_required_chunk_size(item_value->value.value_str.len);
+	}
+	else if (0 == (item_value->flags & ZBX_DC_FLAG_NOVALUE))
+	{
+		switch (item_value->value_type)
+		{
+			case ITEM_VALUE_TYPE_LOG:
+				size += zbx_shmem_required_chunk_size(sizeof(zbx_log_value_t));
+				size += zbx_shmem_required_chunk_size(item_value->source.len);
+				ZBX_FALLTHROUGH;
+			case ITEM_VALUE_TYPE_STR:
+			case ITEM_VALUE_TYPE_TEXT:
+			case ITEM_VALUE_TYPE_BIN:
+			case ITEM_VALUE_TYPE_JSON:
+				size += zbx_shmem_required_chunk_size(item_value->value.value_str.len);
+				break;
+		}
+	}
+
+	if (size <= hc_mem->total_size)
+		return;
+
+	item_value->value.value_str.len = strlen(error) + 1;
+	dc_string_buffer_realloc(item_value->value.value_str.len);
+	memcpy(string_values + string_values_offset, error, item_value->value.value_str.len);
+	item_value->value.value_str.pvalue = string_values_offset;
+	string_values_offset += item_value->value.value_str.len;
+	item_value->state = ITEM_STATE_NOTSUPPORTED;
+	item_value->value_type = ITEM_VALUE_TYPE_NONE;
+	item_value->item_value_type = ITEM_VALUE_TYPE_NONE;
+	item_value->flags &= ZBX_DC_FLAG_META;
+}
+
+/******************************************************************************
+ *                                                                            *
  * Purpose: adds item values to the history cache                             *
  *                                                                            *
  * Parameters: values     - [IN] the item values to add                       *
@@ -3363,6 +3408,8 @@ static void	hc_add_item_values(dc_item_value_t *values, int values_num)
 				continue;
 			}
 		}
+
+		hc_check_value_size(item_value);
 
 		if (SUCCEED != hc_clone_history_data(&data, item_value))
 		{
