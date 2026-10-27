@@ -14,12 +14,6 @@
 
 package netif
 
-import (
-	"io/fs"
-
-	"golang.zabbix.com/sdk/plugin"
-)
-
 const (
 	errorInvalidSecondParam   = "invalid second parameter"
 	errorEmptyIfName          = "network interface name cannot be empty"
@@ -32,18 +26,6 @@ const (
 	directionOut
 	directionTotal
 )
-
-// Plugin netif plugin implementation.
-type Plugin struct {
-	plugin.Base
-
-	netDevFilepath     string
-	netDevStatsCount   int
-	sysClassNetDirpath string
-
-	// reader allows unit tests to use an in-memory filesystem.
-	reader fs.FS
-}
 
 type networkDirection uint8
 

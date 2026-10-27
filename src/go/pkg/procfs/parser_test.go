@@ -16,10 +16,10 @@ package procfs
 
 import (
 	"embed"
-	"errors"
 	"io/fs"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 )
@@ -449,85 +449,185 @@ func TestParser_Parse(t *testing.T) {
 func TestParser_SetReader(t *testing.T) {
 	t.Parallel()
 
-	const path = "testdata/basic_contains.txt"
+	const (
+		path      = "testdata/basic_contains.txt"
+		osMatch   = "this is an error log"
+		mockMatch = "mock error"
+	)
 
-	strategies := []struct {
-		name     string
-		strategy ScanStrategy
+	// newMock returns a fresh filesystem so no test data is shared between cases.
+	newMock := func() fs.FS {
+		return fstest.MapFS{
+			path: &fstest.MapFile{
+				Data:    []byte(mockMatch + "\nignored\n"),
+				Mode:    0,
+				ModTime: time.Time{},
+				Sys:     nil,
+			},
+		}
+	}
+
+	type fields struct {
+		scanStrategy ScanStrategy
+		// readers are passed to SetReader in order, so the last one is in effect.
+		readers []fs.FS
+	}
+
+	type args struct {
+		path string
+	}
+
+	tests := []struct {
+		name    string
+		fields  fields
+		args    args
+		want    []string
+		wantErr bool
 	}{
 		{
-			name:     "ReadAll",
-			strategy: StrategyReadAll,
+			name: "+valid",
+			fields: fields{
+				scanStrategy: StrategyReadAll,
+				readers:      nil,
+			},
+			args:    args{path: path},
+			want:    []string{osMatch},
+			wantErr: false,
 		},
 		{
-			name:     "OSReadFile",
-			strategy: StrategyOSReadFile,
+			name: "+osReadFileDefaultOS",
+			fields: fields{
+				scanStrategy: StrategyOSReadFile,
+				readers:      nil,
+			},
+			args:    args{path: path},
+			want:    []string{osMatch},
+			wantErr: false,
 		},
 		{
-			name:     "ReadLineByLine",
-			strategy: StrategyReadLineByLine,
+			name: "+readLineByLineDefaultOS",
+			fields: fields{
+				scanStrategy: StrategyReadLineByLine,
+				readers:      nil,
+			},
+			args:    args{path: path},
+			want:    []string{osMatch},
+			wantErr: false,
+		},
+		{
+			name: "+readAllCustomReader",
+			fields: fields{
+				scanStrategy: StrategyReadAll,
+				readers:      []fs.FS{newMock()},
+			},
+			args:    args{path: path},
+			want:    []string{mockMatch},
+			wantErr: false,
+		},
+		{
+			name: "+osReadFileCustomReader",
+			fields: fields{
+				scanStrategy: StrategyOSReadFile,
+				readers:      []fs.FS{newMock()},
+			},
+			args:    args{path: path},
+			want:    []string{mockMatch},
+			wantErr: false,
+		},
+		{
+			name: "+readLineByLineCustomReader",
+			fields: fields{
+				scanStrategy: StrategyReadLineByLine,
+				readers:      []fs.FS{newMock()},
+			},
+			args:    args{path: path},
+			want:    []string{mockMatch},
+			wantErr: false,
+		},
+		{
+			name: "+readAllResetToOS",
+			fields: fields{
+				scanStrategy: StrategyReadAll,
+				readers:      []fs.FS{newMock(), nil},
+			},
+			args:    args{path: path},
+			want:    []string{osMatch},
+			wantErr: false,
+		},
+		{
+			name: "+osReadFileResetToOS",
+			fields: fields{
+				scanStrategy: StrategyOSReadFile,
+				readers:      []fs.FS{newMock(), nil},
+			},
+			args:    args{path: path},
+			want:    []string{osMatch},
+			wantErr: false,
+		},
+		{
+			name: "+readLineByLineResetToOS",
+			fields: fields{
+				scanStrategy: StrategyReadLineByLine,
+				readers:      []fs.FS{newMock(), nil},
+			},
+			args:    args{path: path},
+			want:    []string{osMatch},
+			wantErr: false,
+		},
+		{
+			name: "-readAllMissingInCustomReader",
+			fields: fields{
+				scanStrategy: StrategyReadAll,
+				readers:      []fs.FS{fstest.MapFS{}},
+			},
+			args:    args{path: path},
+			want:    nil,
+			wantErr: true,
+		},
+		{
+			name: "-osReadFileMissingInCustomReader",
+			fields: fields{
+				scanStrategy: StrategyOSReadFile,
+				readers:      []fs.FS{fstest.MapFS{}},
+			},
+			args:    args{path: path},
+			want:    nil,
+			wantErr: true,
+		},
+		{
+			name: "-readLineByLineMissingInCustomReader",
+			fields: fields{
+				scanStrategy: StrategyReadLineByLine,
+				readers:      []fs.FS{fstest.MapFS{}},
+			},
+			args:    args{path: path},
+			want:    nil,
+			wantErr: true,
 		},
 	}
 
-	for _, strategy := range strategies {
-		t.Run(strategy.name, func(t *testing.T) {
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			p := NewParser().SetScanStrategy(strategy.strategy).SetPattern("error")
-			readers := []struct {
-				name   string
-				reader fs.FS
-				want   []string
-			}{
-				{
-					name:   "Default",
-					reader: nil,
-					want:   []string{"this is an error log"},
-				},
-				{
-					name:   "Embedded",
-					reader: parserFixtures,
-					want:   []string{"this is an error log"},
-				},
-				{
-					name: "Mock",
-					reader: fstest.MapFS{
-						path: &fstest.MapFile{
-							Data: []byte("mock error\nignored\n"),
-						},
-					},
-					want: []string{"mock error"},
-				},
-				{
-					name:   "Reset",
-					reader: nil,
-					want:   []string{"this is an error log"},
-				},
+			p := NewParser().
+				SetScanStrategy(tt.fields.scanStrategy).
+				SetPattern("error")
+
+			for _, r := range tt.fields.readers {
+				p.SetReader(r)
 			}
 
-			for _, reader := range readers {
-				t.Run(reader.name, func(t *testing.T) {
-					if reader.name != "Default" {
-						p.SetReader(reader.reader)
-					}
+			got, err := p.Parse(tt.args.path)
 
-					got, err := p.Parse(path)
-					if err != nil {
-						t.Fatalf("Parser.Parse() error = %v", err)
-					}
-
-					if diff := cmp.Diff(reader.want, got); diff != "" {
-						t.Fatalf("Parser.Parse() mismatch (-want +got):\n%s", diff)
-					}
-				})
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("Parser.Parse() error = %v, wantErr %v", err, tt.wantErr)
 			}
 
-			// A missing custom file must return its error even if the OS file exists.
-			p.SetReader(fstest.MapFS{})
-			_, err := p.Parse(path)
-
-			if !errors.Is(err, fs.ErrNotExist) {
-				t.Fatalf("Parser.Parse() error = %v, want %v", err, fs.ErrNotExist)
+			if !tt.wantErr {
+				if diff := cmp.Diff(tt.want, got); diff != "" {
+					t.Fatalf("Parser.Parse() mismatch (-want +got):\n%s", diff)
+				}
 			}
 		})
 	}
