@@ -1170,8 +1170,8 @@ class CUserDirectory extends CApiService {
 		$api_input_rules = ['type' => API_OBJECT, 'flags' => API_ALLOW_UNEXPECTED, 'fields' => [
 			'userdirectoryid' =>	['type' => API_ID, 'default' => 0],
 			'provision_status' =>	['type' => API_MULTIPLE, 'rules' => [
-				['if' => static fn (array $data): bool => $data['userdirectoryid'] != 0, 'type' => API_INT32, 'in' => implode(',', [JIT_PROVISIONING_DISABLED, JIT_PROVISIONING_ENABLED])],
-				['else' => true, 'type' => API_INT32, 'in' => implode(',', [JIT_PROVISIONING_DISABLED, JIT_PROVISIONING_ENABLED]), 'default' => JIT_PROVISIONING_DISABLED]]
+										['if' => static fn (array $data): bool => $data['userdirectoryid'] != 0, 'type' => API_INT32, 'in' => implode(',', [JIT_PROVISIONING_DISABLED, JIT_PROVISIONING_ENABLED])],
+										['else' => true, 'type' => API_INT32, 'in' => implode(',', [JIT_PROVISIONING_DISABLED, JIT_PROVISIONING_ENABLED]), 'default' => DB::getDefault('userdirectory', 'provision_status')]]
 			]]
 		];
 
@@ -1223,8 +1223,9 @@ class CUserDirectory extends CApiService {
 			'base_dn' =>			['type' => API_STRING_UTF8, 'flags' => API_REQUIRED | API_NOT_EMPTY, 'length' => DB::getFieldLength('userdirectory_ldap', 'base_dn')],
 			'bind_dn' =>			['type' => API_STRING_UTF8, 'length' => DB::getFieldLength('userdirectory_ldap', 'bind_dn'), 'default' => ''],
 			'bind_password' =>		['type' => API_MULTIPLE, 'rules' => [
-										['if' => static fn (array $data): bool => $data['userdirectoryid'] != 0 && ($data['host'] !== $db_userdirectory['host'] || ($data['start_tls'] == ZBX_AUTH_START_TLS_OFF && $db_userdirectory['start_tls'] == ZBX_AUTH_START_TLS_ON)),
-											'type' => API_STRING_UTF8, 'flags' => API_REQUIRED, 'length' => DB::getFieldLength('userdirectory_ldap', 'bind_password')],
+										['if' => static function (array $data) use ($db_userdirectory): bool {
+											return $data['userdirectoryid'] != 0 && ($data['host'] !== $db_userdirectory['host'] || ($data['start_tls'] == ZBX_AUTH_START_TLS_OFF && $db_userdirectory['start_tls'] == ZBX_AUTH_START_TLS_ON));
+										}, 'type' => API_STRING_UTF8, 'flags' => API_REQUIRED, 'length' => DB::getFieldLength('userdirectory_ldap', 'bind_password')],
 										['else' => true, 'type' => API_STRING_UTF8, 'length' => DB::getFieldLength('userdirectory_ldap', 'bind_password')]
 			]],
 			'search_attribute' =>	['type' => API_STRING_UTF8, 'flags' => API_REQUIRED | API_NOT_EMPTY, 'length' => DB::getFieldLength('userdirectory_ldap', 'search_attribute')],
