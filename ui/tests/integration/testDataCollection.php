@@ -856,6 +856,7 @@ class testDataCollection extends CIntegrationTest {
 
 		$items = [
 			'json.trap' => ['value_type' => ITEM_VALUE_TYPE_JSON],
+			'json.frag.trap' => ['value_type' => ITEM_VALUE_TYPE_JSON],
 			'pp.trap' => [
 				'value_type' => ITEM_VALUE_TYPE_STR,
 				'preprocessing' => [[
@@ -960,16 +961,19 @@ class testDataCollection extends CIntegrationTest {
 	 * @param string $after        description of the large value sent last
 	 * @param string $itemid
 	 * @param string $value
-	 * @param int    $timeout      timeout in seconds
+	 * @param int    $timeout             timeout in seconds
+	 * @param bool   $fail_on_cache_full  fail as soon as "History cache is full." is logged
 	 *
 	 * @return bool
 	 */
 	private function isHistoryCacheFullValuePresent(string $component, string $after, string $itemid,
-			string $value, int $timeout): bool {
+			string $value, int $timeout, bool $fail_on_cache_full = true): bool {
 		$end = microtime(true) + $timeout;
 
 		do {
-			$this->failIfHistoryCacheFull($component, $after);
+			if ($fail_on_cache_full) {
+				$this->failIfHistoryCacheFull($component, $after);
+			}
 
 			$response = $this->call('history.get', [
 				'output' => ['value'],
@@ -997,12 +1001,13 @@ class testDataCollection extends CIntegrationTest {
 	 * @param string $component    component to send the values to
 	 * @param string $host         host name
 	 * @param array  $itemids      item key => itemid
-	 * @param string $after        description of the large value sent last
+	 * @param string $after               description of the large value sent last
+	 * @param bool   $fail_on_cache_full  fail as soon as "History cache is full." is logged
 	 *
 	 * @return string|null    failure description or null if both values were received
 	 */
 	private function checkHistoryCacheFullMarkers(string $component, string $host, array $itemids,
-			string $after): ?string {
+			string $after, bool $fail_on_cache_full = true): ?string {
 		// Unique marker, so values from probes or previous runs cannot satisfy the checks.
 		$marker = 'HC-'.bin2hex(random_bytes(8));
 
@@ -1015,7 +1020,9 @@ class testDataCollection extends CIntegrationTest {
 		 * leaves time for the large value to be processed if the trapper is still busy with it.
 		 */
 		if ($result === false) {
-			$this->failIfHistoryCacheFull($component, $after);
+			if ($fail_on_cache_full) {
+				$this->failIfHistoryCacheFull($component, $after);
+			}
 
 			return 'trapper does not reply ('.$error.')';
 		}
@@ -1025,12 +1032,14 @@ class testDataCollection extends CIntegrationTest {
 		}
 
 		// Item without preprocessing bypasses preprocessing manager, its value shows the data path is flushed.
-		if (!$this->isHistoryCacheFullValuePresent($component, $after, $itemids['control.trap'], $marker, 30)) {
+		if (!$this->isHistoryCacheFullValuePresent($component, $after, $itemids['control.trap'], $marker, 30,
+				$fail_on_cache_full)) {
 			return 'value of item without preprocessing was not received by server';
 		}
 
 		// Both values were sent in one request, the one with preprocessing may only lag by a data sender cycle.
-		if (!$this->isHistoryCacheFullValuePresent($component, $after, $itemids['pp.trap'], $marker, 5)) {
+		if (!$this->isHistoryCacheFullValuePresent($component, $after, $itemids['pp.trap'], $marker, 5,
+				$fail_on_cache_full)) {
 			return 'value of item with preprocessing was not received by server, preprocessing manager is blocked';
 		}
 
@@ -1038,15 +1047,12 @@ class testDataCollection extends CIntegrationTest {
 	}
 
 	/**
-	 * Send LLD and JSON values larger than the whole history cache, then check that the component does not wait
-	 * for history cache space (fails early on the log line) and still accepts values and delivers values of items
-	 * with and without preprocessing to server (functional check, if the log line is missing).
+	 * Wait until the component accepts values for the host.
 	 *
 	 * @param string $component    component to send the values to
 	 * @param string $host         host name
-	 * @param array  $itemids      item key => itemid
 	 */
-	private function checkHistoryCacheFull(string $component, string $host, array $itemids): void {
+	private function waitForHistoryCacheFullHost(string $component, string $host): void {
 		// Proxy logs the received configuration before syncing it into the cache, probe covers this short gap.
 		$probe = ['pp.trap' => 'probe', 'control.trap' => 'probe'];
 
@@ -1059,6 +1065,19 @@ class testDataCollection extends CIntegrationTest {
 		}
 
 		$this->assertLessThan(50, $i, 'Component "'.$component.'" does not accept values for host "'.$host.'".');
+	}
+
+	/**
+	 * Send LLD and JSON values larger than the whole history cache, then check that the component does not wait
+	 * for history cache space (fails early on the log line) and still accepts values and delivers values of items
+	 * with and without preprocessing to server (functional check, if the log line is missing).
+	 *
+	 * @param string $component    component to send the values to
+	 * @param string $host         host name
+	 * @param array  $itemids      item key => itemid
+	 */
+	private function checkHistoryCacheFull(string $component, string $host, array $itemids): void {
+		$this->waitForHistoryCacheFullHost($component, $host);
 
 		$filler = str_repeat('A', 1000);
 		$rows = [];
@@ -1108,6 +1127,54 @@ class testDataCollection extends CIntegrationTest {
 	}
 
 	/**
+	 * Send two JSON values in one request: the first one takes about 3/8 of the history cache, the second one about
+	 * 3/4 of it, so the second value fits into the empty cache, but not next to the first one. Then check that the
+	 * component still accepts values and delivers values of items with and without preprocessing to server.
+	 *
+	 * Waiting for history cache space is expected here, the second value must be stored once the first one is
+	 * synced. The component must not wait forever, for example because a part of the second value allocated before
+	 * the wait splits the cache into blocks that are all smaller than the second value.
+	 *
+	 * @param string $component    component to send the values to
+	 * @param string $host         host name
+	 * @param array  $itemids      item key => itemid
+	 */
+	private function checkHistoryCacheFragmented(string $component, string $host, array $itemids): void {
+		$this->waitForHistoryCacheFullHost($component, $host);
+
+		// History cache must be empty, so the values below are placed from the start of the cache.
+		$this->executeRuntimeControlCommand($component, 'diaginfo=historycache');
+		self::waitForLogLineToBePresent($component, 'size: free:[0-9]+ used:0$', true, 5, 1, true);
+
+		$first = json_encode(str_repeat('F', intdiv(self::HC_FULL_CACHE_SIZE * 3 * ZBX_MEBIBYTE, 8)));
+		$second = json_encode(str_repeat('S', intdiv(self::HC_FULL_CACHE_SIZE * 3 * ZBX_MEBIBYTE, 4)));
+
+		$this->assertGreaterThan(self::HC_FULL_CACHE_SIZE * ZBX_MEBIBYTE - strlen($first), strlen($second));
+		$this->assertLessThan(self::HC_FULL_CACHE_SIZE * ZBX_MEBIBYTE - ZBX_KIBIBYTE, strlen($second));
+
+		// Values without preprocessing are flushed by trapper before the reply, a blocked trapper never replies.
+		$this->sendHistoryCacheFullData($component, $host, ['json.trap' => $first, 'json.frag.trap' => $second],
+			10
+		);
+		unset($first, $second);
+
+		$failure = $this->checkHistoryCacheFullMarkers($component, $host, $itemids,
+			'JSON value smaller than history cache', false
+		);
+
+		if ($failure !== null) {
+			$cache_full = self::isLogLinePresent($component, 'History cache is full.', false);
+
+			// Blocked processes would only delay the shutdown until they are killed.
+			self::killComponent($component);
+
+			$this->fail('Component "'.$component.'" is not operational after the JSON value smaller than history'.
+				' cache: '.$failure.($cache_full ? ' ("History cache is full." is logged)' : '')
+			);
+		}
+	}
+
+	/**
 	 * Test that proxy keeps processing values after receiving LLD and JSON values larger than history cache.
 	 *
 	 * @required-components server, proxy
@@ -1150,6 +1217,20 @@ class testDataCollection extends CIntegrationTest {
 		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
 
 		$this->checkHistoryCacheFull(self::COMPONENT_SERVER, 'hc_full_server_host', $itemids);
+	}
+
+	/**
+	 * Test that server keeps processing values after receiving JSON value that fits only into empty history cache.
+	 *
+	 * @required-components server
+	 * @configurationDataProvider historyCacheFullConfigurationProvider
+	 */
+	public function testDataCollection_historyCacheFragmentedViaServer() {
+		$itemids = $this->createHistoryCacheFullHost('hc_frag_server_host', []);
+
+		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
+
+		$this->checkHistoryCacheFragmented(self::COMPONENT_SERVER, 'hc_frag_server_host', $itemids);
 	}
 
 	public static function clearData(): void {
