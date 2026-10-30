@@ -1143,8 +1143,16 @@ class testDataCollection extends CIntegrationTest {
 		$this->waitForHistoryCacheFullHost($component, $host);
 
 		// History cache must be empty, so the values below are placed from the start of the cache.
-		$this->executeRuntimeControlCommand($component, 'diaginfo=historycache');
-		self::waitForLogLineToBePresent($component, 'size: free:[0-9]+ used:0$', true, 5, 1, true);
+		// The readiness probe may still be queued, so request fresh snapshots while waiting for it to drain.
+		self::skipLog($component);
+		for ($i = 0; $i < 30; $i++) {
+			$this->executeRuntimeControlCommand($component, 'diaginfo=historycache');
+			if (self::isLogLinePresent($component, 'size: free:[0-9]+ used:0$', true, true)) {
+				break;
+			}
+			sleep(1);
+		}
+		$this->assertLessThan(30, $i, 'History cache did not drain before the fragmentation test.');
 
 		$first = json_encode(str_repeat('F', intdiv(self::HC_FULL_CACHE_SIZE * 3 * ZBX_MEBIBYTE, 8)));
 		$second = json_encode(str_repeat('S', intdiv(self::HC_FULL_CACHE_SIZE * 3 * ZBX_MEBIBYTE, 4)));
