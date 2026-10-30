@@ -2879,7 +2879,8 @@ static void	hc_free_data(zbx_hc_data_t *data)
 {
 	if (ITEM_STATE_NOTSUPPORTED == data->state)
 	{
-		__hc_shmem_free_func(data->value.str);
+		if (NULL != data->value.str)
+			__hc_shmem_free_func(data->value.str);
 	}
 	else
 	{
@@ -2891,10 +2892,15 @@ static void	hc_free_data(zbx_hc_data_t *data)
 				case ITEM_VALUE_TYPE_TEXT:
 				case ITEM_VALUE_TYPE_BIN:
 				case ITEM_VALUE_TYPE_JSON:
-					__hc_shmem_free_func(data->value.str);
+					if (NULL != data->value.str)
+						__hc_shmem_free_func(data->value.str);
 					break;
 				case ITEM_VALUE_TYPE_LOG:
-					__hc_shmem_free_func(data->value.log->value);
+					if (NULL == data->value.log)
+						break;
+
+					if (NULL != data->value.log->value)
+						__hc_shmem_free_func(data->value.log->value);
 
 					if (NULL != data->value.log->source)
 						__hc_shmem_free_func(data->value.log->source);
@@ -3134,8 +3140,8 @@ static int	hc_clone_history_log_data(zbx_log_value_t **dst, const dc_item_value_
  * Return value: SUCCESS - the item value was cloned successfully             *
  *               FAIL    - not enough memory                                  *
  *                                                                            *
- * Comments: This function can be called in loop with the same data value     *
- *           until it finishes cloning item value.                            *
+ * Comments: On failure, all allocations are freed so a retry does not pin    *
+ *           partial records and prevent free chunks from coalescing.         *
  *                                                                            *
  ******************************************************************************/
 static int	hc_clone_history_data(zbx_hc_data_t **data, const dc_item_value_t *item_value)
@@ -3150,6 +3156,8 @@ static int	hc_clone_history_data(zbx_hc_data_t **data, const dc_item_value_t *it
 		(*data)->state = item_value->state;
 		(*data)->ts = item_value->ts;
 		(*data)->flags = item_value->flags;
+		(*data)->value_type = (0 != (ZBX_DC_FLAG_LLD & item_value->flags) ? ITEM_VALUE_TYPE_TEXT :
+				item_value->value_type);
 	}
 
 	if (0 != (ZBX_DC_FLAG_META & item_value->flags))
@@ -3161,7 +3169,7 @@ static int	hc_clone_history_data(zbx_hc_data_t **data, const dc_item_value_t *it
 	if (ITEM_STATE_NOTSUPPORTED == item_value->state)
 	{
 		if (NULL == ((*data)->value.str = hc_mem_value_str_dup(&item_value->value.value_str)))
-			return FAIL;
+			goto fail;
 
 		(*data)->sz_value = item_value->value.value_str.len;
 		(*data)->value_type = item_value->value_type;
@@ -3174,7 +3182,7 @@ static int	hc_clone_history_data(zbx_hc_data_t **data, const dc_item_value_t *it
 	if (0 != (ZBX_DC_FLAG_LLD & item_value->flags))
 	{
 		if (NULL == ((*data)->value.str = hc_mem_value_str_dup(&item_value->value.value_str)))
-			return FAIL;
+			goto fail;
 
 		(*data)->sz_value = item_value->value.value_str.len;
 		(*data)->value_type = ITEM_VALUE_TYPE_TEXT;
@@ -3202,13 +3210,13 @@ static int	hc_clone_history_data(zbx_hc_data_t **data, const dc_item_value_t *it
 				if (SUCCEED != hc_clone_history_str_data(&(*data)->value.str,
 						&item_value->value.value_str))
 				{
-					return FAIL;
+					goto fail;
 				}
 				(*data)->sz_value = item_value->value.value_str.len;
 				break;
 			case ITEM_VALUE_TYPE_LOG:
 				if (SUCCEED != hc_clone_history_log_data(&(*data)->value.log, item_value))
-					return FAIL;
+					goto fail;
 				break;
 			case ITEM_VALUE_TYPE_NONE:
 			default:
@@ -3251,6 +3259,11 @@ static int	hc_clone_history_data(zbx_hc_data_t **data, const dc_item_value_t *it
 	(*data)->value_type = item_value->value_type;
 
 	return SUCCEED;
+fail:
+	hc_free_data(*data);
+	*data = NULL;
+
+	return FAIL;
 }
 
 /******************************************************************************
