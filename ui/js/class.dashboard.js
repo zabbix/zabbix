@@ -1707,6 +1707,17 @@ class CDashboard {
 			);
 
 			if (do_trim) {
+				const tag_match = e.target.name.match(/^(.+\[\d+])\[(value)]$/);
+
+				if (tag_match !== null) {
+					const operator = form.querySelector(`[name="${tag_match[1]}[operator]"]`);
+
+					if (operator !== null
+							&& [TAG_OPERATOR_LIKE, TAG_OPERATOR_NOT_LIKE].includes(Number(operator.value))) {
+						return;
+					}
+				}
+
 				e.target.value = e.target.value.trim();
 			}
 		}, {capture: true});

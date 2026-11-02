@@ -13,9 +13,6 @@
 **/
 
 
-const TAG_OPERATOR_EXISTS = '4';
-const TAG_OPERATOR_NOT_EXISTS = '5';
-
 class CTagFilterItem extends CBaseComponent {
 
 	constructor(target) {
