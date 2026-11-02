@@ -853,7 +853,7 @@ function urlEncodeData(parameters, prefix = '') {
  *
  * @param {HTMLFormElement} form
  *
- * @return {Object}
+ * @return {Object<string, any>}
  */
 function getFormFields(form) {
 	return searchParamsToObject(new FormData(form));
@@ -864,7 +864,7 @@ function getFormFields(form) {
  *
  * @param search_params  An object implementing iterator protocol (URLSearchParams).
  *
- * @returns {Object}
+ * @returns {Object<string, any>}
  */
 function searchParamsToObject(search_params) {
 	const fields = Object.create(null);

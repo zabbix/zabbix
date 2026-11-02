@@ -168,6 +168,32 @@ class CForm {
 		return Object.values(all_fields).filter(x => !Object.values(sub_fields).includes(x));
 	}
 
+	/**
+	 * Check if the field is a tag value with the "Contains" or "Does not contain" operator, i.e. the value that must
+	 * keep its leading and trailing spaces.
+	 *
+	 * @param {CField} field           Field to check.
+	 * @param {Object} fields_by_name  Sibling fields, indexed by field name.
+	 *
+	 * @returns {boolean}
+	 */
+	static isContainsTagValue(field, fields_by_name) {
+		const match = field.getName().match(/^(.+\[\d+])\[value]$/);
+
+		const prefix = match !== null ? `${match[1]}[` : (field.getName() === 'value' ? '' : null);
+		const suffix = match !== null ? ']' : '';
+
+		if (prefix === null) {
+			return false;
+		}
+
+		const tag = fields_by_name[`${prefix}tag${suffix}`];
+		const operator = fields_by_name[`${prefix}operator${suffix}`];
+
+		return tag !== undefined && operator !== undefined
+			&& [CONDITION_OPERATOR_LIKE, CONDITION_OPERATOR_NOT_LIKE].includes(Number(operator.getValue()));
+	}
+
 	getAllValues(untrimmed_fields = []) {
 		let result = Object.create(null);
 		let simple_fields = Object.create(null);
@@ -185,7 +211,10 @@ class CForm {
 				}
 			}
 			else {
-				simple_fields[key] = untrimmed_fields.includes(field.getName()) ? field.getValue() : field.getValueTrimmed();
+				simple_fields[key] = untrimmed_fields.includes(field.getName())
+						|| CForm.isContainsTagValue(field, this.#fields)
+					? field.getValue()
+					: field.getValueTrimmed();
 			}
 		}
 
