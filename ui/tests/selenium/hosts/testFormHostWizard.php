@@ -794,10 +794,14 @@ class testFormHostWizard extends CWebTest {
 
 		// PSK is generated randomly as a 32 byte hexadecimal string, check that a new one is generated on click.
 		$old_psk = $psk->getValue();
-		$this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $old_psk);
 		$dialog->query('button:Generate new')->one()->click();
 		$new_psk = $psk->getValue();
-		$this->assertMatchesRegularExpression('/^[a-f0-9]{64}$/', $new_psk);
+
+		foreach ([$old_psk, $new_psk] as $value) {
+			$this->assertEquals(64, strlen($value));
+			$this->assertTrue(ctype_xdigit($value));
+		}
+
 		$this->assertNotEquals($old_psk, $new_psk);
 
 		// Check OS selection, Linux is selected by default.
@@ -812,7 +816,8 @@ class testFormHostWizard extends CWebTest {
 		 * Type the server address into the inner textarea, because CTextareaFlexibleElement sets the value via JS
 		 * and the "input" event used by the wizard is not triggered.
 		 */
-		$server_host->query('tag:textarea')->one()->overwrite('192.0.2.1:10051');
+		$dialog->query('xpath:.//z-textarea-flexible[@id="agent_script_server_host"]/textarea')->one()
+				->fill('192.0.2.1:10051');
 
 		$dialog->query('xpath:.//label[text()='.CXPathHelper::escapeQuotes($data['os']).
 				' and .//input[@name="monitoring_os"]]')->one()->click();
