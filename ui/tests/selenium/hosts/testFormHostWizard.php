@@ -24,14 +24,13 @@ require_once __DIR__.'/../../include/CWebTest.php';
 class testFormHostWizard extends CWebTest {
 
 	/**
-	 * Attach MessageBehavior and TableBehavior to the test.
+	 * Attach MessageBehavior to the test.
 	 *
 	 * @return array
 	 */
 	public function getBehaviors() {
 		return [
-			CMessageBehavior::class,
-			CTableBehavior::class
+			CMessageBehavior::class
 		];
 	}
 
@@ -611,13 +610,10 @@ class testFormHostWizard extends CWebTest {
 		}
 
 		// Host name is always mandatory, host groups - only for a new host.
-		$this->assertStringContainsString('form-label-asterisk',
-				$dialog->query('xpath:(.//div/section[2]//label)[1]')->one()->getAttribute('class')
+		$this->assertTrue($dialog->query('xpath:(.//div/section[2]//label)[1]')->one()->hasClass('form-label-asterisk'));
+		$this->assertEquals($data['groups_required'],
+				$dialog->query('xpath:(.//div/section[2]//label)[2]')->one()->hasClass('form-label-asterisk')
 		);
-		$this->assertEquals($data['groups_required'], str_contains(
-				$dialog->query('xpath:(.//div/section[2]//label)[2]')->one()->getAttribute('class'),
-				'form-label-asterisk'
-		));
 
 		// Host groups description is displayed only for an existing host.
 		$description = $dialog->query('class:js-groups-description')->one();
@@ -2438,7 +2434,7 @@ class testFormHostWizard extends CWebTest {
 		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
 		$this->query('button:Host Wizard')->one()->click();
 
-		// Open Host Wizard step after template is selected, and click cancel to see cancelation screen.
+		// Open Host Wizard step after template is selected, and click cancel to see cancellation screen.
 		$dialog = $this->selectWizardStep('host');
 		$dialog->getFooter()->query('button:Cancel')->one()->waitUntilClickable()->click();
 
@@ -2470,8 +2466,7 @@ class testFormHostWizard extends CWebTest {
 
 		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
 		$this->query('button:Host Wizard')->one()->click();
-		$this->selectWizardStep('configure');
-		$dialog = COverlayDialogElement::find()->waitUntilReady()->one();
+		$dialog = $this->selectWizardStep('configure');
 
 		// Check the text in configure form.
 		foreach ($data as $selector => $label) {
@@ -2545,7 +2540,7 @@ class testFormHostWizard extends CWebTest {
 				'macro_type' => ZBX_MACRO_TYPE_TEXT,
 				'label' => 'Checkbox',
 				'description' => 'Checkbox macro',
-				'required' => false,
+				'required' => null,
 				'type' => 'checkbox'
 			],
 			[
