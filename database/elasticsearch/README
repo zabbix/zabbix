@@ -28,7 +28,7 @@ Usage:
 Parameters:
 -s|--server: Elasticsearch URL (default: http://localhost:9200), when the port
               is omitted 9200 is used
--S|--shards: Number of primary shards (default: 5)
+-S|--shards: Number of primary shards (default: 1)
 -r|--replicas: Number of replicas (default: 1), use 0 on a single node cluster
 -h|--help: Display help message
 
