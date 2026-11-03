@@ -56,7 +56,7 @@ zabbix_export:
         3. Configure the following host wizard configuration fields: `Address`, `Username`, and `Password`.
       vendor:
         name: Zabbix
-        version: 8.0-7
+        version: 8.0-8
       groups:
         - name: Templates/Applications
       items:
@@ -315,7 +315,7 @@ zabbix_export:
               parameters:
                 - |
                   var license = JSON.parse(value),
-                  	expiration_date = ('{$VEEAM.API.VERSION}' > '1.3-rev1') ? license.instanceLicenseSummary.expirationDate : license.expirationDate;
+                  	expiration_date = ('{{$VEEAM.API.VERSION}.regsub("^([^']*?)\\*(?:'|$)", "\1")}' > '1.3-rev1') ? license.instanceLicenseSummary.expirationDate : license.expirationDate;
                   
                   return Math.floor(Date.parse(expiration_date) / 1000);
             - type: DISCARD_UNCHANGED_HEARTBEAT
@@ -466,7 +466,7 @@ zabbix_export:
                   	token,
                   	tls = new CTlsConfig('{{$HTTP.TLS.VERIFY:"Veeam Backup & Replication"}.regsub("^(none|peer|full)$", "\1")}'),
                   	request = new HttpRequest(tls.options),
-                  	url = tls.checkURL('{$VEEAM.API.URL}' + '/api/v1/securityAnalyzer/bestPractices'),
+                  	url = tls.checkURL('{{$VEEAM.API.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}' + '/api/v1/securityAnalyzer/bestPractices'),
                   	response;
                   
                   try {
@@ -481,12 +481,12 @@ zabbix_export:
                   	throw 'Failed to retrieve access token from authorization response.';
                   }
                   
-                  if ('{$VEEAM.HTTP.PROXY}' !== '') {
-                  	request.setProxy('{$VEEAM.HTTP.PROXY}');
+                  if ('{{$VEEAM.HTTP.PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}' !== '') {
+                  	request.setProxy('{{$VEEAM.HTTP.PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}');
                   }
                   
                   request.addHeader('Authorization: Bearer ' + token);
-                  request.addHeader('x-api-version: {$VEEAM.API.VERSION}');
+                  request.addHeader('x-api-version: {{$VEEAM.API.VERSION}.regsub("^([^']*?)\\*(?:'|$)", "\1")}');
                   
                   Zabbix.log(4, '[ Veeam Backup & Replication ] Sending request: ' + url);
                   response = request.get(url);
@@ -1512,7 +1512,7 @@ zabbix_export:
                       });
                       
                       if (latest === null) {
-                        throw 'No session data found for name "{#NAME}" and type "{#TYPE}".';
+                        throw 'No session data found for name "{{#NAME}.regsub("^([^']*?)\\*(?:'|$)", "\1")}" and type "{{#TYPE}.regsub("^([^']*?)\\*(?:'|$)", "\1")}".';
                       }
                       
                       return JSON.stringify(latest);

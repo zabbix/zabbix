@@ -65,7 +65,7 @@ zabbix_export:
         You can also set up evaluation periods for replica mismatch triggers (Deployments, ReplicaSets, StatefulSets) with the field `Replica Mismatch Evaluation Period`, which supports context and regular expressions.
       vendor:
         name: Zabbix
-        version: 8.0-3
+        version: 8.0-4
       groups:
         - name: Templates/Applications
       items:
@@ -744,9 +744,9 @@ zabbix_export:
                   var nodes = JSON.parse(value),
                   	Kube = {
                   	params: {
-                  		http_proxy: '{$KUBE.HTTP.PROXY}',
-                  		api_token: '{$KUBE.API.TOKEN}',
-                  		api_url: '{$KUBE.API.URL}'
+                  		http_proxy: '{{$KUBE.HTTP.PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  		api_token: '{{$KUBE.API.TOKEN}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  		api_url: '{{$KUBE.API.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}'
                   	},
                   
                   	tls: new CTlsConfig('{{$HTTP.TLS.VERIFY:"Kubernetes Cluster"}.regsub("^(none|peer|full)$", "\1")}'),

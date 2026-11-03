@@ -35,7 +35,7 @@ zabbix_export:
         If there are errors, increase the logging to debug level and see the Zabbix server log.
       vendor:
         name: Zabbix
-        version: 8.0-3
+        version: 8.0-4
       groups:
         - name: Templates/Telephony
       items:
@@ -137,8 +137,8 @@ zabbix_export:
                   
                   var Ami = {
                   	params: {
-                  		url: '{$AMI.URL}',
-                  		trunk: '{$AMI.TRUNK_REGEXP}'
+                  		url: '{{$AMI.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  		trunk: '{{$AMI.TRUNK_REGEXP}.regsub("^([^']*?)\\*(?:'|$)", "\1")}'
                   	},
                   	api_request: new HttpRequest(tls.options),
                   

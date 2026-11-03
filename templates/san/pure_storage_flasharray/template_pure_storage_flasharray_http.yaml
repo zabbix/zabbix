@@ -26,7 +26,7 @@ zabbix_export:
         4. Set your FlashArray (Purity//FA) graphical user interface URL as the `Web interface URL` host wizard configuration field value.
       vendor:
         name: Zabbix
-        version: 8.0-3
+        version: 8.0-4
       groups:
         - name: Templates/SAN
       items:
@@ -135,9 +135,9 @@ zabbix_export:
                   	request = new HttpRequest(tls.options),
                   	storage_array = {},
                   	error_msg = '',
-                  	url = '{$PURE.FLASHARRAY.API.URL}',
-                  	version = '{$PURE.FLASHARRAY.API.VERSION}',
-                  	http_proxy = '{$PURE.FLASHARRAY.HTTP_PROXY}';
+                  	url = '{{$PURE.FLASHARRAY.API.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	version = '{{$PURE.FLASHARRAY.API.VERSION}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	http_proxy = '{{$PURE.FLASHARRAY.HTTP_PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
                   
                   function getHttpData(url, cookie) {
                   	tls.checkURL(url);
@@ -769,9 +769,9 @@ zabbix_export:
                   	request = new HttpRequest(tls.options),
                   	certs = [],
                   	error_msg = '',
-                  	url = '{$PURE.FLASHARRAY.API.URL}',
-                  	version = '{$PURE.FLASHARRAY.API.VERSION}',
-                  	http_proxy = '{$PURE.FLASHARRAY.HTTP_PROXY}';
+                  	url = '{{$PURE.FLASHARRAY.API.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	version = '{{$PURE.FLASHARRAY.API.VERSION}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	http_proxy = '{{$PURE.FLASHARRAY.HTTP_PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
                   
                   function getHttpData(url, cookie) {
                   	tls.checkURL(url);
@@ -915,9 +915,9 @@ zabbix_export:
                   	hardware = [],
                   	controllers = [],
                   	error_msg = '',
-                  	url = '{$PURE.FLASHARRAY.API.URL}',
-                  	version = '{$PURE.FLASHARRAY.API.VERSION}',
-                  	http_proxy = '{$PURE.FLASHARRAY.HTTP_PROXY}';
+                  	url = '{{$PURE.FLASHARRAY.API.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	version = '{{$PURE.FLASHARRAY.API.VERSION}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	http_proxy = '{{$PURE.FLASHARRAY.HTTP_PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
                   
                   function getHttpData(url, cookie) {
                   	tls.checkURL(url);
@@ -1092,9 +1092,9 @@ zabbix_export:
                   	request = new HttpRequest(tls.options),
                   	hosts = {},
                   	error_msg = '',
-                  	url = '{$PURE.FLASHARRAY.API.URL}',
-                  	version = '{$PURE.FLASHARRAY.API.VERSION}',
-                  	http_proxy = '{$PURE.FLASHARRAY.HTTP_PROXY}';
+                  	url = '{{$PURE.FLASHARRAY.API.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	version = '{{$PURE.FLASHARRAY.API.VERSION}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	http_proxy = '{{$PURE.FLASHARRAY.HTTP_PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
                   
                   function getHttpData(url, cookie) {
                   	tls.checkURL(url);
@@ -1259,9 +1259,9 @@ zabbix_export:
                   	request = new HttpRequest(tls.options),
                   	interfaces = [],
                   	error_msg = '',
-                  	url = '{$PURE.FLASHARRAY.API.URL}',
-                  	version = '{$PURE.FLASHARRAY.API.VERSION}',
-                  	http_proxy = '{$PURE.FLASHARRAY.HTTP_PROXY}';
+                  	url = '{{$PURE.FLASHARRAY.API.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	version = '{{$PURE.FLASHARRAY.API.VERSION}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	http_proxy = '{{$PURE.FLASHARRAY.HTTP_PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
                   
                   function getHttpData(url, cookie) {
                   	tls.checkURL(url);
@@ -1454,9 +1454,9 @@ zabbix_export:
                   	request = new HttpRequest(tls.options),
                   	pods = [],
                   	error_msg = '',
-                  	url = '{$PURE.FLASHARRAY.API.URL}',
-                  	version = '{$PURE.FLASHARRAY.API.VERSION}',
-                  	http_proxy = '{$PURE.FLASHARRAY.HTTP_PROXY}';
+                  	url = '{{$PURE.FLASHARRAY.API.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	version = '{{$PURE.FLASHARRAY.API.VERSION}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	http_proxy = '{{$PURE.FLASHARRAY.HTTP_PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
                   
                   function getHttpData(url, cookie) {
                   	tls.checkURL(url);
@@ -1636,9 +1636,9 @@ zabbix_export:
                   	request = new HttpRequest(tls.options),
                   	volumes = {},
                   	error_msg = '',
-                  	url = '{$PURE.FLASHARRAY.API.URL}',
-                  	version = '{$PURE.FLASHARRAY.API.VERSION}',
-                  	http_proxy = '{$PURE.FLASHARRAY.HTTP_PROXY}';
+                  	url = '{{$PURE.FLASHARRAY.API.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	version = '{{$PURE.FLASHARRAY.API.VERSION}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	http_proxy = '{{$PURE.FLASHARRAY.HTTP_PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
                   
                   function getHttpData(url, cookie) {
                   	tls.checkURL(url);
@@ -4686,7 +4686,7 @@ zabbix_export:
         4. Set your FlashArray (Purity//FA) graphical user interface URL as the `Web interface URL` host wizard configuration field value.
       vendor:
         name: Zabbix
-        version: 8.0-3
+        version: 8.0-4
       groups:
         - name: Templates/SAN
       items:
@@ -4789,9 +4789,9 @@ zabbix_export:
                   	request = new HttpRequest(tls.options),
                   	alerts = [],
                   	error_msg = '',
-                  	url = '{$PURE.FLASHARRAY.API.URL}',
-                  	version = '{$PURE.FLASHARRAY.API.VERSION}',
-                  	http_proxy = '{$PURE.FLASHARRAY.HTTP_PROXY}';
+                  	url = '{{$PURE.FLASHARRAY.API.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	version = '{{$PURE.FLASHARRAY.API.VERSION}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	http_proxy = '{{$PURE.FLASHARRAY.HTTP_PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
                   
                   function getHttpData(url) {
                   	tls.checkURL(url);
@@ -4993,9 +4993,9 @@ zabbix_export:
                   	request = new HttpRequest(tls.options),
                   	storage_array = {},
                   	error_msg = '',
-                  	url = '{$PURE.FLASHARRAY.API.URL}',
-                  	version = '{$PURE.FLASHARRAY.API.VERSION}',
-                  	http_proxy = '{$PURE.FLASHARRAY.HTTP_PROXY}';
+                  	url = '{{$PURE.FLASHARRAY.API.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	version = '{{$PURE.FLASHARRAY.API.VERSION}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	http_proxy = '{{$PURE.FLASHARRAY.HTTP_PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
                   
                   function getHttpData(url) {
                   	tls.checkURL(url);
@@ -5580,9 +5580,9 @@ zabbix_export:
                   	request = new HttpRequest(tls.options),
                   	certs = [],
                   	error_msg = '',
-                  	url = '{$PURE.FLASHARRAY.API.URL}',
-                  	version = '{$PURE.FLASHARRAY.API.VERSION}',
-                  	http_proxy = '{$PURE.FLASHARRAY.HTTP_PROXY}';
+                  	url = '{{$PURE.FLASHARRAY.API.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	version = '{{$PURE.FLASHARRAY.API.VERSION}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	http_proxy = '{{$PURE.FLASHARRAY.HTTP_PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
                   
                   function getHttpData(url) {
                   	tls.checkURL(url);
@@ -5725,9 +5725,9 @@ zabbix_export:
                   	hardware = [],
                   	controllers = [],
                   	error_msg = '',
-                  	url = '{$PURE.FLASHARRAY.API.URL}',
-                  	version = '{$PURE.FLASHARRAY.API.VERSION}',
-                  	http_proxy = '{$PURE.FLASHARRAY.HTTP_PROXY}';
+                  	url = '{{$PURE.FLASHARRAY.API.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	version = '{{$PURE.FLASHARRAY.API.VERSION}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	http_proxy = '{{$PURE.FLASHARRAY.HTTP_PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
                   
                   function getHttpData(url) {
                   	tls.checkURL(url);
@@ -5897,9 +5897,9 @@ zabbix_export:
                   	request = new HttpRequest(tls.options),
                   	hosts = [],
                   	error_msg = '',
-                  	url = '{$PURE.FLASHARRAY.API.URL}',
-                  	version = '{$PURE.FLASHARRAY.API.VERSION}',
-                  	http_proxy = '{$PURE.FLASHARRAY.HTTP_PROXY}';
+                  	url = '{{$PURE.FLASHARRAY.API.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	version = '{{$PURE.FLASHARRAY.API.VERSION}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	http_proxy = '{{$PURE.FLASHARRAY.HTTP_PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
                   
                   function getHttpData(url) {
                   	tls.checkURL(url);
@@ -6050,9 +6050,9 @@ zabbix_export:
                   	request = new HttpRequest(tls.options),
                   	interfaces = [],
                   	error_msg = '',
-                  	url = '{$PURE.FLASHARRAY.API.URL}',
-                  	version = '{$PURE.FLASHARRAY.API.VERSION}',
-                  	http_proxy = '{$PURE.FLASHARRAY.HTTP_PROXY}';
+                  	url = '{{$PURE.FLASHARRAY.API.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	version = '{{$PURE.FLASHARRAY.API.VERSION}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	http_proxy = '{{$PURE.FLASHARRAY.HTTP_PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
                   
                   function getHttpData(url) {
                   	tls.checkURL(url);
@@ -6234,9 +6234,9 @@ zabbix_export:
                   	request = new HttpRequest(tls.options),
                   	pods = [],
                   	error_msg = '',
-                  	url = '{$PURE.FLASHARRAY.API.URL}',
-                  	version = '{$PURE.FLASHARRAY.API.VERSION}',
-                  	http_proxy = '{$PURE.FLASHARRAY.HTTP_PROXY}';
+                  	url = '{{$PURE.FLASHARRAY.API.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	version = '{{$PURE.FLASHARRAY.API.VERSION}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	http_proxy = '{{$PURE.FLASHARRAY.HTTP_PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
                   
                   function getHttpData(url) {
                   	tls.checkURL(url);
@@ -6408,9 +6408,9 @@ zabbix_export:
                   	request = new HttpRequest(tls.options),
                   	support_data = {},
                   	error_msg = '',
-                  	url = '{$PURE.FLASHARRAY.API.URL}',
-                  	version = '{$PURE.FLASHARRAY.API.VERSION}',
-                  	http_proxy = '{$PURE.FLASHARRAY.HTTP_PROXY}';
+                  	url = '{{$PURE.FLASHARRAY.API.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	version = '{{$PURE.FLASHARRAY.API.VERSION}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	http_proxy = '{{$PURE.FLASHARRAY.HTTP_PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
                   
                   function getHttpData(url) {
                   	tls.checkURL(url);
@@ -6554,9 +6554,9 @@ zabbix_export:
                   	request = new HttpRequest(tls.options),
                   	volumes = [],
                   	error_msg = '',
-                  	url = '{$PURE.FLASHARRAY.API.URL}',
-                  	version = '{$PURE.FLASHARRAY.API.VERSION}',
-                  	http_proxy = '{$PURE.FLASHARRAY.HTTP_PROXY}';
+                  	url = '{{$PURE.FLASHARRAY.API.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	version = '{{$PURE.FLASHARRAY.API.VERSION}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	http_proxy = '{{$PURE.FLASHARRAY.HTTP_PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
                   
                   function getHttpData(url) {
                   	tls.checkURL(url);

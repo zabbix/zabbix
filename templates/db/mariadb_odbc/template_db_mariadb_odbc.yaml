@@ -51,7 +51,7 @@ zabbix_export:
         - You can also add an additional context macro `{$MARIADB.TABLE.NAMES.NOT_MATCHES:<dbname>}` for specific databases to precisely control which tables should be excluded.
       vendor:
         name: Zabbix
-        version: 8.0-0
+        version: 8.0-1
       groups:
         - name: Templates/Databases
       items:
@@ -1488,7 +1488,7 @@ zabbix_export:
             - type: JAVASCRIPT
               parameters:
                 - |
-                  const ref = '{$MARIADB.REPLICA.STATUS.MIN.VER}';
+                  const ref = '{{$MARIADB.REPLICA.STATUS.MIN.VER}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
                   
                   if (!value || value.length === 0) {
                   	return "[]";
