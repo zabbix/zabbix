@@ -487,47 +487,16 @@ class testFormHostWizard extends CWebTest {
 		}
 	}
 
-	public function testFormHostWizard_HostLayout() {
-		$data = [
-			'xpath:.//div[@class="progress-step progress-step-complete"]' => "Select a template:\n".
-				self::WIZARD_TEMPLATE,
-			'xpath:.//div[@class="progress-step progress-step-current"]' => 'Create or select a host',
-			'xpath:.//div[@class="progress-step progress-step-disabled"]' => 'A few more steps',
-			'xpath:.//div/section[1]/div/div/h1' => 'Create or select a host',
-			'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE.') must be'.
-				' linked to a host - an entity in Zabbix that represents your monitoring target.',
-			'xpath:.//div/section[1]/div/div/p[2]' => 'Hosts are organized into host groups for easier management'.
-				' and access control.'
-		];
-
-		// Open host creation step in Host Wizard.
-		$dialog = $this->selectWizardStep('host');
-		$this->checkStepLayout($dialog, $data);
-
-		// Check host and host group fields.
-		$inputs = [
-			'xpath:.//div[@id="host"]/input' => [
-				'maxlength' => 128,
-				'aria-required' => 'false',
-				'placeholder' => 'type here to search'
-			],
-			'xpath:.//div[@id="groups_"]/input' => [
-				'maxlength' => 255,
-				'aria-required' => 'false',
-				'placeholder' => 'type here to search'
-			]
-		];
-
-		foreach ($inputs as $field => $attributes) {
-			foreach ($attributes as $attribute => $value) {
-				$this->assertEquals($value, $dialog->query($field)->one()->getAttribute($attribute));
-			}
-		}
-	}
-
-	public function getHostGroupLayoutData() {
+	public function getHostLayoutData() {
 		return [
-			// #0 New host.
+			// #0 No host selected.
+			[
+				[
+					'progress' => 'Create or select a host',
+					'groups_required' => false
+				]
+			],
+			// #1 New host.
 			[
 				[
 					'host' => 'TEST',
@@ -535,7 +504,7 @@ class testFormHostWizard extends CWebTest {
 					'groups_required' => true
 				]
 			],
-			// #1 Existing host.
+			// #2 Existing host.
 			[
 				[
 					'host' => self::EXISTING_HOST,
@@ -549,15 +518,19 @@ class testFormHostWizard extends CWebTest {
 	}
 
 	/**
-	 * @dataProvider getHostGroupLayoutData
+	 * @dataProvider getHostLayoutData
 	 */
-	public function testFormHostWizard_HostGroupLayout($data) {
+	public function testFormHostWizard_HostLayout($data) {
 		$page_data = [
 			'xpath:.//div[@class="progress-step progress-step-complete"]' => "Select a template:\n".
 				self::WIZARD_TEMPLATE,
 			'xpath:.//div[@class="progress-step progress-step-current"]' => $data['progress'],
 			'xpath:.//div[@class="progress-step progress-step-disabled"]' => 'A few more steps',
 			'xpath:.//div/section[1]/div/div/h1' => 'Create or select a host',
+			'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE.') must be'.
+				' linked to a host - an entity in Zabbix that represents your monitoring target.',
+			'xpath:.//div/section[1]/div/div/p[2]' => 'Hosts are organized into host groups for easier management'.
+				' and access control.',
 			'xpath:(.//div/section[2]//label)[1]' => 'Host name',
 			'xpath:(.//div/section[2]//label)[2]' => 'Host groups',
 			'xpath:(.//div/section[2]//div[@class="form-fields-hint"])[1]' => 'Start typing or click Select to choose'.
@@ -566,8 +539,10 @@ class testFormHostWizard extends CWebTest {
 				' existing host groups, or enter a new host group name.'
 		];
 
-		// Open host creation step in Host Wizard and fill only the host name.
-		$dialog = $this->selectWizardStep('host_group', self::WIZARD_TEMPLATE, $data['host']);
+		// Open host creation step in Host Wizard, and fill only the host name if it is set.
+		$dialog = array_key_exists('host', $data)
+			? $this->selectWizardStep('host_group', self::WIZARD_TEMPLATE, $data['host'])
+			: $this->selectWizardStep('host');
 		$this->checkStepLayout($dialog, $page_data);
 
 		// Host name is always mandatory, host groups - only for a new host.
@@ -589,16 +564,24 @@ class testFormHostWizard extends CWebTest {
 			$this->assertFalse($description->isDisplayed());
 		}
 
-		// Check host groups field.
-		$attributes = [
-			'maxlength' => 255,
-			'placeholder' => 'type here to search'
+		// Check host and host group fields, placeholder of the host field is removed after the host is selected.
+		$inputs = [
+			'xpath:.//div[@id="host"]/input' => [
+				'maxlength' => 128,
+				'aria-required' => 'false',
+				'placeholder' => array_key_exists('host', $data) ? '' : 'type here to search'
+			],
+			'xpath:.//div[@id="groups_"]/input' => [
+				'maxlength' => 255,
+				'aria-required' => 'false',
+				'placeholder' => 'type here to search'
+			]
 		];
 
-		foreach ($attributes as $attribute => $value) {
-			$this->assertEquals($value, $dialog->query('xpath:.//div[@id="groups_"]/input')->one()
-					->getAttribute($attribute)
-			);
+		foreach ($inputs as $field => $attributes) {
+			foreach ($attributes as $attribute => $value) {
+				$this->assertEquals($value, $dialog->query($field)->one()->getAttribute($attribute));
+			}
 		}
 	}
 
