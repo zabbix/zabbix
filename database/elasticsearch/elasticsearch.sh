@@ -14,7 +14,7 @@ ES_URL=http://localhost:9200
 # database name, prefix of index, template and pipeline names, not configurable yet
 ES_DB=""
 
-ES_SHARDS=5
+ES_SHARDS=1
 ES_REPLICAS=1
 
 if [ $# -eq 0 ]; then
