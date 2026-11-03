@@ -664,7 +664,7 @@ class CIntegrationTest extends CAPITest {
 				$provider_str = $provider['provider'].';'.
 					'value_types="'.implode(',', $provider['types']).'",'.
 					'url='.$provider['url'];
-				foreach (['username', 'password', 'db'] as $key) {
+				foreach (['username', 'password', 'db', 'date_index'] as $key) {
 					if (array_key_exists($key, $provider)) {
 						$provider_str .= ','.$key.'='.$provider[$key];
 					}

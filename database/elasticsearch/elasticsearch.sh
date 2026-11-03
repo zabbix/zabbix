@@ -1,0 +1,96 @@
+display_help()
+{
+	echo "Arguments:"
+	printf "  %-16s %s\n" "-s|--server" "Elasticsearch URL ($ES_URL)"
+	printf "  %-16s %s\n" "-S|--shards" "Number of primary shards ($ES_SHARDS)"
+	printf "  %-16s %s\n" "-r|--replicas" "Number of replicas ($ES_REPLICAS)"
+	printf "  %-16s %s\n" "-h|--help" "Help message"
+
+	exit 2
+}
+
+ES_URL=http://localhost:9200
+
+# database name, prefix of index, template and pipeline names, not configurable yet
+ES_DB=""
+
+ES_SHARDS=5
+ES_REPLICAS=1
+
+if [ $# -eq 0 ]; then
+	display_help
+fi
+
+if ! curl --version > /dev/null 2>&1; then
+	echo "This script requires curl command utility"
+	exit 1
+fi
+
+while [ $# -gt 0 ]; do
+	case $1 in
+	-s|--server)
+		shift
+		ES_URL=$1
+		;;
+	-S|--shards)
+		shift
+		ES_SHARDS=$1
+		;;
+	-r|--replicas)
+		shift
+		ES_REPLICAS=$1
+		;;
+	-h|--help)
+		display_help
+		;;
+	*)
+		display_help
+		;;
+	esac
+
+	shift
+done
+
+if ! [[ $ES_SHARDS =~ ^[1-9][0-9]*$ ]]; then
+	echo "Number of shards must be a positive integer"
+	exit 1
+fi
+
+if ! [[ $ES_REPLICAS =~ ^[0-9]+$ ]]; then
+	echo "Number of replicas must be a non-negative integer"
+	exit 1
+fi
+
+# split URL into scheme, userinfo, host (possibly bracketed IPv6), port and the rest
+ES_URL_REGEX='^([A-Za-z][A-Za-z0-9+.-]*://)?([^/?#@]*@)?(\[[^]/]*\]|[^]/?#:[]*)(:[0-9]*)?(.*)$'
+
+if [[ $ES_URL =~ $ES_URL_REGEX ]] && [ -z "${BASH_REMATCH[4]}" ]; then
+	ES_URL="${BASH_REMATCH[1]}${BASH_REMATCH[2]}${BASH_REMATCH[3]}:9200${BASH_REMATCH[5]}"
+fi
+
+ES_URL=${ES_URL%/}
+
+# same names as the server uses with the db option, <db>_<index>
+ES_INDEX_PREFIX=${ES_DB:+${ES_DB}_}
+
+ES_CURL_OPTS=(-H 'Content-Type: application/json')
+
+# creates $1-pipeline storing values sent to <index> in daily <index>-YYYY-MM-DD indexes, the server sends
+# them through it with the server option date_index=1, $2 is an optional processor executed before routing
+es_create_date_pipeline()
+{
+	cat << EOF | curl "${ES_CURL_OPTS[@]}" -w '\n' -X PUT "$ES_URL/_ingest/pipeline/$1-pipeline" --data-binary @-
+{
+	"processors": [${2:+$2,}
+		{
+			"date_index_name": {
+				"field": "clock",
+				"date_formats": ["UNIX"],
+				"index_name_prefix": "$1-",
+				"date_rounding": "d"
+			}
+		}
+	]
+}
+EOF
+}

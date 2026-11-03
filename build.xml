@@ -446,6 +446,7 @@
 		</exec>
 		<replace file="ui/include/classes/api/managers/CHistoryManager.php" token="{DBNAME}" value="${dbname}"/>
 		<replace file="src/libs/zbxhistory/history_elastic.c" token="{DBNAME}" value="${dbname}"/>
+		<replace file="database/elasticsearch/elasticsearch.sh" token="ES_DB=&quot;&quot;" value="ES_DB=&quot;${dbname}&quot;"/>
 	</target>
 
 	<target name="drop-db-hp-elasticsearch" if="hp-elasticsearch">
@@ -470,204 +471,18 @@
 			<arg line="${drop-db-args} ${hp_elasticsearch_url}/${dbname}_json"/>
 		</exec>
 		<exec executable="curl" failonerror="on">
-			<arg line="${drop-db-args} ${hp_elasticsearch_url}/_ingest/pipeline/${dbname}_json"/>
+			<arg line="${drop-db-args} ${hp_elasticsearch_url}/_ingest/pipeline/${dbname}_json-pipeline"/>
+		</exec>
+		<exec executable="curl" failonerror="on">
+			<arg line="${drop-db-args} ${hp_elasticsearch_url}/_ingest/pipeline/${dbname}_json-parse"/>
 		</exec>
 	</target>
 
 	<target name="create-db-hp-elasticsearch" depends="drop-db-hp-elasticsearch" if="hp-elasticsearch">
-		<property name="create-db-args" value="--silent --request PUT --header 'Content-Type: application/json'"/>
-		<property name="index-dbl"><![CDATA[
-{
-   "settings": {
-      "index": {
-         "number_of_replicas": 0,
-         "number_of_shards": 1
-      }
-   },
-   "mappings": {
-      "properties": {
-         "itemid": {
-            "type": "long"
-         },
-         "clock": {
-            "format": "epoch_second",
-            "type": "date"
-         },
-         "value": {
-            "type": "double"
-         }
-      }
-   }
-}
-		]]></property>
-		<property name="index-str"><![CDATA[
-{
-   "settings": {
-      "index": {
-         "number_of_replicas": 0,
-         "number_of_shards": 1
-      }
-   },
-   "mappings": {
-      "properties": {
-         "itemid": {
-            "type": "long"
-         },
-         "clock": {
-            "format": "epoch_second",
-            "type": "date"
-         },
-         "value": {
-            "fields": {
-               "analyzed": {
-                  "index": true,
-                  "type": "text",
-                  "analyzer": "standard"
-               }
-            },
-            "index": false,
-            "type": "text"
-         }
-      }
-   }
-}
-		]]></property>
-		<property name="index-log"><![CDATA[
-{
-   "settings": {
-      "index": {
-         "number_of_replicas": 0,
-         "number_of_shards": 1
-      }
-   },
-   "mappings": {
-      "properties": {
-         "itemid": {
-            "type": "long"
-         },
-         "clock": {
-            "format": "epoch_second",
-            "type": "date"
-         },
-         "value": {
-            "fields": {
-               "analyzed": {
-                  "index": true,
-                  "type": "text",
-                  "analyzer": "standard"
-               }
-            },
-            "index": false,
-            "type": "text"
-         }
-      }
-   }
-}
-		]]></property>
-		<property name="index-uint"><![CDATA[
-{
-   "settings": {
-      "index": {
-         "number_of_replicas": 0,
-         "number_of_shards": 1
-      }
-   },
-   "mappings": {
-      "properties": {
-         "itemid": {
-            "type": "long"
-         },
-         "clock": {
-            "format": "epoch_second",
-            "type": "date"
-         },
-         "value": {
-            "type": "long"
-         }
-      }
-   }
-}
-		]]></property>
-		<property name="index-text" value="${index-str}"/>
-		<property name="index-json"><![CDATA[
-{
-   "settings": {
-      "number_of_replicas": 0,
-      "number_of_shards": 1
-   },
-   "mappings": {
-      "dynamic": false,
-      "properties": {
-         "itemid": {
-            "type": "long"
-         },
-         "clock": {
-            "type": "date",
-            "format": "epoch_second"
-         },
-         "ns": {
-            "type": "long"
-         },
-         "value_parsed": {
-            "type": "flattened"
-         },
-         "value_raw": {
-            "type": "keyword",
-            "ignore_above": 1000000
-         }
-      }
-   }
-}
-		]]></property>
-		<property name="pipeline-json"><![CDATA[
-{
-   "processors": [
-      {
-         "json": {
-            "field": "value",
-            "target_field": "value_parsed",
-            "ignore_failure": true
-         }
-      },
-      {
-         "set": {
-            "if": "ctx.value_parsed == null",
-            "field": "value_raw",
-            "value": "{{{ value }}}"
-         }
-      }
-   ],
-   "on_failure": [
-      {
-         "set": {
-            "field": "value_raw",
-            "value": "{{{ value }}}"
-         }
-      }
-   ]
-}
-		]]></property>
-
-		<exec executable="curl" failonerror="on">
-			<arg line="${create-db-args} ${hp_elasticsearch_url}/${dbname}_dbl --data '${index-dbl}'"/>
-		</exec>
-		<exec executable="curl" failonerror="on">
-			<arg line="${create-db-args} ${hp_elasticsearch_url}/${dbname}_str --data '${index-str}'"/>
-		</exec>
-		<exec executable="curl" failonerror="on">
-			<arg line="${create-db-args} ${hp_elasticsearch_url}/${dbname}_log --data '${index-log}'"/>
-		</exec>
-		<exec executable="curl" failonerror="on">
-			<arg line="${create-db-args} ${hp_elasticsearch_url}/${dbname}_uint --data '${index-uint}'"/>
-		</exec>
-		<exec executable="curl" failonerror="on">
-			<arg line="${create-db-args} ${hp_elasticsearch_url}/${dbname}_text --data '${index-text}'"/>
-		</exec>
-		<exec executable="curl" failonerror="on">
-			<arg line="${create-db-args} ${hp_elasticsearch_url}/${dbname}_json --data '${index-json}'"/>
-		</exec>
-		<exec executable="curl" failonerror="on">
-			<arg line="${create-db-args} ${hp_elasticsearch_url}/_ingest/pipeline/${dbname}_json --data '${pipeline-json}'"/>
+		<exec executable="./history_all.sh" dir="database/elasticsearch" failonerror="on">
+			<arg line="--server ${hp_elasticsearch_url}"/>
+			<arg line="--shards 1"/>
+			<arg line="--replicas 0"/>
 		</exec>
 	</target>
 

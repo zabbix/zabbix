@@ -194,6 +194,12 @@
       }
     },
     {
+      "remove": {
+        "if": "ctx.value_parsed != null && !(ctx.value_parsed instanceof Map)",
+        "field": "value_parsed"
+      }
+    },
+    {
       "set": {
         "if": "ctx.value_parsed == null",
         "field": "value_raw",
