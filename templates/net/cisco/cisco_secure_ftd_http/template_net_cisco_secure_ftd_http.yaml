@@ -31,7 +31,7 @@ zabbix_export:
         The `API URL` of the Cisco Secure Firewall Threat Defense REST API, e.g., `https://ftd.example.com/api/fdm/latest`.
       vendor:
         name: Zabbix
-        version: 7.4-1
+        version: 7.4-2
       groups:
         - name: 'Templates/Network devices'
       items:
@@ -101,8 +101,8 @@ zabbix_export:
                   
                   
                   var Cisco = {
-                  	api_url: '{$CISCO.FTD.API.URL}',
-                  	http_proxy: '{$CISCO.FTD.HTTP_PROXY}',
+                  	api_url: '{{$CISCO.FTD.API.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	http_proxy: '{{$CISCO.FTD.HTTP_PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
                   	tls: new CTlsConfig('{{$HTTP.TLS.VERIFY:"Cisco Secure Firewall Threat Defense"}.regsub("^(none|peer|full)$", "\1")}'),
                   
                   	getToken: function (params) {
@@ -372,8 +372,8 @@ zabbix_export:
                   
                   
                   var Cisco = {
-                  	api_url: '{$CISCO.FTD.API.URL}',
-                  	http_proxy: '{$CISCO.FTD.HTTP_PROXY}',
+                  	api_url: '{{$CISCO.FTD.API.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  	http_proxy: '{{$CISCO.FTD.HTTP_PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
                   	tls: new CTlsConfig('{{$HTTP.TLS.VERIFY:"Cisco Secure Firewall Threat Defense"}.regsub("^(none|peer|full)$", "\1")}'),
                   
                   	getToken: function (params) {
