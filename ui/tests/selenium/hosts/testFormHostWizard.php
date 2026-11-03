@@ -111,6 +111,7 @@ class testFormHostWizard extends CWebTest {
 						'value' => '',
 						'config' => [
 							'type' => 2, // List.
+							'priority' => 11,
 							'label' => 'List',
 							'description' => 'List macro',
 							'options' => [
@@ -158,6 +159,7 @@ class testFormHostWizard extends CWebTest {
 						'value' => '',
 						'config' => [
 							'type' => 1, // Textbox.
+							'priority' => 12,
 							'label' => 'Regex',
 							'description' => 'Macro with ***REGEX***',
 							'regex' => '^-?([0-9]+|(([0-9]+)\.([0-9]+)))$'
@@ -169,6 +171,7 @@ class testFormHostWizard extends CWebTest {
 						'type' => ZBX_MACRO_TYPE_SECRET,
 						'config' => [
 							'type' => 1, // Textbox.
+							'priority' => 13,
 							'label' => 'Regex for secret macro',
 							'description' => 'Secret macro with REGEX',
 							'regex' => '^-?([0-9]+|(([0-9]+)\.([0-9]+)))$'
@@ -298,21 +301,8 @@ class testFormHostWizard extends CWebTest {
 			'xpath:.//div/section[2]/div/div/label' => 'Do not show welcome screen'
 		];
 
-		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
-		$this->query('button:Host Wizard')->one()->click();
-		$dialog = COverlayDialogElement::find()->waitUntilReady()->one();
-
-		// Check text in the form.
-		foreach ($data as $selector => $label) {
-			$this->assertEquals($label, $dialog->query($selector)->one()->getText());
-		}
-
-		// Check buttons.
-		foreach (['Cancel', 'Next'] as $button) {
-			$this->assertTrue($dialog->query('button', $button)->one()->isClickable());
-		}
-
-		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
+		$dialog = $this->selectWizardStep('welcome');
+		$this->checkStepLayout($dialog, $data, ['Cancel' => true, 'Next' => true]);
 
 		// Check checkbox.
 		$this->assertTrue($dialog->query('id:do_not_show_welcome')->one()->asCheckbox()->isChecked(false));
@@ -328,17 +318,12 @@ class testFormHostWizard extends CWebTest {
 				' collected, conditions for generating alerts, etc.) designed for your monitoring target.'
 		];
 
-		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
-		$this->query('button:Host Wizard')->one()->click();
-
 		// Open template selection page in Host Wizard.
 		$dialog = $this->selectWizardStep('template');
 		$form = $dialog->asForm();
 
-		// Check main text.
-		foreach ($data as $selector => $label) {
-			$this->assertEquals($label, $dialog->query($selector)->one()->getText());
-		}
+		// Next button is disabled until a template is selected.
+		$this->checkStepLayout($dialog, $data, ['Cancel' => true, 'Next' => false]);
 
 		// Check search field.
 		$attribute = [
@@ -367,7 +352,8 @@ class testFormHostWizard extends CWebTest {
 		// Check hintboxes.
 		$hintbox = [
 			'xpath:.//div/section[1]/div/div[3]/div[1]/label/button' => '<b>Agent-based</b> - Data is collected by'.
-				' Zabbix agent, a lightweight software `component installed on your monitoring target.<br><b>Agentless</b>'.
+				' Zabbix agent, a lightweight software `component'.
+				' installed on your monitoring target.<br><b>Agentless</b>'.
 				' - Data is collected by Zabbix server or proxy using standard protocols (e.g., SNMP, ICMP) or remote'.
 				' access methods (e.g., SSH).',
 			'xpath:.//div/section[1]/div/div[3]/div[2]/label/button' => '<b>Active</b> - Zabbix agent initiates'.
@@ -381,13 +367,6 @@ class testFormHostWizard extends CWebTest {
 			$this->assertEquals($text, $hintbox_element->getAttribute('data-hintbox-html'));
 			$this->assertTrue($hintbox_element->isClickable());
 		}
-
-		// Check buttons.
-		$this->assertFalse($dialog->query('button:Next')->one()->isClickable());
-		$this->assertTrue($dialog->query('button:Cancel')->one()->isClickable());
-
-		// Check close button.
-		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
 
 		// Simple check for filter functionality.
 		$form->getField('id:template_search_query')->fill('WIZARD');
@@ -449,7 +428,9 @@ class testFormHostWizard extends CWebTest {
 				$this->assertTrue($form->query('class:no-found')->exists());
 			}
 			else {
-				$this->assertEquals('Other ('.$filter['amount'].')', $form->query('class:section-head')->one()->getText());
+				$this->assertEquals('Other ('.$filter['amount'].')',
+						$form->query('class:section-head')->one()->getText()
+				);
 
 				// Check that only expected templates are displayed in correct order (sorted by name).
 				$this->assertEquals($filter['templates'],
@@ -508,7 +489,8 @@ class testFormHostWizard extends CWebTest {
 
 	public function testFormHostWizard_HostLayout() {
 		$data = [
-			'xpath:.//div[@class="progress-step progress-step-complete"]' => "Select a template:\n".self::WIZARD_TEMPLATE,
+			'xpath:.//div[@class="progress-step progress-step-complete"]' => "Select a template:\n".
+				self::WIZARD_TEMPLATE,
 			'xpath:.//div[@class="progress-step progress-step-current"]' => 'Create or select a host',
 			'xpath:.//div[@class="progress-step progress-step-disabled"]' => 'A few more steps',
 			'xpath:.//div/section[1]/div/div/h1' => 'Create or select a host',
@@ -518,16 +500,9 @@ class testFormHostWizard extends CWebTest {
 				' and access control.'
 		];
 
-		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
-		$this->query('button:Host Wizard')->one()->click();
-
-		// Open template selection page in Host Wizard.
+		// Open host creation step in Host Wizard.
 		$dialog = $this->selectWizardStep('host');
-
-		// Check main text.
-		foreach ($data as $selector => $label) {
-			$this->assertEquals($label, $dialog->query($selector)->one()->getText());
-		}
+		$this->checkStepLayout($dialog, $data);
 
 		// Check host and host group fields.
 		$inputs = [
@@ -548,14 +523,6 @@ class testFormHostWizard extends CWebTest {
 				$this->assertEquals($value, $dialog->query($field)->one()->getAttribute($attribute));
 			}
 		}
-
-		// Check buttons.
-		foreach (['Cancel', 'Back', 'Next'] as $button) {
-			$this->assertTrue($dialog->query('button', $button)->one()->isClickable());
-		}
-
-		// Check close button.
-		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
 	}
 
 	public function getHostGroupLayoutData() {
@@ -586,7 +553,8 @@ class testFormHostWizard extends CWebTest {
 	 */
 	public function testFormHostWizard_HostGroupLayout($data) {
 		$page_data = [
-			'xpath:.//div[@class="progress-step progress-step-complete"]' => "Select a template:\n".self::WIZARD_TEMPLATE,
+			'xpath:.//div[@class="progress-step progress-step-complete"]' => "Select a template:\n".
+				self::WIZARD_TEMPLATE,
 			'xpath:.//div[@class="progress-step progress-step-current"]' => $data['progress'],
 			'xpath:.//div[@class="progress-step progress-step-disabled"]' => 'A few more steps',
 			'xpath:.//div/section[1]/div/div/h1' => 'Create or select a host',
@@ -598,19 +566,14 @@ class testFormHostWizard extends CWebTest {
 				' existing host groups, or enter a new host group name.'
 		];
 
-		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
-		$this->query('button:Host Wizard')->one()->click();
-
 		// Open host creation step in Host Wizard and fill only the host name.
 		$dialog = $this->selectWizardStep('host_group', self::WIZARD_TEMPLATE, $data['host']);
-
-		// Check main text.
-		foreach ($page_data as $selector => $label) {
-			$this->assertEquals($label, $dialog->query($selector)->one()->getText());
-		}
+		$this->checkStepLayout($dialog, $page_data);
 
 		// Host name is always mandatory, host groups - only for a new host.
-		$this->assertTrue($dialog->query('xpath:(.//div/section[2]//label)[1]')->one()->hasClass('form-label-asterisk'));
+		$this->assertTrue($dialog->query('xpath:(.//div/section[2]//label)[1]')->one()
+				->hasClass('form-label-asterisk')
+		);
 		$this->assertEquals($data['groups_required'],
 				$dialog->query('xpath:(.//div/section[2]//label)[2]')->one()->hasClass('form-label-asterisk')
 		);
@@ -637,14 +600,6 @@ class testFormHostWizard extends CWebTest {
 					->getAttribute($attribute)
 			);
 		}
-
-		// Check buttons.
-		foreach (['Cancel', 'Back', 'Next'] as $button) {
-			$this->assertTrue($dialog->query('button', $button)->one()->isClickable());
-		}
-
-		// Check close button.
-		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
 	}
 
 	public function getInstallAgentLayoutData() {
@@ -663,7 +618,8 @@ class testFormHostWizard extends CWebTest {
 					'readme_title' => 'Set up Zabbix agent on your monitoring target by executing the following script'.
 						' [bash under root]:',
 					'scripts' => [
-						'$(command -v curl || echo $(command -v wget) -O -) https://cdn.zabbix.com/scripts/install-zabbix.sh'.
+						'$(command -v curl || echo $(command -v wget) -O -)'.
+							' https://cdn.zabbix.com/scripts/install-zabbix.sh'.
 							' | bash -s -- --version 8.0 --server-host \'192.0.2.1:10051\' --hostname \'TEST\''.
 							' --psk-identity \'TEST PSK\' --psk {PSK}'
 					]
@@ -677,7 +633,8 @@ class testFormHostWizard extends CWebTest {
 					'readme_title' => 'Set up Zabbix agent on your monitoring target by executing the following'.
 						' PowerShell script [with administrator permissions]:',
 					'scripts' => [
-						'Invoke-WebRequest -Uri https://cdn.zabbix.com/scripts/install-zabbix.ps1 -OutFile install-zabbix.ps1',
+						'Invoke-WebRequest -Uri https://cdn.zabbix.com/scripts/install-zabbix.ps1'.
+							' -OutFile install-zabbix.ps1',
 						'powershell -executionpolicy bypass .\install-zabbix.ps1 -zabbixVersion 8.0'.
 							' -serverHost \'192.0.2.1:10051\' -hostName \'TEST\' -pskIdentity \'TEST` PSK\' -psk {PSK}'
 					]
@@ -730,14 +687,8 @@ class testFormHostWizard extends CWebTest {
 			'xpath:.//div/section[1]/div/div/p[2]' => 'Skip OS selection if you already have Zabbix agent installed.'
 		];
 
-		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
-		$this->query('button:Host Wizard')->one()->click();
 		$dialog = $this->selectWizardStep('install_agent', self::WIZARD_TEMPLATE_AGENT);
-
-		// Check main text.
-		foreach ($page_data as $selector => $label) {
-			$this->assertEquals($label, $dialog->query($selector)->one()->getText());
-		}
+		$this->checkStepLayout($dialog, $page_data);
 
 		$this->assertEquals(['Add host interface', 'Configure host'],
 				$dialog->query('xpath:.//div[@class="progress-step"]')->all()->asText()
@@ -760,7 +711,8 @@ class testFormHostWizard extends CWebTest {
 		);
 
 		// Check hints, for a new host PSK fields are displayed and existing encryption warning is hidden.
-		$this->assertEquals(['Enter the IP/DNS address and port of your Zabbix server, proxy, or cluster configuration.',
+		$this->assertEquals(['Enter the IP/DNS address and port of your Zabbix server, proxy, or cluster'.
+				' configuration.',
 				'Enter a unique name that Zabbix components will use to recognize the pre-shared key.',
 				'Avoid including sensitive data.', 'Generate a secret pre-shared key hexadecimal string.'],
 				$dialog->query('class:form-fields-hint')->all()->asText()
@@ -863,13 +815,6 @@ class testFormHostWizard extends CWebTest {
 
 			$this->assertEquals($data['links'], $hrefs);
 		}
-
-		// Check buttons.
-		foreach (['Cancel', 'Back', 'Next'] as $button) {
-			$this->assertTrue($dialog->getFooter()->query('button', $button)->one()->isClickable());
-		}
-
-		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
 	}
 
 	public function getHostInterfaceLayoutData() {
@@ -881,11 +826,14 @@ class testFormHostWizard extends CWebTest {
 					'page_data' => [
 						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
 							.self::WIZARD_TEMPLATE_SNMP,
-						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
+						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
+							"\nTEST (new)",
 						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
 						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_SNMP.')'.
-							' requires the Simple Network Management Protocol (SNMP) interface to be added to the host (TEST).',
+						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.
+							self::WIZARD_TEMPLATE_SNMP.')'.
+							' requires the Simple Network Management Protocol (SNMP) interface to be added'.
+							' to the host (TEST).',
 						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: SNMP must be configured and enabled on your'.
 							' monitoring target.',
 						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address, port, and'.
@@ -940,11 +888,14 @@ class testFormHostWizard extends CWebTest {
 					'page_data' => [
 						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
 							.self::WIZARD_TEMPLATE_SNMP,
-						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
+						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
+							"\nTEST (new)",
 						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
 						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_SNMP.')'.
-							' requires the Simple Network Management Protocol (SNMP) interface to be added to the host (TEST).',
+						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.
+							self::WIZARD_TEMPLATE_SNMP.')'.
+							' requires the Simple Network Management Protocol (SNMP) interface to be added'.
+							' to the host (TEST).',
 						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: SNMP must be configured and enabled on your'.
 							' monitoring target.',
 						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address, port, and'.
@@ -999,11 +950,14 @@ class testFormHostWizard extends CWebTest {
 					'page_data' => [
 						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
 							.self::WIZARD_TEMPLATE_SNMP,
-						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
+						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
+							"\nTEST (new)",
 						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
 						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_SNMP.')'.
-							' requires the Simple Network Management Protocol (SNMP) interface to be added to the host (TEST).',
+						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.
+							self::WIZARD_TEMPLATE_SNMP.')'.
+							' requires the Simple Network Management Protocol (SNMP) interface to be added'.
+							' to the host (TEST).',
 						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: SNMP must be configured and enabled on your'.
 							' monitoring target.',
 						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address, port, and'.
@@ -1069,11 +1023,14 @@ class testFormHostWizard extends CWebTest {
 					'page_data' => [
 						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
 							.self::WIZARD_TEMPLATE_SNMP,
-						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
+						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
+							"\nTEST (new)",
 						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
 						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_SNMP.')'.
-							' requires the Simple Network Management Protocol (SNMP) interface to be added to the host (TEST).',
+						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.
+							self::WIZARD_TEMPLATE_SNMP.')'.
+							' requires the Simple Network Management Protocol (SNMP) interface to be added'.
+							' to the host (TEST).',
 						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: SNMP must be configured and enabled on your'.
 							' monitoring target.',
 						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address, port, and'.
@@ -1146,11 +1103,14 @@ class testFormHostWizard extends CWebTest {
 					'page_data' => [
 						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
 							.self::WIZARD_TEMPLATE_SNMP,
-						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
+						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
+							"\nTEST (new)",
 						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
 						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_SNMP.')'.
-							' requires the Simple Network Management Protocol (SNMP) interface to be added to the host (TEST).',
+						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.
+							self::WIZARD_TEMPLATE_SNMP.')'.
+							' requires the Simple Network Management Protocol (SNMP) interface to be added'.
+							' to the host (TEST).',
 						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: SNMP must be configured and enabled on your'.
 							' monitoring target.',
 						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address, port, and'.
@@ -1228,11 +1188,14 @@ class testFormHostWizard extends CWebTest {
 					'page_data' => [
 						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
 							.self::WIZARD_TEMPLATE_IPMI,
-						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
+						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
+							"\nTEST (new)",
 						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
 						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_IPMI.')'.
-							' requires the Intelligent Platform Management Interface (IPMI) to be added to the host (TEST).',
+						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.
+							self::WIZARD_TEMPLATE_IPMI.')'.
+							' requires the Intelligent Platform Management Interface (IPMI) to be added'.
+							' to the host (TEST).',
 						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: IPMI must be configured and enabled on your'.
 							' monitoring target.',
 						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address and port of'.
@@ -1243,7 +1206,8 @@ class testFormHostWizard extends CWebTest {
 						'xpath:.//div[@class="form-description markdown"]/p[2]' => 'For more details, see IPMI checks'
 					],
 					'links' => [
-						'IPMI checks' => 'https://www.zabbix.com/documentation/8.0/en/manual/config/items/itemtypes/ipmi'
+						'IPMI checks' => 'https://www.zabbix.com/documentation/8.0/en/'.
+							'manual/config/items/itemtypes/ipmi'
 					],
 					'inputs' => [
 						'xpath:.//input[@id="interfaces_0_address"]' => [
@@ -1280,31 +1244,37 @@ class testFormHostWizard extends CWebTest {
 					'page_data' => [
 						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
 							.self::WIZARD_TEMPLATE_JMX,
-						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
+						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
+							"\nTEST (new)",
 						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
 						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_JMX.')'.
+						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.
+							self::WIZARD_TEMPLATE_JMX.')'.
 							' requires the Java Management Extensions (JMX) interface to be added to the host (TEST).',
 						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: JMX must be configured and enabled on your'.
 							' monitoring target.',
 						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address and port of'.
 							' your JMX-enabled monitoring target.',
 						'xpath:.//div[@class="form-description markdown"]/h4' => 'Enable remote JMX monitoring',
-						'xpath:.//div[@class="form-description markdown"]/p[1]' => '1. Install Java Gateway on the same'.
-							' machine running Zabbix server by following the instructions in Zabbix documentation',
+						'xpath:.//div[@class="form-description markdown"]/p[1]' => '1. Install Java Gateway'.
+							' on the same machine running Zabbix server by following the instructions'.
+							' in Zabbix documentation',
 						'xpath:.//div[@class="form-description markdown"]/p[2]' => '2. Configure your Java application'.
 							' to support remote JMX monitoring. For example:',
-						'xpath:.//div[@class="form-description markdown"]/pre' => "JAVA_OPTS=\"-Dcom.sun.management.jmxremote".
+						'xpath:.//div[@class="form-description markdown"]/pre' => "JAVA_OPTS=\"".
+							"-Dcom.sun.management.jmxremote".
 							" \\\n-Dcom.sun.management.jmxremote.local.only=false".
 							" \\\n-Dcom.sun.management.jmxremote.port=<JMX port>".
 							" \\\n-Dcom.sun.management.jmxremote.rmi.port=<JMX port>".
 							" \\\n-Dcom.sun.management.jmxremote.authenticate=false".
 							" \\\n-Dcom.sun.management.jmxremote.ssl=false".
 							" \\\n-Djava.rmi.server.hostname=<JMX address>\"",
-						'xpath:.//div[@class="form-description markdown"]/p[3]' => 'For more details, see JMX monitoring'
+						'xpath:.//div[@class="form-description markdown"]/p[3]' => 'For more details, see'.
+							' JMX monitoring'
 					],
 					'links' => [
-						'Zabbix documentation' => 'https://www.zabbix.com/documentation/8.0/en/manual/config/items/itemtypes/jmx_monitoring',
+						'Zabbix documentation' => 'https://www.zabbix.com/documentation/8.0/en/'.
+							'manual/config/items/itemtypes/jmx_monitoring',
 						'JMX monitoring' => 'https://www.zabbix.com/documentation/8.0/en/manual/concepts/java'
 					],
 					'inputs' => [
@@ -1327,11 +1297,13 @@ class testFormHostWizard extends CWebTest {
 					'page_data' => [
 						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
 							.self::WIZARD_TEMPLATE_AGENT,
-						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
+						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
+							"\nTEST (new)",
 						'xpath:.//div[@class="progress-step progress-step-complete"][3]' => 'Install Zabbix agent',
 						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
 						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_AGENT.')'.
+						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.
+							self::WIZARD_TEMPLATE_AGENT.')'.
 							' requires the Agent interface to be added to the host (TEST).',
 						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: Agent must be configured and enabled on your'.
 							' monitoring target.',
@@ -1357,10 +1329,7 @@ class testFormHostWizard extends CWebTest {
 	 * @dataProvider getHostInterfaceLayoutData
 	 */
 	public function testFormHostWizard_HostInterfaceLayout($data) {
-		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
-		$this->query('button:Host Wizard')->one()->click();
-
-		// Open template selection page in Host Wizard.
+		// Open host interface step in Host Wizard.
 		$dialog = $this->selectWizardStep('interface', $data['template'], 'TEST', 'TEST',
 				array_key_exists('install_agent', $data)
 		);
@@ -1383,10 +1352,7 @@ class testFormHostWizard extends CWebTest {
 			}
 		}
 
-		// Check main text.
-		foreach ($data['page_data'] as $selector => $label) {
-			$this->assertEquals($label, $dialog->query($selector)->one()->getText());
-		}
+		$this->checkStepLayout($dialog, $data['page_data']);
 
 		// Check link to documentation.
 		if (array_key_exists('links', $data)) {
@@ -1400,11 +1366,6 @@ class testFormHostWizard extends CWebTest {
 			foreach ($attributes as $attribute => $value) {
 				$this->assertEquals($value, $dialog->query($field)->one()->getAttribute($attribute));
 			}
-		}
-
-		// Check buttons.
-		foreach (['Cancel', 'Back', 'Next'] as $button) {
-			$this->assertTrue($dialog->query('button', $button)->one()->isClickable());
 		}
 
 		// Check dropdowns.
@@ -1424,9 +1385,6 @@ class testFormHostWizard extends CWebTest {
 				$this->assertTrue($checkbox->isChecked($value['checked']));
 			}
 		}
-
-		// Check close button.
-		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
 	}
 
 	public function getAgentInterfaceValidationData() {
@@ -1659,7 +1617,8 @@ class testFormHostWizard extends CWebTest {
 					'submit_form' => true,
 					'check_back' => true,
 					'fields' => [
-						'id:interfaces_0_address' => '\';UPDATE users SET username = \'NewAdmin\' WHERE username = \'Admin\'; -- \''
+						'id:interfaces_0_address' => '\';UPDATE users SET username = \'NewAdmin\''.
+							' WHERE username = \'Admin\'; -- \''
 					]
 				]
 			]
@@ -2098,7 +2057,8 @@ class testFormHostWizard extends CWebTest {
 					'submit_form' => true,
 					'check_back' => true,
 					'fields' => [
-						'id:interfaces_0_details_authpassphrase' => '\';UPDATE users SET username=\'NewAdmin\' WHERE username=\'Admin\';--',
+						'id:interfaces_0_details_authpassphrase' => '\';UPDATE users SET username=\'NewAdmin\''.
+							' WHERE username=\'Admin\';--',
 						'id:interfaces_0_details_privpassphrase' => '\' OR 1=1 -- -'
 					]
 				]
@@ -2362,7 +2322,8 @@ class testFormHostWizard extends CWebTest {
 					'submit_form' => true,
 					'check_back' => true,
 					'fields' => [
-						'id:interfaces_0_address' => '\';UPDATE users SET username = \'NewAdmin\' WHERE username = \'Admin\'; -- \''
+						'id:interfaces_0_address' => '\';UPDATE users SET username = \'NewAdmin\''.
+							' WHERE username = \'Admin\'; -- \''
 					]
 				]
 			]
@@ -2431,31 +2392,18 @@ class testFormHostWizard extends CWebTest {
 				' Host Wizard. Are you sure you want to cancel?'
 		];
 
-		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
-		$this->query('button:Host Wizard')->one()->click();
-
 		// Open Host Wizard step after template is selected, and click cancel to see cancellation screen.
 		$dialog = $this->selectWizardStep('host');
 		$dialog->getFooter()->query('button:Cancel')->one()->waitUntilClickable()->click();
 
-		// Check text in the form.
 		$dialog_cancel = COverlayDialogElement::find()->waitUntilReady()->one();
-		foreach ($data as $selector => $label) {
-			$this->assertEquals($label, $dialog_cancel->query($selector)->one()->getText());
-		}
-
-		// Check buttons.
-		foreach (['Yes', 'No'] as $button) {
-			$this->assertTrue($dialog_cancel->query('button', $button)->one()->isClickable());
-		}
-
-		// Check close button.
-		$this->assertTrue($dialog_cancel->query('class:btn-overlay-close')->one()->isClickable());
+		$this->checkStepLayout($dialog_cancel, $data, ['Yes' => true, 'No' => true]);
 	}
 
 	public function testFormHostWizard_ConfigureHostLayout() {
 		$data = [
-			'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n".self::WIZARD_TEMPLATE,
+			'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n".
+				self::WIZARD_TEMPLATE,
 			'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
 			'xpath:.//div[@class="progress-step progress-step-current"]' => 'Configure host',
 			'xpath:.//div/section[1]/div/div/h1' => 'Configure host(1/2)',
@@ -2464,31 +2412,19 @@ class testFormHostWizard extends CWebTest {
 			'xpath:.//div[@class="js-readme"]' => self::README_TEST
 		];
 
-		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
-		$this->query('button:Host Wizard')->one()->click();
 		$dialog = $this->selectWizardStep('configure');
-
-		// Check the text in configure form.
-		foreach ($data as $selector => $label) {
-			$this->assertEquals($label, $dialog->query($selector)->one()->getText());
-		}
-
-		// Check the buttons.
-		foreach (['Cancel', 'Back', 'Next'] as $button) {
-			$this->assertTrue($dialog->query('button', $button)->one()->isClickable());
-		}
-
-		// Check close button.
-		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
+		$this->checkStepLayout($dialog, $data);
 	}
 
 	public function testFormHostWizard_ConfigureMacrosLayout() {
 		$data = [
-			'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n".self::WIZARD_TEMPLATE,
+			'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n".
+				self::WIZARD_TEMPLATE,
 			'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
 			'xpath:.//div[@class="progress-step progress-step-current"]' => 'Configure host',
 			'xpath:.//div/section[1]/div/div/h1' => 'Configure host(2/2)',
-			'xpath:.//div/section[1]/div/div/p[1]' => 'To complete the setup, configure the following variables (host macros).'
+			'xpath:.//div/section[1]/div/div/p[1]' => 'To complete the setup, configure the following variables'.
+				' (host macros).'
 		];
 
 		// Macros data for the test template.
@@ -2578,22 +2514,10 @@ class testFormHostWizard extends CWebTest {
 			]
 		];
 
-		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
-		$this->query('button:Host Wizard')->one()->click();
-
 		// Open Host Wizard step with macros and get the element.
 		$dialog = $this->selectWizardStep('macros');
 		$form = $dialog->asForm();
-
-		// Check text in the form.
-		foreach ($data as $selector => $label) {
-			$this->assertEquals($label, $dialog->query($selector)->one()->getText());
-		}
-
-		// Check buttons.
-		foreach (['Cancel', 'Back', 'Next'] as $button) {
-			$this->assertTrue($dialog->query('button', $button)->one()->isClickable());
-		}
+		$this->checkStepLayout($dialog, $data);
 
 		$text_area_attributes = [
 			'placeholder' => 'value',
@@ -2901,9 +2825,6 @@ class testFormHostWizard extends CWebTest {
 	 * @dataProvider getMacroValidationData
 	 */
 	public function testFormHostWizard_MacroInlineValidation($data) {
-		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
-		$this->query('button:Host Wizard')->one()->click();
-
 		// Open Host Wizard step with macros.
 		$dialog = $this->selectWizardStep('macros');
 		$form = $dialog->asForm();
@@ -2939,43 +2860,30 @@ class testFormHostWizard extends CWebTest {
 
 	public function testFormHostWizard_CreateLayout() {
 		$data = [
-			'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n".self::WIZARD_TEMPLATE_EMPTY,
+			'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n".
+				self::WIZARD_TEMPLATE_EMPTY,
 			'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
 			'xpath:.//div[@class="progress-step progress-step-current"]' => 'Configure host',
 			'xpath:.//div/section[1]/div/div/h1' => 'Configure host',
 			'xpath:.//div/section[1]/div/div/p[1]' => 'Click Create to complete the setup.'
 		];
 
-		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
-		$this->query('button:Host Wizard')->one()->click();
 		$dialog = $this->selectWizardStep('success', self::WIZARD_TEMPLATE_EMPTY);
-
-		// Check text in the form.
-		foreach ($data as $selector => $label) {
-			$this->assertEquals($label, $dialog->query($selector)->one()->getText());
-		}
-
-		// Check buttons.
-		foreach (['Cancel', 'Create', 'Back'] as $button) {
-			$this->assertTrue($dialog->query('button', $button)->one()->isClickable());
-		}
-
-		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
+		$this->checkStepLayout($dialog, $data, ['Cancel' => true, 'Back' => true, 'Create' => true]);
 	}
 
 	public function testFormHostWizard_CompleteLayout() {
 		$host = 'Host created by Host Wizard';
 		$data = [
-			'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n".self::WIZARD_TEMPLATE_EMPTY,
+			'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n".
+				self::WIZARD_TEMPLATE_EMPTY,
 			'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\n".$host,
 			'xpath:.//div[@class="progress-step progress-step-complete"][3]' => 'Configure host',
 			'xpath:.//div/section[1]/div/div/h1' => 'Configuration complete',
-			'xpath:.//div/section[1]/div/div/p[1]' => 'Click Finish to navigate to the Latest data section and view the'.
-				' most recent data for your host ('.$host.').'
+			'xpath:.//div/section[1]/div/div/p[1]' => 'Click Finish to navigate to the Latest data section'.
+				' and view the most recent data for your host ('.$host.').'
 		];
 
-		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
-		$this->query('button:Host Wizard')->one()->click();
 		$dialog = $this->selectWizardStep('success', self::WIZARD_TEMPLATE_EMPTY, $host, 'Zabbix servers');
 		$footer = $dialog->getFooter();
 
@@ -2984,20 +2892,11 @@ class testFormHostWizard extends CWebTest {
 		$dialog->query('xpath:.//h1[text()="Configuration complete"]')->waitUntilVisible();
 		$this->assertMessage(TEST_GOOD, 'Host added successfully');
 
-		// Check text in the form.
-		foreach ($data as $selector => $label) {
-			$this->assertEquals($label, $dialog->query($selector)->one()->getText());
-		}
+		// It is not possible to return or cancel after the host is created.
+		$this->checkStepLayout($dialog, $data, ['Cancel' => false, 'Back' => false, 'Finish' => true]);
 
 		// Check that no step is marked as current anymore.
 		$this->assertFalse($dialog->query('xpath:..//div[@class="progress-step progress-step-current"]')->exists());
-
-		// Check buttons, it is not possible to return or cancel after the host is created.
-		foreach (['Back' => false, 'Cancel' => false, 'Finish' => true] as $button => $displayed) {
-			$this->assertEquals($displayed, $footer->query('button', $button)->one()->isDisplayed());
-		}
-
-		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
 
 		// Check that host is created and linked to the selected template.
 		$hostid = CDBHelper::getValue('SELECT hostid FROM hosts WHERE host='.zbx_dbstr($host));
@@ -3025,8 +2924,6 @@ class testFormHostWizard extends CWebTest {
 	 * @param boolean $agent       true, if "Install Zabbix agent" step should be skipped (agent templates)
 	 */
 	protected function checkInterfaceInlineValidation($data, $template, $agent = false) {
-		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
-		$this->query('button:Host Wizard')->one()->click();
 		$dialog = $this->selectWizardStep('interface', $template, 'TEST', 'TEST', $agent);
 
 		// Switch SNMP version and security level.
@@ -3091,9 +2988,28 @@ class testFormHostWizard extends CWebTest {
 	}
 
 	/**
-	 * Proceed to specific step and return COverlayDialog element.
+	 * Check texts on the current Host Wizard step, footer buttons and close button.
 	 *
-	 * @param string $step    template, host, host_group, install_agent, interface, configure, macros, success
+	 * @param CElement $dialog     Host Wizard dialog
+	 * @param array    $texts      selector => expected text
+	 * @param array    $buttons    button label => true if button is clickable, false if hidden or disabled
+	 */
+	protected function checkStepLayout($dialog, $texts, $buttons = ['Cancel' => true, 'Back' => true, 'Next' => true]) {
+		foreach ($texts as $selector => $text) {
+			$this->assertEquals($text, $dialog->query($selector)->one()->getText());
+		}
+
+		foreach ($buttons as $button => $clickable) {
+			$this->assertEquals($clickable, $dialog->getFooter()->query('button', $button)->one()->isClickable());
+		}
+
+		$this->assertTrue($dialog->query('class:btn-overlay-close')->one()->isClickable());
+	}
+
+	/**
+	 * Open Host Wizard, proceed to specific step and return COverlayDialog element.
+	 *
+	 * @param string $step    welcome, template, host, host_group, install_agent, interface, configure, macros, success
 	 * @param string $template    name of the template to select
 	 * @param string $host    name of the host
 	 * @param string $host_group    name of the host group
@@ -3101,8 +3017,16 @@ class testFormHostWizard extends CWebTest {
 	 *
 	 * @return COverlayDialogElement
 	 */
-	protected function selectWizardStep($step, $template = self::WIZARD_TEMPLATE, $host = 'TEST', $host_group = 'TEST', $agent = false) {
+	protected function selectWizardStep($step, $template = self::WIZARD_TEMPLATE, $host = 'TEST', $host_group = 'TEST',
+			$agent = false) {
+		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
+		$this->query('button:Host Wizard')->one()->click();
 		$dialog = COverlayDialogElement::find()->waitUntilReady()->one();
+
+		if ($step === 'welcome') {
+			return $dialog;
+		}
+
 		$dialog->getFooter()->query('button:Next')->one()->click();
 
 		if ($step !== 'template') {
