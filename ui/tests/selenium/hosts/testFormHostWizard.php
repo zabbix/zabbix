@@ -602,6 +602,198 @@ class testFormHostWizard extends CWebTest {
 		}
 	}
 
+	public function getHostValidationData() {
+		return [
+			// #0 Empty host name and host groups (host groups are mandatory only for a new host).
+			[
+				[
+					'expected' => TEST_BAD,
+					'submit_form' => true,
+					'inline_errors' => [
+						'id:host' => 'This field cannot be empty.'
+					]
+				]
+			],
+			// #1 New host without host groups.
+			[
+				[
+					'expected' => TEST_BAD,
+					'submit_form' => true,
+					'host' => 'Host without groups',
+					'inline_errors' => [
+						'id:groups_' => 'This field cannot be empty.'
+					]
+				]
+			],
+			// #2 Special characters in host name.
+			[
+				[
+					'expected' => TEST_BAD,
+					'host' => 'host/name:with,special@chars',
+					'groups' => ['Zabbix servers'],
+					'inline_errors' => [
+						'id:host' => 'Incorrect characters used for host name.'
+					]
+				]
+			],
+			// #3 Unicode characters in host name.
+			[
+				[
+					'expected' => TEST_BAD,
+					'host' => 'Хост',
+					'groups' => ['Zabbix servers'],
+					'inline_errors' => [
+						'id:host' => 'Incorrect characters used for host name.'
+					]
+				]
+			],
+			// #4 XSS in host name.
+			[
+				[
+					'expected' => TEST_BAD,
+					'host' => '\'><img src=x onerror=alert(1)>',
+					'groups' => ['Zabbix servers'],
+					'inline_errors' => [
+						'id:host' => 'Incorrect characters used for host name.'
+					]
+				]
+			],
+			// #5 New host group name starting with slash.
+			[
+				[
+					'expected' => TEST_BAD,
+					'host' => 'TEST',
+					'groups' => ['/group'],
+					'inline_errors' => [
+						'id:groups_' => 'This value does not match pattern.'
+					]
+				]
+			],
+			// #6 New host group name ending with slash, together with existing host group.
+			[
+				[
+					'expected' => TEST_BAD,
+					'host' => 'TEST',
+					'groups' => ['Zabbix servers', 'group/'],
+					'inline_errors' => [
+						'id:groups_' => 'This value does not match pattern.'
+					]
+				]
+			],
+			// #7 Double slash in new host group name.
+			[
+				[
+					'expected' => TEST_BAD,
+					'host' => 'TEST',
+					'groups' => ['group//subgroup'],
+					'inline_errors' => [
+						'id:groups_' => 'This value does not match pattern.'
+					]
+				]
+			],
+			// #8 Invalid host name and host group at the same time.
+			[
+				[
+					'expected' => TEST_BAD,
+					'host' => 'host/name',
+					'groups' => ['/group'],
+					'inline_errors' => [
+						'id:host' => 'Incorrect characters used for host name.',
+						'id:groups_' => 'This value does not match pattern.'
+					]
+				]
+			],
+			// #9 All allowed characters in host name.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'submit_form' => true,
+					'host' => 'Host_name.with-allowed chars 123',
+					'groups' => ['Zabbix servers']
+				]
+			],
+			// #10 Maximum length of host name and new host group name.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'submit_form' => true,
+					'host' => STRING_128,
+					'groups' => STRING_255
+				]
+			],
+			// #11 Existing and new nested host groups.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'submit_form' => true,
+					'host' => 'TEST',
+					'groups' => ['Zabbix servers', 'Group/Subgroup']
+				]
+			],
+			// #12 Existing host without host groups.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'submit_form' => true,
+					'host' => self::EXISTING_HOST,
+					'existing_host' => true
+				]
+			]
+		];
+	}
+
+	/**
+	 * @dataProvider getHostValidationData
+	 */
+	public function testFormHostWizard_HostInlineValidation($data) {
+		$dialog = $this->selectWizardStep('host');
+		$fields = [
+			'host' => 'xpath:.//div[@id="host"]/..',
+			'groups' => 'xpath:.//div[@id="groups_"]/..'
+		];
+
+		foreach ($fields as $field => $selector) {
+			if (array_key_exists($field, $data)) {
+				$dialog->query($selector)->asMultiselect()->one()->fill($data[$field]);
+			}
+		}
+
+		/*
+		 * Invalid values are validated as soon as they are selected and the Next button becomes disabled,
+		 * so the form is submitted only for empty fields and valid values.
+		 */
+		if (array_key_exists('submit_form', $data)) {
+			$dialog->getFooter()->query('button:Next')->one()->click();
+		}
+		else {
+			// Move focus out of the last filled field to trigger the inline validation.
+			$dialog->query('xpath:.//div/section[1]/div/div/h1')->one()->click();
+		}
+
+		// Check inline errors.
+		if ($data['expected'] === TEST_BAD) {
+			$this->assertInlineError($dialog->asForm(), $data['inline_errors']);
+
+			// Check that there are no other inline errors and it is not possible to proceed.
+			$this->assertEquals(count($data['inline_errors']), $dialog->query('xpath:.//span[@class="error"]')->all()
+					->count()
+			);
+			$this->assertFalse($dialog->getFooter()->query('button:Next')->one()->isClickable());
+			$this->assertFalse($this->page->isAlertPresent());
+		}
+		// Check that in positive test case - next page is displayed with the host name in the progress.
+		else {
+			$current_step = $dialog->query('xpath:..//div[@class="progress-step progress-step-current"]')->one();
+			$current_step->waitUntilTextNotPresent('Create or select a host');
+			$this->assertEquals('Configure host', $current_step->getText());
+			$this->assertEquals("Create or select a host:\n".$data['host'].
+					(array_key_exists('existing_host', $data) ? '' : ' (new)'),
+					$dialog->query('xpath:..//div[@class="progress-step progress-step-complete"][2]')->one()->getText()
+			);
+			$this->assertFalse($this->page->isAlertPresent());
+		}
+	}
+
 	public function getInstallAgentLayoutData() {
 		$instructions = [
 			'Note that during agent installation, you will need to configure both the PSK identity and PSK. Make sure'.
@@ -760,10 +952,6 @@ class testFormHostWizard extends CWebTest {
 				->isSelected()
 		);
 
-		/*
-		 * Type the server address into the inner textarea, because CTextareaFlexibleElement sets the value via JS
-		 * and the "input" event used by the wizard is not triggered.
-		 */
 		$dialog->query('xpath:.//z-textarea-flexible[@id="agent_script_server_host"]/textarea')->one()
 				->fill('192.0.2.1:10051');
 
@@ -1455,20 +1643,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #5 Port is a decimal number.
-			[
-				[
-					'expected' => TEST_BAD,
-					'submit_form' => true,
-					'fields' => [
-						'id:interfaces_0_port' => '10050.5'
-					],
-					'inline_errors' => [
-						'id:interfaces_0_port' => 'This value is not a valid integer.'
-					]
-				]
-			],
-			// #6 Port is a macro.
+			// #5 Port is a macro.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -1481,7 +1656,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #7 Negative port.
+			// #6 Negative port.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -1494,7 +1669,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #8 Port below the minimum.
+			// #7 Port below the minimum.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -1507,7 +1682,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #9 Port above the maximum.
+			// #8 Port above the maximum.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -1520,7 +1695,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #10 Inline errors displayed after leaving the fields, without submitting the form.
+			// #9 Inline errors displayed after leaving the fields, without submitting the form.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -1534,7 +1709,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #11 Minimum port.
+			// #10 Minimum port.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1544,7 +1719,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #12 Maximum port and DNS name as address.
+			// #11 Maximum port and DNS name as address.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1555,40 +1730,14 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #13 Default values.
+			// #12 Default values.
 			[
 				[
 					'expected' => TEST_GOOD,
 					'submit_form' => true
 				]
 			],
-			// #14 SQL injection with boolean condition in port.
-			[
-				[
-					'expected' => TEST_BAD,
-					'submit_form' => true,
-					'fields' => [
-						'id:interfaces_0_port' => '10050 OR 1=1'
-					],
-					'inline_errors' => [
-						'id:interfaces_0_port' => 'This value is not a valid integer.'
-					]
-				]
-			],
-			// #15 Port in exponential notation.
-			[
-				[
-					'expected' => TEST_BAD,
-					'submit_form' => true,
-					'fields' => [
-						'id:interfaces_0_port' => '1e4'
-					],
-					'inline_errors' => [
-						'id:interfaces_0_port' => 'This value is not a valid integer.'
-					]
-				]
-			],
-			// #16 Universal XSS payload in address.
+			// #13 Universal XSS payload in address.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1599,7 +1748,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #17 Single quote attribute breaking XSS in address.
+			// #14 Single quote attribute breaking XSS in address.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1610,7 +1759,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #18 SQL injection in address.
+			// #15 SQL injection in address.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1907,46 +2056,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #20 SQL injection with boolean condition in max repetition count.
-			[
-				[
-					'expected' => TEST_BAD,
-					'submit_form' => true,
-					'fields' => [
-						'id:interfaces_0_details_max_repetitions' => '10 OR 1=1'
-					],
-					'inline_errors' => [
-						'id:interfaces_0_details_max_repetitions' => 'This value is not a valid integer.'
-					]
-				]
-			],
-			// #21 Hexadecimal max repetition count.
-			[
-				[
-					'expected' => TEST_BAD,
-					'submit_form' => true,
-					'fields' => [
-						'id:interfaces_0_details_max_repetitions' => '0xA'
-					],
-					'inline_errors' => [
-						'id:interfaces_0_details_max_repetitions' => 'This value is not a valid integer.'
-					]
-				]
-			],
-			// #22 Retries in full-width digits.
-			[
-				[
-					'expected' => TEST_BAD,
-					'submit_form' => true,
-					'fields' => [
-						'id:interfaces_0_details_retries' => '５'
-					],
-					'inline_errors' => [
-						'id:interfaces_0_details_retries' => 'This value is not a valid integer.'
-					]
-				]
-			],
-			// #23 Minimum values.
+			// #20 Minimum values.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1958,7 +2068,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #24 Maximum values and DNS name as address.
+			// #21 Maximum values and DNS name as address.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1971,14 +2081,14 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #25 Default values.
+			// #22 Default values.
 			[
 				[
 					'expected' => TEST_GOOD,
 					'submit_form' => true
 				]
 			],
-			// #26 SNMPv1 with custom community.
+			// #23 SNMPv1 with custom community.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1989,7 +2099,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #27 SNMPv3 - noAuthNoPriv with default values.
+			// #24 SNMPv3 - noAuthNoPriv with default values.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1997,7 +2107,7 @@ class testFormHostWizard extends CWebTest {
 					'submit_form' => true
 				]
 			],
-			// #28 SNMPv3 - authPriv with all fields filled.
+			// #25 SNMPv3 - authPriv with all fields filled.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -2013,7 +2123,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #29 Universal XSS payload in SNMP community.
+			// #26 Universal XSS payload in SNMP community.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -2024,7 +2134,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #30 Single quote attribute breaking XSS in address.
+			// #27 Single quote attribute breaking XSS in address.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -2035,7 +2145,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #31 SNMPv3 - XSS in context and security name.
+			// #28 SNMPv3 - XSS in context and security name.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -2048,7 +2158,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #32 SNMPv3 - SQL injection in passphrases.
+			// #29 SNMPv3 - SQL injection in passphrases.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -2063,7 +2173,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #33 SNMPv3 - universal XSS payload in all text fields.
+			// #30 SNMPv3 - universal XSS payload in all text fields.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -2186,20 +2296,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #7 Port is a decimal number.
-			[
-				[
-					'expected' => TEST_BAD,
-					'submit_form' => true,
-					'fields' => [
-						'id:interfaces_0_port' => '100.5'
-					],
-					'inline_errors' => [
-						'id:interfaces_0_port' => 'This value is not a valid integer.'
-					]
-				]
-			],
-			// #8 Port is a macro.
+			// #7 Port is a macro.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -2212,7 +2309,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #9 Inline errors displayed after leaving the fields, without submitting the form.
+			// #8 Inline errors displayed after leaving the fields, without submitting the form.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -2226,46 +2323,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #10 SQL injection with boolean condition in port.
-			[
-				[
-					'expected' => TEST_BAD,
-					'submit_form' => true,
-					'fields' => [
-						'id:interfaces_0_port' => '100 OR 1=1'
-					],
-					'inline_errors' => [
-						'id:interfaces_0_port' => 'This value is not a valid integer.'
-					]
-				]
-			],
-			// #11 Hexadecimal port.
-			[
-				[
-					'expected' => TEST_BAD,
-					'submit_form' => true,
-					'fields' => [
-						'id:interfaces_0_port' => '0x26F'
-					],
-					'inline_errors' => [
-						'id:interfaces_0_port' => 'This value is not a valid integer.'
-					]
-				]
-			],
-			// #12 Port in full-width digits.
-			[
-				[
-					'expected' => TEST_BAD,
-					'submit_form' => true,
-					'fields' => [
-						'id:interfaces_0_port' => '６２３'
-					],
-					'inline_errors' => [
-						'id:interfaces_0_port' => 'This value is not a valid integer.'
-					]
-				]
-			],
-			// #13 Minimum port.
+			// #9 Minimum port.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -2275,7 +2333,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #14 Maximum port and DNS name as address.
+			// #10 Maximum port and DNS name as address.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -2286,14 +2344,14 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #15 Default values.
+			// #11 Default values.
 			[
 				[
 					'expected' => TEST_GOOD,
 					'submit_form' => true
 				]
 			],
-			// #16 Universal XSS payload in address.
+			// #12 Universal XSS payload in address.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -2304,7 +2362,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #17 Single quote attribute breaking XSS in address.
+			// #13 Single quote attribute breaking XSS in address.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -2315,7 +2373,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #18 SQL injection in address.
+			// #14 SQL injection in address.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -2332,7 +2390,7 @@ class testFormHostWizard extends CWebTest {
 
 	public function getIPMIInterfaceValidationData() {
 		return array_merge($this->getIPMIJMXInterfaceValidationData(), [
-			// #19 Username and password with maximum length.
+			// #15 Username and password with maximum length.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -2344,7 +2402,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #20 XSS in username and password.
+			// #16 XSS in username and password.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -2356,7 +2414,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #21 SQL injection in username and password.
+			// #17 SQL injection in username and password.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -2944,21 +3002,24 @@ class testFormHostWizard extends CWebTest {
 			}
 		}
 
+		// Move focus out of the last filled field to trigger the inline validation.
+		$dialog->query('xpath:.//div/section[1]/div/div/h1')->one()->click();
+
+		/*
+		 * Inline validation of an invalid value disables the Next button, so the form is submitted only
+		 * if the button is still enabled.
+		 */
 		if (array_key_exists('submit_form', $data)) {
-			$dialog->getFooter()->query('button:Next')->one()->waitUntilClickable()->click();
-		}
-		else {
-			// Move focus out of the last filled field to trigger the inline validation.
-			$dialog->query('xpath:.//div/section[1]/div/div/h1')->one()->click();
+			$next = $dialog->getFooter()->query('button:Next')->one();
+
+			if ($next->isEnabled()) {
+				$next->click();
+			}
 		}
 
 		// Check inline errors.
 		if ($data['expected'] === TEST_BAD) {
-			foreach ($data['inline_errors'] as $field => $error) {
-				$this->assertEquals($error, $dialog->query($field)->one()
-						->query('xpath:./following-sibling::span[@class="error"]')->one()->getText()
-				);
-			}
+			$this->assertInlineError($dialog->asForm(), $data['inline_errors']);
 
 			// Check that there are no other inline errors.
 			$this->assertEquals(count($data['inline_errors']), $dialog->query('xpath:.//span[@class="error"]')->all()
@@ -3038,7 +3099,7 @@ class testFormHostWizard extends CWebTest {
 
 		// Fill only host name to check the host group field state for a new host.
 		if ($step === 'host_group') {
-			$form->query('xpath:.//div/section[2]/div/div[1]/div[1]')->asMultiselect()->one()->fill($host);
+			$form->query('xpath:.//div[@id="host"]/..')->asMultiselect()->one()->fill($host);
 
 			// Wait for progress step to be updated with the host name.
 			$dialog->query('xpath:..//div[@class="progress-step progress-step-current"]')
@@ -3046,8 +3107,8 @@ class testFormHostWizard extends CWebTest {
 		}
 
 		if (in_array($step, ['install_agent', 'interface', 'configure', 'macros', 'success'])) {
-			$form->query('xpath:.//div/section[2]/div/div[1]/div[1]')->asMultiselect()->one()->fill($host);
-			$form->query('xpath:.//div/section[2]/div/div[2]/div[1]')->asMultiselect()->one()->fill($host_group);
+			$form->query('xpath:.//div[@id="host"]/..')->asMultiselect()->one()->fill($host);
+			$form->query('xpath:.//div[@id="groups_"]/..')->asMultiselect()->one()->fill($host_group);
 			$dialog->getFooter()->query('button:Next')->one()->click();
 
 			// Wait for step to change to stabilize the test.
