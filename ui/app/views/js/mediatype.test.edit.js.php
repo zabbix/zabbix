@@ -49,7 +49,11 @@ window.mediatype_test_edit_popup = new class {
 		this.#removePopupMessages();
 		const fields = this.#form.getAllValues();
 
-		this.#form_element.querySelector('#mediatypetest_log')?.classList.add('<?= ZBX_STYLE_DISABLED ?>');
+		const log_button = this.#form_element.querySelector('#mediatypetest_log');
+
+		if (log_button !== null) {
+			log_button.disabled = true;
+		}
 
 		this.#overlay.setLoading();
 
@@ -74,10 +78,6 @@ window.mediatype_test_edit_popup = new class {
 	 * @param {string} trigger_element  Element that triggered the opening of the popup.
 	 */
 	#openLogPopup(trigger_element) {
-		if (trigger_element.classList.contains('<?= ZBX_STYLE_DISABLED ?>')) {
-			return;
-		}
-
 		const debug = JSON.parse(sessionStorage.getItem('mediatypetest') || 'null');
 		const content = document.createElement('div');
 		const logitems = document.createElement('div');
@@ -134,7 +134,7 @@ window.mediatype_test_edit_popup = new class {
 			.then((response) => response.json())
 			.then((response) => {
 				if ('debug' in response) {
-					this.#form_element.querySelector('#mediatypetest_log').classList.remove('disabled');
+					this.#form_element.querySelector('#mediatypetest_log').disabled = false;
 					sessionStorage.setItem('mediatypetest', JSON.stringify(response.debug));
 				}
 

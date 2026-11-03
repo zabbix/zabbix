@@ -95,9 +95,9 @@ switch ($data['type']) {
 						->setEnabled(false),
 					(new CDiv(''))->setId('webhook_response_type'),
 					(new CDiv(
-						(new CLinkAction(_('Open log')))
+						(new CButtonLink(_('Open log')))
 							->setId('mediatypetest_log')
-							->addClass(ZBX_STYLE_DISABLED)
+							->setEnabled(false)
 					))
 				])
 			]);
