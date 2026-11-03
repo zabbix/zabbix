@@ -21,10 +21,6 @@
 
 $(document).ready(function() {
 	$('#script_execution_log').on('click', function() {
-		if ($(this).hasClass('<?= ZBX_STYLE_DISABLED ?>')) {
-			return;
-		}
-
 		let debug = JSON.parse($('#debug').val()),
 			$content = $('<div>'),
 			$logitems = $('<div>', {class: 'logitems'}),

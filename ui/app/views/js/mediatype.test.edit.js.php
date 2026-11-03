@@ -40,7 +40,11 @@ window.mediatype_test_edit_popup = new class {
 		curl.setArgument('action', 'mediatype.test.send');
 		curl.setArgument(CSRF_TOKEN_NAME, <?= json_encode(CCsrfTokenHelper::get('mediatype')) ?>);
 
-		this.form.querySelector('#mediatypetest_log')?.classList.add('<?= ZBX_STYLE_DISABLED ?>');
+		const log_button = this.form.querySelector('#mediatypetest_log');
+
+		if (log_button !== null) {
+			log_button.disabled = true;
+		}
 
 		// Trim fields.
 		for (let key in fields) {
@@ -64,10 +68,6 @@ window.mediatype_test_edit_popup = new class {
 	 * @param {string} trigger_element  Element that triggered the opening of the popup.
 	 */
 	#openLogPopup(trigger_element) {
-		if (trigger_element.classList.contains('<?= ZBX_STYLE_DISABLED ?>')) {
-			return;
-		}
-
 		const debug = JSON.parse(sessionStorage.getItem('mediatypetest') || 'null');
 		const content = document.createElement('div');
 		const logitems = document.createElement('div');
@@ -127,7 +127,7 @@ window.mediatype_test_edit_popup = new class {
 				}
 
 				if ('debug' in response) {
-					this.form.querySelector('#mediatypetest_log').classList.remove('disabled');
+					this.form.querySelector('#mediatypetest_log').disabled = false;
 					sessionStorage.setItem('mediatypetest', JSON.stringify(response.debug));
 				}
 
