@@ -21,16 +21,17 @@
 
 window.mediatype_test_edit_popup = new class {
 
+	#open_log_button;
+
 	init() {
 		this.overlay = overlays_stack.getById('mediatype_test_edit');
 		this.dialogue = this.overlay.$dialogue[0];
 		this.form = this.overlay.$dialogue.$body[0].querySelector('form');
+		this.#open_log_button = document.getElementById('mediatypetest_log');
 
-		if (this.form.querySelector('#mediatypetest_log')) {
-			this.form.querySelector('#mediatypetest_log').addEventListener('click', (event) =>
-				this.#openLogPopup(event.target)
-			);
-		}
+		this.#open_log_button?.addEventListener('click', (event) =>
+			this.#openLogPopup(event.target)
+		);
 	}
 
 	submit() {
@@ -40,10 +41,8 @@ window.mediatype_test_edit_popup = new class {
 		curl.setArgument('action', 'mediatype.test.send');
 		curl.setArgument(CSRF_TOKEN_NAME, <?= json_encode(CCsrfTokenHelper::get('mediatype')) ?>);
 
-		const log_button = this.form.querySelector('#mediatypetest_log');
-
-		if (log_button !== null) {
-			log_button.disabled = true;
+		if (this.#open_log_button !== null) {
+			this.#open_log_button.disabled = true;
 		}
 
 		// Trim fields.
@@ -127,7 +126,7 @@ window.mediatype_test_edit_popup = new class {
 				}
 
 				if ('debug' in response) {
-					this.form.querySelector('#mediatypetest_log').disabled = false;
+					this.#open_log_button.disabled = false;
 					sessionStorage.setItem('mediatypetest', JSON.stringify(response.debug));
 				}
 
