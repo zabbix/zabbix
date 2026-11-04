@@ -40,7 +40,9 @@ cat << EOF | curl "${ES_CURL_OPTS[@]}" -w '\n' -X PUT "$ES_URL/_ingest/pipeline/
 }
 EOF
 
-# settings and mappings shared by the json index and the daily json-YYYY-MM-DD indexes
+# settings and mappings shared by the json index and the daily json-YYYY-MM-DD indexes, longer values than
+# ignore_above are not indexed, otherwise Lucene would reject the document if a value exceeds its term length limit
+# of 32766 bytes, 8191 characters take at most 32764 bytes in UTF-8
 cat << EOF | curl "${ES_CURL_OPTS[@]}" -w '\n' -X PUT "$ES_URL/_component_template/${ES_INDEX_PREFIX}json" --data-binary @-
 {
 	"template": {
@@ -64,11 +66,12 @@ cat << EOF | curl "${ES_CURL_OPTS[@]}" -w '\n' -X PUT "$ES_URL/_component_templa
 					"type": "long"
 				},
 				"value_parsed": {
-					"type": "flattened"
+					"type": "flattened",
+					"ignore_above": 8191
 				},
 				"value_raw": {
 					"type": "keyword",
-					"ignore_above": 1000000
+					"ignore_above": 8191
 				}
 			}
 		}

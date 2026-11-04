@@ -870,7 +870,10 @@ class testHistoryGet extends CIntegrationTest {
 			['host' => self::HOSTNAME, 'key' => 'trapper_json', 'value' => '{"name":"alpha","count":5,"nested":{"ok":true}}', 'clock' => $tm, 'ns' => 0],
 			['host' => self::HOSTNAME, 'key' => 'trapper_json', 'value' => '[1,2,3]', 'clock' => $tm + 1, 'ns' => 0],
 			['host' => self::HOSTNAME, 'key' => 'trapper_json', 'value' => '"text"', 'clock' => $tm + 2, 'ns' => 0],
-			['host' => self::HOSTNAME, 'key' => 'trapper_json', 'value' => '5', 'clock' => $tm + 3, 'ns' => 0]
+			['host' => self::HOSTNAME, 'key' => 'trapper_json', 'value' => '5', 'clock' => $tm + 3, 'ns' => 0],
+			// Values longer than the Lucene term length limit of 32766 bytes.
+			['host' => self::HOSTNAME, 'key' => 'trapper_json', 'value' => '['.str_repeat('"x",', 9000).'"x"]', 'clock' => $tm + 4, 'ns' => 0],
+			['host' => self::HOSTNAME, 'key' => 'trapper_json', 'value' => '{"name":"long","text":"'.str_repeat('x', 40000).'"}', 'clock' => $tm + 5, 'ns' => 0]
 		];
 
 		if ($provider !== null) {
@@ -884,11 +887,11 @@ class testHistoryGet extends CIntegrationTest {
 			'history' => ITEM_VALUE_TYPE_JSON,
 			'itemids' => [$itemid],
 			'time_from' => $tm,
-			'time_till' => $tm + 3,
+			'time_till' => $tm + 5,
 			'sortfield' => 'clock',
 			'sortorder' => ZBX_SORT_UP
 		], 5, 5, function($response) {
-			return count($response['result']) === 4;
+			return count($response['result']) === 6;
 		});
 
 		foreach ($values as $i => $value) {
@@ -924,7 +927,7 @@ class testHistoryGet extends CIntegrationTest {
 		$this->assertArrayNotHasKey('value_raw', $source, json_encode($source));
 
 		// Other JSON values are stored in value_raw.
-		for ($i = 1; $i < count($values); $i++) {
+		foreach ([1, 2, 3, 4] as $i) {
 			$source = $documents[$i]['_source'];
 			$this->assertArrayNotHasKey('value_parsed', $source, json_encode($source));
 			$this->assertSame($values[$i]['value'], $source['value_raw'], json_encode($source));
@@ -943,6 +946,39 @@ class testHistoryGet extends CIntegrationTest {
 			'query' => ['bool' => ['filter' => [
 				['term' => ['itemid' => $itemid]],
 				['term' => ['value_raw' => '[1,2,3]']]
+			]]]
+		]);
+		$this->assertSame(1, $response['hits']['total']['value'], json_encode($response));
+
+		// JSON object with a long value is parsed into value_parsed.
+		$source = $documents[5]['_source'];
+		$this->assertEquals(json_decode($values[5]['value'], true), $source['value_parsed'],
+			'Long value is not parsed into value_parsed'
+		);
+		$this->assertArrayNotHasKey('value_raw', $source, 'Long value is stored in value_raw');
+
+		// Long values are stored, but not indexed because of ignore_above.
+		$response = $this->callElasticsearch($provider, 'POST', $db.'json*/_search', [
+			'query' => ['bool' => ['filter' => [
+				['term' => ['itemid' => $itemid]],
+				['exists' => ['field' => 'value_raw']]
+			]]]
+		]);
+		$this->assertSame(3, $response['hits']['total']['value'], json_encode($response));
+
+		$response = $this->callElasticsearch($provider, 'POST', $db.'json*/_search', [
+			'query' => ['bool' => ['filter' => [
+				['term' => ['itemid' => $itemid]],
+				['exists' => ['field' => 'value_parsed.text']]
+			]]]
+		]);
+		$this->assertSame(0, $response['hits']['total']['value'], json_encode($response));
+
+		// Other keys of the object with a long value are indexed.
+		$response = $this->callElasticsearch($provider, 'POST', $db.'json*/_search', [
+			'query' => ['bool' => ['filter' => [
+				['term' => ['itemid' => $itemid]],
+				['term' => ['value_parsed.name' => 'long']]
 			]]]
 		]);
 		$this->assertSame(1, $response['hits']['total']['value'], json_encode($response));
