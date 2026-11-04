@@ -32,7 +32,6 @@ if ($data['success']) {
 	];
 
 	if ($data['type'] == ZBX_SCRIPT_TYPE_WEBHOOK) {
-		$row_description[] = new CVar('debug', json_encode($data['debug']));
 		$row_description[] = new CDiv(
 			(new CButtonLink(_('Open log')))
 				->setId('script_execution_log')
@@ -52,7 +51,8 @@ $form = (new CForm())
 
 $output = [
 	'header' => $data['title'],
-	'script_inline' => $this->readJsFile('popup.scriptexec.js.php'),
+	'script_inline' => $this->readJsFile('popup.scriptexec.js.php').
+		'scriptexec_popup.init('.json_encode(['debug' => $data['debug']]).');',
 	'body' => $form->toString(),
 	'buttons' => null
 ];

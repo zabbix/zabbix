@@ -19,26 +19,39 @@
  */
 ?>
 
-$(document).ready(function() {
-	$('#script_execution_log').on('click', function() {
-		let debug = JSON.parse($('#debug').val()),
-			$content = $('<div>'),
-			$logitems = $('<div>', {class: 'logitems'}),
-			$footer = $('<div>', {class: 'logtotalms'});
+window.scriptexec_popup = new class {
 
-		debug.logs.forEach(function (entry) {
-			$('<pre>')
-				.text(entry.ms + ' ' + entry.level + ' ' + entry.message)
-				.appendTo($logitems);
-		});
-		$content.append($logitems);
-		$footer.text(<?= json_encode(_('Time elapsed:')) ?> + " " + debug.ms + 'ms');
+	init({debug}) {
+		this.debug = debug;
+
+		document.getElementById('script_execution_log')?.addEventListener('click', (event) =>
+			this.#openLog(event.currentTarget)
+		);
+	}
+
+	#openLog(opener) {
+		const content = document.createElement('div');
+		const logitems = document.createElement('div');
+		const footer = document.createElement('div');
+
+		logitems.className = 'logitems';
+		footer.className = 'logtotalms';
+
+		for (const entry of this.debug.logs) {
+			const pre = document.createElement('pre');
+
+			pre.textContent = `${entry.ms} ${entry.level} ${entry.message}`;
+			logitems.append(pre);
+		}
+
+		content.append(logitems);
+		footer.textContent = `${<?= json_encode(_('Time elapsed:')) ?>} ${this.debug.ms}ms`;
 
 		const overlay = overlayDialogue({
 			title: <?= json_encode(_('Script execution log')) ?>,
-			content: $content,
+			content: content,
 			class: 'modal-popup modal-popup-generic debug-modal',
-			footer: $footer,
+			footer: footer,
 			buttons: [
 				{
 					title: <?= json_encode(_('Ok')) ?>,
@@ -53,6 +66,6 @@ $(document).ready(function() {
 		});
 
 		// Display the close button after the screen reader announces the dialog title.
-		overlay.$dialogue.$head.$close_button.show();
-	});
-});
+		overlay.$dialogue.$head.$close_button[0].style.display = '';
+	}
+};
