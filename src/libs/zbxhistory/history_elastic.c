@@ -66,7 +66,7 @@ typedef struct
 
 	char				*base_url;
 	char				*pipeline[ITEM_VALUE_TYPE_COUNT];
-	char				*index_name[ITEM_VALUE_TYPE_COUNT];
+	char				*index[ITEM_VALUE_TYPE_COUNT];
 
 	zbx_vector_elastic_conn_ptr_t	conns;
 	CURLM				*mhandle;
@@ -84,10 +84,10 @@ zbx_history_elastic_data_t;
  ******************************************************************************/
 static const char	*elastic_get_index(zbx_history_elastic_data_t *data, unsigned char value_type)
 {
-	if (value_type >= ARRSIZE(data->index_name))
+	if (value_type >= ARRSIZE(data->index))
 		return "unknown";
 
-	return data->index_name[value_type];
+	return data->index[value_type];
 }
 
 /******************************************************************************
@@ -1783,7 +1783,7 @@ static void	*history_elastic_create_data(const zbx_config_option_t *options, int
 		db = "";
 
 	for (unsigned char i = 0; i < ITEM_VALUE_TYPE_COUNT; i++)
-		data->index_name[i] = zbx_dsprintf(NULL, "%s%s", db, elastic_get_value_type_name(i));
+		data->index[i] = zbx_dsprintf(NULL, "%s%s", db, elastic_get_value_type_name(i));
 
 	if (NULL != (value = zbx_config_option_value(options, options_num, HISTORY_PROVIDER_OPTION_DATE_INDEX)) &&
 			1 == atoi(value))
@@ -1819,7 +1819,7 @@ static void	history_elastic_close(void *data)
 	for (unsigned char i = 0; i < ITEM_VALUE_TYPE_COUNT; i++)
 	{
 		zbx_free(d->pipeline[i]);
-		zbx_free(d->index_name[i]);
+		zbx_free(d->index[i]);
 	}
 
 	zbx_free(d->base_url);
