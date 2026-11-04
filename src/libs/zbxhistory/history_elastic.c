@@ -1816,7 +1816,7 @@ static void	history_elastic_close(void *data)
 
 	zbx_vector_elastic_conn_ptr_destroy(&d->conns);
 
-	for (int i = 0; i < ITEM_VALUE_TYPE_COUNT; i++)
+	for (unsigned char i = 0; i < ITEM_VALUE_TYPE_COUNT; i++)
 	{
 		zbx_free(d->pipeline[i]);
 		zbx_free(d->index_name[i]);
