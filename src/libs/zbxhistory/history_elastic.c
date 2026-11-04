@@ -1765,7 +1765,7 @@ out:
 static void	*history_elastic_create_data(const zbx_config_option_t *options, int options_num, char **error)
 {
 	zbx_history_elastic_data_t	*data;
-	const char			*value;
+	const char			*value, *db;
 
 	if (NULL == (value = zbx_config_option_value(options, options_num, HISTORY_PROVIDER_OPTION_URL)))
 	{
@@ -1779,8 +1779,11 @@ static void	*history_elastic_create_data(const zbx_config_option_t *options, int
 	data->base_url = zbx_strdup(NULL, value);
 	zbx_rtrim(data->base_url, "/");
 
+	if (NULL == (db = zbx_config_option_value(options, options_num, HISTORY_PROVIDER_OPTION_DB)))
+		db = "";
+
 	for (unsigned char i = 0; i < ITEM_VALUE_TYPE_COUNT; i++)
-		data->index_name[i] = zbx_strdup(NULL, elastic_get_value_type_name(i));
+		data->index_name[i] = zbx_dsprintf(NULL, "%s%s", db, elastic_get_value_type_name(i));
 
 	if (NULL != (value = zbx_config_option_value(options, options_num, HISTORY_PROVIDER_OPTION_DATE_INDEX)) &&
 			1 == atoi(value))
@@ -1837,6 +1840,7 @@ static void	history_elastic_validate_options(const zbx_config_option_t *options,
 	const char	*supported_options = ""
 				HISTORY_PROVIDER_OPTION_NAME ","
 				HISTORY_PROVIDER_OPTION_URL ","
+				HISTORY_PROVIDER_OPTION_DB ","
 				HISTORY_PROVIDER_OPTION_LOG_SLOW_QUERIES ","
 				HISTORY_PROVIDER_OPTION_VALUE_TYPES ","
 				HISTORY_PROVIDER_OPTION_SOURCE_IP ","

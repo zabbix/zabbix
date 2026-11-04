@@ -701,6 +701,8 @@ $ZBX_SERVER_TLS[\'CERTIFICATE_SUBJECT\'] = \''.addcslashes($this->config['ZBX_SE
 				));
 			}
 
+			$provider += ['db' => ''];
+
 			$provider['url'] = rtrim($provider['url'], '/');
 			$provider['types'] = array_keys(array_intersect(self::VALUE_TYPE_CONFIG_NAME, $provider['types']));
 			$result[] = $provider;

@@ -2,6 +2,7 @@ display_help()
 {
 	echo "Arguments:"
 	printf "  %-16s %s\n" "-s|--server" "Elasticsearch URL ($ES_URL)"
+	printf "  %-16s %s\n" "-d|--db" "Prefix of index, template and pipeline names ($ES_DB)"
 	printf "  %-16s %s\n" "-S|--shards" "Number of primary shards ($ES_SHARDS)"
 	printf "  %-16s %s\n" "-r|--replicas" "Number of replicas ($ES_REPLICAS)"
 	printf "  %-16s %s\n" "-h|--help" "Help message"
@@ -11,7 +12,7 @@ display_help()
 
 ES_URL=http://localhost:9200
 
-# database name, prefix of index, template and pipeline names, not configurable yet
+# prefix of index, template and pipeline names, the same as the server option db
 ES_DB=""
 
 ES_SHARDS=1
@@ -31,6 +32,10 @@ while [ $# -gt 0 ]; do
 	-s|--server)
 		shift
 		ES_URL=$1
+		;;
+	-d|--db)
+		shift
+		ES_DB=$1
 		;;
 	-S|--shards)
 		shift
@@ -70,8 +75,8 @@ fi
 
 ES_URL=${ES_URL%/}
 
-# same names as the server uses with the db option, <db>_<index>
-ES_INDEX_PREFIX=${ES_DB:+${ES_DB}_}
+# same names as the server uses with the db option, <db><index>
+ES_INDEX_PREFIX=$ES_DB
 
 ES_CURL_OPTS=(-H 'Content-Type: application/json')
 

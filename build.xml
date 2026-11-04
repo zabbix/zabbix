@@ -441,15 +441,6 @@
 		<echo file="ui/conf/zabbix.conf.php" append="true">];${line.separator}</echo>
 	</target>
 
-	<target name="apply-hp-elasticsearch-patches" if="hp-elasticsearch">
-		<exec executable="git" failonerror="on">
-			<arg line="apply"/>
-			<arg line="ui/tests/integration/patches/elasticsearch.patch"/>
-		</exec>
-		<replace file="ui/include/classes/api/managers/CHistoryManager.php" token="{DBNAME}" value="${dbname}"/>
-		<replace file="database/elasticsearch/elasticsearch.sh" token="ES_DB=&quot;&quot;" value="ES_DB=&quot;${dbname}&quot;"/>
-	</target>
-
 	<target name="drop-db-hp-elasticsearch" if="hp-elasticsearch">
 		<property name="drop-db-args" value="--silent --request DELETE"/>
 
@@ -487,6 +478,7 @@
 	<target name="create-db-hp-elasticsearch" depends="drop-db-hp-elasticsearch" if="hp-elasticsearch">
 		<exec executable="./history_all.sh" dir="database/elasticsearch" failonerror="on">
 			<arg line="--server ${hp_elasticsearch_url}"/>
+			<arg line="--db ${dbname}_"/>
 			<arg line="--shards 1"/>
 			<arg line="--replicas 0"/>
 		</exec>
@@ -603,7 +595,7 @@
 	<target name="create-frontend-nosql-configs" depends="create-frontend-hp-elasticsearch-configs,create-frontend-hp-clickhouse-configs,create-frontend-tp-clickhouse-configs"/>
 	<target name="create-db-nosql" depends="create-db-hp-elasticsearch,create-db-hp-clickhouse,create-db-tp-clickhouse"/>
 
-	<target name="init-integration-postgresql" depends="create-configs,create-hashicorp-configs,create-frontend-nosql-configs,init-integration,make-binary-agent-3.0,apply-hp-elasticsearch-patches,make-binaries-postgresql,create-db-postgresql,create-db-nosql,init-proxy-postgresql">
+	<target name="init-integration-postgresql" depends="create-configs,create-hashicorp-configs,create-frontend-nosql-configs,init-integration,make-binary-agent-3.0,make-binaries-postgresql,create-db-postgresql,create-db-nosql,init-proxy-postgresql">
 		<exec executable="psql" input="ui/tests/integration/data/data_test.sql" failonerror="on">
 			<env key="PGPASSWORD" value="${dbpassword}"/>
 			<arg line="-q"/>
@@ -616,7 +608,7 @@
 		</exec>
 	</target>
 
-	<target name="init-integration-tsdb" depends="create-configs,create-hashicorp-configs,create-frontend-nosql-configs,init-integration,make-binary-agent-3.0,apply-hp-elasticsearch-patches,make-binaries-postgresql,create-db-tsdb,create-db-nosql,init-proxy-postgresql"/>
+	<target name="init-integration-tsdb" depends="create-configs,create-hashicorp-configs,create-frontend-nosql-configs,init-integration,make-binary-agent-3.0,make-binaries-postgresql,create-db-tsdb,create-db-nosql,init-proxy-postgresql"/>
 
 	<target name="init-dast-postgresql" depends="create-frontend-configs,make-dbschema,create-db-postgresql"/>
 
@@ -786,7 +778,7 @@
 		</exec>
 	</target>
 
-	<target name="init-integration-mysql" depends="create-configs,create-hashicorp-configs,create-frontend-nosql-configs,init-integration,make-binary-agent-3.0,apply-hp-elasticsearch-patches,make-binaries-mysql,create-db-mysql,create-db-nosql,init-proxy-mysql">
+	<target name="init-integration-mysql" depends="create-configs,create-hashicorp-configs,create-frontend-nosql-configs,init-integration,make-binary-agent-3.0,make-binaries-mysql,create-db-mysql,create-db-nosql,init-proxy-mysql">
 		<exec executable="mysql" input="ui/tests/integration/data/data_test.sql" failonerror="on">
 			<env key="MYSQL_PWD" value="${dbpassword}"/>
 			<arg line="--host=${dbhost}"/>

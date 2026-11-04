@@ -23,11 +23,14 @@ also when an index was deleted. The same setup works with and without the
 server option date_index.
 
 Usage:
-./<history table>_schema.sh -s <Elasticsearch URL> [-S <shards>] [-r <replicas>]
+./<history table>_schema.sh -s <Elasticsearch URL> [-d <db>] [-S <shards>] [-r <replicas>]
 
 Parameters:
 -s|--server: Elasticsearch URL (default: http://localhost:9200), when the port
               is omitted 9200 is used
+-d|--db: Prefix of index, template and pipeline names (default: none), must be
+         the same as the server option db, for example zabbix_ creates
+         zabbix_dbl, zabbix_dbl-pipeline and so on
 -S|--shards: Number of primary shards (default: 1)
 -r|--replicas: Number of replicas (default: 1), use 0 on a single node cluster
 -h|--help: Display help message
