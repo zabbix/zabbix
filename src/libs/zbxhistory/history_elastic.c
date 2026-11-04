@@ -62,11 +62,11 @@ ZBX_PTR_VECTOR_IMPL(elastic_conn_ptr, zbx_elastic_conn_t *)
 typedef struct
 {
 	int				log_slow_queries;
-	unsigned char			pipelines;
-
 	zbx_uint64_t			value_type_flags;
 
 	char				*base_url;
+	char				*pipeline[ITEM_VALUE_TYPE_COUNT];
+	char				*index_name[ITEM_VALUE_TYPE_COUNT];
 
 	zbx_vector_elastic_conn_ptr_t	conns;
 	CURLM				*mhandle;
@@ -75,14 +75,48 @@ zbx_history_elastic_data_t;
 
 /******************************************************************************
  *                                                                            *
- * Purpose: get elasticsearch index name                                      *
+ * Purpose: get elasticsearch index.                                          *
+ *                                                                            *
+ * Parameters: value_type - [IN] history value type                           *
+ *                                                                            *
+ * Return value: index name                                                   *
+ *                                                                            *
+ ******************************************************************************/
+static const char	*elastic_get_index(zbx_history_elastic_data_t *data, unsigned char value_type)
+{
+	if (value_type >= ARRSIZE(data->index_name))
+		return "unknown";
+
+	return data->index_name[value_type];
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose: get elasticsearch pipeline.                                       *
+ *                                                                            *
+ * Parameters: value_type - [IN] history value type                           *
+ *                                                                            *
+ * Return value: pipeline name                                                *
+ *                                                                            *
+ ******************************************************************************/
+static const char	*elastic_get_pipeline(zbx_history_elastic_data_t *data, unsigned char value_type)
+{
+	if (value_type >= ARRSIZE(data->pipeline))
+		return NULL;
+
+	return data->pipeline[value_type];
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose: get elasticsearch type name                                       *
  *                                                                            *
  * Parameters: value_type - [IN] history value type                           *
  *                                                                            *
  * Return value: description of the history value type                        *
  *                                                                            *
  ******************************************************************************/
-static const char	*elastic_get_index_name(unsigned char value_type)
+static const char	*elastic_get_value_type_name(unsigned char value_type)
 {
 	static const char	*value_type_str[ITEM_VALUE_TYPE_COUNT] = {"dbl", "str", "log", "uint", "text", "bin",
 				"json"};
@@ -944,7 +978,7 @@ static int	elastic_get_values_for_period(zbx_history_elastic_data_t *data, zbx_u
 	zbx_json_close(&query);
 
 	url_offset = 0;
-	zbx_snprintf_alloc(&post_url, &url_alloc, &url_offset, "%s*/_search%s", elastic_get_index_name(value_type),
+	zbx_snprintf_alloc(&post_url, &url_alloc, &url_offset, "%s*/_search%s", elastic_get_index(data, value_type),
 			scroll);
 
 	if (SUCCEED != history_elastic_conn_init(&conn, data, post_url, "application/json", NULL, &error))
@@ -1451,7 +1485,7 @@ static int	history_elastic_fetch_batch(void *data, zbx_vector_item_history_t *re
 	zbx_json_close(&query);				/* $.*/
 
 	url_offset = 0;
-	zbx_snprintf_alloc(&post_url, &url_alloc, &url_offset, "%s*/_search", elastic_get_index_name(value_type));
+	zbx_snprintf_alloc(&post_url, &url_alloc, &url_offset, "%s*/_search", elastic_get_index(d, value_type));
 
 	if (SUCCEED != history_elastic_conn_init(&conn, d, post_url, "application/json", NULL, error))
 	{
@@ -1551,20 +1585,17 @@ static void	history_elastic_write(void *data, unsigned char value_type,
 	const zbx_history_entry_t	*h;
 	struct zbx_json			json_idx, json;
 	size_t				buf_alloc = 0, buf_offset = 0;
-	char				pipeline[14]; /* index name length + suffix "-pipeline" */
+	const char			*pipeline;
 	char				*buf = NULL;
 
 	zabbix_log(LOG_LEVEL_DEBUG, "In %s()", __func__);
 
 	zbx_json_init(&json_idx, ZBX_IDX_JSON_ALLOCATE);
 	zbx_json_addobject(&json_idx, "index");
-	zbx_json_addstring(&json_idx, "_index", elastic_get_index_name(value_type), ZBX_JSON_TYPE_STRING);
+	zbx_json_addstring(&json_idx, "_index", elastic_get_index(d, value_type), ZBX_JSON_TYPE_STRING);
 
-	if (1 == d->pipelines)
-	{
-		zbx_snprintf(pipeline, sizeof(pipeline), "%s-pipeline", elastic_get_index_name(value_type));
+	if (NULL != (pipeline = elastic_get_pipeline(d, value_type)))
 		zbx_json_addstring(&json_idx, "pipeline", pipeline, ZBX_JSON_TYPE_STRING);
-	}
 
 	zbx_json_close(&json_idx);
 	zbx_json_close(&json_idx);
@@ -1748,8 +1779,15 @@ static void	*history_elastic_create_data(const zbx_config_option_t *options, int
 	data->base_url = zbx_strdup(NULL, value);
 	zbx_rtrim(data->base_url, "/");
 
-	if (NULL != (value = zbx_config_option_value(options, options_num, HISTORY_PROVIDER_OPTION_DATE_INDEX)))
-		data->pipelines = (unsigned char)atoi(value);
+	for (unsigned char i = 0; i < ITEM_VALUE_TYPE_COUNT; i++)
+		data->index_name[i] = zbx_strdup(NULL, elastic_get_value_type_name(i));
+
+	if (NULL != (value = zbx_config_option_value(options, options_num, HISTORY_PROVIDER_OPTION_DATE_INDEX)) &&
+			1 == atoi(value))
+	{
+		for (unsigned char i = 0; i < ITEM_VALUE_TYPE_COUNT; i++)
+			data->pipeline[i] = zbx_dsprintf(NULL, "%s-pipeline", elastic_get_index(data, i));
+	}
 
 	if (NULL != (value = zbx_config_option_value(options, options_num, HISTORY_PROVIDER_OPTION_LOG_SLOW_QUERIES)))
 		data->log_slow_queries = atoi(value);
@@ -1774,6 +1812,12 @@ static void	history_elastic_close(void *data)
 		curl_multi_cleanup(d->mhandle);
 
 	zbx_vector_elastic_conn_ptr_destroy(&d->conns);
+
+	for (int i = 0; i < ITEM_VALUE_TYPE_COUNT; i++)
+	{
+		zbx_free(d->pipeline[i]);
+		zbx_free(d->index_name[i]);
+	}
 
 	zbx_free(d->base_url);
 	zbx_free(d);
