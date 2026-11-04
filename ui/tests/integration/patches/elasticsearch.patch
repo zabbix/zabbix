@@ -17,6 +17,15 @@ index c90fdd110f2..6b84f66d776 100644
  
  	return value_type_str[value_type];
  }
+@@ -1551,7 +1551,7 @@ static void	history_elastic_write(void *data, unsigned char value_type,
+ 	const zbx_history_entry_t	*h;
+ 	struct zbx_json			json_idx, json;
+ 	size_t				buf_alloc = 0, buf_offset = 0;
+-	char				pipeline[14]; /* index name length + suffix "-pipeline" */
++	char				pipeline[256]; /* index name length + suffix "-pipeline" */
+ 	char				*buf = NULL;
+ 
+ 	zabbix_log(LOG_LEVEL_DEBUG, "In %s()", __func__);
 diff --git a/ui/include/classes/api/managers/CHistoryManager.php b/ui/include/classes/api/managers/CHistoryManager.php
 index e89571b21e4..153cd9d624d 100644
 --- a/ui/include/classes/api/managers/CHistoryManager.php

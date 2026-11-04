@@ -435,7 +435,8 @@
 		<echo file="ui/conf/zabbix.conf.php" append="true">$HISTORY_PROVIDERS[] = [${line.separator}</echo>
 		<echo file="ui/conf/zabbix.conf.php" append="true">     'types' =&gt; ['dbl', 'str', 'log', 'uint', 'text', 'json'],${line.separator}</echo>
 		<echo file="ui/conf/zabbix.conf.php" append="true">     'provider' =&gt; 'elasticsearch',${line.separator}</echo>
-		<echo file="ui/conf/zabbix.conf.php" append="true">     'url' =&gt; '${hp_elasticsearch_url}'${line.separator}</echo>
+		<echo file="ui/conf/zabbix.conf.php" append="true">     'url' =&gt; '${hp_elasticsearch_url}',${line.separator}</echo>
+		<echo file="ui/conf/zabbix.conf.php" append="true">     'date_index' =&gt; 1${line.separator}</echo>
 		<echo file="ui/conf/zabbix.conf.php" append="true">];${line.separator}</echo>
 	</target>
 
@@ -475,6 +476,11 @@
 		</exec>
 		<exec executable="curl" failonerror="on">
 			<arg line="${drop-db-args} ${hp_elasticsearch_url}/_ingest/pipeline/${dbname}_json-parse"/>
+		</exec>
+		<!-- daily indexes created with date_index, deleted by name because wildcard deletion is disabled by default -->
+		<exec executable="sh" failonerror="on">
+			<arg value="-c"/>
+			<arg value="curl --silent '${hp_elasticsearch_url}/_cat/indices/${dbname}_dbl-*,${dbname}_str-*,${dbname}_log-*,${dbname}_uint-*,${dbname}_text-*,${dbname}_json-*?h=index' | xargs -r -I{} curl ${drop-db-args} '${hp_elasticsearch_url}/{}'"/>
 		</exec>
 	</target>
 
