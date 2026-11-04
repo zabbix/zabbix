@@ -50,8 +50,6 @@ class testFormHostWizard extends CWebTest {
 	const MACRO_CHECKBOX = '{$CHECKBOX}';
 	const MACRO_REGEX = '{$REGEX}';
 	const MACRO_REGEX_SECRET = '{$REGEX_SECRET}';
-	const SECTION_1 = 'First section';
-	const SECTION_2 = 'Second section';
 	const EXISTING_HOST = 'Existing host for Host Wizard';
 
 	public function prepareWizardTemplate() {
@@ -183,9 +181,24 @@ class testFormHostWizard extends CWebTest {
 				'host' => self::WIZARD_TEMPLATE_AGENT,
 				'wizard_ready' => 1,
 				'readme' => self::README_TEST,
+				'description' => 'Template description for Host Wizard',
 				'groups' => [
 					[
 							'groupid' => 1
+					]
+				],
+				'tags' => [
+					[
+						'tag' => 'no_value',
+						'value' => ''
+					],
+					[
+						'tag' => 'target',
+						'value' => '\'><img src=x onerror=alert(1)>'
+					],
+					[
+						'tag' => 'unicode',
+						'value' => '😀'
 					]
 				]
 			],
@@ -323,7 +336,7 @@ class testFormHostWizard extends CWebTest {
 		$form = $dialog->asForm();
 
 		// Next button is disabled until a template is selected.
-		$this->checkStepLayout($dialog, $data, ['Cancel' => true, 'Next' => false]);
+		$this->checkStepLayout($dialog, $data, ['Cancel' => true, 'Back' => true, 'Next' => false]);
 
 		// Check search field.
 		$attribute = [
@@ -368,7 +381,7 @@ class testFormHostWizard extends CWebTest {
 			$this->assertTrue($hintbox_element->isClickable());
 		}
 
-		// Simple check for filter functionality.
+		// Simple check of filter's functionality.
 		$form->getField('id:template_search_query')->fill('WIZARD');
 
 		$data_collection = $dialog->query('id:data_collection')->one()->asSegmentedRadio();
@@ -376,7 +389,7 @@ class testFormHostWizard extends CWebTest {
 
 		$filters = [
 			[
-				'filter' => ['All'],
+				'data_collection' => 'All',
 				'amount' => 5,
 				'templates' => [
 					self::WIZARD_TEMPLATE_AGENT,
@@ -387,7 +400,8 @@ class testFormHostWizard extends CWebTest {
 				]
 			],
 			[
-				'filter' => ['Agent-based', 'All'],
+				'data_collection' => 'Agent-based',
+				'agent_mode' => 'All',
 				'amount' => 2,
 				'templates' => [
 					self::WIZARD_TEMPLATE_AGENT,
@@ -395,16 +409,18 @@ class testFormHostWizard extends CWebTest {
 				]
 			],
 			[
-				'filter' => ['Agent-based', 'Active'],
+				'data_collection' => 'Agent-based',
+				'agent_mode' => 'Active',
 				'amount' => 0
 			],
 			[
-				'filter' => ['Agent-based', 'Passive'],
+				'data_collection' => 'Agent-based',
+				'agent_mode' => 'Passive',
 				'amount' => 1,
 				'templates' => [self::WIZARD_TEMPLATE_AGENT]
 			],
 			[
-				'filter' => ['Agentless'],
+				'data_collection' => 'Agentless',
 				'amount' => 4,
 				'templates' => [
 					self::WIZARD_TEMPLATE,
@@ -417,11 +433,11 @@ class testFormHostWizard extends CWebTest {
 
 		// Check that correct templates are displayed based on radio buttons.
 		foreach ($filters as $filter) {
-			$data_collection->select($filter['filter'][0]);
+			$data_collection->select($filter['data_collection']);
 
 			// Agent mode is enabled only for agent-based data collection.
-			if (array_key_exists(1, $filter['filter'])) {
-				$agent_mode->select($filter['filter'][1]);
+			if (array_key_exists('agent_mode', $filter)) {
+				$agent_mode->select($filter['agent_mode']);
 			}
 
 			if ($filter['amount'] === 0) {
@@ -449,16 +465,41 @@ class testFormHostWizard extends CWebTest {
 		$info = $card->query('class:template-info')->one();
 		$show_more = $card->query('class:js-template-info-toggle')->one();
 
+		/*
+		 * Check tags for Agent template. Tags that do not fit on the card are hidden under the "more" button,
+		 * and its hint displays all tags. XSS in the tag value must be displayed as plain text.
+		 */
+		$tags = $card->query('class:template-tags')->one();
+		$this->assertTrue($tags->isDisplayed());
+		$this->assertEquals('Tags', $tags->query('tag:label')->one()->getText());
+		$this->assertEquals(['no_value'], $tags->query('class:tag')->all()->asText());
+
+		$tags->query('class:zi-more')->one()->click();
+		$hint = $this->query('xpath://div[contains(@class, "overlay-dialogue hintbox")]')->waitUntilVisible()->one();
+		$this->assertEquals(['no_value', 'target: \'><img src=x onerror=alert(1)>', 'unicode: 😀'],
+				$hint->query('class:tag')->all()->asText()
+		);
+
+		foreach ([$card, $hint] as $element) {
+			$this->assertFalse($element->query('tag:img')->exists());
+		}
+
+		$this->assertFalse($this->page->isAlertPresent());
+		$hint->query('class:btn-overlay-close')->one()->click();
+		$hint->waitUntilNotPresent();
+
 		$this->assertFalse($info->isDisplayed());
 		$this->assertEquals('Show more', $show_more->getText());
 
 		$show_more->click();
 		$info->waitUntilVisible();
 		$this->assertEquals('Show less', $show_more->getText());
-		$this->assertEquals(['Data collection:', 'Agent mode:', 'Template groups:'],
+		$this->assertEquals(['Data collection:', 'Agent mode:', 'Template groups:', 'Description:'],
 				$info->query('class:title')->all()->asText()
 		);
-		$this->assertEquals(['Agent-based', 'Passive', 'Templates'], $info->query('class:content')->all()->asText());
+		$this->assertEquals(['Agent-based', 'Passive', 'Templates', 'Template description for Host Wizard'],
+				$info->query('class:content')->all()->asText()
+		);
 
 		$show_more->click();
 		$info->waitUntilNotVisible();
@@ -713,7 +754,17 @@ class testFormHostWizard extends CWebTest {
 					'groups' => ['Zabbix servers', 'Group/Subgroup']
 				]
 			],
-			// #12 Existing host without host groups.
+			// #12 XSS in new host group name.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'submit_form' => true,
+					'host' => 'TEST',
+					'groups' => ['\'><img src=x onerror=alert(1)>'],
+					'back_groups' => ['\'><img src=x onerror=alert(1)> (new)']
+				]
+			],
+			// #13 Existing host without host groups.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -762,7 +813,6 @@ class testFormHostWizard extends CWebTest {
 					->count()
 			);
 			$this->assertFalse($dialog->getFooter()->query('button:Next')->one()->isClickable());
-			$this->assertFalse($this->page->isAlertPresent());
 		}
 		// Check that in positive test case - next page is displayed with the host name in the progress.
 		else {
@@ -773,8 +823,20 @@ class testFormHostWizard extends CWebTest {
 					(array_key_exists('existing_host', $data) ? '' : ' (new)'),
 					$dialog->query('xpath:..//div[@class="progress-step progress-step-complete"][2]')->one()->getText()
 			);
-			$this->assertFalse($this->page->isAlertPresent());
+
+			// Return to the previous step, where the selected host groups are restored from the saved wizard data.
+			if (array_key_exists('back_groups', $data)) {
+				$dialog->getFooter()->query('button:Back')->one()->click();
+				$dialog->query('xpath:..//div[@class="progress-step progress-step-current"]')->one()
+						->waitUntilTextPresent('Create or select a host');
+				$this->assertEquals($data['back_groups'], $dialog->query($fields['groups'])->asMultiselect()->one()
+						->getValue()
+				);
+			}
 		}
+
+		// Check that XSS in host name is not executed.
+		$this->assertFalse($this->page->isAlertPresent());
 	}
 
 	public function getInstallAgentLayoutData() {
@@ -3073,6 +3135,10 @@ class testFormHostWizard extends CWebTest {
 
 		$dialog->getFooter()->query('button:Next')->one()->click();
 
+		/*
+		 * Select the template and proceed to "Create or select a host" step.
+		 * Step "host" has no separate handling - the function stops here and returns the host creation step.
+		 */
 		if ($step !== 'template') {
 			$form = $dialog->asForm();
 			$form->getField('id:template_search_query')->fill($template);
