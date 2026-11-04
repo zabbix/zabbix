@@ -1,218 +1,343 @@
-# uint mapping
-
+PUT _index_template/dbl
 {
-   "settings": {
-      "index": {
-         "number_of_replicas": 1,
-         "number_of_shards": 5
-      }
-   },
-   "mappings": {
-      "properties": {
-         "itemid": {
-            "type": "long"
-         },
-         "clock": {
-            "format": "epoch_second",
-            "type": "date"
-         },
-         "value": {
-            "type": "long"
-         }
-      }
-   }
+	"index_patterns": ["dbl", "dbl-*"],
+	"template": {
+		"settings": {
+			"index": {
+				"number_of_replicas": 1,
+				"number_of_shards": 1
+			}
+		},
+		"mappings": {
+			"properties": {
+				"itemid": {
+					"type": "long"
+				},
+				"clock": {
+					"format": "epoch_second",
+					"type": "date"
+				},
+				"value": {
+					"type": "double"
+				}
+			}
+		}
+	}
 }
 
-
-# dbl mapping
-
+PUT _ingest/pipeline/dbl-pipeline
 {
-   "settings": {
-      "index": {
-         "number_of_replicas": 1,
-         "number_of_shards": 5
-      }
-   },
-   "mappings": {
-      "properties": {
-         "itemid": {
-            "type": "long"
-         },
-         "clock": {
-            "format": "epoch_second",
-            "type": "date"
-         },
-         "value": {
-            "type": "double"
-         }
-      }
-   }
+	"processors": [
+		{
+			"date_index_name": {
+				"field": "clock",
+				"date_formats": ["UNIX"],
+				"index_name_prefix": "dbl-",
+				"date_rounding": "d"
+			}
+		}
+	]
 }
 
-
-# str mapping
-
+PUT _index_template/str
 {
-   "settings": {
-      "index": {
-         "number_of_replicas": 1,
-         "number_of_shards": 5
-      }
-   },
-   "mappings": {
-      "properties": {
-         "itemid": {
-            "type": "long"
-         },
-         "clock": {
-            "format": "epoch_second",
-            "type": "date"
-         },
-         "value": {
-            "fields": {
-               "analyzed": {
-                  "index": true,
-                  "type": "text",
-                  "analyzer": "standard"
-               }
-            },
-            "index": false,
-            "type": "text"
-         }
-      }
-   }
+	"index_patterns": ["str", "str-*"],
+	"template": {
+		"settings": {
+			"index": {
+				"number_of_replicas": 1,
+				"number_of_shards": 1
+			}
+		},
+		"mappings": {
+			"properties": {
+				"itemid": {
+					"type": "long"
+				},
+				"clock": {
+					"format": "epoch_second",
+					"type": "date"
+				},
+				"value": {
+					"fields": {
+						"analyzed": {
+							"index": true,
+							"type": "text",
+							"analyzer": "standard"
+						}
+					},
+					"index": false,
+					"type": "text"
+				}
+			}
+		}
+	}
 }
 
-
-# text mapping
-
+PUT _ingest/pipeline/str-pipeline
 {
-   "settings" : {
-      "index" : {
-         "number_of_replicas" : 1,
-         "number_of_shards" : 5
-      }
-   },
-   "mappings" : {
-         "properties" : {
-            "itemid" : {
-               "type" : "long"
-            },
-            "clock" : {
-               "format" : "epoch_second",
-               "type" : "date"
-            },
-            "value" : {
-               "fields" : {
-                  "analyzed" : {
-                     "index" : true,
-                     "type" : "text",
-                     "analyzer" : "standard"
-                  }
-               },
-               "index" : false,
-               "type" : "text"
-            }
-         }
-   }
+	"processors": [
+		{
+			"date_index_name": {
+				"field": "clock",
+				"date_formats": ["UNIX"],
+				"index_name_prefix": "str-",
+				"date_rounding": "d"
+			}
+		}
+	]
 }
 
-
-# log mapping
-
+PUT _index_template/log
 {
-   "settings": {
-      "index": {
-         "number_of_replicas": 1,
-         "number_of_shards": 5
-      }
-   },
-   "mappings": {
-      "properties": {
-         "itemid": {
-            "type": "long"
-         },
-         "clock": {
-            "format": "epoch_second",
-            "type": "date"
-         },
-         "value": {
-            "fields": {
-               "analyzed": {
-                  "index": true,
-                  "type": "text",
-                  "analyzer": "standard"
-               }
-            },
-            "index": false,
-            "type": "text"
-         }
-      }
-   }
+	"index_patterns": ["log", "log-*"],
+	"template": {
+		"settings": {
+			"index": {
+				"number_of_replicas": 1,
+				"number_of_shards": 1
+			}
+		},
+		"mappings": {
+			"properties": {
+				"itemid": {
+					"type": "long"
+				},
+				"clock": {
+					"format": "epoch_second",
+					"type": "date"
+				},
+				"value": {
+					"fields": {
+						"analyzed": {
+							"index": true,
+							"type": "text",
+							"analyzer": "standard"
+						}
+					},
+					"index": false,
+					"type": "text"
+				}
+			}
+		}
+	}
 }
 
-# json mapping
-
+PUT _ingest/pipeline/log-pipeline
 {
-  "settings": {
-    "number_of_shards": 5,
-    "number_of_replicas": 1
-  },
-  "mappings": {
-    "dynamic": false,
-    "properties": {
-      "itemid": {
-         "type": "long"
-      },
-      "clock": {
-         "type": "date",
-         "format": "epoch_second"
-      },
-      "ns": {
-         "type": "long"
-      },
-      "value_parsed": {
-         "type": "flattened"
-      },
-      "value_raw": {
-         "type": "keyword",
-         "ignore_above": 1000000
-      }
-    }
-  }
+	"processors": [
+		{
+			"date_index_name": {
+				"field": "clock",
+				"date_formats": ["UNIX"],
+				"index_name_prefix": "log-",
+				"date_rounding": "d"
+			}
+		}
+	]
 }
 
-# json pipeline
-
+PUT _index_template/uint
 {
-  "processors": [
-    {
-      "json": {
-        "field": "value",
-        "target_field": "value_parsed",
-        "ignore_failure": true
-      }
-    },
-    {
-      "remove": {
-        "if": "ctx.value_parsed != null && !(ctx.value_parsed instanceof Map)",
-        "field": "value_parsed"
-      }
-    },
-    {
-      "set": {
-        "if": "ctx.value_parsed == null",
-        "field": "value_raw",
-        "value": "{{{ value }}}"
-      }
-    }
-  ],
-  "on_failure": [
-    {
-      "set": {
-        "field": "value_raw",
-        "value": "{{{ value }}}"
-      }
-    }
-  ]
+	"index_patterns": ["uint", "uint-*"],
+	"template": {
+		"settings": {
+			"index": {
+				"number_of_replicas": 1,
+				"number_of_shards": 1
+			}
+		},
+		"mappings": {
+			"properties": {
+				"itemid": {
+					"type": "long"
+				},
+				"clock": {
+					"format": "epoch_second",
+					"type": "date"
+				},
+				"value": {
+					"type": "long"
+				}
+			}
+		}
+	}
 }
+
+PUT _ingest/pipeline/uint-pipeline
+{
+	"processors": [
+		{
+			"date_index_name": {
+				"field": "clock",
+				"date_formats": ["UNIX"],
+				"index_name_prefix": "uint-",
+				"date_rounding": "d"
+			}
+		}
+	]
+}
+
+PUT _index_template/text
+{
+	"index_patterns": ["text", "text-*"],
+	"template": {
+		"settings": {
+			"index": {
+				"number_of_replicas": 1,
+				"number_of_shards": 1
+			}
+		},
+		"mappings": {
+			"properties": {
+				"itemid": {
+					"type": "long"
+				},
+				"clock": {
+					"format": "epoch_second",
+					"type": "date"
+				},
+				"value": {
+					"fields": {
+						"analyzed": {
+							"index": true,
+							"type": "text",
+							"analyzer": "standard"
+						}
+					},
+					"index": false,
+					"type": "text"
+				}
+			}
+		}
+	}
+}
+
+PUT _ingest/pipeline/text-pipeline
+{
+	"processors": [
+		{
+			"date_index_name": {
+				"field": "clock",
+				"date_formats": ["UNIX"],
+				"index_name_prefix": "text-",
+				"date_rounding": "d"
+			}
+		}
+	]
+}
+
+PUT _ingest/pipeline/json-parse
+{
+	"processors": [
+		{
+			"json": {
+				"field": "value",
+				"target_field": "value_parsed",
+				"ignore_failure": true
+			}
+		},
+		{
+			"remove": {
+				"if": "ctx.value_parsed != null && !(ctx.value_parsed instanceof Map)",
+				"field": "value_parsed"
+			}
+		},
+		{
+			"set": {
+				"if": "ctx.value_parsed == null",
+				"field": "value_raw",
+				"value": "{{{ value }}}"
+			}
+		}
+	],
+	"on_failure": [
+		{
+			"set": {
+				"field": "value_raw",
+				"value": "{{{ value }}}"
+			}
+		}
+	]
+}
+
+PUT _component_template/json
+{
+	"template": {
+		"settings": {
+			"index": {
+				"number_of_replicas": 1,
+				"number_of_shards": 1
+			}
+		},
+		"mappings": {
+			"dynamic": false,
+			"properties": {
+				"itemid": {
+					"type": "long"
+				},
+				"clock": {
+					"type": "date",
+					"format": "epoch_second"
+				},
+				"ns": {
+					"type": "long"
+				},
+				"value_parsed": {
+					"type": "flattened",
+					"ignore_above": 8191
+				},
+				"value_raw": {
+					"type": "keyword",
+					"ignore_above": 8191
+				}
+			}
+		}
+	}
+}
+
+PUT _index_template/json
+{
+	"index_patterns": ["json"],
+	"composed_of": ["json"],
+	"template": {
+		"settings": {
+			"index": {
+				"default_pipeline": "json-parse"
+			}
+		}
+	}
+}
+
+PUT _index_template/json-daily
+{
+	"index_patterns": ["json-*"],
+	"composed_of": ["json"],
+	"template": {
+		"settings": {
+			"index": {
+				"default_pipeline": "_none"
+			}
+		}
+	}
+}
+
+PUT _ingest/pipeline/json-pipeline
+{
+	"processors": [
+		{
+			"pipeline": {
+				"name": "json-parse"
+			}
+		},
+		{
+			"date_index_name": {
+				"field": "clock",
+				"date_formats": ["UNIX"],
+				"index_name_prefix": "json-",
+				"date_rounding": "d"
+			}
+		}
+	]
+}
+
