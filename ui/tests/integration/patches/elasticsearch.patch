@@ -1,36 +1,42 @@
 diff --git a/src/libs/zbxhistory/history_elastic.c b/src/libs/zbxhistory/history_elastic.c
-index c90fdd110f2..6b84f66d776 100644
+index 1877fcc72eb..cf6c28be492 100644
 --- a/src/libs/zbxhistory/history_elastic.c
 +++ b/src/libs/zbxhistory/history_elastic.c
-@@ -84,11 +84,11 @@ zbx_history_elastic_data_t;
-  ******************************************************************************/
- static const char	*elastic_get_index_name(unsigned char value_type)
+@@ -1765,7 +1765,7 @@ out:
+ static void	*history_elastic_create_data(const zbx_config_option_t *options, int options_num, char **error)
  {
--	static const char	*value_type_str[ITEM_VALUE_TYPE_COUNT] = {"dbl", "str", "log", "uint", "text", "bin",
--				"json"};
-+	static const char	*value_type_str[ITEM_VALUE_TYPE_COUNT] = {"{DBNAME}_dbl", "{DBNAME}_str", "{DBNAME}_log", "{DBNAME}_uint", "{DBNAME}_text", "{DBNAME}_bin",
-+				"{DBNAME}_json"};
+ 	zbx_history_elastic_data_t	*data;
+-	const char			*value;
++	const char			*value, *db;
  
- 	if (value_type >= ARRSIZE(value_type_str))
--		return "unknown";
-+		return "{DBNAME}_unknown";
+ 	if (NULL == (value = zbx_config_option_value(options, options_num, HISTORY_PROVIDER_OPTION_URL)))
+ 	{
+@@ -1779,8 +1779,11 @@ static void	*history_elastic_create_data(const zbx_config_option_t *options, int
+ 	data->base_url = zbx_strdup(NULL, value);
+ 	zbx_rtrim(data->base_url, "/");
  
- 	return value_type_str[value_type];
- }
-@@ -1551,7 +1551,7 @@ static void	history_elastic_write(void *data, unsigned char value_type,
- 	const zbx_history_entry_t	*h;
- 	struct zbx_json			json_idx, json;
- 	size_t				buf_alloc = 0, buf_offset = 0;
--	char				pipeline[14]; /* index name length + suffix "-pipeline" */
-+	char				pipeline[256]; /* index name length + suffix "-pipeline" */
- 	char				*buf = NULL;
++	if (NULL == (db = zbx_config_option_value(options, options_num, HISTORY_PROVIDER_OPTION_DB)))
++		db = "";
++
+ 	for (unsigned char i = 0; i < ITEM_VALUE_TYPE_COUNT; i++)
+-		data->index_name[i] = zbx_strdup(NULL, elastic_get_value_type_name(i));
++		data->index_name[i] = zbx_dsprintf(NULL, "%s%s", db, elastic_get_value_type_name(i));
  
- 	zabbix_log(LOG_LEVEL_DEBUG, "In %s()", __func__);
+ 	if (NULL != (value = zbx_config_option_value(options, options_num, HISTORY_PROVIDER_OPTION_DATE_INDEX)) &&
+ 			1 == atoi(value))
+@@ -1837,6 +1840,7 @@ static void	history_elastic_validate_options(const zbx_config_option_t *options,
+ 	const char	*supported_options = ""
+ 				HISTORY_PROVIDER_OPTION_NAME ","
+ 				HISTORY_PROVIDER_OPTION_URL ","
++				HISTORY_PROVIDER_OPTION_DB ","
+ 				HISTORY_PROVIDER_OPTION_LOG_SLOW_QUERIES ","
+ 				HISTORY_PROVIDER_OPTION_VALUE_TYPES ","
+ 				HISTORY_PROVIDER_OPTION_SOURCE_IP ","
 diff --git a/ui/include/classes/api/managers/CHistoryManager.php b/ui/include/classes/api/managers/CHistoryManager.php
-index e89571b21e4..153cd9d624d 100644
+index 03dc49ad850..0a9629922a1 100644
 --- a/ui/include/classes/api/managers/CHistoryManager.php
 +++ b/ui/include/classes/api/managers/CHistoryManager.php
-@@ -1839,7 +1839,7 @@ class CHistoryManager {
+@@ -1849,7 +1849,7 @@ class CHistoryManager {
  
  		foreach ($this->value_type_config as $value_type => $config) {
  			if ($config['provider'] === ZBX_HISTORY_SOURCE_ELASTIC && in_array($value_type, $value_types)) {
