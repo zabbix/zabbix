@@ -436,8 +436,7 @@
 		<echo file="ui/conf/zabbix.conf.php" append="true">     'types' =&gt; ['dbl', 'str', 'log', 'uint', 'text', 'json'],${line.separator}</echo>
 		<echo file="ui/conf/zabbix.conf.php" append="true">     'provider' =&gt; 'elasticsearch',${line.separator}</echo>
 		<echo file="ui/conf/zabbix.conf.php" append="true">     'url' =&gt; '${hp_elasticsearch_url}',${line.separator}</echo>
-		<echo file="ui/conf/zabbix.conf.php" append="true">     'db' =&gt; '${dbname}_',${line.separator}</echo>
-		<echo file="ui/conf/zabbix.conf.php" append="true">     'date_index' =&gt; 1${line.separator}</echo>
+		<echo file="ui/conf/zabbix.conf.php" append="true">     'db' =&gt; '${dbname}_'${line.separator}</echo>
 		<echo file="ui/conf/zabbix.conf.php" append="true">];${line.separator}</echo>
 	</target>
 
