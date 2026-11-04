@@ -40,15 +40,14 @@ cat << EOF | curl "${ES_CURL_OPTS[@]}" -w '\n' -X PUT "$ES_URL/_ingest/pipeline/
 }
 EOF
 
-cat << EOF | curl "${ES_CURL_OPTS[@]}" -w '\n' -X PUT "$ES_URL/_index_template/${ES_INDEX_PREFIX}json" --data-binary @-
+# settings and mappings shared by the json index and the daily json-YYYY-MM-DD indexes
+cat << EOF | curl "${ES_CURL_OPTS[@]}" -w '\n' -X PUT "$ES_URL/_component_template/${ES_INDEX_PREFIX}json" --data-binary @-
 {
-	"index_patterns": ["${ES_INDEX_PREFIX}json", "${ES_INDEX_PREFIX}json-*"],
 	"template": {
 		"settings": {
 			"index": {
 				"number_of_replicas": $ES_REPLICAS,
-				"number_of_shards": $ES_SHARDS,
-				"default_pipeline": "${ES_INDEX_PREFIX}json-parse"
+				"number_of_shards": $ES_SHARDS
 			}
 		},
 		"mappings": {
@@ -77,8 +76,41 @@ cat << EOF | curl "${ES_CURL_OPTS[@]}" -w '\n' -X PUT "$ES_URL/_index_template/$
 }
 EOF
 
-# the pipeline sent by the server with date index replaces the default pipeline, so it parses the value as well,
-# parsing again is harmless when Elasticsearch runs the default pipeline of the daily index after routing
+# without date index the server writes the values to the json index, they are parsed by its default pipeline,
+# the template must be created before the daily one, it replaces the template created by earlier versions of
+# this script that matched the daily indexes as well
+cat << EOF | curl "${ES_CURL_OPTS[@]}" -w '\n' -X PUT "$ES_URL/_index_template/${ES_INDEX_PREFIX}json" --data-binary @-
+{
+	"index_patterns": ["${ES_INDEX_PREFIX}json"],
+	"composed_of": ["${ES_INDEX_PREFIX}json"],
+	"template": {
+		"settings": {
+			"index": {
+				"default_pipeline": "${ES_INDEX_PREFIX}json-parse"
+			}
+		}
+	}
+}
+EOF
+
+# with date index the values are parsed by json-pipeline before routing them to the daily indexes, so they have
+# no default pipeline, as Elasticsearch runs the default pipeline of the target index after routing
+cat << EOF | curl "${ES_CURL_OPTS[@]}" -w '\n' -X PUT "$ES_URL/_index_template/${ES_INDEX_PREFIX}json-daily" --data-binary @-
+{
+	"index_patterns": ["${ES_INDEX_PREFIX}json-*"],
+	"composed_of": ["${ES_INDEX_PREFIX}json"],
+	"template": {
+		"settings": {
+			"index": {
+				"default_pipeline": "_none"
+			}
+		}
+	}
+}
+EOF
+
+# the pipeline sent by the server with date index replaces the default pipeline of the json index, it parses
+# the values and routes them to the daily indexes
 es_create_date_pipeline "${ES_INDEX_PREFIX}json" "
 		{
 			\"pipeline\": {
