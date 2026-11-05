@@ -355,7 +355,7 @@ window.maintenance_edit = new class {
 
 	#submit() {
 		this.#removePopupMessages();
-		const fields = this.form.getAllValues();
+		const fields = this.form.getAllValues(['tags']);
 
 		this.form.validateSubmit(fields).then((result) => {
 			if (!result) {

@@ -77,7 +77,7 @@ $fields = [
 	'ssl_key_file'		=> [T_ZBX_STR, O_OPT, null, null,				'isset({add}) || isset({update})'],
 	'ssl_key_password'	=> [T_ZBX_STR, O_OPT, P_NO_TRIM, null,			'isset({add}) || isset({update})'],
 	'context'			=> [T_ZBX_STR, O_MAND, P_SYS,	IN('"host", "template"'),	null],
-	'tags'				=> [T_ZBX_STR, O_OPT, P_ONLY_TD_ARRAY,	null,				null],
+	'tags'				=> [T_ZBX_STR, O_OPT, P_ONLY_TD_ARRAY|P_NO_TRIM,	null,	null],
 	'show_inherited_tags' => [T_ZBX_INT, O_OPT, null,	IN([0,1]),					null],
 	// filter
 	'filter_set' =>			[T_ZBX_STR, O_OPT, P_SYS,	null,		null],
@@ -653,12 +653,6 @@ else {
 		];
 
 		foreach (getRequest('filter_tags', []) as $filter_tag) {
-			$filter_tag['tag'] = trim($filter_tag['tag']);
-
-			if (!in_array($filter_tag['operator'], [TAG_OPERATOR_LIKE, TAG_OPERATOR_NOT_LIKE])) {
-				$filter_tag['value'] = trim($filter_tag['value']);
-			}
-
 			if ($filter_tag['tag'] === '' && $filter_tag['value'] === '') {
 				continue;
 			}

@@ -30,8 +30,6 @@ class CFieldSet extends CFieldCollection {
 		let result = Object.create(null);
 		let simple_fields = Object.create(null);
 
-		const fields_by_name = Object.fromEntries(Object.values(this.getFields()).map((f) => [f.getName(), f]));
-
 		for (const field of Object.values(this.getFields())) {
 			if (field._field.hasAttribute('data-skip-from-submit') || field.isDisabled()) {
 				continue;
@@ -43,9 +41,7 @@ class CFieldSet extends CFieldCollection {
 				}
 			}
 			else {
-				simple_fields[field.getName()] = trim_value && !CForm.isContainsTagValue(field, fields_by_name)
-					? field.getValueTrimmed()
-					: field.getValue();
+				simple_fields[field.getName()] = trim_value ? field.getValueTrimmed() : field.getValue();
 			}
 		}
 

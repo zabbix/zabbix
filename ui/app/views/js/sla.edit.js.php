@@ -180,7 +180,7 @@ window.sla_edit_popup = new class {
 	submit() {
 		this.#removePopupMessages();
 
-		const fields = this.form.getAllValues();
+		const fields = this.form.getAllValues(['service_tags']);
 		this.overlay.setLoading();
 
 		if ('service_tags' in fields) {

@@ -452,7 +452,7 @@ window.service_edit_popup = new class {
 
 	#submit() {
 		this.#removePopupMessages();
-		const fields = this.form.getAllValues();
+		const fields = this.form.getAllValues(['problem_tags']);
 
 		fields.child_serviceids = [...this.children.keys()];
 		if (fields.child_serviceids.length) {
