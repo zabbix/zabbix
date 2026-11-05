@@ -193,16 +193,6 @@ window.maintenance_edit = new class {
 		fields.name = fields.name.trim();
 		fields.description = fields.description.trim();
 
-		if ('tags' in fields) {
-			for (const tag of Object.values(fields.tags)) {
-				tag.tag = tag.tag.trim();
-
-				if (tag.operator != <?= MAINTENANCE_TAG_OPERATOR_LIKE ?>) {
-					tag.value = tag.value.trim();
-				}
-			}
-		}
-
 		const curl = new Curl('zabbix.php');
 		curl.setArgument('action', this._maintenanceid !== null ? 'maintenance.update' : 'maintenance.create');
 

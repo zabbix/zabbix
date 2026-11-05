@@ -39,33 +39,10 @@ window.correlation_condition_popup = new class {
 	}
 
 	submit() {
-		const fields = getFormFields(this.form);
-
-		switch (parseInt(fields.conditiontype)) {
-			case <?= ZBX_CORR_CONDITION_OLD_EVENT_TAG ?>:
-			case <?= ZBX_CORR_CONDITION_NEW_EVENT_TAG ?>:
-				fields.tag = fields.tag.trim();
-				break;
-
-			case <?= ZBX_CORR_CONDITION_NEW_EVENT_TAG_VALUE ?>:
-			case <?= ZBX_CORR_CONDITION_OLD_EVENT_TAG_VALUE ?>:
-				fields.tag = fields.tag.trim();
-
-				if (fields.operator != <?= CONDITION_OPERATOR_LIKE ?>
-						&& fields.operator != <?= CONDITION_OPERATOR_NOT_LIKE ?>) {
-					fields.value = fields.value.trim();
-				}
-				break;
-
-			case <?= ZBX_CORR_CONDITION_EVENT_TAG_PAIR ?>:
-				fields.oldtag = fields.oldtag.trim();
-				fields.newtag = fields.newtag.trim();
-				break;
-		}
-
 		const curl = new Curl('zabbix.php');
-
 		curl.setArgument('action', 'correlation.condition.check');
+
+		const fields = getFormFields(this.form);
 
 		this.#post(curl.getUrl(), fields);
 	}

@@ -456,16 +456,6 @@ window.service_edit_popup = new class {
 			}
 		}
 
-		if ('problem_tags' in fields) {
-			for (const problem_tag of Object.values(fields.problem_tags)) {
-				problem_tag.tag = problem_tag.tag.trim();
-
-				if (problem_tag.operator != <?= ZBX_SERVICE_PROBLEM_TAG_OPERATOR_LIKE ?>) {
-					problem_tag.value = problem_tag.value.trim();
-				}
-			}
-		}
-
 		this.overlay.setLoading();
 
 		const curl = new Curl('zabbix.php');

@@ -60,16 +60,6 @@ window.condition_popup = new class {
 			curl.setArgument('action', 'popup.condition.check');
 		}
 
-		const is_contains_tag_value = Number(fields.condition_type) == <?= ZBX_CONDITION_TYPE_EVENT_TAG_VALUE ?>
-			&& [<?= CONDITION_OPERATOR_LIKE ?>, <?= CONDITION_OPERATOR_NOT_LIKE ?>].includes(Number(fields.operator));
-
-		if (!is_contains_tag_value && typeof(fields.value) == 'string') {
-			fields.value = fields.value.trim();
-		}
-		if (fields.value2 !== null && typeof(fields.value2) == 'string') {
-			fields.value2 = fields.value2.trim();
-		}
-
 		this._post(curl.getUrl(), fields);
 	}
 
