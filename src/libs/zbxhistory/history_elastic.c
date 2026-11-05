@@ -77,7 +77,8 @@ zbx_history_elastic_data_t;
  *                                                                            *
  * Purpose: get elasticsearch index.                                          *
  *                                                                            *
- * Parameters: value_type - [IN] history value type                           *
+ * Parameters: data       - [IN] history provider data                        *
+ *             value_type - [IN] history value type                           *
  *                                                                            *
  * Return value: index name                                                   *
  *                                                                            *
@@ -94,7 +95,8 @@ static const char	*elastic_get_index(zbx_history_elastic_data_t *data, unsigned 
  *                                                                            *
  * Purpose: get elasticsearch pipeline.                                       *
  *                                                                            *
- * Parameters: value_type - [IN] history value type                           *
+ * Parameters: data       - [IN] history provider data                        *
+ *             value_type - [IN] history value type                           *
  *                                                                            *
  * Return value: pipeline name                                                *
  *                                                                            *
