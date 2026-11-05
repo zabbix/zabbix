@@ -3,7 +3,7 @@
 DIR="$(dirname "$0")"
 . "$DIR/elasticsearch.sh"
 
-cat << EOF | curl "${ES_CURL_OPTS[@]}" -w '\n' -X PUT "$ES_URL/_index_template/${ES_INDEX_PREFIX}log" --data-binary @-
+es_put "_index_template/${ES_INDEX_PREFIX}log" << EOF
 {
 	"index_patterns": ["${ES_INDEX_PREFIX}log", "${ES_INDEX_PREFIX}log-*"],
 	"template": {

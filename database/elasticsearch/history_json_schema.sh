@@ -5,7 +5,7 @@ DIR="$(dirname "$0")"
 
 # parses value into value_parsed, the value is stored in value_raw instead when it is not a JSON object,
 # because the flattened field type rejects scalars and arrays
-cat << EOF | curl "${ES_CURL_OPTS[@]}" -w '\n' -X PUT "$ES_URL/_ingest/pipeline/${ES_INDEX_PREFIX}json-parse" --data-binary @-
+es_put "_ingest/pipeline/${ES_INDEX_PREFIX}json-parse" << EOF
 {
 	"processors": [
 		{
@@ -43,7 +43,7 @@ EOF
 # settings and mappings shared by the json index and the daily json-YYYY-MM-DD indexes, longer values than
 # ignore_above are not indexed, otherwise Lucene would reject the document if a value exceeds its term length limit
 # of 32766 bytes, 8191 characters take at most 32764 bytes in UTF-8
-cat << EOF | curl "${ES_CURL_OPTS[@]}" -w '\n' -X PUT "$ES_URL/_component_template/${ES_INDEX_PREFIX}json" --data-binary @-
+es_put "_component_template/${ES_INDEX_PREFIX}json" << EOF
 {
 	"template": {
 		"settings": {
@@ -82,7 +82,7 @@ EOF
 # without date index the server writes the values to the json index, they are parsed by its default pipeline,
 # the template must be created before the daily one, it replaces the template created by earlier versions of
 # this script that matched the daily indexes as well
-cat << EOF | curl "${ES_CURL_OPTS[@]}" -w '\n' -X PUT "$ES_URL/_index_template/${ES_INDEX_PREFIX}json" --data-binary @-
+es_put "_index_template/${ES_INDEX_PREFIX}json" << EOF
 {
 	"index_patterns": ["${ES_INDEX_PREFIX}json"],
 	"composed_of": ["${ES_INDEX_PREFIX}json"],
@@ -98,7 +98,7 @@ EOF
 
 # with date index the values are parsed by json-pipeline before routing them to the daily indexes, so they have
 # no default pipeline, as Elasticsearch runs the default pipeline of the target index after routing
-cat << EOF | curl "${ES_CURL_OPTS[@]}" -w '\n' -X PUT "$ES_URL/_index_template/${ES_INDEX_PREFIX}json-daily" --data-binary @-
+es_put "_index_template/${ES_INDEX_PREFIX}json-daily" << EOF
 {
 	"index_patterns": ["${ES_INDEX_PREFIX}json-*"],
 	"composed_of": ["${ES_INDEX_PREFIX}json"],
