@@ -21,6 +21,8 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"regexp/syntax"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -62,12 +64,12 @@ func TestVfsDevGetParseModeParam(t *testing.T) {
 		want    vfsDevGetMode
 		wantErr bool
 	}{
-		{"+Empty", "", modeDisks, false},
-		{"+Disks", testModeDisks, modeDisks, false},
-		{"+DiskStats", testModeDiskStats, modeDiskStats, false},
-		{"+Devices", testModeDevices, modeDevices, false},
-		{"+DeviceStats", testModeDeviceStats, modeDeviceStats, false},
-		{"-Unknown", testInvalidMode, modeNone, true},
+		{"+empty", "", modeDisks, false},
+		{"+disks", testModeDisks, modeDisks, false},
+		{"+diskStats", testModeDiskStats, modeDiskStats, false},
+		{"+devices", testModeDevices, modeDevices, false},
+		{"+deviceStats", testModeDeviceStats, modeDeviceStats, false},
+		{"-unknown", testInvalidMode, modeNone, true},
 	}
 
 	for _, tt := range tests {
@@ -76,7 +78,7 @@ func TestVfsDevGetParseModeParam(t *testing.T) {
 
 			got, err := vfsDevGetParseModeParam(tt.mode)
 			if (err != nil) != tt.wantErr {
-				t.Fatalf("vfsDevGetParseModeParam() error = %v, wantErr %v", err, tt.wantErr)
+				t.Fatalf("vfsDevGetParseModeParam() error = %v, wantErr %t", err, tt.wantErr)
 			}
 
 			if tt.wantErr && !errors.Is(err, errInvalidFirstParam) {
@@ -84,7 +86,7 @@ func TestVfsDevGetParseModeParam(t *testing.T) {
 			}
 
 			if got != tt.want {
-				t.Fatalf("vfsDevGetParseModeParam() = %v, want %v", got, tt.want)
+				t.Fatalf("vfsDevGetParseModeParam() = %d, want %d", got, tt.want)
 			}
 		})
 	}
@@ -93,7 +95,7 @@ func TestVfsDevGetParseModeParam(t *testing.T) {
 func TestVfsDevGetPrepareRegexParam(t *testing.T) {
 	t.Parallel()
 
-	t.Run("+Empty", func(t *testing.T) {
+	t.Run("+empty", func(t *testing.T) {
 		t.Parallel()
 
 		rgx, err := vfsDevGetPrepareRegexParam("")
@@ -106,7 +108,7 @@ func TestVfsDevGetPrepareRegexParam(t *testing.T) {
 		}
 	})
 
-	t.Run("+Valid", func(t *testing.T) {
+	t.Run("+valid", func(t *testing.T) {
 		t.Parallel()
 
 		rgx, err := vfsDevGetPrepareRegexParam("^sd[a-z]$")
@@ -119,7 +121,7 @@ func TestVfsDevGetPrepareRegexParam(t *testing.T) {
 		}
 	})
 
-	t.Run("-Invalid", func(t *testing.T) {
+	t.Run("-invalid", func(t *testing.T) {
 		t.Parallel()
 
 		rgx, err := vfsDevGetPrepareRegexParam("(")
@@ -137,22 +139,23 @@ func TestVfsDevGetParamsValidate(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name     string
-		params   []string
-		wantMode vfsDevGetMode
-		wantRgx  bool
-		wantErr  error
+		name          string
+		params        []string
+		wantMode      vfsDevGetMode
+		wantRgx       bool
+		wantErr       error
+		wantSyntaxErr bool
 	}{
-		{"+NoParams", nil, modeDisks, false, nil},
-		{"+ModeOnly", []string{testModeDevices}, modeDevices, false, nil},
-		{"+ModeAndRegex", []string{testModeDisks, testRegexSD}, modeDisks, true, nil},
-		{"+DefaultModeAndRegex", []string{"", testRegexSD}, modeDisks, true, nil},
-		{"-InvalidMode", []string{testInvalidMode}, modeNone, false, errInvalidFirstParam},
-		{"-InvalidRegex", []string{testModeDisks, "("}, modeNone, false, nil},
+		{"+noParams", nil, modeDisks, false, nil, false},
+		{"+modeOnly", []string{testModeDevices}, modeDevices, false, nil, false},
+		{"+modeAndRegex", []string{testModeDisks, testRegexSD}, modeDisks, true, nil, false},
+		{"+defaultModeAndRegex", []string{"", testRegexSD}, modeDisks, true, nil, false},
+		{"-invalidMode", []string{testInvalidMode}, modeNone, false, errInvalidFirstParam, false},
+		{"-invalidRegex", []string{testModeDisks, "("}, modeNone, false, nil, true},
 		{
-			"-TooManyParams",
+			"-tooManyParams",
 			[]string{testModeDisks, testRegexSD, "extra"},
-			modeNone, false, zbxerr.ErrorTooManyParameters,
+			modeNone, false, zbxerr.ErrorTooManyParameters, false,
 		},
 	}
 
@@ -162,20 +165,22 @@ func TestVfsDevGetParamsValidate(t *testing.T) {
 
 			mode, rgx, err := vfsDevGetParamsValidate(tt.params)
 
-			if tt.name == "-InvalidRegex" {
-				if err == nil {
-					t.Fatalf("vfsDevGetParamsValidate() error = nil, want error")
-				}
-			} else if !errors.Is(err, tt.wantErr) {
+			var syntaxErr *syntax.Error
+
+			if errors.As(err, &syntaxErr) != tt.wantSyntaxErr {
+				t.Fatalf("vfsDevGetParamsValidate() error = %v, wantSyntaxErr %t", err, tt.wantSyntaxErr)
+			}
+
+			if !tt.wantSyntaxErr && !errors.Is(err, tt.wantErr) {
 				t.Fatalf("vfsDevGetParamsValidate() error = %v, want %v", err, tt.wantErr)
 			}
 
 			if mode != tt.wantMode {
-				t.Fatalf("vfsDevGetParamsValidate() mode = %v, want %v", mode, tt.wantMode)
+				t.Fatalf("vfsDevGetParamsValidate() mode = %d, want %d", mode, tt.wantMode)
 			}
 
 			if (rgx != nil) != tt.wantRgx {
-				t.Fatalf("vfsDevGetParamsValidate() rgx = %v, wantRgx %v", rgx, tt.wantRgx)
+				t.Fatalf("vfsDevGetParamsValidate() rgx = %v, wantRgx %t", rgx, tt.wantRgx)
 			}
 		})
 	}
@@ -195,8 +200,9 @@ func TestIsDisk(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		if got := isDisk(tt.devType); got != tt.want {
-			t.Errorf("isDisk(%q) = %v, want %v", tt.devType, got, tt.want)
+		got := isDisk(tt.devType)
+		if got != tt.want {
+			t.Fatalf("isDisk(%q) = %t, want %t", tt.devType, got, tt.want)
 		}
 	}
 }
@@ -215,8 +221,9 @@ func TestIsPartition(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		if got := isPartition(tt.devType); got != tt.want {
-			t.Errorf("isPartition(%q) = %v, want %v", tt.devType, got, tt.want)
+		got := isPartition(tt.devType)
+		if got != tt.want {
+			t.Fatalf("isPartition(%q) = %t, want %t", tt.devType, got, tt.want)
 		}
 	}
 }
@@ -229,18 +236,18 @@ func TestDeviceCompare(t *testing.T) {
 		a, b vfsDevice
 		want int
 	}{
-		{"MajorLess", vfsDevice{major: 8}, vfsDevice{major: 11}, -1},
-		{"MajorGreater", vfsDevice{major: 11}, vfsDevice{major: 8}, 1},
-		{"MinorLess", vfsDevice{major: 8, minor: 0}, vfsDevice{major: 8, minor: 1}, -1},
-		{"MinorGreater", vfsDevice{major: 8, minor: 1}, vfsDevice{major: 8, minor: 0}, 1},
+		{"+majorLess", vfsDevice{major: 8}, vfsDevice{major: 11}, -1},
+		{"+majorGreater", vfsDevice{major: 11}, vfsDevice{major: 8}, 1},
+		{"+minorLess", vfsDevice{major: 8, minor: 0}, vfsDevice{major: 8, minor: 1}, -1},
+		{"+minorGreater", vfsDevice{major: 8, minor: 1}, vfsDevice{major: 8, minor: 0}, 1},
 		{
-			"DevidLess",
+			"+devidLess",
 			vfsDevice{major: 8, minor: 0, devid: testDevIDShort},
 			vfsDevice{major: 8, minor: 0, devid: "wwn-b"},
 			-1,
 		},
 		{
-			"Equal",
+			"+equal",
 			vfsDevice{major: 8, minor: 0, devid: testDevIDShort},
 			vfsDevice{major: 8, minor: 0, devid: testDevIDShort},
 			0,
@@ -282,11 +289,11 @@ func TestFindDeviceRange(t *testing.T) {
 		wantL   int
 		wantR   int
 	}{
-		{"Empty", nil, unix.Mkdev(8, 0), -1, -1},
-		{"NoMatch", devices, unix.Mkdev(9, 9), -1, -1},
-		{"SingleMatch", devices, unix.Mkdev(8, 1), 2, 2},
-		{"MultipleMatch", devices, unix.Mkdev(8, 0), 0, 1},
-		{"LastElement", devices, unix.Mkdev(11, 0), 3, 3},
+		{"-noDevices", nil, unix.Mkdev(8, 0), -1, -1},
+		{"-noMatch", devices, unix.Mkdev(9, 9), -1, -1},
+		{"+singleMatch", devices, unix.Mkdev(8, 1), 2, 2},
+		{"+multipleMatch", devices, unix.Mkdev(8, 0), 0, 1},
+		{"+lastElement", devices, unix.Mkdev(11, 0), 3, 3},
 	}
 
 	for _, tt := range tests {
@@ -313,8 +320,9 @@ func TestIsAlnum(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		if got := isAlnum(tt.c); got != tt.want {
-			t.Errorf("isAlnum(%q) = %v, want %v", tt.c, got, tt.want)
+		got := isAlnum(tt.c)
+		if got != tt.want {
+			t.Fatalf("isAlnum(%q) = %t, want %t", tt.c, got, tt.want)
 		}
 	}
 }
@@ -327,19 +335,20 @@ func TestNormalizeModel(t *testing.T) {
 		model string
 		want  string
 	}{
-		{"+Empty", "", ""},
-		{"+AlnumOnly", "ATAModelX", "ATAModelX"},
-		{"+SpacesUnderscored", testATAModel, "ATA_Model_X"},
-		{"+DotsKept", "WDC WD10 v1.0", "WDC_WD10_v1.0"},
-		{"+StopsAtInvalidChar", "Model-X 1000", "Model"},
-		{"+StopsAtInvalidCharImmediately", "-Model", ""},
+		{"+empty", "", ""},
+		{"+alnumOnly", "ATAModelX", "ATAModelX"},
+		{"+spacesUnderscored", testATAModel, "ATA_Model_X"},
+		{"+dotsKept", "WDC WD10 v1.0", "WDC_WD10_v1.0"},
+		{"+stopsAtInvalidChar", "Model-X 1000", "Model"},
+		{"+stopsAtInvalidCharImmediately", "-Model", ""},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := normalizeModel(tt.model); got != tt.want {
+			got := normalizeModel(tt.model)
+			if got != tt.want {
 				t.Fatalf("normalizeModel(%q) = %q, want %q", tt.model, got, tt.want)
 			}
 		})
@@ -354,18 +363,20 @@ func TestFindDeviceByModel(t *testing.T) {
 		{devid: "wwn-0x5000000000000001"},
 	}
 
-	t.Run("+Found", func(t *testing.T) {
+	t.Run("+found", func(t *testing.T) {
 		t.Parallel()
 
-		if idx := findDeviceByModel(devices, 0, 1, testATAModel); idx != 0 {
+		idx := findDeviceByModel(devices, 0, 1, testATAModel)
+		if idx != 0 {
 			t.Fatalf("findDeviceByModel() = %d, want 0", idx)
 		}
 	})
 
-	t.Run("-NotFound", func(t *testing.T) {
+	t.Run("-notFound", func(t *testing.T) {
 		t.Parallel()
 
-		if idx := findDeviceByModel(devices, 0, 1, "Some Other Model"); idx != -1 {
+		idx := findDeviceByModel(devices, 0, 1, "Some Other Model")
+		if idx != -1 {
 			t.Fatalf("findDeviceByModel() = %d, want -1", idx)
 		}
 	})
@@ -389,19 +400,20 @@ func TestDevIDGet(t *testing.T) {
 		model   string
 		want    string
 	}{
-		{"+NoDevices", nil, unix.Mkdev(8, 0), testATAModel, ""},
-		{"+NoMatchingDevice", single, unix.Mkdev(9, 9), testATAModel, ""},
-		{"+SingleCandidate", single, unix.Mkdev(8, 0), testATAModel, testDevIDFull},
-		{"+EmptyModelUsesFirst", multi, unix.Mkdev(8, 0), "", testDevIDFull},
-		{"+ModelMatchDisambiguates", multi, unix.Mkdev(8, 0), testATAModel, testDevIDFull},
-		{"+ModelMismatchUsesFirst", multi, unix.Mkdev(8, 0), "Unrelated Model", testDevIDFull},
+		{"+noDevices", nil, unix.Mkdev(8, 0), testATAModel, ""},
+		{"+noMatchingDevice", single, unix.Mkdev(9, 9), testATAModel, ""},
+		{"+singleCandidate", single, unix.Mkdev(8, 0), testATAModel, testDevIDFull},
+		{"+emptyModelUsesFirst", multi, unix.Mkdev(8, 0), "", testDevIDFull},
+		{"+modelMatchDisambiguates", multi, unix.Mkdev(8, 0), testATAModel, testDevIDFull},
+		{"+modelMismatchUsesFirst", multi, unix.Mkdev(8, 0), "Unrelated Model", testDevIDFull},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			if got := devIDGet(tt.devices, tt.rdev, tt.model); got != tt.want {
+			got := devIDGet(tt.devices, tt.rdev, tt.model)
+			if got != tt.want {
 				t.Fatalf("devIDGet() = %q, want %q", got, tt.want)
 			}
 		})
@@ -411,15 +423,14 @@ func TestDevIDGet(t *testing.T) {
 func TestDevPathGet(t *testing.T) {
 	t.Parallel()
 
-	if got, want := devPathGet(testDeviceSda), "/dev/sda"; got != want {
-		t.Fatalf("devPathGet() = %q, want %q", got, want)
+	got := devPathGet(testDeviceSda)
+	if got != "/dev/sda" {
+		t.Fatalf("devPathGet() = %q, want %q", got, "/dev/sda")
 	}
 }
 
 // withPath temporarily overrides one of the package-level location variables (devLocation,
-// sysBlkdevLocation or devDiskByID), restoring the original value once the test finishes. This is
-// the same seam-via-package-variable approach already used by other plugins in this repository
-// (see netif.Plugin.netDevFilepath) to make filesystem-bound code testable.
+// sysBlkdevLocation or devDiskByID), restoring the original value once the test finishes.
 func withPath(t *testing.T, path *string, value string) {
 	t.Helper()
 
@@ -455,17 +466,20 @@ func TestSysfsStrGet(t *testing.T) {
 
 	rdev := unix.Mkdev(8, 0)
 
-	if got, want := sysfsStrGet(rdev, filepath.Join("device", "model")), testATAModel; got != want {
-		t.Fatalf("sysfsStrGet() = %q, want %q", got, want)
+	got := sysfsStrGet(rdev, filepath.Join("device", "model"))
+	if got != testATAModel {
+		t.Fatalf("sysfsStrGet() = %q, want %q", got, testATAModel)
 	}
 
-	if got := sysfsStrGet(rdev, filepath.Join("device", "serial")); got != "" {
+	got = sysfsStrGet(rdev, filepath.Join("device", "serial"))
+	if got != "" {
 		t.Fatalf("sysfsStrGet() for a missing file = %q, want empty string", got)
 	}
 
 	// a file that exists but contains only whitespace is indistinguishable from a missing one:
 	// both trim down to an empty string, which the caller then omits from the JSON output
-	if got := sysfsStrGet(rdev, filepath.Join("device", "wwid")); got != "" {
+	got = sysfsStrGet(rdev, filepath.Join("device", "wwid"))
+	if got != "" {
 		t.Fatalf("sysfsStrGet() for a whitespace-only file = %q, want empty string", got)
 	}
 }
@@ -480,16 +494,19 @@ func TestSysfsUintGet(t *testing.T) {
 
 	rdev := unix.Mkdev(8, 0)
 
-	if got, want := sysfsUintGet(rdev, "size"), uint64(204800); got == nil || *got != want {
-		t.Fatalf("sysfsUintGet() = %v, want %d", got, want)
+	got := sysfsUintGet(rdev, "size")
+	if !uint64PtrEqual(got, uint64Ptr(204800)) {
+		t.Fatalf("sysfsUintGet() = %s, want 204800", uint64PtrString(got))
 	}
 
-	if got := sysfsUintGet(rdev, "bogus"); got != nil {
-		t.Fatalf("sysfsUintGet() for non-numeric content = %v, want nil", got)
+	got = sysfsUintGet(rdev, "bogus")
+	if got != nil {
+		t.Fatalf("sysfsUintGet() for non-numeric content = %s, want nil", uint64PtrString(got))
 	}
 
-	if got := sysfsUintGet(rdev, "missing"); got != nil {
-		t.Fatalf("sysfsUintGet() for a missing file = %v, want nil", got)
+	got = sysfsUintGet(rdev, "missing")
+	if got != nil {
+		t.Fatalf("sysfsUintGet() for a missing file = %s, want nil", uint64PtrString(got))
 	}
 }
 
@@ -507,28 +524,34 @@ func TestSysfsDevAttributeGetters(t *testing.T) {
 
 	rdev := unix.Mkdev(8, 0)
 
-	if got, want := devModelGet(rdev), testATAModel; got != want {
-		t.Errorf("devModelGet() = %q, want %q", got, want)
+	model := devModelGet(rdev)
+	if model != testATAModel {
+		t.Fatalf("devModelGet() = %q, want %q", model, testATAModel)
 	}
 
-	if got, want := devSerialGet(rdev), "SN12345"; got != want {
-		t.Errorf("devSerialGet() = %q, want %q", got, want)
+	serial := devSerialGet(rdev)
+	if serial != "SN12345" {
+		t.Fatalf("devSerialGet() = %q, want %q", serial, "SN12345")
 	}
 
-	if got, want := devWWNGet(rdev), "0x5000000000000001"; got != want {
-		t.Errorf("devWWNGet() = %q, want %q", got, want)
+	wwn := devWWNGet(rdev)
+	if wwn != "0x5000000000000001" {
+		t.Fatalf("devWWNGet() = %q, want %q", wwn, "0x5000000000000001")
 	}
 
-	if got, want := sysfsSizeGet(rdev), uint64(204800*sectorSize); got == nil || *got != want {
-		t.Errorf("sysfsSizeGet() = %v, want %d", got, want)
+	size := sysfsSizeGet(rdev)
+	if !uint64PtrEqual(size, uint64Ptr(204800*sectorSize)) {
+		t.Fatalf("sysfsSizeGet() = %s, want %d", uint64PtrString(size), 204800*sectorSize)
 	}
 
-	if got, want := sysfsLogicalBlksizeGet(rdev), uint64(512); got == nil || *got != want {
-		t.Errorf("sysfsLogicalBlksizeGet() = %v, want %d", got, want)
+	logical := sysfsLogicalBlksizeGet(rdev)
+	if !uint64PtrEqual(logical, uint64Ptr(512)) {
+		t.Fatalf("sysfsLogicalBlksizeGet() = %s, want 512", uint64PtrString(logical))
 	}
 
-	if got, want := sysfsPhysicalBlksizeGet(rdev), uint64(4096); got == nil || *got != want {
-		t.Errorf("sysfsPhysicalBlksizeGet() = %v, want %d", got, want)
+	physical := sysfsPhysicalBlksizeGet(rdev)
+	if !uint64PtrEqual(physical, uint64Ptr(4096)) {
+		t.Fatalf("sysfsPhysicalBlksizeGet() = %s, want 4096", uint64PtrString(physical))
 	}
 }
 
@@ -552,7 +575,9 @@ func TestSysfsDevStatsGet(t *testing.T) {
 		BytesWritten:    uint64Ptr(700 * sectorSize),
 		IOTimeMs:        uint64Ptr(1100),
 	}
-	if diff := cmp.Diff(want, full, cmp.Comparer(uint64PtrEqual)); diff != "" {
+
+	diff := cmp.Diff(want, full, cmp.Comparer(uint64PtrEqual))
+	if diff != "" {
 		t.Fatalf("sysfsDevStatsGet() mismatch (-want +got):\n%s", diff)
 	}
 
@@ -562,7 +587,9 @@ func TestSysfsDevStatsGet(t *testing.T) {
 		ReadsCompleted: uint64Ptr(10),
 		BytesRead:      uint64Ptr(30 * sectorSize),
 	}
-	if diff := cmp.Diff(wantPartial, partial, cmp.Comparer(uint64PtrEqual)); diff != "" {
+
+	diff = cmp.Diff(wantPartial, partial, cmp.Comparer(uint64PtrEqual))
+	if diff != "" {
 		t.Fatalf("sysfsDevStatsGet() partial line mismatch (-want +got):\n%s", diff)
 	}
 
@@ -574,12 +601,15 @@ func TestSysfsDevStatsGet(t *testing.T) {
 		BytesWritten:    uint64Ptr(700 * sectorSize),
 		IOTimeMs:        uint64Ptr(1100),
 	}
-	if diff := cmp.Diff(wantCorrupted, corrupted, cmp.Comparer(uint64PtrEqual)); diff != "" {
+
+	diff = cmp.Diff(wantCorrupted, corrupted, cmp.Comparer(uint64PtrEqual))
+	if diff != "" {
 		t.Fatalf("sysfsDevStatsGet() corrupted-token mismatch (-want +got):\n%s", diff)
 	}
 
-	if got := sysfsDevStatsGet(unix.Mkdev(9, 9)); got != nil {
-		t.Fatalf("sysfsDevStatsGet() for a missing file = %v, want nil", got)
+	missing := sysfsDevStatsGet(unix.Mkdev(9, 9))
+	if missing != nil {
+		t.Fatalf("sysfsDevStatsGet() for a missing file = %+v, want nil", missing)
 	}
 }
 
@@ -598,11 +628,13 @@ func TestSysfsDiskPartitionsGet(t *testing.T) {
 	got := sysfsDiskPartitionsGet(unix.Mkdev(8, 0))
 	want := vfsPartitions{testDeviceSda1: 204800 * sectorSize, "sda2": 102400 * sectorSize}
 
-	if diff := cmp.Diff(want, got); diff != "" {
+	diff := cmp.Diff(want, got)
+	if diff != "" {
 		t.Fatalf("sysfsDiskPartitionsGet() mismatch (-want +got):\n%s", diff)
 	}
 
-	if got := sysfsDiskPartitionsGet(unix.Mkdev(9, 9)); len(got) != 0 {
+	got = sysfsDiskPartitionsGet(unix.Mkdev(9, 9))
+	if len(got) != 0 {
 		t.Fatalf("sysfsDiskPartitionsGet() for a missing directory = %v, want empty", got)
 	}
 }
@@ -615,15 +647,16 @@ func TestSysfsDiskPartitionsGet(t *testing.T) {
 //
 //nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestDevidsInit(t *testing.T) {
-	t.Run("-MissingDirectory", func(t *testing.T) {
+	t.Run("-missingDirectory", func(t *testing.T) {
 		withPath(t, &devDiskByID, t.TempDir()+"/does-not-exist/")
 
-		if got := devidsInit(); got != nil {
+		got := devidsInit()
+		if got != nil {
 			t.Fatalf("devidsInit() = %v, want nil", got)
 		}
 	})
 
-	t.Run("-SymlinkToRegularFile", func(t *testing.T) {
+	t.Run("-symlinkToRegularFile", func(t *testing.T) {
 		dir := t.TempDir()
 		withPath(t, &devDiskByID, dir+"/")
 
@@ -635,12 +668,13 @@ func TestDevidsInit(t *testing.T) {
 			t.Fatalf("Symlink() error = %v", err)
 		}
 
-		if got := devidsInit(); len(got) != 0 {
+		got := devidsInit()
+		if len(got) != 0 {
 			t.Fatalf("devidsInit() = %v, want empty", got)
 		}
 	})
 
-	t.Run("-BrokenSymlink", func(t *testing.T) {
+	t.Run("-brokenSymlink", func(t *testing.T) {
 		dir := t.TempDir()
 		withPath(t, &devDiskByID, dir+"/")
 
@@ -649,13 +683,22 @@ func TestDevidsInit(t *testing.T) {
 			t.Fatalf("Symlink() error = %v", err)
 		}
 
-		if got := devidsInit(); len(got) != 0 {
+		got := devidsInit()
+		if len(got) != 0 {
 			t.Fatalf("devidsInit() = %v, want empty", got)
 		}
 	})
 }
 
 func uint64Ptr(v uint64) *uint64 { return &v }
+
+func uint64PtrString(v *uint64) string {
+	if v == nil {
+		return "nil"
+	}
+
+	return strconv.FormatUint(*v, 10)
+}
 
 func uint64PtrEqual(a, b *uint64) bool {
 	if a == nil || b == nil {
@@ -752,14 +795,14 @@ func TestVfsDevGetDisksModelJSONEncoding(t *testing.T) {
 		wantModel string // the JSON-encoded form of the "model" field's value, quotes included
 	}{
 		{
-			"+QuotesBackslashesAndControlChars",
+			"+quotesBackslashesAndControlChars",
 			"Weird\"Model\\With\tTab\nAnd\rReturn",
 			`"Weird\"Model\\With\tTab\nAnd\rReturn"`,
 		},
 		// encoding/json HTML-escapes '<', '>' and '&' by default; this documents that behavior
 		// rather than assuming it, since a C agent's zbx_json library does not do the same
-		{"+HTMLUnsafeCharacters", `<script>&nbsp;'quoted'`, "\"\\u003cscript\\u003e\\u0026nbsp;'quoted'\""},
-		{"+EmojiAndAccentedUnicode", "Emoji Model 🚀 Ünïcödé", `"Emoji Model 🚀 Ünïcödé"`},
+		{"+hTMLUnsafeCharacters", `<script>&nbsp;'quoted'`, "\"\\u003cscript\\u003e\\u0026nbsp;'quoted'\""},
+		{"+emojiAndAccentedUnicode", "Emoji Model 🚀 Ünïcödé", `"Emoji Model 🚀 Ünïcödé"`},
 	}
 
 	for _, tt := range tests {
@@ -805,7 +848,11 @@ func TestVfsDevGetDisksLargeModel(t *testing.T) {
 	rdevs := map[string]uint64{testDeviceSda: unix.Mkdev(8, 0)}
 
 	out := vfsDevGetDisks(devs, rdevs, nil)
-	if len(out.Cfg) != 1 || out.Cfg[0].Model != longModel {
+	if len(out.Cfg) != 1 {
+		t.Fatalf("vfsDevGetDisks() returned %d entries, want 1", len(out.Cfg))
+	}
+
+	if out.Cfg[0].Model != longModel {
 		t.Fatalf("vfsDevGetDisks() Model length = %d, want %d preserved in full", len(out.Cfg[0].Model), len(longModel))
 	}
 }
@@ -937,7 +984,9 @@ func TestVfsDevGetDevicesCollectsPartitions(t *testing.T) {
 	}
 
 	want := vfsPartitions{"part1": 20 * sectorSize}
-	if diff := cmp.Diff(want, out.Cfg[0].Partitions); diff != "" {
+
+	diff := cmp.Diff(want, out.Cfg[0].Partitions)
+	if diff != "" {
 		t.Fatalf("vfsDevGetDevices() partitions mismatch (-want +got):\n%s", diff)
 	}
 }
@@ -965,28 +1014,29 @@ func TestVfsDevGetDeviceStatsMatchesDiscoverySet(t *testing.T) {
 		reported[cfg.Name] = true
 	}
 
-	if diff := cmp.Diff(discovered, reported); diff != "" {
+	diff := cmp.Diff(discovered, reported)
+	if diff != "" {
 		t.Fatalf("vfsDevGetDeviceStats() device set mismatch, want equal to discovery set (-discovery +get):\n%s", diff)
 	}
 }
 
 //nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestVfsDevGetEndToEnd(t *testing.T) {
-	t.Run("-TooManyParameters", func(t *testing.T) {
+	t.Run("-tooManyParameters", func(t *testing.T) {
 		_, err := vfsDevGet([]string{testModeDisks, testRegexSD, "extra"})
 		if !errors.Is(err, zbxerr.ErrorTooManyParameters) {
 			t.Fatalf("vfsDevGet() error = %v, want %v", err, zbxerr.ErrorTooManyParameters)
 		}
 	})
 
-	t.Run("-InvalidMode", func(t *testing.T) {
+	t.Run("-invalidMode", func(t *testing.T) {
 		_, err := vfsDevGet([]string{testInvalidMode})
 		if !errors.Is(err, errInvalidFirstParam) {
 			t.Fatalf("vfsDevGet() error = %v, want %v", err, errInvalidFirstParam)
 		}
 	})
 
-	t.Run("-SysfsNotAvailable", func(t *testing.T) {
+	t.Run("-sysfsNotAvailable", func(t *testing.T) {
 		withPath(t, &sysBlkdevLocation, t.TempDir()+"/does-not-exist/")
 
 		_, err := vfsDevGet(nil)
@@ -995,7 +1045,7 @@ func TestVfsDevGetEndToEnd(t *testing.T) {
 		}
 	})
 
-	t.Run("+NoDevicesFound", func(t *testing.T) {
+	t.Run("+noDevicesFound", func(t *testing.T) {
 		withPath(t, &sysBlkdevLocation, t.TempDir()+"/")
 		withPath(t, &devLocation, t.TempDir()+"/")
 
@@ -1019,7 +1069,7 @@ func TestVfsDevGetEndToEnd(t *testing.T) {
 	// exercises vfsDevGet()'s mode dispatch for the three modes not already covered above
 	// ("disks" via the no-params default): an empty device list is enough to reach and return
 	// from each branch, without needing real block device nodes.
-	t.Run("+NoDevicesFoundOtherModes", func(t *testing.T) {
+	t.Run("+noDevicesFoundOtherModes", func(t *testing.T) {
 		withPath(t, &sysBlkdevLocation, t.TempDir()+"/")
 		withPath(t, &devLocation, t.TempDir()+"/")
 

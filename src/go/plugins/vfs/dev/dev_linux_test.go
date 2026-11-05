@@ -22,7 +22,7 @@ import (
 
 //nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestIsSysfsAvailable(t *testing.T) {
-	t.Run("+Available", func(t *testing.T) {
+	t.Run("+available", func(t *testing.T) {
 		withPath(t, &sysBlkdevLocation, t.TempDir()+"/")
 
 		ok, err := isSysfsAvailable()
@@ -31,7 +31,7 @@ func TestIsSysfsAvailable(t *testing.T) {
 		}
 	})
 
-	t.Run("-Missing", func(t *testing.T) {
+	t.Run("-missing", func(t *testing.T) {
 		withPath(t, &sysBlkdevLocation, t.TempDir()+"/does-not-exist/")
 
 		ok, err := isSysfsAvailable()
@@ -40,7 +40,7 @@ func TestIsSysfsAvailable(t *testing.T) {
 		}
 	})
 
-	t.Run("-NotADirectory", func(t *testing.T) {
+	t.Run("-notADirectory", func(t *testing.T) {
 		dir := t.TempDir()
 		path := filepath.Join(dir, "block")
 		writeFile(t, path, "not a directory\n")
@@ -55,7 +55,7 @@ func TestIsSysfsAvailable(t *testing.T) {
 
 //nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestGetDevRecords(t *testing.T) {
-	t.Run("-CannotReadDirectory", func(t *testing.T) {
+	t.Run("-cannotReadDirectory", func(t *testing.T) {
 		withPath(t, &devLocation, t.TempDir()+"/does-not-exist/")
 
 		devs, rdevs, err := getDevRecords(false)
@@ -68,7 +68,7 @@ func TestGetDevRecords(t *testing.T) {
 	// of whether sysfs is available. Exercising the sysfs-aware branch that resolves a device's
 	// type from /sys/dev/block requires an actual block device node, which cannot be created
 	// without the CAP_MKNOD privilege; that branch is covered manually/in integration testing.
-	t.Run("+NoDeviceEntries", func(t *testing.T) {
+	t.Run("+noDeviceEntries", func(t *testing.T) {
 		dir := t.TempDir()
 		withPath(t, &devLocation, dir+"/")
 		writeFile(t, filepath.Join(dir, "not-a-device"), "regular file\n")
@@ -88,7 +88,7 @@ func TestGetDevRecords(t *testing.T) {
 
 //nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestGetDiscovery(t *testing.T) {
-	t.Run("-SysfsNotAvailable", func(t *testing.T) {
+	t.Run("-sysfsNotAvailable", func(t *testing.T) {
 		withPath(t, &sysBlkdevLocation, t.TempDir()+"/does-not-exist/")
 
 		_, err := getDiscovery()
@@ -97,7 +97,7 @@ func TestGetDiscovery(t *testing.T) {
 		}
 	})
 
-	t.Run("+EmptyDeviceList", func(t *testing.T) {
+	t.Run("+emptyDeviceList", func(t *testing.T) {
 		withPath(t, &sysBlkdevLocation, t.TempDir()+"/")
 		withPath(t, &devLocation, t.TempDir()+"/")
 

@@ -33,6 +33,12 @@ import (
 	"strings"
 )
 
+const (
+	classNoStmt = "nostmt"
+	classHit    = "hit"
+	classMiss   = "miss"
+)
+
 const cssStyle = `
 body { font-family: Menlo, Consolas, monospace; background: #fff; color: #222; margin: 0; padding: 0 0 40px; }
 a { color: #06c; text-decoration: none; }
@@ -83,11 +89,7 @@ const fileTemplateSrc = pageHead + `<div id="total"><a href="index.html">&larr; 
 ` + pageTail
 
 var (
-	//nolint:gochecknoglobals // parsed once at startup and reused for every file page
-	indexTemplate = template.Must(template.New("index").Parse(indexTemplateSrc))
-	//nolint:gochecknoglobals // parsed once at startup and reused for every file page
-	fileTemplate = template.Must(template.New("file").Parse(fileTemplateSrc))
-	blockRe      = regexp.MustCompile(`^(\d+)\.\d+,(\d+)\.\d+ (\d+) (\d+)$`)
+	blockRe = regexp.MustCompile(`^(\d+)\.\d+,(\d+)\.\d+ (\d+) (\d+)$`)
 
 	errNoModuleDirective = errors.New("no module directive found in go.mod")
 	errMissingFlags      = errors.New("-profile and -o are required")
@@ -207,7 +209,8 @@ func parseProfile(path string) ([]profile, error) {
 			continue
 		}
 
-		if _, ok := byFile[name]; !ok {
+		_, seen := byFile[name]
+		if !seen {
 			order = append(order, name)
 		}
 
@@ -264,6 +267,16 @@ func parseProfileLine(line string) (string, block, bool) {
 }
 
 func writeReport(profiles []profile, modulePath, moduleDir, outDir string) error {
+	indexTemplate, err := template.New("index").Parse(indexTemplateSrc)
+	if err != nil {
+		return fmt.Errorf("parsing index template: %w", err)
+	}
+
+	fileTemplate, err := template.New("file").Parse(fileTemplateSrc)
+	if err != nil {
+		return fmt.Errorf("parsing file template: %w", err)
+	}
+
 	summaries := make([]fileSummary, 0, len(profiles))
 
 	var totalStmt, totalCovered int
@@ -272,7 +285,13 @@ func writeReport(profiles []profile, modulePath, moduleDir, outDir string) error
 		rel := strings.TrimPrefix(p.rel, modulePath+"/")
 		href := pageFileName(rel)
 
-		stmt, covered, err := writeFilePage(p, rel, filepath.Join(moduleDir, rel), filepath.Join(outDir, href))
+		stmt, covered, err := writeFilePage(
+			fileTemplate,
+			p,
+			rel,
+			filepath.Join(moduleDir, rel),
+			filepath.Join(outDir, href),
+		)
 		if err != nil {
 			return err
 		}
@@ -288,10 +307,15 @@ func writeReport(profiles []profile, modulePath, moduleDir, outDir string) error
 		})
 	}
 
-	return writeIndexPage(summaries, totalStmt, totalCovered, filepath.Join(outDir, "index.html"))
+	return writeIndexPage(indexTemplate, summaries, totalStmt, totalCovered, filepath.Join(outDir, "index.html"))
 }
 
-func writeIndexPage(files []fileSummary, totalStmt, totalCovered int, outPath string) error {
+func writeIndexPage(
+	indexTemplate *template.Template,
+	files []fileSummary,
+	totalStmt, totalCovered int,
+	outPath string,
+) error {
 	out, err := os.Create(outPath) //nolint:gosec // outPath is derived from a build-time flag, not attacker input
 	if err != nil {
 		return fmt.Errorf("creating %s: %w", outPath, err)
@@ -316,7 +340,7 @@ func writeIndexPage(files []fileSummary, totalStmt, totalCovered int, outPath st
 
 // writeFilePage renders one file's annotated source to outPath and returns
 // its total and covered statement counts.
-func writeFilePage(p profile, rel, srcPath, outPath string) (int, int, error) {
+func writeFilePage(fileTemplate *template.Template, p profile, rel, srcPath, outPath string) (int, int, error) {
 	//nolint:gosec // srcPath is derived from a build-time flag, not attacker input
 	src, err := os.ReadFile(srcPath)
 	if err != nil {
@@ -383,13 +407,13 @@ func buildRows(src []byte, blocks []block) ([]lineRow, int, int) {
 	for i, src := range lines {
 		ln := i + 1
 
-		row := lineRow{Num: ln, Src: src, Class: "nostmt"}
+		row := lineRow{Num: ln, Src: src, Class: classNoStmt}
 		if hasStmt[ln] {
 			row.Count = strconv.Itoa(counts[ln])
-			row.Class = "miss"
+			row.Class = classMiss
 
 			if covered[ln] {
-				row.Class = "hit"
+				row.Class = classHit
 			}
 		}
 
