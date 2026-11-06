@@ -1603,7 +1603,10 @@ static int	dbsync_compare_interface(const ZBX_DC_INTERFACE *interface, const zbx
 		if (FAIL == dbsync_compare_str(dbrow[21], snmp->contextname))
 			return FAIL;
 
-		if (FAIL == dbsync_compare_int(dbrow[22], snmp->max_repetitions))
+		if (FAIL == dbsync_compare_str(dbrow[22], snmp->max_repetitions))
+			return FAIL;
+
+		if (FAIL == dbsync_compare_str(dbrow[23], snmp->retries))
 			return FAIL;
 	}
 	else if (NULL != snmp)
@@ -1700,14 +1703,14 @@ int	zbx_dbsync_compare_interfaces(zbx_dbsync_t *sync)
 			"select i.interfaceid,i.hostid,i.type,i.main,i.useip,i.ip,i.dns,i.port,"
 			"i.available,i.disable_until,i.error,i.errors_from,"
 			"s.version,s.bulk,s.community,s.securityname,s.securitylevel,s.authpassphrase,s.privpassphrase,"
-			"s.authprotocol,s.privprotocol,s.contextname,s.max_repetitions"
+			"s.authprotocol,s.privprotocol,s.contextname,s.max_repetitions,s.retries"
 			" from interface i"
 			" left join interface_snmp s on i.interfaceid=s.interfaceid")))
 	{
 		return FAIL;
 	}
 
-	dbsync_prepare(sync, 23, dbsync_interface_preproc_row);
+	dbsync_prepare(sync, 24, dbsync_interface_preproc_row);
 
 	if (ZBX_DBSYNC_INIT == sync->mode)
 	{
@@ -4296,12 +4299,12 @@ int	zbx_dbsync_compare_proxies(zbx_dbsync_t *sync)
 				"p.timeout_external_check,p.timeout_db_monitor,p.timeout_http_agent,"
 				"p.timeout_ssh_agent,p.timeout_telnet_agent,p.timeout_script,p.custom_timeouts,"
 				"p.proxy_groupid,p.local_address,p.local_port,p.timeout_browser,"
-				"p.timeout_telemetry_query"
+				"p.timeout_telemetry_query,p.apm"
 			" from proxy p"
 			" left join proxy_rtdata pr"
 				" on p.proxyid=pr.proxyid");
 
-	dbsync_prepare(sync, 28, NULL);
+	dbsync_prepare(sync, 29, NULL);
 
 	if (ZBX_DBSYNC_INIT == sync->mode)
 	{
@@ -4501,10 +4504,11 @@ int	zbx_dbsync_prepare_cep_operation(zbx_dbsync_t *sync)
 
 	zbx_snprintf_alloc(&sql, &sql_alloc, &sql_offset,
 			"select cep_operationid,cep_ruleid,type,execute_when,evaltype,event_name,tag,new_tag,"
-				"tag_value,severity,suppress_duration,sortorder,formula"
+				"tag_value,severity,suppress_duration,sortorder,formula,scope,scope_evaltype,"
+				"scope_formula"
 			" from cep_operation");
 
-	dbsync_prepare(sync, 13, NULL);
+	dbsync_prepare(sync, 16, NULL);
 
 	if (ZBX_DBSYNC_INIT == sync->mode)
 	{
@@ -4545,6 +4549,36 @@ int	zbx_dbsync_prepare_cep_operation_condition(zbx_dbsync_t *sync)
 
 	ret = dbsync_read_journal(sync, &sql, &sql_alloc, &sql_offset, "cep_operation_conditionid", "where", NULL,
 			&dbsync_env.journals[ZBX_DBSYNC_JOURNAL(ZBX_DBSYNC_OBJ_CEP_OPERATION_CONDITION)]);
+out:
+	zbx_free(sql);
+	zbx_dcsync_sql_end(sync);
+
+	return ret;
+}
+
+int	zbx_dbsync_prepare_cep_operation_scope_condition(zbx_dbsync_t *sync)
+{
+	char	*sql = NULL;
+	size_t	sql_alloc = 0, sql_offset = 0;
+	int	ret = SUCCEED;
+
+	zbx_dcsync_sql_start(sync);
+
+	zbx_snprintf_alloc(&sql, &sql_alloc, &sql_offset,
+			"select cep_operation_scope_conditionid,cep_operationid,type,operator,tag,tag_value"
+			" from cep_operation_scope_condition");
+
+	dbsync_prepare(sync, 6, NULL);
+
+	if (ZBX_DBSYNC_INIT == sync->mode)
+	{
+		if (NULL == (sync->dbresult = zbx_dbconn_select(sync->db, "%s", sql)))
+			ret = FAIL;
+		goto out;
+	}
+
+	ret = dbsync_read_journal(sync, &sql, &sql_alloc, &sql_offset, "cep_operation_scope_conditionid", "where",
+			NULL, &dbsync_env.journals[ZBX_DBSYNC_JOURNAL(ZBX_DBSYNC_OBJ_CEP_OPERATION_SCOPE_CONDITION)]);
 out:
 	zbx_free(sql);
 	zbx_dcsync_sql_end(sync);

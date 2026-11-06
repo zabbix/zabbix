@@ -307,7 +307,8 @@ class C80ImportValidator extends CImportValidatorGeneral {
 		CXmlConstantValue::ITEM_TYPE_SNMP => CXmlConstantName::SNMP_AGENT,
 		CXmlConstantValue::ITEM_TYPE_SCRIPT => CXmlConstantName::SCRIPT,
 		CXmlConstantValue::ITEM_TYPE_BROWSER => CXmlConstantName::BROWSER,
-		CXmlConstantValue::ITEM_TYPE_NESTED => CXmlConstantName::NESTED
+		CXmlConstantValue::ITEM_TYPE_NESTED => CXmlConstantName::NESTED,
+		CXmlConstantValue::ITEM_TYPE_TELEMETRY_QUERY => CXmlConstantName::TELEMETRY_QUERY
 	];
 
 	private $ITEM_TYPE_DELAY_SUBSET = [
@@ -649,6 +650,7 @@ class C80ImportValidator extends CImportValidatorGeneral {
 									'version' =>				['type' => XML_STRING, 'default' => CXmlConstantValue::SNMP_V2, 'in' => [CXmlConstantValue::SNMP_V1 => CXmlConstantName::SNMPV1, CXmlConstantValue::SNMP_V2 => CXmlConstantName::SNMPV2, CXmlConstantValue::SNMP_V3 => CXmlConstantName::SNMPV3]],
 									'community' =>				['type' => XML_STRING, 'default' => ''],
 									'max_repetitions' =>		['type' => XML_STRING, 'default' => '10'],
+									'retries' => 				['type' => XML_STRING, 'default' => '5'],
 									'contextname' =>			['type' => XML_STRING, 'default' => ''],
 									'securityname' =>			['type' => XML_STRING, 'default' => ''],
 									'securitylevel' =>			['type' => XML_STRING, 'default' => CXmlConstantValue::NOAUTHNOPRIV, 'in' => $this->ITEM_SNMPV3_SECURITYLEVEL],
@@ -1012,6 +1014,22 @@ class C80ImportValidator extends CImportValidatorGeneral {
 																['if' => ['tag' => 'authtype', 'in' => [CXmlConstantValue::PUBLIC_KEY => CXmlConstantName::PUBLIC_KEY]], 'type' => XML_STRING, 'default' => ''],
 																['else' => true, 'type' => XML_IGNORE_TAG]
 															]],
+															['else' => true, 'type' => XML_IGNORE_TAG]
+							]],
+							'time_shift' =>				['type' => XML_MULTIPLE, 'rules' => [
+															['if' => ['tag' => 'type', 'in' => [CXmlConstantValue::ITEM_TYPE_TELEMETRY_QUERY => CXmlConstantName::TELEMETRY_QUERY]], 'type' => XML_STRING],
+															['else' => true, 'type' => XML_IGNORE_TAG]
+							]],
+							'lookback_limit' =>			['type' => XML_MULTIPLE, 'rules' => [
+															['if' => ['tag' => 'type', 'in' => [CXmlConstantValue::ITEM_TYPE_TELEMETRY_QUERY => CXmlConstantName::TELEMETRY_QUERY]], 'type' => XML_STRING],
+															['else' => true, 'type' => XML_IGNORE_TAG]
+							]],
+							'granularity' =>			['type' => XML_MULTIPLE, 'rules' => [
+															['if' => ['tag' => 'type', 'in' => [CXmlConstantValue::ITEM_TYPE_TELEMETRY_QUERY => CXmlConstantName::TELEMETRY_QUERY]], 'type' => XML_STRING],
+															['else' => true, 'type' => XML_IGNORE_TAG]
+							]],
+							'query' =>					['type' => XML_MULTIPLE, 'rules' => [
+															['if' => ['tag' => 'type', 'in' => [CXmlConstantValue::ITEM_TYPE_TELEMETRY_QUERY => CXmlConstantName::TELEMETRY_QUERY]], 'type' => XML_ARRAY | XML_REQUIRED, 'prefix' => 'query', 'rules' => self::getTelemetryQueryFieldSchema()],
 															['else' => true, 'type' => XML_IGNORE_TAG]
 							]],
 							'filter' =>					['type' => XML_ARRAY, 'rules' => [
@@ -1466,6 +1484,7 @@ class C80ImportValidator extends CImportValidatorGeneral {
 																					['if' => ['tag' => 'version', 'in' => [CXmlConstantValue::SNMP_V2 => CXmlConstantName::SNMPV2, CXmlConstantValue::SNMP_V3 => CXmlConstantName::SNMPV3]], 'type' => XML_STRING, 'default' => '10'],
 																					['else' => true, 'type' => XML_IGNORE_TAG]
 														]],
+														'retries' => 			['type' => XML_STRING, 'default' => '5'],
 														'contextname' =>		['type' => XML_MULTIPLE, 'rules' => [
 																					['if' => ['tag' => 'version', 'in' => [CXmlConstantValue::SNMP_V3 => CXmlConstantName::SNMPV3]], 'type' => XML_STRING, 'default' => ''],
 																					['else' => true, 'type' => XML_IGNORE_TAG]
@@ -2282,6 +2301,22 @@ class C80ImportValidator extends CImportValidatorGeneral {
 															]],
 															['else' => true, 'type' => XML_IGNORE_TAG]
 							]],
+							'time_shift' =>				['type' => XML_MULTIPLE, 'rules' => [
+															['if' => ['tag' => 'type', 'in' => [CXmlConstantValue::ITEM_TYPE_TELEMETRY_QUERY => CXmlConstantName::TELEMETRY_QUERY]], 'type' => XML_STRING],
+															['else' => true, 'type' => XML_IGNORE_TAG]
+							]],
+							'lookback_limit' =>			['type' => XML_MULTIPLE, 'rules' => [
+															['if' => ['tag' => 'type', 'in' => [CXmlConstantValue::ITEM_TYPE_TELEMETRY_QUERY => CXmlConstantName::TELEMETRY_QUERY]], 'type' => XML_STRING],
+															['else' => true, 'type' => XML_IGNORE_TAG]
+							]],
+							'granularity' =>			['type' => XML_MULTIPLE, 'rules' => [
+															['if' => ['tag' => 'type', 'in' => [CXmlConstantValue::ITEM_TYPE_TELEMETRY_QUERY => CXmlConstantName::TELEMETRY_QUERY]], 'type' => XML_STRING],
+															['else' => true, 'type' => XML_IGNORE_TAG]
+							]],
+							'query' =>					['type' => XML_MULTIPLE, 'rules' => [
+															['if' => ['tag' => 'type', 'in' => [CXmlConstantValue::ITEM_TYPE_TELEMETRY_QUERY => CXmlConstantName::TELEMETRY_QUERY]], 'type' => XML_ARRAY | XML_REQUIRED, 'prefix' => 'query', 'rules' => self::getTelemetryQueryFieldSchema()],
+															['else' => true, 'type' => XML_IGNORE_TAG]
+							]],
 							'filter' =>					['type' => XML_ARRAY, 'rules' => [
 								'evaltype' =>				['type' => XML_STRING, 'default' => CXmlConstantValue::AND_OR, 'in' => $this->EVALTYPE],
 								'formula' =>				['type' => XML_MULTIPLE, 'rules' => [
@@ -2731,6 +2766,7 @@ class C80ImportValidator extends CImportValidatorGeneral {
 																					['if' => ['tag' => 'version', 'in' => [CXmlConstantValue::SNMP_V2 => CXmlConstantName::SNMPV2, CXmlConstantValue::SNMP_V3 => CXmlConstantName::SNMPV3]], 'type' => XML_STRING, 'default' => '10'],
 																					['else' => true, 'type' => XML_IGNORE_TAG]
 														]],
+														'retries' => 			['type' => XML_STRING, 'default' => '5'],
 														'contextname' =>		['type' => XML_MULTIPLE, 'rules' => [
 																					['if' => ['tag' => 'version', 'in' => [CXmlConstantValue::SNMP_V3 => CXmlConstantName::SNMPV3]], 'type' => XML_STRING, 'default' => ''],
 																					['else' => true, 'type' => XML_IGNORE_TAG]
@@ -3889,13 +3925,17 @@ class C80ImportValidator extends CImportValidatorGeneral {
 			CXmlConstantValue::CONDITION_OPERATOR_NOT_EQUAL => CXmlConstantName::CONDITION_OPERATOR_NOT_EQUAL,
 			CXmlConstantValue::CONDITION_OPERATOR_LIKE => CXmlConstantName::CONDITION_OPERATOR_LIKE,
 			CXmlConstantValue::CONDITION_OPERATOR_NOT_LIKE => CXmlConstantName::CONDITION_OPERATOR_NOT_LIKE,
-			CXmlConstantValue::CONDITION_OPERATOR_EXISTS => CXmlConstantName::CONDITION_OPERATOR_EXISTS
+			CXmlConstantValue::CONDITION_OPERATOR_EXISTS => CXmlConstantName::CONDITION_OPERATOR_EXISTS,
+			CXmlConstantValue::CONDITION_OPERATOR_GREATER_EQUAL => CXmlConstantName::CONDITION_OPERATOR_GREATER_EQUAL,
+			CXmlConstantValue::CONDITION_OPERATOR_LESS_EQUAL => CXmlConstantName::CONDITION_OPERATOR_LESS_EQUAL
 		];
 		$filter_condition_operator_value = [
 			CXmlConstantValue::CONDITION_OPERATOR_EQUAL => CXmlConstantName::CONDITION_OPERATOR_EQUAL,
 			CXmlConstantValue::CONDITION_OPERATOR_NOT_EQUAL => CXmlConstantName::CONDITION_OPERATOR_NOT_EQUAL,
 			CXmlConstantValue::CONDITION_OPERATOR_LIKE => CXmlConstantName::CONDITION_OPERATOR_LIKE,
-			CXmlConstantValue::CONDITION_OPERATOR_NOT_LIKE => CXmlConstantName::CONDITION_OPERATOR_NOT_LIKE
+			CXmlConstantValue::CONDITION_OPERATOR_NOT_LIKE => CXmlConstantName::CONDITION_OPERATOR_NOT_LIKE,
+			CXmlConstantValue::CONDITION_OPERATOR_GREATER_EQUAL => CXmlConstantName::CONDITION_OPERATOR_GREATER_EQUAL,
+			CXmlConstantValue::CONDITION_OPERATOR_LESS_EQUAL => CXmlConstantName::CONDITION_OPERATOR_LESS_EQUAL
 		];
 
 		$rules_filter_condition = [

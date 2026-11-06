@@ -183,8 +183,11 @@ int	zbx_check_frontend_conn_accept(zbx_socket_t *sock, const zbx_config_tls_t *c
 static void	recv_agenthistory(zbx_ipc_async_socket_t *rtc, zbx_socket_t *sock, struct zbx_json_parse *jp,
 		zbx_timespec_t *ts, int config_timeout)
 {
-	char	*info = NULL, *ext = NULL;
-	int	ret;
+	char			*info = NULL, *ext = NULL, host[MAX_STRING_LEN], *error = NULL;
+	int			ret;
+	struct zbx_json_parse	jp_commands;
+	zbx_uint64_t		hostid = 0, revision = 0;
+	unsigned char		status = 0, monitored_by = 0;
 
 	zabbix_log(LOG_LEVEL_DEBUG, "In %s()", __func__);
 
@@ -214,7 +217,19 @@ static void	recv_agenthistory(zbx_ipc_async_socket_t *rtc, zbx_socket_t *sock, s
 	else
 		zabbix_log(LOG_LEVEL_WARNING, "received invalid agent history data from \"%s\": %s", sock->peer, info);
 
-	zbx_process_command_results(jp);
+	if (SUCCEED == zbx_json_brackets_by_name(jp, ZBX_PROTO_TAG_COMMANDS, &jp_commands) &&
+			SUCCEED == zbx_json_value_by_name(jp, ZBX_PROTO_TAG_HOST, host, sizeof(host), NULL))
+	{
+		if (SUCCEED != zbx_dc_check_host_conn_permissions(host, sock, &hostid, &status, &monitored_by,
+				&revision, NULL, ZBX_AUTOREG_NO_CHANGES, &error))
+		{
+			zabbix_log(LOG_LEVEL_WARNING, "cannot process command results from \"%s\": %s", sock->peer,
+					error);
+			zbx_free(error);
+		}
+		else if (0 != hostid)
+			zbx_process_command_results(&jp_commands, hostid);
+	}
 
 	zbx_send_response_json(sock, ret, info, NULL, sock->protocol, config_timeout, ext);
 
@@ -270,7 +285,7 @@ static void	recv_senderhistory(zbx_ipc_async_socket_t *rtc, zbx_socket_t *sock, 
 static void	recv_proxy_heartbeat(zbx_socket_t *sock, struct zbx_json_parse *jp)
 {
 	char		*error = NULL;
-	zbx_dc_proxy_t	proxy;
+	zbx_dc_proxy_t	proxy = {0};
 
 	zabbix_log(LOG_LEVEL_DEBUG, "In %s()", __func__);
 
@@ -292,6 +307,7 @@ static void	recv_proxy_heartbeat(zbx_socket_t *sock, struct zbx_json_parse *jp)
 			" are deprecated", proxy.name, sock->peer);
 out:
 	zbx_free(error);
+	zbx_dc_proxy_clear(&proxy);
 
 	zabbix_log(LOG_LEVEL_DEBUG, "End of %s()", __func__);
 }
@@ -1156,16 +1172,15 @@ static int	process_trap(zbx_socket_t *sock, char *s, zbx_timespec_t *ts,
 		const char *config_java_gateway, int config_java_gateway_port, const char *config_externalscripts,
 		int config_enable_global_scripts, zbx_get_value_internal_ext_f zbx_get_value_internal_ext_cb,
 		const char *config_ssh_key_location, const char *config_webdriver_url,
-		const zbx_apm_db_config_t *apm_db_config, zbx_trapper_process_request_func_t trapper_process_request_cb,
+		const zbx_apm_db_config_t *config_apm_db_config,
+		zbx_trapper_process_request_func_t trapper_process_request_cb,
 		zbx_autoreg_update_host_func_t autoreg_update_host_cb, const char *config_frontend_allowed_ip,
-		const char *config_bridge_adapter_url, const char *config_bridge_adapter_connect_to,
-		zbx_ipc_async_socket_t *rtc)
+		const char *config_bridge_adapter_url, zbx_ipc_async_socket_t *rtc)
 {
 #define ZBX_NON_JSON_LOG_INTERVAL	5
 	int			ret = SUCCEED;
 	static double		last_log_time;
 	double			now;
-	static int		dropped_count;
 	struct zbx_json_parse	jp;
 	char			value[MAX_STRING_LEN] = "";
 
@@ -1175,27 +1190,17 @@ static int	process_trap(zbx_socket_t *sock, char *s, zbx_timespec_t *ts,
 	zabbix_log(LOG_LEVEL_DEBUG, "trapper got '%s'", s);
 #endif
 
+	if ('\0' == *s)
+		return FAIL;
+
 	if ('{' != *s)
 	{
 		now = zbx_time();
 
 		if (ZBX_NON_JSON_LOG_INTERVAL <= now - last_log_time)
 		{
-			zabbix_log(LOG_LEVEL_WARNING, "trapper got non-JSON data from \"%s\""
-					" (legacy protocols are not supported)", sock->peer);
-
-			if (0 != last_log_time && 0 < dropped_count)
-			{
-				zabbix_log(LOG_LEVEL_WARNING, "trapper dropped %d packets in the last %d seconds",
-						dropped_count, (int)(now - last_log_time));
-			}
-
+			zabbix_log(LOG_LEVEL_WARNING, "received invalid JSON object from %s", sock->peer);
 			last_log_time = now;
-			dropped_count = 0;
-		}
-		else
-		{
-			dropped_count++;
 		}
 
 		return FAIL;
@@ -1303,7 +1308,7 @@ static int	process_trap(zbx_socket_t *sock, char *s, zbx_timespec_t *ts,
 					config_java_gateway, config_java_gateway_port, config_externalscripts,
 					zbx_get_value_internal_ext_cb, config_ssh_key_location,
 					config_webdriver_url, config_comms->config_tls,
-					config_frontend_allowed_ip, apm_db_config);
+					config_frontend_allowed_ip, config_apm_db_config);
 		}
 	}
 	else if (0 == strcmp(value, ZBX_PROTO_VALUE_ACTIVE_CHECK_HEARTBEAT))
@@ -1315,7 +1320,7 @@ static int	process_trap(zbx_socket_t *sock, char *s, zbx_timespec_t *ts,
 		if (0 != (zbx_get_program_type_cb() & ZBX_PROGRAM_TYPE_SERVER))
 		{
 			zbx_trapper_device_init(sock, &jp, config_comms, config_frontend_allowed_ip,
-					config_bridge_adapter_url, config_bridge_adapter_connect_to);
+					config_bridge_adapter_url);
 		}
 	}
 	else if (0 == strcmp(value, ZBX_PROTO_VALUE_DEVICE_OFFBOARD))
@@ -1323,7 +1328,7 @@ static int	process_trap(zbx_socket_t *sock, char *s, zbx_timespec_t *ts,
 		if (0 != (zbx_get_program_type_cb() & ZBX_PROGRAM_TYPE_SERVER))
 		{
 			zbx_trapper_device_offboard(sock, &jp, config_comms, config_frontend_allowed_ip,
-					config_bridge_adapter_url, config_bridge_adapter_connect_to);
+					config_bridge_adapter_url);
 		}
 	}
 	else if (SUCCEED != trapper_process_request_cb(value, sock, &jp, ts, config_comms, config_vault,
@@ -1345,10 +1350,10 @@ static void	process_trapper_child(zbx_socket_t *sock, zbx_timespec_t *ts,
 		const char *config_java_gateway, int config_java_gateway_port, const char *config_externalscripts,
 		int config_enable_global_scripts, zbx_get_value_internal_ext_f zbx_get_value_internal_ext_cb,
 		const char *config_ssh_key_location, const char *config_webdriver_url,
-		const zbx_apm_db_config_t *apm_db_config, zbx_trapper_process_request_func_t trapper_process_request_cb,
+		const zbx_apm_db_config_t *config_apm_db_config,
+		zbx_trapper_process_request_func_t trapper_process_request_cb,
 		zbx_autoreg_update_host_func_t autoreg_update_host_cb, const char *config_frontend_allowed_ip,
-		const char *config_bridge_adapter_url, const char *config_bridge_adapter_connect_to,
-		zbx_ipc_async_socket_t *rtc)
+		const char *config_bridge_adapter_url, zbx_ipc_async_socket_t *rtc)
 {
 	if (FAIL == zbx_tcp_recv_to(sock, config_comms->config_trapper_timeout))
 		return;
@@ -1357,8 +1362,8 @@ static void	process_trapper_child(zbx_socket_t *sock, zbx_timespec_t *ts,
 			events_cbs, proxydata_frequency, get_config_forks, config_stats_allowed_ip, progname,
 			config_java_gateway, config_java_gateway_port, config_externalscripts,
 			config_enable_global_scripts, zbx_get_value_internal_ext_cb, config_ssh_key_location,
-			config_webdriver_url, apm_db_config, trapper_process_request_cb, autoreg_update_host_cb,
-			config_frontend_allowed_ip, config_bridge_adapter_url, config_bridge_adapter_connect_to, rtc);
+			config_webdriver_url, config_apm_db_config, trapper_process_request_cb, autoreg_update_host_cb,
+			config_frontend_allowed_ip, config_bridge_adapter_url, rtc);
 }
 
 ZBX_THREAD_ENTRY(zbx_trapper_thread, args)
@@ -1462,12 +1467,11 @@ ZBX_THREAD_ENTRY(zbx_trapper_thread, args)
 					trapper_args_in->zbx_get_value_internal_ext_cb,
 					trapper_args_in->config_ssh_key_location,
 					trapper_args_in->config_webdriver_url,
-					trapper_args_in->apm_db_config,
+					trapper_args_in->config_apm_db_config,
 					trapper_args_in->trapper_process_request_func_cb,
 					trapper_args_in->autoreg_update_host_cb,
 					trapper_args_in->config_frontend_allowed_ip,
 					trapper_args_in->config_bridge_adapter_url,
-					trapper_args_in->config_bridge_adapter_connect_to,
 					&rtc);
 			sec = zbx_time() - sec;
 

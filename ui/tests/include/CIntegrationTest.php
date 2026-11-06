@@ -492,15 +492,14 @@ class CIntegrationTest extends CAPITest {
 	/**
 	 * Checks absence of pid file after kill.
 	 *
-	 * @param string $component    component name
-	 *
+	 * @param string $parent_pid
 	 */
-	private static function checkPidKilled($component) {
+	private static function waitComponentStopped($parent_pid) {
 		$usleep_total = 0;
 
 		for ($i = 0; $i < self::WAIT_ITERATIONS; $i++) {
-			if (!file_exists(self::getPidPath($component))) {
-				return true;
+			if (!posix_kill($parent_pid, 0)) {
+				return;
 			}
 
 			if ($usleep_total < 1000000) {
@@ -512,36 +511,30 @@ class CIntegrationTest extends CAPITest {
 
 			sleep(self::WAIT_ITERATION_DELAY_FOR_SHUTDOWN);
 		}
-
-		return false;
 	}
 
 	/**
 	 * Wait for component to stop.
 	 *
 	 * @param string $component
+	 * @param string $parent_pid
 	 * @param array  $child_pids
 	 *
 	 * @throws Exception    on failed wait operation
 	 */
-	protected static function waitForShutdown($component, array $child_pids) {
+	protected static function waitForShutdown(string $component, string $parent_pid, array $child_pids) {
 		$start = microtime(true);
-		if (!self::checkPidKilled($component)) {
-			$pid = @file_get_contents(self::getPidPath($component));
-
-			if ($pid !== false && is_numeric($pid)) {
-				$child_pids[] = $pid;
-			}
-		}
+		self::waitComponentStopped($parent_pid);
 
 		$failed_pids = [];
 		$failed_kills = [];
 		$backtraces = [];
+		$child_pids[] = $parent_pid;
 
 		foreach ($child_pids as $child_pid) {
 			if (ctype_digit($child_pid) && posix_kill($child_pid, 0)) {
 				$bt_lines = [];
-				exec('gdb -batch -ex "set pagination 0" -ex "thread apply all bt" -p '.escapeshellarg($child_pid).' 2>&1', $bt_lines);
+				exec('gdb -batch -ex "set pagination 0" -ex "thread apply all bt" -p '.$child_pid.' 2>&1', $bt_lines);
 				$backtraces[$child_pid] = implode("\n", $bt_lines);
 				$failed_pids[] = $child_pid;
 			}
@@ -551,15 +544,14 @@ class CIntegrationTest extends CAPITest {
 			sleep(3);
 		}
 
-		foreach ($failed_pids as $child_pid) {
-			if (!posix_kill($child_pid, SIGKILL)) {
+		foreach ($failed_pids as $failed_pid) {
+			if (!posix_kill($failed_pid, SIGKILL)) {
 				$error_code = posix_get_last_error();
-				$failed_kills[] = ' - '.$child_pid.' ('.$error_code.') '.posix_strerror($error_code);
+				$failed_kills[] = ' - '.$failed_pid.' ('.$error_code.') '.posix_strerror($error_code);
 			}
 		}
 
 		if (!$failed_pids) {
-
 			if (static::$trace_delays) {
 				self::recordDelay('shutdown', microtime(true) - $start);
 			}
@@ -645,7 +637,7 @@ class CIntegrationTest extends CAPITest {
 	 * @return array
 	 */
 	protected static function getDefaultComponentConfiguration() {
-		global $DB, $HISTORY_PROVIDERS;
+		global $DB, $HISTORY_PROVIDERS, $TELEMETRY_PROVIDERS;
 
 		$db = [
 			'DBName' => $DB['DATABASE'],
@@ -653,6 +645,7 @@ class CIntegrationTest extends CAPITest {
 			'DBPassword' => $DB['PASSWORD']
 		];
 		$db_history = [];
+		$db_telemetry = [];
 
 		if ($DB['SERVER'] !== 'localhost' && $DB['SERVER'] !== '127.0.0.1') {
 			$db['DBHost'] = $DB['SERVER'];
@@ -680,29 +673,46 @@ class CIntegrationTest extends CAPITest {
 			}
 		}
 
+		if (isset($TELEMETRY_PROVIDERS)) {
+			foreach ($TELEMETRY_PROVIDERS as $provider) {
+				// Server and proxy only support ClickHouse as the telemetry (APM) data store.
+				if ($provider['provider'] !== 'clickhouse') {
+					continue;
+				}
+
+				$provider_str = $provider['provider'].';url='.$provider['url'];
+				foreach (['username', 'password', 'db'] as $key) {
+					if (array_key_exists($key, $provider)) {
+						$provider_str .= ','.$key.'='.$provider[$key];
+					}
+				}
+				$db_telemetry['TelemetryProvider'][] = $provider_str;
+			}
+		}
+
 		$configuration = [
-			self::COMPONENT_SERVER => array_merge($db, $db_history, [
+			self::COMPONENT_SERVER => array_merge($db, $db_history, $db_telemetry, [
 				'LogFile' => PHPUNIT_COMPONENT_DIR.'zabbix_server.log',
 				'PidFile' => PHPUNIT_COMPONENT_DIR.'zabbix_server.pid',
 				'SocketDir' => PHPUNIT_COMPONENT_DIR,
 				'ListenPort' => PHPUNIT_PORT_PREFIX.self::SERVER_PORT_SUFFIX,
 				'AllowUnsupportedDBVersions' => '1'
 			]),
-			self::COMPONENT_SERVER_HANODE1 => array_merge($db, $db_history, [
+			self::COMPONENT_SERVER_HANODE1 => array_merge($db, $db_history, $db_telemetry, [
 				'LogFile' => PHPUNIT_COMPONENT_DIR.'zabbix_server_ha1.log',
 				'PidFile' => PHPUNIT_COMPONENT_DIR.'zabbix_server_ha1.pid',
 				'SocketDir' => PHPUNIT_COMPONENT_DIR.'ha1/',
 				'ListenPort' => PHPUNIT_PORT_PREFIX.self::SERVER_HANODE1_PORT_SUFFIX,
 				'AllowUnsupportedDBVersions' => '1'
 			]),
-			self::COMPONENT_PROXY => array_merge($db, [
+			self::COMPONENT_PROXY => array_merge($db, $db_telemetry, [
 				'LogFile' => PHPUNIT_COMPONENT_DIR.'zabbix_proxy.log',
 				'PidFile' => PHPUNIT_COMPONENT_DIR.'zabbix_proxy.pid',
 				'SocketDir' => PHPUNIT_COMPONENT_DIR,
 				'ListenPort' => PHPUNIT_PORT_PREFIX.self::PROXY_PORT_SUFFIX,
 				'AllowUnsupportedDBVersions' => '1'
 			]),
-			self::COMPONENT_PROXY_HANODE1 => array_merge($db, [
+			self::COMPONENT_PROXY_HANODE1 => array_merge($db, $db_telemetry, [
 				'LogFile' => PHPUNIT_COMPONENT_DIR.'zabbix_proxy_ha1.log',
 				'PidFile' => PHPUNIT_COMPONENT_DIR.'zabbix_proxy_ha1.pid',
 				'SocketDir' => PHPUNIT_COMPONENT_DIR.'ha1/',
@@ -829,17 +839,18 @@ class CIntegrationTest extends CAPITest {
 		self::validateComponent($component);
 
 		$child_pids = [];
-		$pid = @file_get_contents(self::getPidPath($component));
+		$parent_pid = @file_get_contents(self::getPidPath($component));
 
-		if ($pid !== false && is_numeric($pid)) {
-			$output = shell_exec('pgrep -P '.$pid);
+		if ($parent_pid !== false && is_numeric($parent_pid)) {
+			$output = shell_exec('pgrep -P '.$parent_pid);
 			if ($output !== false && $output !== null) {
 				$child_pids = explode("\n", trim($output));
 			}
 
-			posix_kill($pid, SIGTERM);
+			posix_kill($parent_pid, SIGTERM);
+
+			self::waitForShutdown($component, $parent_pid, $child_pids);
 		}
-		self::waitForShutdown($component, $child_pids);
 	}
 
 	/**

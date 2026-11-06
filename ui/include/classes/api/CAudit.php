@@ -380,6 +380,10 @@ class CAudit {
 		self::RESOURCE_MFA => ['paths' => ['mfa.client_secret']],
 		self::RESOURCE_PROXY => ['paths' => ['proxy.tls_psk_identity', 'proxy.tls_psk']],
 		self::RESOURCE_SCRIPT => ['paths' => ['script.password']],
+		self::RESOURCE_SETTINGS => [
+			'paths' => ['settings.apm_global_db.password'],
+			'conditions' => ['authentication_type' => APM_GLOBAL_DB_AUTHTYPE_PASSWORD]
+		],
 		self::RESOURCE_TEMPLATE => [
 			'paths' => ['template.macros.value'],
 			'conditions' => ['type' => ZBX_MACRO_TYPE_SECRET]
@@ -429,6 +433,8 @@ class CAudit {
 		'ceprule.operations' => 'cep_operation',
 		'ceprule.operations.filter' => 'cep_operation',
 		'ceprule.operations.filter.conditions' => 'cep_operation_condition',
+		'ceprule.operations.scope_filter' => 'cep_operation',
+		'ceprule.operations.scope_filter.conditions' => 'cep_operation_scope_condition',
 		'ceprule.window' => 'cep_rule_window',
 		'connector.tags' => 'connector_tag',
 		'correlation.filter' => 'correlation',
@@ -527,6 +533,7 @@ class CAudit {
 		'userdirectory.provision_media' => 'userdirectory_media',
 		'userdirectory.provision_groups' => 'userdirectory_idpgroup',
 		'userdirectory.provision_groups.user_groups' => 'userdirectory_usrgrp',
+		'usergroup.apm_filters' => 'usrgrp_apm_filter',
 		'usergroup.hostgroup_rights' => 'rights',
 		'usergroup.templategroup_rights' => 'rights',
 		'usergroup.tag_filters' => 'tag_filter',
@@ -541,6 +548,9 @@ class CAudit {
 	 * @var array
 	 */
 	private const SCALAR_VALUE_LIST_FIELD = [
+		'ceprule.window.tags',
+		'discoveryrule.query.aggregated_columns.parameters',
+		'discoveryruleprototype.query.aggregated_columns.parameters',
 		'item.query.aggregated_columns.parameters',
 		'itemprototype.query.aggregated_columns.parameters'
 	];
@@ -575,6 +585,7 @@ class CAudit {
 		'ceprule.filter.conditions' => 'cep_conditionid',
 		'ceprule.operations' => 'cep_operationid',
 		'ceprule.operations.filter.conditions' => 'cep_operation_conditionid',
+		'ceprule.operations.scope_filter.conditions' => 'cep_operation_scope_conditionid',
 		'connector.tags' => 'connector_tagid',
 		'correlation.filter.conditions' => 'corr_conditionid',
 		'correlation.operations' => 'corr_operationid',
@@ -595,6 +606,9 @@ class CAudit {
 		'discoveryrule.parameters' => 'item_parameterid',
 		'discoveryrule.preprocessing' => 'item_preprocid',
 		'discoveryrule.query_fields' => 'sortorder',
+		'discoveryrule.query.aggregated_columns' => null,
+		'discoveryrule.query.columns' => null,
+		'discoveryrule.query.filter.conditions' => null,
 		'discoveryruleprototype.filter.conditions' => 'item_conditionid',
 		'discoveryruleprototype.headers' => 'sortorder',
 		'discoveryruleprototype.lld_macro_paths' => 'lld_macro_pathid',
@@ -606,6 +620,9 @@ class CAudit {
 		'discoveryruleprototype.parameters' => 'item_parameterid',
 		'discoveryruleprototype.preprocessing' => 'item_preprocid',
 		'discoveryruleprototype.query_fields' => 'sortorder',
+		'discoveryruleprototype.query.aggregated_columns' => null,
+		'discoveryruleprototype.query.columns' => null,
+		'discoveryruleprototype.query.filter.conditions' => null,
 		'hostgroup.hosts' => 'hostgroupid',
 		'hostprototype.groupLinks' => 'group_prototypeid',
 		'hostprototype.groupPrototypes' => 'group_prototypeid',
@@ -639,6 +656,7 @@ class CAudit {
 		'mediatype.message_templates' => 'mediatype_messageid',
 		'mediatype.parameters' => 'mediatype_paramid',
 		'proxy.hosts' => 'hostid',
+		'proxy.apm.additional_resource_attributes' => 'id',
 		'regexp.expressions' => 'expressionid',
 		'report.users' => 'reportuserid',
 		'report.user_groups' => 'reportusrgrpid',
@@ -666,6 +684,7 @@ class CAudit {
 		'userdirectory.provision_media' => 'userdirectory_mediaid',
 		'userdirectory.provision_groups' => 'userdirectory_idpgroupid',
 		'userdirectory.provision_groups.user_groups' => 'userdirectory_usrgrpid',
+		'usergroup.apm_filters' => 'usrgrp_apm_filterid',
 		'usergroup.hostgroup_rights' => 'rightid',
 		'usergroup.templategroup_rights' => 'rightid',
 		'usergroup.tag_filters' => 'tag_filterid',
