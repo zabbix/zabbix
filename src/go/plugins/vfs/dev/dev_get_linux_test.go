@@ -18,13 +18,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
+	"io/fs"
 	"path/filepath"
 	"regexp"
 	"regexp/syntax"
 	"strconv"
 	"strings"
 	"testing"
+	"testing/fstest"
 
 	"github.com/google/go-cmp/cmp"
 	"golang.org/x/sys/unix"
@@ -34,6 +35,12 @@ import (
 const (
 	// testATAModel is a representative "device/model" sysfs value reused across several test cases.
 	testATAModel = "ATA Model X"
+
+	// testDevIDWWN is a by-id name sorting after testDevIDFull, for devices with several ids.
+	testDevIDWWN = "wwn-0x5000000000000001"
+
+	// testCaseValid is the name of the first, positive case of every table-driven test.
+	testCaseValid = "+valid"
 
 	testModeDisks       = "disks"
 	testModeDiskStats   = "disk_stats"
@@ -50,9 +57,11 @@ const (
 	testDevIDShort = "ata-a"
 	testDevIDFull  = "ata-ATA_Model_X_SN1"
 
-	testDeviceSda  = "sda"
-	testDeviceSda1 = "sda1"
-	testDeviceSr0  = "sr0"
+	testDeviceSda   = "sda"
+	testDeviceSda1  = "sda1"
+	testDeviceSdb   = "sdb"
+	testDeviceSr0   = "sr0"
+	testDeviceLoop0 = "loop0"
 )
 
 func TestVfsDevGetParseModeParam(t *testing.T) {
@@ -64,8 +73,8 @@ func TestVfsDevGetParseModeParam(t *testing.T) {
 		want    vfsDevGetMode
 		wantErr bool
 	}{
+		{testCaseValid, testModeDisks, modeDisks, false},
 		{"+empty", "", modeDisks, false},
-		{"+disks", testModeDisks, modeDisks, false},
 		{"+diskStats", testModeDiskStats, modeDiskStats, false},
 		{"+devices", testModeDevices, modeDevices, false},
 		{"+deviceStats", testModeDeviceStats, modeDeviceStats, false},
@@ -78,11 +87,11 @@ func TestVfsDevGetParseModeParam(t *testing.T) {
 
 			got, err := vfsDevGetParseModeParam(tt.mode)
 			if (err != nil) != tt.wantErr {
-				t.Fatalf("vfsDevGetParseModeParam() error = %v, wantErr %t", err, tt.wantErr)
+				t.Fatalf("vfsDevGetParseModeParam() error = %s, wantErr %t", err, tt.wantErr)
 			}
 
 			if tt.wantErr && !errors.Is(err, errInvalidFirstParam) {
-				t.Fatalf("vfsDevGetParseModeParam() error = %v, want %v", err, errInvalidFirstParam)
+				t.Fatalf("vfsDevGetParseModeParam() error = %s, want %s", err, errInvalidFirstParam)
 			}
 
 			if got != tt.want {
@@ -95,29 +104,29 @@ func TestVfsDevGetParseModeParam(t *testing.T) {
 func TestVfsDevGetPrepareRegexParam(t *testing.T) {
 	t.Parallel()
 
+	t.Run(testCaseValid, func(t *testing.T) {
+		t.Parallel()
+
+		rgx, err := vfsDevGetPrepareRegexParam("^sd[a-z]$")
+		if err != nil {
+			t.Fatalf("vfsDevGetPrepareRegexParam() error = %s", err)
+		}
+
+		if rgx == nil || !rgx.MatchString(testDeviceSda) || rgx.MatchString(testDeviceSda1) {
+			t.Fatalf("vfsDevGetPrepareRegexParam() = %s, did not compile the expected pattern", rgx)
+		}
+	})
+
 	t.Run("+empty", func(t *testing.T) {
 		t.Parallel()
 
 		rgx, err := vfsDevGetPrepareRegexParam("")
 		if err != nil {
-			t.Fatalf("vfsDevGetPrepareRegexParam() error = %v", err)
+			t.Fatalf("vfsDevGetPrepareRegexParam() error = %s", err)
 		}
 
 		if rgx != nil {
-			t.Fatalf("vfsDevGetPrepareRegexParam() = %v, want nil", rgx)
-		}
-	})
-
-	t.Run("+valid", func(t *testing.T) {
-		t.Parallel()
-
-		rgx, err := vfsDevGetPrepareRegexParam("^sd[a-z]$")
-		if err != nil {
-			t.Fatalf("vfsDevGetPrepareRegexParam() error = %v", err)
-		}
-
-		if rgx == nil || !rgx.MatchString(testDeviceSda) || rgx.MatchString(testDeviceSda1) {
-			t.Fatalf("vfsDevGetPrepareRegexParam() = %v, did not compile the expected pattern", rgx)
+			t.Fatalf("vfsDevGetPrepareRegexParam() = %s, want nil", rgx)
 		}
 	})
 
@@ -130,7 +139,7 @@ func TestVfsDevGetPrepareRegexParam(t *testing.T) {
 		}
 
 		if rgx != nil {
-			t.Fatalf("vfsDevGetPrepareRegexParam() = %v, want nil", rgx)
+			t.Fatalf("vfsDevGetPrepareRegexParam() = %s, want nil", rgx)
 		}
 	})
 }
@@ -146,9 +155,9 @@ func TestVfsDevGetParamsValidate(t *testing.T) {
 		wantErr       error
 		wantSyntaxErr bool
 	}{
+		{testCaseValid, []string{testModeDisks, testRegexSD}, modeDisks, true, nil, false},
 		{"+noParams", nil, modeDisks, false, nil, false},
 		{"+modeOnly", []string{testModeDevices}, modeDevices, false, nil, false},
-		{"+modeAndRegex", []string{testModeDisks, testRegexSD}, modeDisks, true, nil, false},
 		{"+defaultModeAndRegex", []string{"", testRegexSD}, modeDisks, true, nil, false},
 		{"-invalidMode", []string{testInvalidMode}, modeNone, false, errInvalidFirstParam, false},
 		{"-invalidRegex", []string{testModeDisks, "("}, modeNone, false, nil, true},
@@ -168,11 +177,11 @@ func TestVfsDevGetParamsValidate(t *testing.T) {
 			var syntaxErr *syntax.Error
 
 			if errors.As(err, &syntaxErr) != tt.wantSyntaxErr {
-				t.Fatalf("vfsDevGetParamsValidate() error = %v, wantSyntaxErr %t", err, tt.wantSyntaxErr)
+				t.Fatalf("vfsDevGetParamsValidate() error = %s, wantSyntaxErr %t", err, tt.wantSyntaxErr)
 			}
 
 			if !tt.wantSyntaxErr && !errors.Is(err, tt.wantErr) {
-				t.Fatalf("vfsDevGetParamsValidate() error = %v, want %v", err, tt.wantErr)
+				t.Fatalf("vfsDevGetParamsValidate() error = %s, want %s", err, tt.wantErr)
 			}
 
 			if mode != tt.wantMode {
@@ -180,7 +189,7 @@ func TestVfsDevGetParamsValidate(t *testing.T) {
 			}
 
 			if (rgx != nil) != tt.wantRgx {
-				t.Fatalf("vfsDevGetParamsValidate() rgx = %v, wantRgx %t", rgx, tt.wantRgx)
+				t.Fatalf("vfsDevGetParamsValidate() rgx = %s, wantRgx %t", rgx, tt.wantRgx)
 			}
 		})
 	}
@@ -190,20 +199,25 @@ func TestIsDisk(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
+		name    string
 		devType string
 		want    bool
 	}{
-		{testDevTypeDisk, true},
-		{devTypeRomString, true},
-		{testDevTypePartition, false},
-		{"", false},
+		{testCaseValid, testDevTypeDisk, true},
+		{"+rom", devTypeRomString, true},
+		{"-partition", testDevTypePartition, false},
+		{"-empty", "", false},
 	}
 
 	for _, tt := range tests {
-		got := isDisk(tt.devType)
-		if got != tt.want {
-			t.Fatalf("isDisk(%q) = %t, want %t", tt.devType, got, tt.want)
-		}
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := isDisk(tt.devType)
+			if got != tt.want {
+				t.Fatalf("isDisk(%q) = %t, want %t", tt.devType, got, tt.want)
+			}
+		})
 	}
 }
 
@@ -211,20 +225,25 @@ func TestIsPartition(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
+		name    string
 		devType string
 		want    bool
 	}{
-		{testDevTypePartition, true},
-		{testDevTypeDisk, false},
-		{devTypeRomString, false},
-		{"", false},
+		{testCaseValid, testDevTypePartition, true},
+		{"-disk", testDevTypeDisk, false},
+		{"-rom", devTypeRomString, false},
+		{"-empty", "", false},
 	}
 
 	for _, tt := range tests {
-		got := isPartition(tt.devType)
-		if got != tt.want {
-			t.Fatalf("isPartition(%q) = %t, want %t", tt.devType, got, tt.want)
-		}
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := isPartition(tt.devType)
+			if got != tt.want {
+				t.Fatalf("isPartition(%q) = %t, want %t", tt.devType, got, tt.want)
+			}
+		})
 	}
 }
 
@@ -236,20 +255,40 @@ func TestDeviceCompare(t *testing.T) {
 		a, b vfsDevice
 		want int
 	}{
-		{"+majorLess", vfsDevice{major: 8}, vfsDevice{major: 11}, -1},
-		{"+majorGreater", vfsDevice{major: 11}, vfsDevice{major: 8}, 1},
-		{"+minorLess", vfsDevice{major: 8, minor: 0}, vfsDevice{major: 8, minor: 1}, -1},
-		{"+minorGreater", vfsDevice{major: 8, minor: 1}, vfsDevice{major: 8, minor: 0}, 1},
+		{
+			testCaseValid,
+			vfsDevice{major: 8, minor: 0, devid: "", name: ""},
+			vfsDevice{major: 11, minor: 0, devid: "", name: ""},
+			-1,
+		},
+		{
+			"+majorGreater",
+			vfsDevice{major: 11, minor: 0, devid: "", name: ""},
+			vfsDevice{major: 8, minor: 0, devid: "", name: ""},
+			1,
+		},
+		{
+			"+minorLess",
+			vfsDevice{major: 8, minor: 0, devid: "", name: ""},
+			vfsDevice{major: 8, minor: 1, devid: "", name: ""},
+			-1,
+		},
+		{
+			"+minorGreater",
+			vfsDevice{major: 8, minor: 1, devid: "", name: ""},
+			vfsDevice{major: 8, minor: 0, devid: "", name: ""},
+			1,
+		},
 		{
 			"+devidLess",
-			vfsDevice{major: 8, minor: 0, devid: testDevIDShort},
-			vfsDevice{major: 8, minor: 0, devid: "wwn-b"},
+			vfsDevice{major: 8, minor: 0, devid: testDevIDShort, name: ""},
+			vfsDevice{major: 8, minor: 0, devid: "wwn-b", name: ""},
 			-1,
 		},
 		{
 			"+equal",
-			vfsDevice{major: 8, minor: 0, devid: testDevIDShort},
-			vfsDevice{major: 8, minor: 0, devid: testDevIDShort},
+			vfsDevice{major: 8, minor: 0, devid: testDevIDShort, name: ""},
+			vfsDevice{major: 8, minor: 0, devid: testDevIDShort, name: ""},
 			0,
 		},
 	}
@@ -276,10 +315,10 @@ func TestFindDeviceRange(t *testing.T) {
 	t.Parallel()
 
 	devices := []vfsDevice{
-		{major: 8, minor: 0, devid: testDevIDShort},
-		{major: 8, minor: 0, devid: "wwn-a"},
-		{major: 8, minor: 1, devid: "ata-b"},
-		{major: 11, minor: 0, devid: "ata-c"},
+		{major: 8, minor: 0, devid: testDevIDShort, name: ""},
+		{major: 8, minor: 0, devid: "wwn-a", name: ""},
+		{major: 8, minor: 1, devid: "ata-b", name: ""},
+		{major: 11, minor: 0, devid: "ata-c", name: ""},
 	}
 
 	tests := []struct {
@@ -289,11 +328,11 @@ func TestFindDeviceRange(t *testing.T) {
 		wantL   int
 		wantR   int
 	}{
-		{"-noDevices", nil, unix.Mkdev(8, 0), -1, -1},
-		{"-noMatch", devices, unix.Mkdev(9, 9), -1, -1},
-		{"+singleMatch", devices, unix.Mkdev(8, 1), 2, 2},
+		{testCaseValid, devices, unix.Mkdev(8, 1), 2, 2},
 		{"+multipleMatch", devices, unix.Mkdev(8, 0), 0, 1},
 		{"+lastElement", devices, unix.Mkdev(11, 0), 3, 3},
+		{"-noDevices", nil, unix.Mkdev(8, 0), -1, -1},
+		{"-noMatch", devices, unix.Mkdev(9, 9), -1, -1},
 	}
 
 	for _, tt := range tests {
@@ -312,18 +351,28 @@ func TestIsAlnum(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
+		name string
 		c    byte
 		want bool
 	}{
-		{'a', true}, {'Z', true}, {'5', true},
-		{' ', false}, {'.', false}, {'_', false}, {'-', false},
+		{testCaseValid, 'a', true},
+		{"+upperCase", 'Z', true},
+		{"+digit", '5', true},
+		{"-space", ' ', false},
+		{"-dot", '.', false},
+		{"-underscore", '_', false},
+		{"-dash", '-', false},
 	}
 
 	for _, tt := range tests {
-		got := isAlnum(tt.c)
-		if got != tt.want {
-			t.Fatalf("isAlnum(%q) = %t, want %t", tt.c, got, tt.want)
-		}
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := isAlnum(tt.c)
+			if got != tt.want {
+				t.Fatalf("isAlnum(%q) = %t, want %t", tt.c, got, tt.want)
+			}
+		})
 	}
 }
 
@@ -335,9 +384,9 @@ func TestNormalizeModel(t *testing.T) {
 		model string
 		want  string
 	}{
+		{testCaseValid, testATAModel, "ATA_Model_X"},
 		{"+empty", "", ""},
 		{"+alnumOnly", "ATAModelX", "ATAModelX"},
-		{"+spacesUnderscored", testATAModel, "ATA_Model_X"},
 		{"+dotsKept", "WDC WD10 v1.0", "WDC_WD10_v1.0"},
 		{"+stopsAtInvalidChar", "Model-X 1000", "Model"},
 		{"+stopsAtInvalidCharImmediately", "-Model", ""},
@@ -359,11 +408,11 @@ func TestFindDeviceByModel(t *testing.T) {
 	t.Parallel()
 
 	devices := []vfsDevice{
-		{devid: testDevIDFull},
-		{devid: "wwn-0x5000000000000001"},
+		{major: 0, minor: 0, devid: testDevIDFull, name: ""},
+		{major: 0, minor: 0, devid: testDevIDWWN, name: ""},
 	}
 
-	t.Run("+found", func(t *testing.T) {
+	t.Run(testCaseValid, func(t *testing.T) {
 		t.Parallel()
 
 		idx := findDeviceByModel(devices, 0, 1, testATAModel)
@@ -386,11 +435,11 @@ func TestDevIDGet(t *testing.T) {
 	t.Parallel()
 
 	multi := []vfsDevice{
-		{major: 8, minor: 0, devid: testDevIDFull},
-		{major: 8, minor: 0, devid: "wwn-0x5000000000000001"},
+		{major: 8, minor: 0, devid: testDevIDFull, name: ""},
+		{major: 8, minor: 0, devid: testDevIDWWN, name: ""},
 	}
 	single := []vfsDevice{
-		{major: 8, minor: 0, devid: testDevIDFull},
+		{major: 8, minor: 0, devid: testDevIDFull, name: ""},
 	}
 
 	tests := []struct {
@@ -400,11 +449,11 @@ func TestDevIDGet(t *testing.T) {
 		model   string
 		want    string
 	}{
+		{testCaseValid, single, unix.Mkdev(8, 0), testATAModel, testDevIDFull},
+		{"+modelMatchDisambiguates", multi, unix.Mkdev(8, 0), testATAModel, testDevIDFull},
+		{"+emptyModelUsesFirst", multi, unix.Mkdev(8, 0), "", testDevIDFull},
 		{"+noDevices", nil, unix.Mkdev(8, 0), testATAModel, ""},
 		{"+noMatchingDevice", single, unix.Mkdev(9, 9), testATAModel, ""},
-		{"+singleCandidate", single, unix.Mkdev(8, 0), testATAModel, testDevIDFull},
-		{"+emptyModelUsesFirst", multi, unix.Mkdev(8, 0), "", testDevIDFull},
-		{"+modelMatchDisambiguates", multi, unix.Mkdev(8, 0), testATAModel, testDevIDFull},
 		{"+modelMismatchUsesFirst", multi, unix.Mkdev(8, 0), "Unrelated Model", testDevIDFull},
 	}
 
@@ -429,144 +478,117 @@ func TestDevPathGet(t *testing.T) {
 	}
 }
 
-// withPath temporarily overrides one of the package-level location variables (devLocation,
-// sysBlkdevLocation or devDiskByID), restoring the original value once the test finishes.
-func withPath(t *testing.T, path *string, value string) {
-	t.Helper()
-
-	orig := *path
-	*path = value
-
-	t.Cleanup(func() {
-		*path = orig
-	})
-}
-
-func writeFile(t *testing.T, path, content string) {
-	t.Helper()
-
-	err := os.MkdirAll(filepath.Dir(path), 0o750)
-	if err != nil {
-		t.Fatalf("MkdirAll(%q) error = %v", filepath.Dir(path), err)
-	}
-
-	err = os.WriteFile(path, []byte(content), 0o600)
-	if err != nil {
-		t.Fatalf("WriteFile(%q) error = %v", path, err)
-	}
-}
-
-//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestSysfsStrGet(t *testing.T) {
-	dir := t.TempDir()
-	withPath(t, &sysBlkdevLocation, dir+"/")
+	t.Parallel()
 
-	writeFile(t, filepath.Join(dir, "8:0", "device", "model"), "  "+testATAModel+"  \n")
-	writeFile(t, filepath.Join(dir, "8:0", "device", "wwid"), "   \n")
+	fsys, files := newMockFS()
+
+	mockFile(files, sysfsPath("8:0", "device", "model"), "  "+testATAModel+"  \n")
+	mockFile(files, sysfsPath("8:0", "device", "wwid"), "   \n")
 
 	rdev := unix.Mkdev(8, 0)
 
-	got := sysfsStrGet(rdev, filepath.Join("device", "model"))
+	got := sysfsStrGet(fsys, rdev, filepath.Join("device", "model"))
 	if got != testATAModel {
 		t.Fatalf("sysfsStrGet() = %q, want %q", got, testATAModel)
 	}
 
-	got = sysfsStrGet(rdev, filepath.Join("device", "serial"))
+	got = sysfsStrGet(fsys, rdev, filepath.Join("device", "serial"))
 	if got != "" {
 		t.Fatalf("sysfsStrGet() for a missing file = %q, want empty string", got)
 	}
 
 	// a file that exists but contains only whitespace is indistinguishable from a missing one:
 	// both trim down to an empty string, which the caller then omits from the JSON output
-	got = sysfsStrGet(rdev, filepath.Join("device", "wwid"))
+	got = sysfsStrGet(fsys, rdev, filepath.Join("device", "wwid"))
 	if got != "" {
 		t.Fatalf("sysfsStrGet() for a whitespace-only file = %q, want empty string", got)
 	}
 }
 
-//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestSysfsUintGet(t *testing.T) {
-	dir := t.TempDir()
-	withPath(t, &sysBlkdevLocation, dir+"/")
+	t.Parallel()
 
-	writeFile(t, filepath.Join(dir, "8:0", "size"), "204800\n")
-	writeFile(t, filepath.Join(dir, "8:0", "bogus"), "not a number\n")
+	fsys, files := newMockFS()
+
+	mockFile(files, sysfsPath("8:0", "size"), "204800\n")
+	mockFile(files, sysfsPath("8:0", "bogus"), "not a number\n")
 
 	rdev := unix.Mkdev(8, 0)
 
-	got := sysfsUintGet(rdev, "size")
+	got := sysfsUintGet(fsys, rdev, "size")
 	if !uint64PtrEqual(got, uint64Ptr(204800)) {
 		t.Fatalf("sysfsUintGet() = %s, want 204800", uint64PtrString(got))
 	}
 
-	got = sysfsUintGet(rdev, "bogus")
+	got = sysfsUintGet(fsys, rdev, "bogus")
 	if got != nil {
 		t.Fatalf("sysfsUintGet() for non-numeric content = %s, want nil", uint64PtrString(got))
 	}
 
-	got = sysfsUintGet(rdev, "missing")
+	got = sysfsUintGet(fsys, rdev, "missing")
 	if got != nil {
 		t.Fatalf("sysfsUintGet() for a missing file = %s, want nil", uint64PtrString(got))
 	}
 }
 
-//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestSysfsDevAttributeGetters(t *testing.T) {
-	dir := t.TempDir()
-	withPath(t, &sysBlkdevLocation, dir+"/")
+	t.Parallel()
 
-	writeFile(t, filepath.Join(dir, "8:0", "device", "model"), testATAModel+"\n")
-	writeFile(t, filepath.Join(dir, "8:0", "device", "serial"), "SN12345\n")
-	writeFile(t, filepath.Join(dir, "8:0", "device", "wwid"), "0x5000000000000001\n")
-	writeFile(t, filepath.Join(dir, "8:0", "size"), "204800\n")
-	writeFile(t, filepath.Join(dir, "8:0", "queue", "logical_block_size"), "512\n")
-	writeFile(t, filepath.Join(dir, "8:0", "queue", "physical_block_size"), "4096\n")
+	fsys, files := newMockFS()
+
+	mockFile(files, sysfsPath("8:0", "device", "model"), testATAModel+"\n")
+	mockFile(files, sysfsPath("8:0", "device", "serial"), "SN12345\n")
+	mockFile(files, sysfsPath("8:0", "device", "wwid"), "0x5000000000000001\n")
+	mockFile(files, sysfsPath("8:0", "size"), "204800\n")
+	mockFile(files, sysfsPath("8:0", "queue", "logical_block_size"), "512\n")
+	mockFile(files, sysfsPath("8:0", "queue", "physical_block_size"), "4096\n")
 
 	rdev := unix.Mkdev(8, 0)
 
-	model := devModelGet(rdev)
+	model := devModelGet(fsys, rdev)
 	if model != testATAModel {
 		t.Fatalf("devModelGet() = %q, want %q", model, testATAModel)
 	}
 
-	serial := devSerialGet(rdev)
+	serial := devSerialGet(fsys, rdev)
 	if serial != "SN12345" {
 		t.Fatalf("devSerialGet() = %q, want %q", serial, "SN12345")
 	}
 
-	wwn := devWWNGet(rdev)
+	wwn := devWWNGet(fsys, rdev)
 	if wwn != "0x5000000000000001" {
 		t.Fatalf("devWWNGet() = %q, want %q", wwn, "0x5000000000000001")
 	}
 
-	size := sysfsSizeGet(rdev)
+	size := sysfsSizeGet(fsys, rdev)
 	if !uint64PtrEqual(size, uint64Ptr(204800*sectorSize)) {
 		t.Fatalf("sysfsSizeGet() = %s, want %d", uint64PtrString(size), 204800*sectorSize)
 	}
 
-	logical := sysfsLogicalBlksizeGet(rdev)
+	logical := sysfsLogicalBlksizeGet(fsys, rdev)
 	if !uint64PtrEqual(logical, uint64Ptr(512)) {
 		t.Fatalf("sysfsLogicalBlksizeGet() = %s, want 512", uint64PtrString(logical))
 	}
 
-	physical := sysfsPhysicalBlksizeGet(rdev)
+	physical := sysfsPhysicalBlksizeGet(fsys, rdev)
 	if !uint64PtrEqual(physical, uint64Ptr(4096)) {
 		t.Fatalf("sysfsPhysicalBlksizeGet() = %s, want 4096", uint64PtrString(physical))
 	}
 }
 
-//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestSysfsDevStatsGet(t *testing.T) {
-	dir := t.TempDir()
-	withPath(t, &sysBlkdevLocation, dir+"/")
+	t.Parallel()
 
-	writeFile(t, filepath.Join(dir, "8:0", "stat"),
+	fsys, files := newMockFS()
+
+	mockFile(files, sysfsPath("8:0", "stat"),
 		"100 200 300 400 500 600 700 800 900 1000 1100 0 0 0\n")
-	writeFile(t, filepath.Join(dir, "8:1", "stat"), "10 20 30 40\n")
+	mockFile(files, sysfsPath("8:1", "stat"), "10 20 30 40\n")
 	// bytes_read (index 2) is corrupted; every other field must still parse independently
-	writeFile(t, filepath.Join(dir, "8:2", "stat"), "100 200 garbage 400 500 600 700 800 900 1000 1100\n")
+	mockFile(files, sysfsPath("8:2", "stat"), "100 200 garbage 400 500 600 700 800 900 1000 1100\n")
 
-	full := sysfsDevStatsGet(unix.Mkdev(8, 0))
+	full := sysfsDevStatsGet(fsys, unix.Mkdev(8, 0))
 
 	want := &vfsStats{
 		ReadsCompleted:  uint64Ptr(100),
@@ -581,11 +603,14 @@ func TestSysfsDevStatsGet(t *testing.T) {
 		t.Fatalf("sysfsDevStatsGet() mismatch (-want +got):\n%s", diff)
 	}
 
-	partial := sysfsDevStatsGet(unix.Mkdev(8, 1))
+	partial := sysfsDevStatsGet(fsys, unix.Mkdev(8, 1))
 
 	wantPartial := &vfsStats{
-		ReadsCompleted: uint64Ptr(10),
-		BytesRead:      uint64Ptr(30 * sectorSize),
+		ReadsCompleted:  uint64Ptr(10),
+		BytesRead:       uint64Ptr(30 * sectorSize),
+		WritesCompleted: nil,
+		BytesWritten:    nil,
+		IOTimeMs:        nil,
 	}
 
 	diff = cmp.Diff(wantPartial, partial, cmp.Comparer(uint64PtrEqual))
@@ -593,10 +618,11 @@ func TestSysfsDevStatsGet(t *testing.T) {
 		t.Fatalf("sysfsDevStatsGet() partial line mismatch (-want +got):\n%s", diff)
 	}
 
-	corrupted := sysfsDevStatsGet(unix.Mkdev(8, 2))
+	corrupted := sysfsDevStatsGet(fsys, unix.Mkdev(8, 2))
 
 	wantCorrupted := &vfsStats{
 		ReadsCompleted:  uint64Ptr(100),
+		BytesRead:       nil,
 		WritesCompleted: uint64Ptr(500),
 		BytesWritten:    uint64Ptr(700 * sectorSize),
 		IOTimeMs:        uint64Ptr(1100),
@@ -607,25 +633,29 @@ func TestSysfsDevStatsGet(t *testing.T) {
 		t.Fatalf("sysfsDevStatsGet() corrupted-token mismatch (-want +got):\n%s", diff)
 	}
 
-	missing := sysfsDevStatsGet(unix.Mkdev(9, 9))
+	missing := sysfsDevStatsGet(fsys, unix.Mkdev(9, 9))
 	if missing != nil {
 		t.Fatalf("sysfsDevStatsGet() for a missing file = %+v, want nil", missing)
 	}
 }
 
-//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestSysfsDiskPartitionsGet(t *testing.T) {
-	dir := t.TempDir()
-	withPath(t, &sysBlkdevLocation, dir+"/")
+	t.Parallel()
 
-	writeFile(t, filepath.Join(dir, "8:0", testDeviceSda1, "partition"), "1\n")
-	writeFile(t, filepath.Join(dir, "8:0", testDeviceSda1, "size"), "204800\n")
-	writeFile(t, filepath.Join(dir, "8:0", "sda2", "partition"), "1\n")
-	writeFile(t, filepath.Join(dir, "8:0", "sda2", "size"), "102400\n")
+	fsys, files := newMockFS()
+
+	mockFile(files, sysfsPath("8:0", testDeviceSda1, "partition"), "1\n")
+	mockFile(files, sysfsPath("8:0", testDeviceSda1, "size"), "204800\n")
+	mockFile(files, sysfsPath("8:0", "sda2", "partition"), "1\n")
+	mockFile(files, sysfsPath("8:0", "sda2", "size"), "102400\n")
 	// "queue" is a sibling directory without a "partition" marker file and must be ignored
-	writeFile(t, filepath.Join(dir, "8:0", "queue", "size"), "999\n")
+	mockFile(files, sysfsPath("8:0", "queue", "size"), "999\n")
+	// partitions whose size is missing or unparsable are skipped rather than reported as 0
+	mockFile(files, sysfsPath("8:0", "sda3", "partition"), "3\n")
+	mockFile(files, sysfsPath("8:0", "sda4", "partition"), "4\n")
+	mockFile(files, sysfsPath("8:0", "sda4", "size"), "garbage\n")
 
-	got := sysfsDiskPartitionsGet(unix.Mkdev(8, 0))
+	got := sysfsDiskPartitionsGet(fsys, unix.Mkdev(8, 0))
 	want := vfsPartitions{testDeviceSda1: 204800 * sectorSize, "sda2": 102400 * sectorSize}
 
 	diff := cmp.Diff(want, got)
@@ -633,59 +663,96 @@ func TestSysfsDiskPartitionsGet(t *testing.T) {
 		t.Fatalf("sysfsDiskPartitionsGet() mismatch (-want +got):\n%s", diff)
 	}
 
-	got = sysfsDiskPartitionsGet(unix.Mkdev(9, 9))
+	got = sysfsDiskPartitionsGet(fsys, unix.Mkdev(9, 9))
 	if len(got) != 0 {
-		t.Fatalf("sysfsDiskPartitionsGet() for a missing directory = %v, want empty", got)
+		t.Fatalf("sysfsDiskPartitionsGet() for a missing directory = %d entries, want empty", len(got))
 	}
 }
 
-// TestDevidsInit covers everything reachable without the CAP_MKNOD privilege required to create
-// real block device nodes: a missing /dev/disk/by-id directory, and by-id symlinks that do not
-// resolve to a block device (broken symlink, or a symlink to a regular file). The "happy path" -
-// a symlink that does resolve to an actual block device - is exercised indirectly through
-// TestDevIDGet, which drives the device-id disambiguation algorithm with synthetic device lists.
-//
-//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
+// TestDevidsInit drives devidsInit() over an in-memory /dev/disk/by-id tree: block device nodes
+// are mocked with the same Mode()/Sys() an os.Stat() of a real one reports, so no CAP_MKNOD
+// privilege is needed to exercise the path that resolves a by-id link to an actual block device.
 func TestDevidsInit(t *testing.T) {
-	t.Run("-missingDirectory", func(t *testing.T) {
-		withPath(t, &devDiskByID, t.TempDir()+"/does-not-exist/")
+	t.Parallel()
 
-		got := devidsInit()
+	t.Run(testCaseValid, func(t *testing.T) {
+		t.Parallel()
+
+		fsys, files := newMockFS()
+
+		mockBlockDevice(files, "/dev/sda", 8, 0)
+		mockBlockDevice(files, devLocation+testDeviceSdb, 8, 16)
+		mockSymlink(files, devDiskByID+testDevIDWWN, "../../sda")
+		mockSymlink(files, devDiskByID+testDevIDFull, "../../sda")
+		mockSymlink(files, devDiskByID+"ata-B", "../../"+testDeviceSdb)
+		mockSymlink(files, devDiskByID+"broken", "../../sdz")
+
+		// sorted by major, minor and then devid, as findDeviceRange() relies on
+		want := []vfsDevice{
+			{major: 8, minor: 0, devid: testDevIDFull, name: testDeviceSda},
+			{major: 8, minor: 0, devid: testDevIDWWN, name: testDeviceSda},
+			{major: 8, minor: 16, devid: "ata-B", name: testDeviceSdb},
+		}
+
+		var vfsDeviceType vfsDevice
+
+		got := devidsInit(fsys)
+
+		diff := cmp.Diff(want, got, cmp.AllowUnexported(vfsDeviceType))
+		if diff != "" {
+			t.Fatalf("devidsInit() mismatch (-want +got):\n%s", diff)
+		}
+	})
+
+	t.Run("-missingDirectory", func(t *testing.T) {
+		t.Parallel()
+
+		fsys, _ := newMockFS()
+
+		got := devidsInit(fsys)
 		if got != nil {
-			t.Fatalf("devidsInit() = %v, want nil", got)
+			t.Fatalf("devidsInit() = %d entries, want nil", len(got))
 		}
 	})
 
 	t.Run("-symlinkToRegularFile", func(t *testing.T) {
-		dir := t.TempDir()
-		withPath(t, &devDiskByID, dir+"/")
+		t.Parallel()
 
-		target := filepath.Join(dir, "not-a-device")
-		writeFile(t, target, "regular file, not a block device\n")
+		fsys, files := newMockFS()
 
-		err := os.Symlink(target, filepath.Join(dir, "ata-fake"))
-		if err != nil {
-			t.Fatalf("Symlink() error = %v", err)
-		}
+		mockFile(files, "/dev/not-a-device", "regular file, not a block device\n")
+		mockSymlink(files, devDiskByID+"ata-fake", "../../not-a-device")
 
-		got := devidsInit()
+		got := devidsInit(fsys)
 		if len(got) != 0 {
-			t.Fatalf("devidsInit() = %v, want empty", got)
+			t.Fatalf("devidsInit() = %d entries, want empty", len(got))
+		}
+	})
+
+	t.Run("-symlinkToCharDevice", func(t *testing.T) {
+		t.Parallel()
+
+		fsys, files := newMockFS()
+
+		mockCharDevice(files, "/dev/tty0", 4, 0)
+		mockSymlink(files, devDiskByID+"ata-fake", "../../tty0")
+
+		got := devidsInit(fsys)
+		if len(got) != 0 {
+			t.Fatalf("devidsInit() = %d entries, want empty", len(got))
 		}
 	})
 
 	t.Run("-brokenSymlink", func(t *testing.T) {
-		dir := t.TempDir()
-		withPath(t, &devDiskByID, dir+"/")
+		t.Parallel()
 
-		err := os.Symlink(filepath.Join(dir, "does-not-exist"), filepath.Join(dir, "ata-fake"))
-		if err != nil {
-			t.Fatalf("Symlink() error = %v", err)
-		}
+		fsys, files := newMockFS()
 
-		got := devidsInit()
+		mockSymlink(files, devDiskByID+"ata-fake", "does-not-exist")
+
+		got := devidsInit(fsys)
 		if len(got) != 0 {
-			t.Fatalf("devidsInit() = %v, want empty", got)
+			t.Fatalf("devidsInit() = %d entries, want empty", len(got))
 		}
 	})
 }
@@ -708,20 +775,17 @@ func uint64PtrEqual(a, b *uint64) bool {
 	return *a == *b
 }
 
-// setupDisksDevicesFixture points sysBlkdevLocation/devDiskByID at a fresh sysfs-like tree (no
-// by-id devices available) and returns a matching synthetic devs/rdevs pair, as would be produced
-// by getDevRecords() for a disk (sda), one of its partitions (sda1) and a rom device (sr0).
-func setupDisksDevicesFixture(t *testing.T) (string, []*devRecord, map[string]uint64) {
-	t.Helper()
+// setupDisksDevicesFixture returns an in-memory sysfs-like tree (no by-id devices available), its
+// backing map and a matching synthetic devs/rdevs pair, as would be produced by getDevRecords()
+// for a disk (sda), one of its partitions (sda1) and a rom device (sr0).
+func setupDisksDevicesFixture() (mockFileSystem, fstest.MapFS, []*devRecord, map[string]uint64) {
+	fsys, files := newMockFS()
+	mockDir(files, devDiskByID)
 
-	dir := t.TempDir()
-	withPath(t, &sysBlkdevLocation, dir+"/")
-	withPath(t, &devDiskByID, t.TempDir()+"/")
-
-	writeFile(t, filepath.Join(dir, "8:0", "device", "model"), testATAModel+"\n")
-	writeFile(t, filepath.Join(dir, "8:0", "device", "serial"), "SN12345\n")
-	writeFile(t, filepath.Join(dir, "8:0", "size"), "100\n")
-	writeFile(t, filepath.Join(dir, "8:1", "size"), "50\n")
+	mockFile(files, sysfsPath("8:0", "device", "model"), testATAModel+"\n")
+	mockFile(files, sysfsPath("8:0", "device", "serial"), "SN12345\n")
+	mockFile(files, sysfsPath("8:0", "size"), "100\n")
+	mockFile(files, sysfsPath("8:1", "size"), "50\n")
 
 	devs := []*devRecord{
 		{Name: testDeviceSda, Type: testDevTypeDisk},
@@ -734,14 +798,15 @@ func setupDisksDevicesFixture(t *testing.T) (string, []*devRecord, map[string]ui
 		testDeviceSr0:  unix.Mkdev(11, 0),
 	}
 
-	return dir, devs, rdevs
+	return fsys, files, devs, rdevs
 }
 
-//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestVfsDevGetDisksExcludesPartitions(t *testing.T) {
-	_, devs, rdevs := setupDisksDevicesFixture(t)
+	t.Parallel()
 
-	out := vfsDevGetDisks(devs, rdevs, nil)
+	fsys, _, devs, rdevs := setupDisksDevicesFixture()
+
+	out := vfsDevGetDisks(fsys, devs, rdevs, nil)
 	if len(out.Cfg) != 2 {
 		t.Fatalf("vfsDevGetDisks() returned %d entries, want 2: %+v", len(out.Cfg), out.Cfg)
 	}
@@ -753,21 +818,23 @@ func TestVfsDevGetDisksExcludesPartitions(t *testing.T) {
 	}
 }
 
-//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestVfsDevGetDisksAppliesDevnamesRegex(t *testing.T) {
-	_, devs, rdevs := setupDisksDevicesFixture(t)
+	t.Parallel()
 
-	out := vfsDevGetDisks(devs, rdevs, regexp.MustCompile("^sr"))
+	fsys, _, devs, rdevs := setupDisksDevicesFixture()
+
+	out := vfsDevGetDisks(fsys, devs, rdevs, regexp.MustCompile("^sr"))
 	if len(out.Cfg) != 1 || out.Cfg[0].Name != testDeviceSr0 {
 		t.Fatalf("vfsDevGetDisks() with regex = %+v, want only \"sr0\"", out.Cfg)
 	}
 }
 
-//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestVfsDevGetDisksReadsSysfsAttributes(t *testing.T) {
-	_, devs, rdevs := setupDisksDevicesFixture(t)
+	t.Parallel()
 
-	out := vfsDevGetDisks(devs, rdevs, regexp.MustCompile("^sda$"))
+	fsys, _, devs, rdevs := setupDisksDevicesFixture()
+
+	out := vfsDevGetDisks(fsys, devs, rdevs, regexp.MustCompile("^sda$"))
 	if len(out.Cfg) != 1 {
 		t.Fatalf("vfsDevGetDisks() = %+v, want exactly one entry", out.Cfg)
 	}
@@ -778,7 +845,7 @@ func TestVfsDevGetDisksReadsSysfsAttributes(t *testing.T) {
 	}
 
 	if cfg.SizeBytes == nil || *cfg.SizeBytes != 100*sectorSize {
-		t.Fatalf("vfsDevGetDisks() SizeBytes = %v, want %d", cfg.SizeBytes, 100*sectorSize)
+		t.Fatalf("vfsDevGetDisks() SizeBytes = %s, want %d", uint64PtrString(cfg.SizeBytes), 100*sectorSize)
 	}
 }
 
@@ -786,16 +853,16 @@ func TestVfsDevGetDisksReadsSysfsAttributes(t *testing.T) {
 // device), so vfsDevGetDisks()'s output must remain valid, correctly-escaped JSON no matter what
 // bytes it contains - this exercises encoding/json's escaping directly on that path, since
 // production code marshals exactly this struct the same way in vfsDevGet().
-//
-//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestVfsDevGetDisksModelJSONEncoding(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		name      string
 		model     string
 		wantModel string // the JSON-encoded form of the "model" field's value, quotes included
 	}{
 		{
-			"+quotesBackslashesAndControlChars",
+			testCaseValid,
 			"Weird\"Model\\With\tTab\nAnd\rReturn",
 			`"Weird\"Model\\With\tTab\nAnd\rReturn"`,
 		},
@@ -807,20 +874,21 @@ func TestVfsDevGetDisksModelJSONEncoding(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			dir := t.TempDir()
-			withPath(t, &sysBlkdevLocation, dir+"/")
-			withPath(t, &devDiskByID, t.TempDir()+"/")
+			t.Parallel()
 
-			writeFile(t, filepath.Join(dir, "8:0", "device", "model"), tt.model+"\n")
+			fsys, files := newMockFS()
+			mockDir(files, devDiskByID)
+
+			mockFile(files, sysfsPath("8:0", "device", "model"), tt.model+"\n")
 
 			devs := []*devRecord{{Name: testDeviceSda, Type: testDevTypeDisk}}
 			rdevs := map[string]uint64{testDeviceSda: unix.Mkdev(8, 0)}
 
-			out := vfsDevGetDisks(devs, rdevs, nil)
+			out := vfsDevGetDisks(fsys, devs, rdevs, nil)
 
 			b, err := json.Marshal(out)
 			if err != nil {
-				t.Fatalf("json.Marshal() error = %v", err)
+				t.Fatalf("json.Marshal() error = %s", err)
 			}
 
 			wantFragment := `"model":` + tt.wantModel
@@ -834,20 +902,19 @@ func TestVfsDevGetDisksModelJSONEncoding(t *testing.T) {
 // device/model is read via a fixed-size buffer in the C agent (MAX_STRING_LEN, 2048 bytes) but
 // has no such limit in the Go plugin; this locks in that a model longer than that buffer is
 // still reported in full rather than silently truncated to match the C agent's behavior.
-//
-//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestVfsDevGetDisksLargeModel(t *testing.T) {
-	dir := t.TempDir()
-	withPath(t, &sysBlkdevLocation, dir+"/")
-	withPath(t, &devDiskByID, t.TempDir()+"/")
+	t.Parallel()
+
+	fsys, files := newMockFS()
+	mockDir(files, devDiskByID)
 
 	longModel := strings.Repeat("A", 4000)
-	writeFile(t, filepath.Join(dir, "8:0", "device", "model"), longModel+"\n")
+	mockFile(files, sysfsPath("8:0", "device", "model"), longModel+"\n")
 
 	devs := []*devRecord{{Name: testDeviceSda, Type: testDevTypeDisk}}
 	rdevs := map[string]uint64{testDeviceSda: unix.Mkdev(8, 0)}
 
-	out := vfsDevGetDisks(devs, rdevs, nil)
+	out := vfsDevGetDisks(fsys, devs, rdevs, nil)
 	if len(out.Cfg) != 1 {
 		t.Fatalf("vfsDevGetDisks() returned %d entries, want 1", len(out.Cfg))
 	}
@@ -859,12 +926,11 @@ func TestVfsDevGetDisksLargeModel(t *testing.T) {
 
 // a host can legitimately have dozens of block devices (disks, partitions, multipath aliases);
 // this is a coarse sanity check that aggregating many of them doesn't lose or duplicate entries.
-//
-//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestVfsDevGetDisksManyDevices(t *testing.T) {
-	dir := t.TempDir()
-	withPath(t, &sysBlkdevLocation, dir+"/")
-	withPath(t, &devDiskByID, t.TempDir()+"/")
+	t.Parallel()
+
+	fsys, files := newMockFS()
+	mockDir(files, devDiskByID)
 
 	const deviceCount = 200
 
@@ -877,7 +943,7 @@ func TestVfsDevGetDisksManyDevices(t *testing.T) {
 		rdevs[name] = unix.Mkdev(8, uint32(i))
 	}
 
-	out := vfsDevGetDisks(devs, rdevs, nil)
+	out := vfsDevGetDisks(fsys, devs, rdevs, nil)
 	if len(out.Cfg) != deviceCount {
 		t.Fatalf("vfsDevGetDisks() returned %d entries, want %d", len(out.Cfg), deviceCount)
 	}
@@ -892,13 +958,13 @@ func TestVfsDevGetDisksManyDevices(t *testing.T) {
 	}
 }
 
-// disk_stats mode uses the same isDisk() gate as disks mode, so a partition must be excluded here too
-//
-//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
+// disk_stats mode uses the same isDisk() gate as disks mode, so a partition must be excluded here too.
 func TestVfsDevGetDiskStatsExcludesPartitions(t *testing.T) {
-	_, devs, rdevs := setupDisksDevicesFixture(t)
+	t.Parallel()
 
-	out := vfsDevGetDiskStats(devs, rdevs, nil)
+	fsys, _, devs, rdevs := setupDisksDevicesFixture()
+
+	out := vfsDevGetDiskStats(fsys, devs, rdevs, nil)
 
 	names := map[string]bool{}
 	for _, cfg := range out.Cfg {
@@ -910,13 +976,14 @@ func TestVfsDevGetDiskStatsExcludesPartitions(t *testing.T) {
 	}
 }
 
-//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestVfsDevGetDiskStatsAppliesDevnamesRegexAndReadsAttributes(t *testing.T) {
-	dir, devs, rdevs := setupDisksDevicesFixture(t)
+	t.Parallel()
 
-	writeFile(t, filepath.Join(dir, "8:0", "stat"), "100 200 300 400 500 600 700 800 900 1000 1100 0 0 0\n")
+	fsys, files, devs, rdevs := setupDisksDevicesFixture()
 
-	out := vfsDevGetDiskStats(devs, rdevs, regexp.MustCompile("^sda$"))
+	mockFile(files, sysfsPath("8:0", "stat"), "100 200 300 400 500 600 700 800 900 1000 1100 0 0 0\n")
+
+	out := vfsDevGetDiskStats(fsys, devs, rdevs, regexp.MustCompile("^sda$"))
 	if len(out.Cfg) != 1 || len(out.Val) != 1 {
 		t.Fatalf("vfsDevGetDiskStats() with regex = %+v, want exactly one config/value entry", out)
 	}
@@ -934,13 +1001,13 @@ func TestVfsDevGetDiskStatsAppliesDevnamesRegexAndReadsAttributes(t *testing.T) 
 
 // a partition device node normally also appears directly under /dev/ (e.g. /dev/sda1); in
 // "devices" mode only disks/roms are listed as top-level entries, so it must be excluded even
-// without a devnames regex narrowing the results down to it
-//
-//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
+// without a devnames regex narrowing the results down to it.
 func TestVfsDevGetDevicesExcludesPartitions(t *testing.T) {
-	_, devs, rdevs := setupDisksDevicesFixture(t)
+	t.Parallel()
 
-	out := vfsDevGetDevices(devs, rdevs, nil)
+	fsys, _, devs, rdevs := setupDisksDevicesFixture()
+
+	out := vfsDevGetDevices(fsys, devs, rdevs, nil)
 
 	names := map[string]bool{}
 	for _, cfg := range out.Cfg {
@@ -953,13 +1020,13 @@ func TestVfsDevGetDevicesExcludesPartitions(t *testing.T) {
 }
 
 // unlike disks/disk_stats/devices mode, device_stats mode also reports "partition" typed entries
-// (dev_is_partition) alongside "disk" and "rom" (dev_is_disk)
-//
-//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
+// (dev_is_partition) alongside "disk" and "rom" (dev_is_disk).
 func TestVfsDevGetDeviceStatsIncludesDisksRomsAndPartitions(t *testing.T) {
-	_, devs, rdevs := setupDisksDevicesFixture(t)
+	t.Parallel()
 
-	out := vfsDevGetDeviceStats(devs, rdevs, nil)
+	fsys, _, devs, rdevs := setupDisksDevicesFixture()
+
+	out := vfsDevGetDeviceStats(fsys, devs, rdevs, nil)
 
 	names := map[string]bool{}
 	for _, cfg := range out.Cfg {
@@ -971,14 +1038,15 @@ func TestVfsDevGetDeviceStatsIncludesDisksRomsAndPartitions(t *testing.T) {
 	}
 }
 
-//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestVfsDevGetDevicesCollectsPartitions(t *testing.T) {
-	dir, devs, rdevs := setupDisksDevicesFixture(t)
+	t.Parallel()
 
-	writeFile(t, filepath.Join(dir, "8:0", "part1", "partition"), "1\n")
-	writeFile(t, filepath.Join(dir, "8:0", "part1", "size"), "20\n")
+	fsys, files, devs, rdevs := setupDisksDevicesFixture()
 
-	out := vfsDevGetDevices(devs, rdevs, regexp.MustCompile("^sda$"))
+	mockFile(files, sysfsPath("8:0", "part1", "partition"), "1\n")
+	mockFile(files, sysfsPath("8:0", "part1", "size"), "20\n")
+
+	out := vfsDevGetDevices(fsys, devs, rdevs, regexp.MustCompile("^sda$"))
 	if len(out.Cfg) != 1 {
 		t.Fatalf("vfsDevGetDevices() = %+v, want exactly one entry", out.Cfg)
 	}
@@ -997,17 +1065,17 @@ func TestVfsDevGetDevicesCollectsPartitions(t *testing.T) {
 // - see TestGetDevRecords), so this guards the invariant that device_stats mode - the one mode
 // that reports every recognized type (disks, roms and partitions alike) - never diverges from
 // that shared list, e.g. by silently dropping a type that isDisk/isPartition don't recognize.
-//
-//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
 func TestVfsDevGetDeviceStatsMatchesDiscoverySet(t *testing.T) {
-	_, devs, rdevs := setupDisksDevicesFixture(t)
+	t.Parallel()
+
+	fsys, _, devs, rdevs := setupDisksDevicesFixture()
 
 	discovered := map[string]bool{}
 	for _, dev := range devs {
 		discovered[dev.Name] = true
 	}
 
-	out := vfsDevGetDeviceStats(devs, rdevs, nil)
+	out := vfsDevGetDeviceStats(fsys, devs, rdevs, nil)
 
 	reported := map[string]bool{}
 	for _, cfg := range out.Cfg {
@@ -1020,77 +1088,91 @@ func TestVfsDevGetDeviceStatsMatchesDiscoverySet(t *testing.T) {
 	}
 }
 
-//nolint:paralleltest // mutates the shared devLocation/sysBlkdevLocation/devDiskByID test seam, must run serially
+// TestVfsDevGetEndToEnd runs vfsDevGet() from the device node scan through to the JSON output. The
+// "+valid" cases use a whole /dev + sysfs tree (see mockDevTree()), including the by-id lookup for
+// the "devid" field; the "+noDevices" cases only need to reach and return from every mode branch.
 func TestVfsDevGetEndToEnd(t *testing.T) {
-	t.Run("-tooManyParameters", func(t *testing.T) {
-		_, err := vfsDevGet([]string{testModeDisks, testRegexSD, "extra"})
-		if !errors.Is(err, zbxerr.ErrorTooManyParameters) {
-			t.Fatalf("vfsDevGet() error = %v, want %v", err, zbxerr.ErrorTooManyParameters)
-		}
-	})
+	t.Parallel()
 
-	t.Run("-invalidMode", func(t *testing.T) {
-		_, err := vfsDevGet([]string{testInvalidMode})
-		if !errors.Is(err, errInvalidFirstParam) {
-			t.Fatalf("vfsDevGet() error = %v, want %v", err, errInvalidFirstParam)
-		}
-	})
+	noDevices := func(files fstest.MapFS) {
+		mockDir(files, sysBlkdevLocation)
+		mockDir(files, devLocation)
+	}
 
-	t.Run("-sysfsNotAvailable", func(t *testing.T) {
-		withPath(t, &sysBlkdevLocation, t.TempDir()+"/does-not-exist/")
+	tests := []struct {
+		name    string
+		setup   func(files fstest.MapFS)
+		params  []string
+		want    string
+		wantErr error
+	}{
+		{
+			testCaseValid,
+			mockDevTree,
+			nil,
+			`{"config":[` +
+				`{"name":"sda","devid":"ata-ATA_Model_X_SN1","type":"disk","path":"/dev/sda",` +
+				`"model":"ATA Model X","size_bytes":51200},` +
+				`{"name":"sdb","type":"disk","path":"/dev/sdb"},` +
+				`{"name":"sr0","type":"rom","path":"/dev/sr0"}]}`,
+			nil,
+		},
+		{
+			"+validDevices",
+			mockDevTree,
+			[]string{testModeDevices, "^sda"},
+			`{"config":[{"name":"sda","devid":"ata-ATA_Model_X_SN1","type":"disk",` +
+				`"partitions":{"sda1":10240}}]}`,
+			nil,
+		},
+		{
+			"+validDeviceStats",
+			mockDevTree,
+			[]string{testModeDeviceStats, "^sda"},
+			`{"config":[` +
+				`{"name":"sda","devid":"ata-ATA_Model_X_SN1","type":"disk","size_bytes":51200},` +
+				`{"name":"sda1","type":"partition"}],` +
+				`"values":[{"name":"sda","stats":{"reads_completed":1,"bytes_read":1024,` +
+				`"writes_completed":3,"bytes_written":2048,"io_time_ms":6}},{"name":"sda1"}]}`,
+			nil,
+		},
+		{"+noDevicesDisks", noDevices, nil, `{"config":[]}`, nil},
+		{"+noDevicesDiskStats", noDevices, []string{testModeDiskStats}, `{"config":[],"values":[]}`, nil},
+		{"+noDevicesDevices", noDevices, []string{testModeDevices}, `{"config":[]}`, nil},
+		{"+noDevicesDeviceStats", noDevices, []string{testModeDeviceStats}, `{"config":[],"values":[]}`, nil},
+		{
+			"-tooManyParameters",
+			mockDevTree,
+			[]string{testModeDisks, testRegexSD, "extra"},
+			"",
+			zbxerr.ErrorTooManyParameters,
+		},
+		{"-invalidMode", mockDevTree, []string{testInvalidMode}, "", errInvalidFirstParam},
+		{"-sysfsNotAvailable", func(fstest.MapFS) {}, nil, "", errCannotObtainDevInfo},
+		{
+			"-cannotReadDevDirectory",
+			func(files fstest.MapFS) { mockDir(files, sysBlkdevLocation) },
+			nil,
+			"",
+			fs.ErrNotExist,
+		},
+	}
 
-		_, err := vfsDevGet(nil)
-		if !errors.Is(err, errCannotObtainDevInfo) {
-			t.Fatalf("vfsDevGet() error = %v, want %v", err, errCannotObtainDevInfo)
-		}
-	})
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 
-	t.Run("+noDevicesFound", func(t *testing.T) {
-		withPath(t, &sysBlkdevLocation, t.TempDir()+"/")
-		withPath(t, &devLocation, t.TempDir()+"/")
+			fsys, files := newMockFS()
+			tt.setup(files)
 
-		out, err := vfsDevGet(nil)
-		if err != nil {
-			t.Fatalf("vfsDevGet() error = %v", err)
-		}
-
-		var got vfsDevDisks
-
-		err = json.Unmarshal([]byte(out), &got)
-		if err != nil {
-			t.Fatalf("json.Unmarshal(%q) error = %v", out, err)
-		}
-
-		if len(got.Cfg) != 0 {
-			t.Fatalf("vfsDevGet() = %v, want an empty \"config\" array", out)
-		}
-	})
-
-	// exercises vfsDevGet()'s mode dispatch for the three modes not already covered above
-	// ("disks" via the no-params default): an empty device list is enough to reach and return
-	// from each branch, without needing real block device nodes.
-	t.Run("+noDevicesFoundOtherModes", func(t *testing.T) {
-		withPath(t, &sysBlkdevLocation, t.TempDir()+"/")
-		withPath(t, &devLocation, t.TempDir()+"/")
-
-		tests := []struct {
-			mode string
-			want string
-		}{
-			{testModeDiskStats, `{"config":[],"values":[]}`},
-			{testModeDevices, `{"config":[]}`},
-			{testModeDeviceStats, `{"config":[],"values":[]}`},
-		}
-
-		for _, tt := range tests {
-			out, err := vfsDevGet([]string{tt.mode})
-			if err != nil {
-				t.Fatalf("vfsDevGet([%q]) error = %v", tt.mode, err)
+			got, err := vfsDevGet(fsys, tt.params)
+			if !errors.Is(err, tt.wantErr) {
+				t.Fatalf("vfsDevGet(%q) error = %s, want %s", tt.params, err, tt.wantErr)
 			}
 
-			if out != tt.want {
-				t.Fatalf("vfsDevGet([%q]) = %q, want %q", tt.mode, out, tt.want)
+			if got != tt.want {
+				t.Fatalf("vfsDevGet(%q) =\n%s\nwant\n%s", tt.params, got, tt.want)
 			}
-		}
-	})
+		})
+	}
 }

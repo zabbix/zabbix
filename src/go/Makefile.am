@@ -168,12 +168,11 @@ sbom-mod: sbom-mod.json
 
 sbom: sbom-apps sbom-mod
 
-# Coverage is collected first, as a separate, best-effort run, so the HTML report is written to
-# disk (and can be archived/published) even when the real pass/fail run below fails - Make stops a
-# recipe at the first non-prefixed failing command, so if coverage ran *after* that run, a failing
-# test suite would mean no report was ever produced. Its exit status is deliberately not allowed
-# to fail this target (e.g. some toolchains cannot instrument coverage for packages that have no
-# test files at all).
+# The test suite runs once, with coverage, and the coverage report is produced whatever its outcome,
+# so it can be archived/published even when tests fail. Only if that run fails is the suite run again
+# without coverage, and that plain run's exit status decides the target: a failure caused by coverage
+# instrumentation itself (e.g. some toolchains cannot instrument packages that have no test files at
+# all) must not fail "make check" when the tests pass.
 #
 # The HTML report is written to <top>/tests_results/html-go/index.html - a sibling of the cmocka
 # lcov report at <top>/tests_results/html - so a Jenkins publishHTML step can be pointed at it the
@@ -190,10 +189,16 @@ GO_COVERAGE_HTML_DIR = ../../tests_results/html-go
 # index of files to browse from, each with line numbers, hit/miss row
 # coloring and per-line hit counts) with no script dependency at all.
 check:
-	-CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test -coverprofile=cover.out ./...
-	-$(GO) tool cover -func=cover.out
-	-$(GO) run ./cmd/covreport -profile=cover.out -o=$(GO_COVERAGE_HTML_DIR)
-	CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test ./...
+	-rm -f cover.out
+	rc=0; \
+	CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test -coverprofile=cover.out ./... || rc=$$?; \
+	if [ -f cover.out ]; then \
+		$(GO) tool cover -func=cover.out || true; \
+		$(GO) run ./cmd/covreport -profile=cover.out -o=$(GO_COVERAGE_HTML_DIR) || true; \
+	fi; \
+	if [ $$rc -ne 0 ]; then \
+		CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test ./...; \
+	fi
 style:
 	golangci-lint run --new-from-rev=$(NEW_FROM_REV)  ./...
 format:

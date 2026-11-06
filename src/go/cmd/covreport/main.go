@@ -27,7 +27,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -89,8 +88,6 @@ const fileTemplateSrc = pageHead + `<div id="total"><a href="index.html">&larr; 
 ` + pageTail
 
 var (
-	blockRe = regexp.MustCompile(`^(\d+)\.\d+,(\d+)\.\d+ (\d+) (\d+)$`)
-
 	errNoModuleDirective = errors.New("no module directive found in go.mod")
 	errMissingFlags      = errors.New("-profile and -o are required")
 )
@@ -144,7 +141,7 @@ func main() {
 
 	err := run(*profilePath, *outDir, *moduleDir)
 	if err != nil {
-		log.Fatalf("covreport: %v", err)
+		log.Fatalf("covreport: %s", err)
 	}
 }
 
@@ -233,37 +230,66 @@ func parseProfile(path string) ([]profile, error) {
 // parseProfileLine parses one non-empty, non-mode line of a coverage
 // profile: "<file>:<startLine>.<startCol>,<endLine>.<endCol> <numStmt> <count>".
 func parseProfileLine(line string) (string, block, bool) {
+	var blk block
+
 	colon := strings.LastIndex(line, ":")
 	if colon < 0 {
-		return "", block{}, false
+		return "", blk, false
 	}
 
-	m := blockRe.FindStringSubmatch(line[colon+1:])
-	if m == nil {
-		return "", block{}, false
+	fields := strings.Fields(line[colon+1:])
+	if len(fields) != 3 {
+		return "", blk, false
 	}
 
-	startLine, err := strconv.Atoi(m[1])
+	start, end, ok := strings.Cut(fields[0], ",")
+	if !ok {
+		return "", blk, false
+	}
+
+	startLine, ok := parsePosition(start)
+	if !ok {
+		return "", blk, false
+	}
+
+	endLine, ok := parsePosition(end)
+	if !ok {
+		return "", blk, false
+	}
+
+	numStmt, err := strconv.Atoi(fields[1])
 	if err != nil {
-		return "", block{}, false
+		return "", blk, false
 	}
 
-	endLine, err := strconv.Atoi(m[2])
+	count, err := strconv.Atoi(fields[2])
 	if err != nil {
-		return "", block{}, false
+		return "", blk, false
 	}
 
-	numStmt, err := strconv.Atoi(m[3])
+	blk = block{startLine: startLine, endLine: endLine, numStmt: numStmt, count: count}
+
+	return line[:colon], blk, true
+}
+
+// parsePosition parses a "<line>.<column>" source position and returns its line.
+func parsePosition(pos string) (int, bool) {
+	lineStr, colStr, ok := strings.Cut(pos, ".")
+	if !ok {
+		return 0, false
+	}
+
+	line, err := strconv.Atoi(lineStr)
 	if err != nil {
-		return "", block{}, false
+		return 0, false
 	}
 
-	count, err := strconv.Atoi(m[4])
+	_, err = strconv.Atoi(colStr)
 	if err != nil {
-		return "", block{}, false
+		return 0, false
 	}
 
-	return line[:colon], block{startLine, endLine, numStmt, count}, true
+	return line, true
 }
 
 func writeReport(profiles []profile, modulePath, moduleDir, outDir string) error {
@@ -407,7 +433,7 @@ func buildRows(src []byte, blocks []block) ([]lineRow, int, int) {
 	for i, src := range lines {
 		ln := i + 1
 
-		row := lineRow{Num: ln, Src: src, Class: classNoStmt}
+		row := lineRow{Num: ln, Count: "", Class: classNoStmt, Src: src}
 		if hasStmt[ln] {
 			row.Count = strconv.Itoa(counts[ln])
 			row.Class = classMiss
@@ -440,6 +466,6 @@ func pct(covered, total int) float64 {
 func closeAndLog(f *os.File) {
 	err := f.Close()
 	if err != nil {
-		log.Printf("covreport: closing %s: %v", f.Name(), err)
+		log.Printf("covreport: closing %s: %s", f.Name(), err)
 	}
 }
