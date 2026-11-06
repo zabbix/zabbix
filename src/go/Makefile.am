@@ -68,8 +68,6 @@ clean-go-build:
 	-rm -f bin/mock_server
 	-rm -f bin/zabbix_agent2
 	-rm -f bin/zabbix_web_service
-	-rm -f cover.out
-	-rm -rf $(GO_COVERAGE_HTML_DIR)
 
 clean-sbom:
 	-rm -f sbom-mod.json
@@ -168,37 +166,9 @@ sbom-mod: sbom-mod.json
 
 sbom: sbom-apps sbom-mod
 
-# The test suite runs once, with coverage, and the coverage report is produced whatever its outcome,
-# so it can be archived/published even when tests fail. Only if that run fails is the suite run again
-# without coverage, and that plain run's exit status decides the target: a failure caused by coverage
-# instrumentation itself (e.g. some toolchains cannot instrument packages that have no test files at
-# all) must not fail "make check" when the tests pass.
-#
-# The HTML report is written to <top>/tests_results/html-go/index.html - a sibling of the cmocka
-# lcov report at <top>/tests_results/html - so a Jenkins publishHTML step can be pointed at it the
-# same way (reportDir: '.../tests_results/html-go', reportFiles: 'index.html').
-GO_COVERAGE_HTML_DIR = ../../tests_results/html-go
-
-# go tool cover's own -html output has no line numbers and no per-line hit
-# counts, colors text via inline <span>s rather than row backgrounds, is a
-# single page with no per-file browsing, and (Jenkins-specific) hides every
-# file behind style="display: none" undone only by an inline <script> that
-# Jenkins' HTML Publisher's default CSP blocks - the report then renders as
-# nothing but its own black background. cmd/covreport reads the same
-# cover.out profile and renders a self-contained, multi-page report (an
-# index of files to browse from, each with line numbers, hit/miss row
-# coloring and per-line hit counts) with no script dependency at all.
+# GO_TEST_FLAGS passes extra "go test" flags, e.g. CI sets -coverprofile to collect coverage.
 check:
-	-rm -f cover.out
-	rc=0; \
-	CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test -coverprofile=cover.out ./... || rc=$$?; \
-	if [ -f cover.out ]; then \
-		$(GO) tool cover -func=cover.out || true; \
-		$(GO) run ./cmd/covreport -profile=cover.out -o=$(GO_COVERAGE_HTML_DIR) || true; \
-	fi; \
-	if [ $$rc -ne 0 ]; then \
-		CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test ./...; \
-	fi
+	CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test $(GO_TEST_FLAGS) ./...
 style:
 	golangci-lint run --new-from-rev=$(NEW_FROM_REV)  ./...
 format:
