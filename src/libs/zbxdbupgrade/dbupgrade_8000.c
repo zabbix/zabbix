@@ -32,7 +32,6 @@ static int	DBpatch_8000001(void)
 	return DBmodify_field_type("usrgrp", &field, NULL);
 }
 
-
 #endif
 
 DBPATCH_START(8000)
