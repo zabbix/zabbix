@@ -415,11 +415,11 @@ window.ceprule_edit_popup = new class {
 	}
 
 	#submit() {
-		const fields = this.form.getAllValues(['filter[conditions]']);
+		const fields = this.form.getAllValues(['filter[conditions]', 'operations']);
 		fields[CSRF_TOKEN_NAME] = <?= json_encode(CCsrfTokenHelper::get('ceprule')) ?>;
 
 		/** @type {Object[]} */
-		const conditions = Array.from(fields.filter.conditions);
+		const conditions = Object.values(fields.filter.conditions);
 
 		for (const condition of conditions) {
 			for (const field_name of Object.keys(condition)) {
@@ -613,7 +613,18 @@ window.ceprule_edit_popup = new class {
 					isSubmit: true,
 					action: (overlay) => {
 						const form = ceprule_operation_edit_popup.form;
-						const fields = form.getAllValues();
+						const fields = form.getAllValues(['filter[conditions]']);
+
+						/** @type {Object[]} */
+						const conditions = Object.values(fields.filter.conditions);
+
+						for (const condition of conditions) {
+							for (const field_name of Object.keys(condition)) {
+								if (!['tag', 'tag_name', 'tag_value'].includes(field_name)) {
+									condition[field_name] = condition[field_name].trim();
+								}
+							}
+						}
 
 						form.validateSubmit(fields)
 							.then((result) => {
