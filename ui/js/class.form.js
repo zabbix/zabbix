@@ -161,11 +161,7 @@ class CForm {
 	}
 
 	static findAllFields(elem) {
-		const all_fields = elem.querySelectorAll("[data-field-type]");
-		const sub_fields = elem.querySelectorAll(":scope [data-field-type] [data-field-type]");
-		const sub_fields_set = new Set(sub_fields);
-
-		return [...all_fields].filter(field => !sub_fields_set.has(field));
+		return [...elem.querySelectorAll("[data-field-type]:not(:scope [data-field-type] [data-field-type])")];
 	}
 
 	getAllValues() {
