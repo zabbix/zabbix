@@ -257,7 +257,19 @@ window.correlation_edit_popup = new class {
 	#submit() {
 		this.#removePopupMessages();
 
-		const fields = this.form.getAllValues();
+		const fields = this.form.getAllValues(['conditions']);
+
+		/** @type {Object[]} */
+		const conditions = Array.from(fields.conditions);
+
+		for (const condition of conditions) {
+			for (const field_name of Object.keys(condition)) {
+				if (!['tag', 'value'].includes(field_name)) {
+					condition[field_name] = condition[field_name].trim();
+				}
+			}
+		}
+
 		const curl = new Curl('zabbix.php');
 
 		curl.setArgument('action', fields.correlationid ? 'correlation.update' : 'correlation.create');
