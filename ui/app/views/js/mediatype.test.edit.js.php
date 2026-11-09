@@ -43,8 +43,8 @@ window.mediatype_test_edit_popup = new class {
 	}
 
 	#initEvents() {
-		this.#form_element.querySelector('#mediatypetest_log')?.addEventListener('click', (event) =>
-			this.#openLogPopup(event.target)
+		this.#form_element.querySelector('#mediatypetest_log')?.addEventListener('click', ({target}) =>
+			this.#openLogPopup(target)
 		);
 
 		this.#footer.querySelector('.js-submit').addEventListener('click', () => this.#submit());
