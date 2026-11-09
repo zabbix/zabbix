@@ -21,6 +21,8 @@ class ApmDbClickHouse {
 	private array $config;
 	private CurlShareHandle $curl_share;
 
+	private const CLICKHOUSE_EXCEPTION_CODE_HEADER = 'X-ClickHouse-Exception-Code:';
+
 	private function __construct(array $config) {
 		if (!extension_loaded('curl')) {
 			throw new DBException(_('PHP cURL extension is not available. '), DB::INIT_ERROR);
@@ -60,14 +62,17 @@ class ApmDbClickHouse {
 		$this->configureCurl($curl, $sql, $params);
 
 		$http_response_validated = false;
-		$http_error = false;
+		$http_error_code = null;
+		$clickhouse_exception_code = null;
 		$buffer = '';
 		$rows = [];
 
 		curl_setopt_array($curl, [
 			CURLOPT_HEADERFUNCTION => static function (CurlHandle $curl, string $header)
-					use (&$http_response_validated, &$http_error): int {
-				self::processResponseHeader($curl, $header, $http_response_validated, $http_error);
+					use (&$http_response_validated, &$http_error_code, &$clickhouse_exception_code): int {
+				self::processResponseHeader(
+					$curl, $header, $http_response_validated, $http_error_code, $clickhouse_exception_code
+				);
 
 				return strlen($header);
 			},
@@ -94,8 +99,10 @@ class ApmDbClickHouse {
 					);
 				}
 
-				if ($http_error) {
-					throw new DBException(_('Database error occurred.'), DB::DBEXECUTE_ERROR);
+				if ($http_error_code !== null) {
+					throw new DBException(
+						self::getHttpErrorMessage($http_error_code, $clickhouse_exception_code), DB::DBEXECUTE_ERROR
+					);
 				}
 
 				if ($http_response_validated) {
@@ -130,7 +137,7 @@ class ApmDbClickHouse {
 			}
 
 			if (!$http_response_validated) {
-				throw new DBException(_('Database error occurred.'), DB::DBEXECUTE_ERROR);
+				throw new DBException(_('Unable to validate HTTP response from ClickHouse.'), DB::DBEXECUTE_ERROR);
 			}
 
 			if ($buffer !== '') {
@@ -336,7 +343,15 @@ class ApmDbClickHouse {
 	}
 
 	private static function processResponseHeader(CurlHandle $curl, string $header, bool &$http_response_validated,
-			bool &$http_error): void {
+			?int &$http_error_code, ?int &$clickhouse_exception_code): void {
+		if (stripos($header, self::CLICKHOUSE_EXCEPTION_CODE_HEADER) === 0) {
+			$header_value = trim(substr($header, strlen(self::CLICKHOUSE_EXCEPTION_CODE_HEADER)));
+
+			if ($header_value !== '' && zbx_ctype_digit($header_value)) {
+				$clickhouse_exception_code = (int) $header_value;
+			}
+		}
+
 		if ($header === "\r\n") {
 			$http_code = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
 
@@ -344,7 +359,7 @@ class ApmDbClickHouse {
 				$http_response_validated = true;
 			}
 			elseif ($http_code > 200) {
-				$http_error = true;
+				$http_error_code = $http_code;
 			}
 		}
 	}
@@ -374,5 +389,15 @@ class ApmDbClickHouse {
 		}
 
 		return $result;
+	}
+
+	private static function getHttpErrorMessage(int $http_error_code, ?int $clickhouse_exception_code): string {
+		$message = _s('Database error occurred. HTTP error code: %1$s.', $http_error_code);
+
+		if ($clickhouse_exception_code !== null) {
+			$message .= ' '._s('ClickHouse exception code: %1$s.', $clickhouse_exception_code);
+		}
+
+		return $message;
 	}
 }
