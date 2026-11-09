@@ -70,7 +70,7 @@ window.mediatype_test_edit_popup = new class {
 	/**
 	 * Opens Media type test log popup.
 	 *
-	 * @param {string} trigger_element  Element that triggered the opening of the popup.
+	 * @param {HTMLElement} trigger_element  Element that triggered the opening of the popup.
 	 */
 	#openLogPopup(trigger_element) {
 		const debug = JSON.parse(sessionStorage.getItem('mediatypetest') || 'null');
