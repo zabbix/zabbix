@@ -21,15 +21,20 @@
 
 window.mediatype_test_edit_popup = new class {
 
+	/** @type {Overlay} */
 	#overlay;
-	#dialogue;
+
+	/** @type {HTMLElement} */
 	#footer;
+
+	/** @type {CForm} */
 	#form;
+
+	/** @type {HTMLFormElement} */
 	#form_element;
 
 	init({rules}) {
 		this.#overlay = overlays_stack.getById('mediatype_test_edit');
-		this.#dialogue = this.#overlay.$dialogue[0];
 		this.#footer = this.#overlay.$dialogue.$footer[0];
 		this.#form_element = this.#overlay.$dialogue.$body[0].querySelector('form');
 		this.#form = new CForm(this.#form_element, rules);
