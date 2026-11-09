@@ -21,12 +21,22 @@
 
 window.scriptexec_popup = new class {
 
-	init({debug}) {
-		this.debug = debug;
+	/** @type {{logs: {ms: number, level: number, message: string}[], ms: number}} */
+	#debug;
 
-		document.getElementById('script_execution_log')?.addEventListener('click', (event) =>
-			this.#openLog(event.currentTarget)
-		);
+	/** @type {HTMLButtonElement} */
+	#execution_log_button;
+
+	init({debug}) {
+		this.#debug = debug;
+
+		this.#execution_log_button = document.getElementById('script_execution_log');
+
+		if (this.#execution_log_button !== null) {
+			this.#execution_log_button.addEventListener('click', ({currentTarget}) =>
+				this.#openLog(currentTarget)
+			);
+		}
 	}
 
 	#openLog(opener) {
@@ -37,7 +47,7 @@ window.scriptexec_popup = new class {
 		logitems.className = 'logitems';
 		footer.className = 'logtotalms';
 
-		for (const entry of this.debug.logs) {
+		for (const entry of this.#debug.logs) {
 			const pre = document.createElement('pre');
 
 			pre.textContent = `${entry.ms} ${entry.level} ${entry.message}`;
@@ -45,7 +55,7 @@ window.scriptexec_popup = new class {
 		}
 
 		content.append(logitems);
-		footer.textContent = `${<?= json_encode(_('Time elapsed:')) ?>} ${this.debug.ms}ms`;
+		footer.textContent = `${<?= json_encode(_('Time elapsed:')) ?>} ${this.#debug.ms}ms`;
 
 		const overlay = overlayDialogue({
 			'title': <?= json_encode(_('Script execution log')) ?>,

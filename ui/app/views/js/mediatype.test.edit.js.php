@@ -35,8 +35,8 @@ window.mediatype_test_edit_popup = new class {
 		this.#form = this.#overlay.$dialogue.$body[0].querySelector('form');
 		this.#open_log_button = document.getElementById('mediatypetest_log');
 
-		this.#open_log_button?.addEventListener('click', (event) =>
-			this.#openLogPopup(event.target)
+		this.#open_log_button?.addEventListener('click', ({target}) =>
+			this.#openLogPopup(target)
 		);
 	}
 
