@@ -1224,7 +1224,7 @@ class CUserDirectory extends CApiService {
 			'bind_dn' =>			['type' => API_STRING_UTF8, 'length' => DB::getFieldLength('userdirectory_ldap', 'bind_dn'), 'default' => ''],
 			'bind_password' =>		['type' => API_MULTIPLE, 'rules' => [
 										['if' => static function (array $data) use ($db_userdirectory): bool {
-											return $data['userdirectoryid'] != 0 && ($data['host'] !== $db_userdirectory['host'] || ($data['start_tls'] == ZBX_AUTH_START_TLS_OFF && $db_userdirectory['start_tls'] == ZBX_AUTH_START_TLS_ON));
+											return $data['userdirectoryid'] != 0 && $data['host'] !== $db_userdirectory['host'];
 										}, 'type' => API_STRING_UTF8, 'flags' => API_REQUIRED, 'length' => DB::getFieldLength('userdirectory_ldap', 'bind_password')],
 										['else' => true, 'type' => API_STRING_UTF8, 'length' => DB::getFieldLength('userdirectory_ldap', 'bind_password')]
 			]],
