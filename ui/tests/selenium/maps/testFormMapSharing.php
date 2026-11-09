@@ -254,12 +254,88 @@ class testFormMapSharing extends CWebTest {
 		self::$userids = CDataHelper::getIds('username');
 
 		// Create maps.
+		// Create the map that is used as a submap first, to reference its ID in other maps.
+		CDataHelper::call('map.create', [
+			// Public map with one host group, used as a submap in other maps.
+			[
+				'name' => self::MAP_PUBLIC_ONE_GROUP,
+				'width' => 1000,
+				'height' => 1000,
+				'private' => 0,
+				'selements' => [
+					[
+						'selementid' => 24,
+						'x' => 100,
+						'y' => 100,
+						'elements' => [
+							['hostid' => self::$hostids[self::HOST_1]]
+						],
+						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST,
+						'iconid_off' => 151
+					],
+					[
+						'selementid' => 25,
+						'x' => 100,
+						'y' => 400,
+						'elements' => [
+							['triggerid' => self::$triggerids[self::TRIGGER_1]]
+						],
+						'elementtype' => SYSMAP_ELEMENT_TYPE_TRIGGER,
+						'iconid_off' => 167
+					],
+					[
+						'selementid' => 26,
+						'x' => 300,
+						'y' => 200,
+						'elements' => [
+							['groupid' => self::$hostgroupids[self::HOST_GROUP_1]]
+						],
+						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST_GROUP,
+						'iconid_off' => 127
+					],
+					[
+						'selementid' => 27,
+						'x' => 600,
+						'y' => 50,
+						'elementtype' => SYSMAP_ELEMENT_TYPE_IMAGE,
+						'iconid_off' => 67
+					]
+				],
+				'links' => [
+					[
+						'selementid1' => 24,
+						'selementid2' => 25
+					],
+					[
+						'selementid1' => 24,
+						'selementid2' => 26
+					],
+					[
+						'selementid1' => 24,
+						'selementid2' => 27
+					]
+				],
+				'shapes' => [
+					[
+						'type' => SYSMAP_SHAPE_TYPE_RECTANGLE,
+						'x' => 20,
+						'y' => 20,
+						'width' => 960,
+						'height' => 700,
+						'border_type' => SYSMAP_SHAPE_BORDER_TYPE_SOLID
+					]
+				]
+			]
+		]);
+		$submapid = CDataHelper::getIds('name')[self::MAP_PUBLIC_ONE_GROUP];
+
 		CDataHelper::call('map.create', [
 			// Map with all elements and both host groups.
 			[
 				'name' => self::MAP_PUBLIC,
 				'width' => 1000,
 				'height' => 1000,
+				'private' => 0,
 				'selements' => [
 					[
 						'selementid' => 1,
@@ -333,7 +409,7 @@ class testFormMapSharing extends CWebTest {
 						'x' => 300,
 						'y' => 650,
 						'elements' => [
-							['sysmapid' => 1]
+							['sysmapid' => $submapid]
 						],
 						'elementtype' => SYSMAP_ELEMENT_TYPE_MAP,
 						'iconid_off' => 117
@@ -468,7 +544,7 @@ class testFormMapSharing extends CWebTest {
 						'x' => 300,
 						'y' => 650,
 						'elements' => [
-							['sysmapid' => 1]
+							['sysmapid' => $submapid]
 						],
 						'elementtype' => SYSMAP_ELEMENT_TYPE_MAP,
 						'iconid_off' => 117
@@ -607,7 +683,7 @@ class testFormMapSharing extends CWebTest {
 						'x' => 300,
 						'y' => 650,
 						'elements' => [
-							['sysmapid' => 1]
+							['sysmapid' => $submapid]
 						],
 						'elementtype' => SYSMAP_ELEMENT_TYPE_MAP,
 						'iconid_off' => 117
@@ -633,76 +709,6 @@ class testFormMapSharing extends CWebTest {
 					[
 						'selementid1' => 21,
 						'selementid2' => 23
-					]
-				],
-				'shapes' => [
-					[
-						'type' => SYSMAP_SHAPE_TYPE_RECTANGLE,
-						'x' => 20,
-						'y' => 20,
-						'width' => 960,
-						'height' => 700,
-						'border_type' => SYSMAP_SHAPE_BORDER_TYPE_SOLID
-					]
-				]
-			],
-			// Map with one host group, without images.
-			[
-				'name' => self::MAP_PUBLIC_ONE_GROUP,
-				'width' => 1000,
-				'height' => 1000,
-				'private' => 0,
-				'selements' => [
-					[
-						'selementid' => 24,
-						'x' => 100,
-						'y' => 100,
-						'elements' => [
-							['hostid' => self::$hostids[self::HOST_1]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST,
-						'iconid_off' => 151
-					],
-					[
-						'selementid' => 25,
-						'x' => 100,
-						'y' => 400,
-						'elements' => [
-							['triggerid' => self::$triggerids[self::TRIGGER_1]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_TRIGGER,
-						'iconid_off' => 167
-					],
-					[
-						'selementid' => 26,
-						'x' => 300,
-						'y' => 200,
-						'elements' => [
-							['groupid' => self::$hostgroupids[self::HOST_GROUP_1]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST_GROUP,
-						'iconid_off' => 127
-					],
-					[
-						'selementid' => 27,
-						'x' => 600,
-						'y' => 50,
-						'elementtype' => SYSMAP_ELEMENT_TYPE_IMAGE,
-						'iconid_off' => 67
-					]
-				],
-				'links' => [
-					[
-						'selementid1' => 24,
-						'selementid2' => 25
-					],
-					[
-						'selementid1' => 24,
-						'selementid2' => 26
-					],
-					[
-						'selementid1' => 24,
-						'selementid2' => 27
 					]
 				],
 				'shapes' => [
@@ -816,7 +822,7 @@ class testFormMapSharing extends CWebTest {
 						'x' => 300,
 						'y' => 650,
 						'elements' => [
-							['sysmapid' => 1]
+							['sysmapid' => $submapid]
 						],
 						'elementtype' => SYSMAP_ELEMENT_TYPE_MAP,
 						'iconid_off' => 117
@@ -951,7 +957,7 @@ class testFormMapSharing extends CWebTest {
 						'x' => 300,
 						'y' => 650,
 						'elements' => [
-							['sysmapid' => 1]
+							['sysmapid' => $submapid]
 						],
 						'elementtype' => SYSMAP_ELEMENT_TYPE_MAP,
 						'iconid_off' => 117
@@ -1066,36 +1072,73 @@ class testFormMapSharing extends CWebTest {
 	}
 
 	public function getMapPageData() {
+		/*
+		 * Every map has an image element, which is always readable, so map visibility in the list depends only on
+		 * sharing: public maps, maps shared with the user and maps shared with the user's group.
+		 */
+		$public_and_user_shared = [
+			self::MAP_USERS_READ,
+			self::MAP_USERS_WRITE,
+			self::MAP_PUBLIC,
+			'Public map with image',
+			self::MAP_PUBLIC_ONE_GROUP,
+			self::MAP_PUBLIC_ONE_GROUP_WRITE
+		];
+
+		$with_group_shares = [
+			self::MAP_GROUPS_READ,
+			self::MAP_USERS_READ,
+			self::MAP_GROUPS_WRITE,
+			self::MAP_USERS_WRITE,
+			self::MAP_PUBLIC,
+			'Public map with image',
+			self::MAP_PUBLIC_ONE_GROUP,
+			self::MAP_PUBLIC_ONE_GROUP_WRITE
+		];
+
+		/*
+		 * Editable maps must be shared with read-write permission to the user or user group, and all map elements
+		 * (host groups, hosts, triggers and submaps) must be at least readable by the user.
+		 */
 		return [
-			// #
+			// #0 User group is not in any map share.
 			[
 				[
 					'username' => self::USER_NO_PERMISSIONS,
-					'expected' => []
+					'expected' => $public_and_user_shared,
+					'editable' => []
 				]
 			],
+			// #1 Read permissions to one host group.
 			[
 				[
 					'username' => self::USER_PERMISSIONS_1,
-					'expected' => []
+					'expected' => $with_group_shares,
+					'editable' => [self::MAP_PUBLIC_ONE_GROUP_WRITE]
 				]
 			],
+			// #2 Read permissions to both host groups.
 			[
 				[
 					'username' => self::USER_PERMISSIONS_2,
-					'expected' => []
+					'expected' => $with_group_shares,
+					'editable' => [self::MAP_GROUPS_WRITE, self::MAP_USERS_WRITE]
 				]
 			],
+			// #3 Write permissions to one host group.
 			[
 				[
 					'username' => self::USER_PERMISSIONS_3,
-					'expected' => []
+					'expected' => $with_group_shares,
+					'editable' => []
 				]
 			],
+			// #4 Write permissions to both host groups.
 			[
 				[
 					'username' => self::USER_PERMISSIONS_4,
-					'expected' => []
+					'expected' => $with_group_shares,
+					'editable' => [self::MAP_GROUPS_WRITE, self::MAP_USERS_WRITE]
 				]
 			]
 		];
@@ -1105,11 +1148,9 @@ class testFormMapSharing extends CWebTest {
 	 * @dataProvider getMapPageData
 	 */
 	public function testFormMapSharing_CheckSysmapList($data) {
-
 		// Log in as specific user, to check that correct amount of maps is displayed and editable.
 		$this->page->userLogin($data['username'], self::USER_PASSWORD);
 		$this->page->open('sysmaps.php')->waitUntilReady();
-
 
 		// Check that expected maps are returned in the list.
 		$expected_data = CTestArrayHelper::get($data, 'expected', []);
@@ -1117,5 +1158,46 @@ class testFormMapSharing extends CWebTest {
 
 		// Check the displaying amount.
 		$this->assertTableStats(count($expected_data));
+
+		// Check checkbox and actions for editable and non-editable maps.
+		$table = $this->getTable();
+		$editable_maps = CTestArrayHelper::get($data, 'editable', []);
+
+		foreach ($expected_data as $map) {
+			$row = $table->findRow('Name', $map);
+			$editable = in_array($map, $editable_maps);
+
+			$this->assertTrue($row->getColumn(0)->query('xpath:.//input[@type="checkbox"]')->one()->isEnabled($editable),
+					'Checkbox state is not correct for map "'.$map.'".'
+			);
+
+			$actions = $row->getColumn('Actions');
+			foreach (['Properties', 'Edit'] as $link) {
+				$this->assertEquals($editable, $actions->query('link', $link)->one(false)->isValid(),
+						'Link "'.$link.'" presence is not correct for map "'.$map.'".'
+				);
+			}
+
+			// Non-editable maps have no actions at all.
+			if (!$editable) {
+				$this->assertEquals('', $actions->getText());
+			}
+		}
+
+		// Export and Delete buttons are disabled until a map is selected.
+		$this->assertSelectedCount(0);
+		foreach (['Export', 'Delete'] as $button) {
+			$this->assertFalse($this->query('button', $button)->one()->isEnabled());
+		}
+
+		// Only editable maps can be selected, which enables Export and Delete buttons.
+		if ($editable_maps) {
+			$this->selectTableRows($editable_maps);
+			$this->assertSelectedCount(count($editable_maps));
+
+			foreach (['Export', 'Delete'] as $button) {
+				$this->assertTrue($this->query('button', $button)->one()->isClickable());
+			}
+		}
 	}
 }

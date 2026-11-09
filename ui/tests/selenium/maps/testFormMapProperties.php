@@ -1376,8 +1376,8 @@ class testFormMapProperties extends CWebTest {
 
 	public function getMapUpdateData() {
 		return [
+			// #43 Update - delete URLs and change other possible fields.
 			[
-				// #43 Update - delete URLs and change other possible fields.
 				[
 					'expected' => TEST_GOOD,
 					'update_map' => self::MAP_SIMPLE_UPDATE,
@@ -1415,8 +1415,10 @@ class testFormMapProperties extends CWebTest {
 							]
 						]
 					]
-				],
-				// #44 Public sharing with all users and groups.
+				]
+			],
+			// #44 Public sharing with all users and groups.
+			[
 				[
 					'expected' => TEST_GOOD,
 					'update_map' => self::MAP_UPDATE_SHARING_PUBLIC,
@@ -1428,8 +1430,10 @@ class testFormMapProperties extends CWebTest {
 					],
 					'groups' => ['all'],
 					'users' => ['all']
-				],
-				// #45 Map remove sharing.
+				]
+			],
+			// #45 Map remove sharing.
+			[
 				[
 					'expected' => TEST_GOOD,
 					'update_map' => self::MAP_DELETE_SHARING,
@@ -1533,13 +1537,13 @@ class testFormMapProperties extends CWebTest {
 			'groups' => [
 				[
 					'name' => 'Internal',
-					'permission' => 'Read-write'
+					'permissions' => 'Read-write'
 				]
 			],
 			'users' => [
 				[
 					'name' => 'guest',
-					'permission' => 'Read-write'
+					'permissions' => 'Read-write'
 				]
 			]
 		];
@@ -1560,8 +1564,8 @@ class testFormMapProperties extends CWebTest {
 
 		// Check sharing.
 		$form->selectTab('Sharing');
-		$this->checkSharingForm(CTestArrayHelper::get($data, 'groups', false), 'User groups', $form, $data['sharing']);
-		$this->checkSharingForm(CTestArrayHelper::get($data, 'users', false), 'Users', $form, $data['sharing']);
+		$this->checkSharingForm(CTestArrayHelper::get($data, 'groups', false), 'User groups', $form, $data['sharing']['Type']);
+		$this->checkSharingForm(CTestArrayHelper::get($data, 'users', false), 'Users', $form, $data['sharing']['Type']);
 
 		// Check that cloned map is present in the database.
 		$this->assertEquals(1, CDBHelper::getCount('SELECT sysmapid FROM sysmaps WHERE name='.zbx_dbstr(self::CLONED_MAP)));
@@ -1678,11 +1682,11 @@ class testFormMapProperties extends CWebTest {
 			}
 
 			if (array_key_exists('groups', $data)) {
-				$this->checkSharingForm(CTestArrayHelper::get($data, 'groups', false), 'User groups', $saved_form, $data['sharing']);
+				$this->checkSharingForm(CTestArrayHelper::get($data, 'groups', false), 'User groups', $saved_form, $data['sharing']['Type']);
 			}
 
 			if (array_key_exists('users', $data)) {
-				$this->checkSharingForm(CTestArrayHelper::get($data, 'users', false), 'Users', $saved_form, $data['sharing']);
+				$this->checkSharingForm(CTestArrayHelper::get($data, 'users', false), 'Users', $saved_form, $data['sharing']['Type']);
 			}
 		}
 	}
