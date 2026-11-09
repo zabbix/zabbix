@@ -21,12 +21,18 @@
 
 window.mediatype_test_edit_popup = new class {
 
+	/** @type {Overlay} */
+	#overlay;
+
+	/** @type {HTMLFormElement} */
+	#form;
+
+	/** @type {HTMLButtonElement|null} */
 	#open_log_button;
 
 	init() {
-		this.overlay = overlays_stack.getById('mediatype_test_edit');
-		this.dialogue = this.overlay.$dialogue[0];
-		this.form = this.overlay.$dialogue.$body[0].querySelector('form');
+		this.#overlay = overlays_stack.getById('mediatype_test_edit');
+		this.#form = this.#overlay.$dialogue.$body[0].querySelector('form');
 		this.#open_log_button = document.getElementById('mediatypetest_log');
 
 		this.#open_log_button?.addEventListener('click', (event) =>
@@ -35,7 +41,7 @@ window.mediatype_test_edit_popup = new class {
 	}
 
 	submit() {
-		const fields = getFormFields(this.form);
+		const fields = getFormFields(this.#form);
 		const curl = new Curl('zabbix.php');
 
 		curl.setArgument('action', 'mediatype.test.send');
@@ -52,12 +58,12 @@ window.mediatype_test_edit_popup = new class {
 			}
 		}
 
-		this.overlay.setLoading();
+		this.#overlay.setLoading();
 
 		this.#post(curl.getUrl(), fields, (response) => {
 			const message_box = makeMessageBox('good', response.success.messages, response.success.title);
 
-			message_box.insertBefore(this.form);
+			message_box.insertBefore(this.#form);
 		});
 	}
 
@@ -119,7 +125,7 @@ window.mediatype_test_edit_popup = new class {
 		})
 			.then((response) => response.json())
 			.then((response) => {
-				for (const element of this.form.parentNode.children) {
+				for (const element of this.#form.parentNode.children) {
 					if (element.matches('.msg-good, .msg-bad, .msg-warning')) {
 						element.parentNode.removeChild(element);
 					}
@@ -132,14 +138,14 @@ window.mediatype_test_edit_popup = new class {
 
 				if ('response' in response) {
 					// Set 'webhook_response_value' input field value
-					const response_value_element = this.form.querySelector('#webhook_response_value');
+					const response_value_element = this.#form.querySelector('#webhook_response_value');
 
 					if (response_value_element) {
 						response_value_element.value = response.response.value;
 					}
 
 					// Set 'webhook_response_type' text element value
-					const response_type_element = this.form.querySelector('#webhook_response_type');
+					const response_type_element = this.#form.querySelector('#webhook_response_type');
 
 					if (response_type_element) {
 						response_type_element.textContent = response.response.type;
@@ -154,7 +160,7 @@ window.mediatype_test_edit_popup = new class {
 			})
 			.then(success_callback)
 			.catch((exception) => {
-				for (const element of this.form.parentNode.children) {
+				for (const element of this.#form.parentNode.children) {
 					if (element.matches('.msg-good, .msg-bad, .msg-warning')) {
 						element.parentNode.removeChild(element);
 					}
@@ -171,8 +177,8 @@ window.mediatype_test_edit_popup = new class {
 				}
 
 				const message_box = makeMessageBox('bad', messages, title)[0];
-				this.form.parentNode.insertBefore(message_box, this.form);
+				this.#form.parentNode.insertBefore(message_box, this.#form);
 			})
-			.finally(() => this.overlay.unsetLoading());
+			.finally(() => this.#overlay.unsetLoading());
 	}
 }
