@@ -44,6 +44,8 @@ class testFormMapProperties extends CWebTest {
 	const XSS_EXAMPLE = '<script>alert(\'XSS\');</script>';
 	const BACKGROUND_IMAGE = 'Background image for map properties';
 	const MAP_URL_ADD = 'Map for update - adding URL ';
+	const MAP_DELETE_SHARING = 'Map for removing sharing';
+	const MAP_UPDATE_SHARING_PUBLIC = 'Map for selecting all users and groups - public sharing';
 
 	protected static $map_update = 'Map for update test';
 
@@ -161,6 +163,19 @@ class testFormMapProperties extends CWebTest {
 				'severity_min' => TRIGGER_SEVERITY_HIGH,
 				'show_unack' => 2,
 				'show_suppressed' => 1,
+				'private' => 0,
+				'userGroups' => [
+					[
+						'usrgrpid' => 13,
+						'permission' => PERM_READ_WRITE
+					]
+				],
+				'users' => [
+					[
+						'userid' => 2,
+						'permission' => PERM_READ_WRITE
+					]
+				],
 				'urls' => [
 					[
 						'name' => '1 Host URL 📰📰📰',
@@ -186,6 +201,33 @@ class testFormMapProperties extends CWebTest {
 						'name' => '2 Image URL',
 						'url' => 'test',
 						'elementtype' => SYSMAP_ELEMENT_TYPE_IMAGE
+					]
+				]
+			],
+			[
+				'name' => self::MAP_UPDATE_SHARING_PUBLIC,
+				'width' => 800,
+				'height' => 600,
+				'highlight' => SYSMAP_HIGHLIGHT_OFF,
+				'label_type' => MAP_LABEL_TYPE_LABEL
+			],
+			[
+				'name' => self::MAP_DELETE_SHARING,
+				'width' => 800,
+				'height' => 600,
+				'highlight' => SYSMAP_HIGHLIGHT_OFF,
+				'label_type' => MAP_LABEL_TYPE_LABEL,
+				'private' => 0,
+				'userGroups' => [
+					[
+						'usrgrpid' => 13,
+						'permission' => PERM_READ_WRITE
+					]
+				],
+				'users' => [
+					[
+						'userid' => 2,
+						'permission' => PERM_READ_WRITE
 					]
 				]
 			]
@@ -374,22 +416,28 @@ class testFormMapProperties extends CWebTest {
 			'List of user group shares' => ['User groups', 'Permissions', 'Action'],
 			'List of user shares' => ['Users', 'Permissions', 'Action']
 		];
-		foreach ($tables as $label => $expected_headers) {
-			$table_element = $form->getField($label)->asTable();
-			$this->assertEquals($expected_headers, $table_element->getHeadersText());
-			$button_add = $table_element->query('button:Add')->one();
-			$this->assertTrue($button_add->isClickable());
+		foreach (['Private', 'Public'] as $type) {
+			foreach ($tables as $label => $expected_headers) {
+				$table_element = $form->getField($label)->asTable();
+				$this->assertEquals($expected_headers, $table_element->getHeadersText());
+				$button_add = $table_element->query('button:Add')->one();
+				$this->assertTrue($button_add->isClickable());
 
-			// Add user group / user to check remove and hidden radio buttons.
-			$button_add->click();
-			$name = ($label === 'List of user group shares') ? 'Internal' : 'Admin';
-			COverlayDialogElement::find()->one()->waitUntilReady()->query('link', $name)->one()->click();
-			COverlayDialogElement::ensureNotPresent();
+				// Add user group / user to check remove and hidden radio buttons.
+				$form->fill(['Type' => $type]);
+				$button_add->click();
+				$name = ($label === 'List of user group shares') ? 'Internal' : 'Admin';
+				COverlayDialogElement::find()->one()->waitUntilReady()->query('link', $name)->one()->click();
+				COverlayDialogElement::ensureNotPresent();
 
-			$this->assertTrue($table_element->query('button:Remove')->one()->isClickable());
-			$permissions_radio_button = $table_element->query('class:radio-list-control')->one()->asSegmentedRadio();
-			$this->assertEquals(['Read-only', 'Read-write'], $permissions_radio_button->getLabels()->asText());
-			$this->assertEquals('Read-only', $permissions_radio_button->getText());
+				$this->assertTrue($table_element->query('button:Remove')->one()->isClickable());
+				$permissions_radio_button = $table_element->query('class:radio-list-control')->one()->asSegmentedRadio();
+				$this->assertEquals(['Read-only', 'Read-write'], $permissions_radio_button->getLabels()->asText());
+				$this->assertEquals(($type === 'Private') ? 'Read-only' : 'Read-write', $permissions_radio_button->getText());
+
+				// Remove the shares to not affect the check of the next type.
+				$table_element->query('button:Remove')->one()->click();
+			}
 		}
 
 		// Re-check the presence of the Add and Cancel buttons.
@@ -657,7 +705,183 @@ class testFormMapProperties extends CWebTest {
 					'error_details' => 'URL name should be unique for map "Non-unique URL".'
 				]
 			],
-			// #20 Mandatory fields.
+			// #20 Public sharing with read-only permission for a group.
+			[
+				[
+					'expected' => TEST_BAD,
+					'map_properties' => [
+						'Name' => 'Public map with read-only permissions'
+					],
+					'sharing' => [
+						'Type' => 'Public'
+					],
+					'groups' => [
+						[
+							'name' => 'Zabbix administrators',
+							'permissions' => 'Read-only'
+						]
+					],
+					'error_details' => 'Map "Public map with read-only permissions" is public and read-only'.
+						' sharing is disallowed.'
+				]
+			],
+			// #21 Public sharing with read-only permission for a user.
+			[
+				[
+					'expected' => TEST_BAD,
+					'map_properties' => [
+						'Name' => 'Public map with read-only permissions'
+					],
+					'sharing' => [
+						'Type' => 'Public'
+					],
+					'users' => [
+						[
+							'name' => 'guest',
+							'permissions' => 'Read-only'
+						]
+					],
+					'error_details' => 'Map "Public map with read-only permissions" is public and read-only'.
+						' sharing is disallowed.'
+				]
+			],
+			// #22 Public sharing with read-only permission for a user and a group.
+			[
+				[
+					'expected' => TEST_BAD,
+					'map_properties' => [
+						'Name' => 'Public map with read-only permissions'
+					],
+					'sharing' => [
+						'Type' => 'Public'
+					],
+					'groups' => [
+						[
+							'name' => 'Zabbix administrators',
+							'permissions' => 'Read-only'
+						]
+					],
+					'users' => [
+						[
+							'name' => 'guest',
+							'permissions' => 'Read-only'
+						]
+					],
+					'error_details' => 'Map "Public map with read-only permissions" is public and read-only'.
+						' sharing is disallowed.'
+				]
+			],
+			// #23 Public sharing with read-write permission for a user and a group.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'map_properties' => [
+						'Name' => 'Public map with public, read-write'
+					],
+					'sharing' => [
+						'Type' => 'Public'
+					],
+					'groups' => [
+						[
+							'name' => 'Zabbix administrators',
+							'permissions' => 'Read-write'
+						]
+					],
+					'users' => [
+						[
+							'name' => 'guest',
+							'permissions' => 'Read-write'
+						]
+					]
+				]
+			],
+			// #24 Private sharing with read-write permission for a user and a group.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'map_properties' => [
+						'Name' => 'Private map with read-write permissions'
+					],
+					'sharing' => [
+						'Type' => 'Private'
+					],
+					'groups' => [
+						[
+							'name' => 'Zabbix administrators',
+							'permissions' => 'Read-write'
+						]
+					],
+					'users' => [
+						[
+							'name' => 'guest',
+							'permissions' => 'Read-write'
+						]
+					]
+				]
+			],
+			// #25 Private sharing with read-only permission for a user and a group.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'map_properties' => [
+						'Name' => 'Private map with read-only permissions'
+					],
+					'sharing' => [
+						'Type' => 'Private'
+					],
+					'groups' => [
+						[
+							'name' => 'Zabbix administrators',
+							'permissions' => 'Read-only'
+						]
+					],
+					'users' => [
+						[
+							'name' => 'guest',
+							'permissions' => 'Read-only'
+						]
+					]
+				]
+			],
+			// #26 Private sharing with both permissions for a user and a group.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'map_properties' => [
+						'Name' => 'Private map with both permissions'
+					],
+					'sharing' => [
+						'Type' => 'Private'
+					],
+					'groups' => [
+						[
+							'name' => 'Zabbix administrators',
+							'permissions' => 'Read-only'
+						]
+					],
+					'users' => [
+						[
+							'name' => 'guest',
+							'permissions' => 'Read-write'
+						]
+					]
+				]
+			],
+			// #27 Private sharing with all users and groups.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'map_properties' => [
+						'Name' => 'Map with all users and groups selected'
+					],
+					'sharing' => [
+						'Type' => 'Private'
+					],
+					'groups' => ['all'],
+					'users' => ['all']
+				]
+			],
+			// #28 Mandatory fields.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -666,7 +890,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #21 Leading and trailing spaces.
+			// #29 Leading and trailing spaces.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -716,7 +940,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #22 Maximum string length.
+			// #30 Maximum string length.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -757,7 +981,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #23 XSS imitation text.
+			// #31 XSS imitation text.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -797,7 +1021,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #24 Non-default parameters #1.
+			// #32 Non-default parameters #1.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -823,7 +1047,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #25 Non-default parameters #2.
+			// #33 Non-default parameters #2.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -845,7 +1069,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #26 Non-default parameters #3.
+			// #34 Non-default parameters #3.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -867,7 +1091,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #27 Non-default parameters #4.
+			// #35 Non-default parameters #4.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -887,7 +1111,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #28 Advanced labels - Nothing.
+			// #36 Advanced labels - Nothing.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -903,7 +1127,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #29 Advanced labels - Element name.
+			// #37 Advanced labels - Element name.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -918,7 +1142,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #30 Advanced labels - Status only.
+			// #38 Advanced labels - Status only.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -933,7 +1157,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #31 Advanced labels - Label.
+			// #39 Advanced labels - Label.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -948,7 +1172,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #32 Advanced labels - different label types.
+			// #40 Advanced labels - different label types.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -964,7 +1188,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #33 Different type URLs.
+			// #41 Different type URLs.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1034,7 +1258,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #34 Sorting by name of URLs.
+			// #42 Sorting by name of URLs.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1152,8 +1376,8 @@ class testFormMapProperties extends CWebTest {
 
 	public function getMapUpdateData() {
 		return [
-			// #35 Update - delete URLs and change other possible fields.
 			[
+				// #43 Update - delete URLs and change other possible fields.
 				[
 					'expected' => TEST_GOOD,
 					'update_map' => self::MAP_SIMPLE_UPDATE,
@@ -1191,6 +1415,42 @@ class testFormMapProperties extends CWebTest {
 							]
 						]
 					]
+				],
+				// #44 Public sharing with all users and groups.
+				[
+					'expected' => TEST_GOOD,
+					'update_map' => self::MAP_UPDATE_SHARING_PUBLIC,
+					'map_properties' => [
+						'Name' => self::MAP_UPDATE_SHARING_PUBLIC
+					],
+					'sharing' => [
+						'Type' => 'Public'
+					],
+					'groups' => ['all'],
+					'users' => ['all']
+				],
+				// #45 Map remove sharing.
+				[
+					'expected' => TEST_GOOD,
+					'update_map' => self::MAP_DELETE_SHARING,
+					'map_properties' => [
+						'Name' => self::MAP_DELETE_SHARING
+					],
+					'sharing' => [
+						'Type' => 'Public'
+					],
+					'groups' => [
+						[
+							'action' => USER_ACTION_REMOVE,
+							'name' => 'Internal'
+						]
+					],
+					'users' => [
+						[
+							'action' => USER_ACTION_REMOVE,
+							'name' => 'guest'
+						]
+					]
 				]
 			]
 		];
@@ -1213,55 +1473,73 @@ class testFormMapProperties extends CWebTest {
 	public function testFormMapProperties_Clone() {
 		// Expected parameters of the cloned map.
 		$data = [
-			'Owner' => ['Admin (Zabbix Administrator)'],
-			'Name' => self::CLONED_MAP,
-			'Width' => '1000',
-			'Height' => '1000',
-			'Background image' => self::BACKGROUND_IMAGE,
-			'Background scale' => 'Proportionally',
-			'Automatic icon mapping' => self::ICON_MAPPING,
-			'Icon highlight' => true,
-			'Mark elements on trigger status change' => true,
-			'Display problems' => 'Number of problems and expand most critical one',
-			'Advanced labels' => true,
-			'Host group label type' => 'Custom label',
-			'Host label type' => 'Custom label',
-			'Trigger label type' => 'Status only',
-			'Map label type' => 'Element name',
-			'Image label type' => 'Label',
-			'id:label_string_host' => STRING_255,
-			'id:label_string_hostgroup' => 'Host group label 📰📰📰',
-			'Map element label location' => 'Top',
-			'Show map element labels' => 'Always',
-			'Show link labels' => 'Always',
-			'Problem display' => 'Separated',
-			'Minimum severity' => 'High',
-			'Show suppressed problems' => true,
-			'URLs' => [
+			'map_properties' => [
+				'Owner' => ['Admin (Zabbix Administrator)'],
+				'Type' => 'Public',
+				'Name' => self::CLONED_MAP,
+				'Width' => '1000',
+				'Height' => '1000',
+				'Background image' => self::BACKGROUND_IMAGE,
+				'Background scale' => 'Proportionally',
+				'Automatic icon mapping' => self::ICON_MAPPING,
+				'Icon highlight' => true,
+				'Mark elements on trigger status change' => true,
+				'Display problems' => 'Number of problems and expand most critical one',
+				'Advanced labels' => true,
+				'Host group label type' => 'Custom label',
+				'Host label type' => 'Custom label',
+				'Trigger label type' => 'Status only',
+				'Map label type' => 'Element name',
+				'Image label type' => 'Label',
+				'id:label_string_host' => STRING_255,
+				'id:label_string_hostgroup' => 'Host group label 📰📰📰',
+				'Map element label location' => 'Top',
+				'Show map element labels' => 'Always',
+				'Show link labels' => 'Always',
+				'Problem display' => 'Separated',
+				'Minimum severity' => 'High',
+				'Show suppressed problems' => true,
+				'URLs' => [
+					[
+						'name' => '1 Host URL 📰📰📰',
+						'url' => 'test 📰📰📰',
+						'elementtype' => 'Host'
+					],
+					[
+						'name' => '2 Image URL',
+						'url' => 'test',
+						'elementtype' => 'Image'
+					],
+					[
+						'name' => '3 Trigger URL',
+						'url' => 'test',
+						'elementtype' => 'Trigger'
+					],
+					[
+						'name' => '4 Host group - xss',
+						'url' => self::XSS_EXAMPLE,
+						'elementtype' => 'Host group'
+					],
+					[
+						'name' => STRING_255,
+						'url' => STRING_2048,
+						'elementtype' => 'Map'
+					]
+				]
+			],
+			'sharing' => [
+				'Type' => 'Public'
+			],
+			'groups' => [
 				[
-					'name' => '1 Host URL 📰📰📰',
-					'url' => 'test 📰📰📰',
-					'elementtype' => 'Host'
-				],
+					'name' => 'Internal',
+					'permission' => 'Read-write'
+				]
+			],
+			'users' => [
 				[
-					'name' => '2 Image URL',
-					'url' => 'test',
-					'elementtype' => 'Image'
-				],
-				[
-					'name' => '3 Trigger URL',
-					'url' => 'test',
-					'elementtype' => 'Trigger'
-				],
-				[
-					'name' => '4 Host group - xss',
-					'url' => self::XSS_EXAMPLE,
-					'elementtype' => 'Host group'
-				],
-				[
-					'name' => STRING_255,
-					'url' => STRING_2048,
-					'elementtype' => 'Map'
+					'name' => 'guest',
+					'permission' => 'Read-write'
 				]
 			]
 		];
@@ -1278,7 +1556,12 @@ class testFormMapProperties extends CWebTest {
 
 		// Re-open cloned map and check configuration.
 		$table->findRow('Name', self::CLONED_MAP)->query('link:Properties')->one()->click();
-		$form->checkValue($data);
+		$form->checkValue($data['map_properties']);
+
+		// Check sharing.
+		$form->selectTab('Sharing');
+		$this->checkSharingForm(CTestArrayHelper::get($data, 'groups', false), 'User groups', $form, $data['sharing']);
+		$this->checkSharingForm(CTestArrayHelper::get($data, 'users', false), 'Users', $form, $data['sharing']);
 
 		// Check that cloned map is present in the database.
 		$this->assertEquals(1, CDBHelper::getCount('SELECT sysmapid FROM sysmaps WHERE name='.zbx_dbstr(self::CLONED_MAP)));
@@ -1326,8 +1609,23 @@ class testFormMapProperties extends CWebTest {
 			$form->query('class:table-forms-separator')->asMultifieldTable()->one()->fill($data['urls']);
 		}
 
-		// Save the input values for later check, that only updated fields are affected.
+		// Save the input values of map properties for later check, that only updated fields are affected.
 		$values = $form->getFields()->filter(CElementFilter::VISIBLE)->asValues();
+
+		// Switch to sharing tab, to add the values.
+		if (array_key_exists('sharing', $data)) {
+			$form->selectTab('Sharing');
+			$form->fill($data['sharing']);
+		}
+
+		if (array_key_exists('groups', $data)) {
+			$this->fillSharingForm(CTestArrayHelper::get($data, 'groups', false), 'User groups');
+		}
+
+		if (array_key_exists('users', $data)) {
+			$this->fillSharingForm(CTestArrayHelper::get($data, 'users', false), 'Users');
+		}
+
 		$form->submit()->waitUntilStalled();
 
 		if ($data['expected'] === TEST_BAD) {
@@ -1363,7 +1661,7 @@ class testFormMapProperties extends CWebTest {
 			}
 
 			// Overwrite the previously saved URLs for cases with sorting and removing URLs.
-			if (CTestArrayHelper::get($data, 'update_map')) {
+			if (CTestArrayHelper::get($data, 'update_map') && !array_key_exists('groups', $data)) {
 				$values['URLs'] = $data['result_urls']['URLs'];
 			}
 
@@ -1373,6 +1671,141 @@ class testFormMapProperties extends CWebTest {
 
 			// Check that unchanged fields are not affected.
 			$this->assertEquals($values, $saved_form->getFields()->filter(CElementFilter::VISIBLE)->asValues());
+
+			// Check sharing the sharing tab.
+			if (array_key_exists('sharing', $data)) {
+				$saved_form->selectTab('Sharing');
+			}
+
+			if (array_key_exists('groups', $data)) {
+				$this->checkSharingForm(CTestArrayHelper::get($data, 'groups', false), 'User groups', $saved_form, $data['sharing']);
+			}
+
+			if (array_key_exists('users', $data)) {
+				$this->checkSharingForm(CTestArrayHelper::get($data, 'users', false), 'Users', $saved_form, $data['sharing']);
+			}
+		}
+	}
+
+	/**
+	 * Fill dashboard sharing form.
+	 *
+	 * @param array	 $data		users or user groups data
+	 * @param string $list		users or user groups list
+	 */
+	private function fillSharingForm($data, $list) {
+		if ($data) {
+			$form = $this->query('id:sysmap-form')->waitUntilPresent()->asForm()->one();
+			$table = $form->getField(($list === 'Users') ? 'List of user shares' : 'List of user group shares')->asTable();
+
+			foreach ($data as $share) {
+				$action = CTestArrayHelper::get($share, 'action', USER_ACTION_ADD);
+
+				switch ($action) {
+					case USER_ACTION_ADD:
+						$rows = $table->getRows()->count();
+						$table->query('button:Add')->one()->click();
+						$dialog = COverlayDialogElement::find()->all()->last()->waitUntilReady();
+
+						if ($share === 'all') {
+							// Count row with Add button.
+							$rows = 1;
+							$add_rows = $dialog->asTable()->getRows()->count();
+							$this->selectTableRows();
+							$dialog->query('button:Select')->one()->click();
+						}
+						else {
+							$dialog->query('link', $share['name'])->one()->click();
+							$add_rows = 1;
+						}
+
+						// Wait until new table row appears.
+//						$table->query('xpath://tbody/tr['.($rows + $add_rows).']')->waitUntilPresent();
+
+						if (CTestArrayHelper::get($share, 'permissions', false)) {
+							$row = $table->findRow($list, $share['name']);
+							$row->getColumn('Permissions')->asSegmentedRadio()->fill($share['permissions']);
+						}
+						break;
+
+					case USER_ACTION_UPDATE:
+						$row = $table->findRow($list, $share['name']);
+						$row->getColumn('Permissions')->asSegmentedRadio()->fill($share['permissions']);
+						break;
+
+					case USER_ACTION_REMOVE:
+						$row = $table->findRow($list, $share['name']);
+						$row->getColumn('Action')->query('button:Remove')->one()->click();
+						// Wait until table row disappears.
+						$row->waitUntilNotPresent();
+						break;
+				}
+			}
+		}
+	}
+
+	/**
+	 * Check form of dashboard share after changes.
+	 *
+	 * @param array		   $data		users or user groups data
+	 * @param string	   $list		users or user groups list of shares
+	 * @param CFormElement $form		form element
+	 * @param string	   $type		dashboard sharing type, private or public
+	 */
+	private function checkSharingForm($data, $list, $form, $type) {
+		if ($data) {
+			$table = $form->getField(($list === 'Users') ? 'List of user shares' : 'List of user group shares')->asTable();
+
+			if ($data[0] === 'all') {
+				if ($list === 'Users') {
+					$query = 'SELECT username FROM users';
+					$key = 'username';
+					$selector = 'xpath://label[text()="List of user shares"]/ancestor::li//table';
+				}
+				else {
+					$query = 'SELECT name FROM usrgrp';
+					$key = 'name';
+					$selector = 'xpath://label[text()="List of user group shares"]/ancestor::li//table';
+				}
+
+				$db_names = CDBHelper::getAll($query);
+
+				// Database result format is [['username' => 'Admin'], ['username' => 'Tag-user']]
+				foreach ($db_names as $array) {
+					// Result format should be ['Admin', 'Tag-user'] to compare with table result in UI.
+					$result[] = $array[$key];
+				}
+
+				natcasesort($result);
+				$result = array_values($result);
+
+				// Add name and surname to Admin user.
+				if ($list === 'Users' && $result[0] === 'Admin') {
+					$result[0] = 'Admin (Zabbix Administrator)';
+				}
+
+				$this->assertTableHasDataColumn($result, $list, $selector);
+
+				return;
+			}
+
+			foreach ($data as $share) {
+				$action = CTestArrayHelper::get($share, 'action', USER_ACTION_ADD);
+
+				if ($action === USER_ACTION_ADD || $action === USER_ACTION_UPDATE) {
+					// Default permission value depends on the sharing type.
+					$default_permissions = ($type === 'Private') ? 'Read-only' : 'Read-write';
+					$row = $table->findRow($list, CTestArrayHelper::get($share, 'full_name', $share['name']));
+					$this->assertEquals(CTestArrayHelper::get($share, 'permissions', $default_permissions),
+							$row->getColumn('Permissions')->asSegmentedRadio()->getValue()
+					);
+				}
+				else {
+					$this->assertFalse($table->query('xpath://tbody/tr/td[text()='.
+							CXPathHelper::escapeQuotes($share['name']).']')->one(false)->isValid()
+					);
+				}
+			}
 		}
 	}
 }
