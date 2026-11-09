@@ -25,13 +25,6 @@ static int	DBpatch_8000000(void)
 	return SUCCEED;
 }
 
-static int	DBpatch_8000001(void)
-{
-	const zbx_db_field_t	field = {"name", "", NULL, NULL, 128, ZBX_TYPE_CHAR, ZBX_NOTNULL, 0};
-
-	return DBmodify_field_type("usrgrp", &field, NULL);
-}
-
 #endif
 
 DBPATCH_START(8000)
@@ -39,6 +32,5 @@ DBPATCH_START(8000)
 /* version, duplicates flag, mandatory flag */
 
 DBPATCH_ADD(8000000, 0, 1)
-DBPATCH_ADD(8000001, 0, 1)
 
 DBPATCH_END()
