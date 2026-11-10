@@ -119,19 +119,19 @@ class testFormMapSharing extends CWebTest {
 				'key_' => 'mapsharing2',
 				'value_type' => 0,
 				'hostid' => self::$hostids[self::HOST_2]
-			],
+			]
 		]);
 
 		// Create triggers.
 		CDataHelper::call('trigger.create', [
 			[
 				'description' => self::TRIGGER_1,
-				'expression' => 'last(/'.self::HOST_1.'/mapsharing1)<>0',
+				'expression' => 'last(/'.self::HOST_1.'/mapsharing1)<>0'
 			],
 			[
 				'description' => self::TRIGGER_2,
-				'expression' => 'last(/'.self::HOST_2.'/mapsharing2)<>0',
-			],
+				'expression' => 'last(/'.self::HOST_2.'/mapsharing2)<>0'
+			]
 		]);
 		self::$triggerids = CDataHelper::getIds('description');
 
@@ -196,7 +196,7 @@ class testFormMapSharing extends CWebTest {
 			[
 				'name' => self::ROLE_ADMIN,
 				'type' => USER_TYPE_ZABBIX_ADMIN
-			],
+			]
 		]);
 		self::$roleids = CDataHelper::getIds('name');
 
@@ -1004,7 +1004,7 @@ class testFormMapSharing extends CWebTest {
 					[
 						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_1],
 						'permission' => PERM_READ_WRITE
-					],
+					]
 				],
 				'selements' => [
 					[
