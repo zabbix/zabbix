@@ -65,6 +65,8 @@ class testFormMapSharing extends CWebTest {
 	const MAP_USERS_READ = 'Private map - all components, read permissions users';
 	const MAP_PUBLIC_ONE_GROUP = 'Public map with one host group';
 	const MAP_PUBLIC_ONE_GROUP_WRITE = 'Public map with one host group - write permissions';
+	const MAP_PUBLIC_NO_IMAGE = 'Public map without image - first host group';
+	const MAP_PRIVATE_NO_IMAGE = 'Private map without image - second host group';
 
 	protected static $hostgroupids;
 	protected static $hostids;
@@ -1067,14 +1069,134 @@ class testFormMapSharing extends CWebTest {
 						'border_type' => SYSMAP_SHAPE_BORDER_TYPE_SOLID
 					]
 				]
+			],
+			// Public map without image, only first host group elements.
+			[
+				'name' => self::MAP_PUBLIC_NO_IMAGE,
+				'width' => 1000,
+				'height' => 1000,
+				'private' => 0,
+				'selements' => [
+					[
+						'selementid' => 49,
+						'x' => 100,
+						'y' => 100,
+						'elements' => [
+							['hostid' => self::$hostids[self::HOST_1]]
+						],
+						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST,
+						'iconid_off' => 151
+					],
+					[
+						'selementid' => 50,
+						'x' => 100,
+						'y' => 400,
+						'elements' => [
+							['triggerid' => self::$triggerids[self::TRIGGER_1]]
+						],
+						'elementtype' => SYSMAP_ELEMENT_TYPE_TRIGGER,
+						'iconid_off' => 167
+					],
+					[
+						'selementid' => 51,
+						'x' => 300,
+						'y' => 200,
+						'elements' => [
+							['groupid' => self::$hostgroupids[self::HOST_GROUP_1]]
+						],
+						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST_GROUP,
+						'iconid_off' => 127
+					]
+				],
+				'links' => [
+					[
+						'selementid1' => 49,
+						'selementid2' => 50
+					],
+					[
+						'selementid1' => 49,
+						'selementid2' => 51
+					]
+				]
+			],
+			// Private map without image, only second host group elements, user read permissions.
+			[
+				'name' => self::MAP_PRIVATE_NO_IMAGE,
+				'width' => 1000,
+				'height' => 1000,
+				'users' => [
+					[
+						'userid' => self::$userids[self::USER_NO_PERMISSIONS],
+						'permission' => PERM_READ
+					],
+					[
+						'userid' => self::$userids[self::USER_PERMISSIONS_1],
+						'permission' => PERM_READ
+					],
+					[
+						'userid' => self::$userids[self::USER_PERMISSIONS_2],
+						'permission' => PERM_READ
+					],
+					[
+						'userid' => self::$userids[self::USER_PERMISSIONS_3],
+						'permission' => PERM_READ
+					],
+					[
+						'userid' => self::$userids[self::USER_PERMISSIONS_4],
+						'permission' => PERM_READ
+					]
+				],
+				'selements' => [
+					[
+						'selementid' => 52,
+						'x' => 100,
+						'y' => 100,
+						'elements' => [
+							['hostid' => self::$hostids[self::HOST_2]]
+						],
+						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST,
+						'iconid_off' => 151
+					],
+					[
+						'selementid' => 53,
+						'x' => 100,
+						'y' => 400,
+						'elements' => [
+							['triggerid' => self::$triggerids[self::TRIGGER_2]]
+						],
+						'elementtype' => SYSMAP_ELEMENT_TYPE_TRIGGER,
+						'iconid_off' => 167
+					],
+					[
+						'selementid' => 54,
+						'x' => 300,
+						'y' => 200,
+						'elements' => [
+							['groupid' => self::$hostgroupids[self::HOST_GROUP_2]]
+						],
+						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST_GROUP,
+						'iconid_off' => 127
+					]
+				],
+				'links' => [
+					[
+						'selementid1' => 52,
+						'selementid2' => 53
+					],
+					[
+						'selementid1' => 52,
+						'selementid2' => 54
+					]
+				]
 			]
 		]);
 	}
 
 	public function getMapPageData() {
 		/*
-		 * Every map has an image element, which is always readable, so map visibility in the list depends only on
-		 * sharing: public maps, maps shared with the user and maps shared with the user's group.
+		 * Maps with an image element are always readable, so their visibility depends only on sharing: public maps,
+		 * maps shared with the user and maps shared with the user's group. Maps without an image are visible only if
+		 * the user can read at least one of their elements.
 		 */
 		$public_and_user_shared = [
 			self::MAP_USERS_READ,
@@ -1085,7 +1207,8 @@ class testFormMapSharing extends CWebTest {
 			self::MAP_PUBLIC_ONE_GROUP_WRITE
 		];
 
-		$with_group_shares = [
+		// Users with read access only to the first host group.
+		$first_group = [
 			self::MAP_GROUPS_READ,
 			self::MAP_USERS_READ,
 			self::MAP_GROUPS_WRITE,
@@ -1093,7 +1216,22 @@ class testFormMapSharing extends CWebTest {
 			self::MAP_PUBLIC,
 			'Public map with image',
 			self::MAP_PUBLIC_ONE_GROUP,
-			self::MAP_PUBLIC_ONE_GROUP_WRITE
+			self::MAP_PUBLIC_ONE_GROUP_WRITE,
+			self::MAP_PUBLIC_NO_IMAGE
+		];
+
+		// Users with read access to both host groups.
+		$both_groups = [
+			self::MAP_GROUPS_READ,
+			self::MAP_USERS_READ,
+			self::MAP_GROUPS_WRITE,
+			self::MAP_USERS_WRITE,
+			self::MAP_PRIVATE_NO_IMAGE,
+			self::MAP_PUBLIC,
+			'Public map with image',
+			self::MAP_PUBLIC_ONE_GROUP,
+			self::MAP_PUBLIC_ONE_GROUP_WRITE,
+			self::MAP_PUBLIC_NO_IMAGE
 		];
 
 		/*
@@ -1113,7 +1251,7 @@ class testFormMapSharing extends CWebTest {
 			[
 				[
 					'username' => self::USER_PERMISSIONS_1,
-					'expected' => $with_group_shares,
+					'expected' => $first_group,
 					'editable' => [self::MAP_PUBLIC_ONE_GROUP_WRITE]
 				]
 			],
@@ -1121,7 +1259,7 @@ class testFormMapSharing extends CWebTest {
 			[
 				[
 					'username' => self::USER_PERMISSIONS_2,
-					'expected' => $with_group_shares,
+					'expected' => $both_groups,
 					'editable' => [self::MAP_GROUPS_WRITE, self::MAP_USERS_WRITE]
 				]
 			],
@@ -1129,7 +1267,7 @@ class testFormMapSharing extends CWebTest {
 			[
 				[
 					'username' => self::USER_PERMISSIONS_3,
-					'expected' => $with_group_shares,
+					'expected' => $first_group,
 					'editable' => []
 				]
 			],
@@ -1137,7 +1275,7 @@ class testFormMapSharing extends CWebTest {
 			[
 				[
 					'username' => self::USER_PERMISSIONS_4,
-					'expected' => $with_group_shares,
+					'expected' => $both_groups,
 					'editable' => [self::MAP_GROUPS_WRITE, self::MAP_USERS_WRITE]
 				]
 			]

@@ -40,12 +40,18 @@ class testFormMapProperties extends CWebTest {
 	const MAP_CLONE = 'Map for clone and delete test';
 	const CLONED_MAP = 'Cloned map';
 	const HASH_SQL = 'SELECT * FROM sysmaps ORDER BY sysmapid';
+	const USER_SHARE_HASH_SQL = 'SELECT * FROM sysmap_user ORDER BY sysmapuserid';
+	const USER_GROUP_SHARE_HASH_SQL = 'SELECT * FROM sysmap_usrgrp ORDER BY sysmapusrgrpid';
 	const ICON_MAPPING = 'Icon mapping for map properties';
 	const XSS_EXAMPLE = '<script>alert(\'XSS\');</script>';
 	const BACKGROUND_IMAGE = 'Background image for map properties';
 	const MAP_URL_ADD = 'Map for update - adding URL ';
 	const MAP_DELETE_SHARING = 'Map for removing sharing';
 	const MAP_UPDATE_SHARING_PUBLIC = 'Map for selecting all users and groups - public sharing';
+	const MAP_UPDATE_PERMISSIONS = 'Map for updating share permissions';
+	const MAP_PRIVATE_TO_PUBLIC = 'Map for changing private sharing with read-only shares to public';
+	const MAP_REMOVE_ONE_SHARE = 'Map for removing one of several shares';
+	const MAP_PUBLIC_TO_PRIVATE = 'Map for changing public sharing to private';
 
 	protected static $map_update = 'Map for update test';
 
@@ -213,6 +219,94 @@ class testFormMapProperties extends CWebTest {
 			],
 			[
 				'name' => self::MAP_DELETE_SHARING,
+				'width' => 800,
+				'height' => 600,
+				'highlight' => SYSMAP_HIGHLIGHT_OFF,
+				'label_type' => MAP_LABEL_TYPE_LABEL,
+				'private' => 0,
+				'userGroups' => [
+					[
+						'usrgrpid' => 13,
+						'permission' => PERM_READ_WRITE
+					]
+				],
+				'users' => [
+					[
+						'userid' => 2,
+						'permission' => PERM_READ_WRITE
+					]
+				]
+			],
+			[
+				'name' => self::MAP_UPDATE_PERMISSIONS,
+				'width' => 800,
+				'height' => 600,
+				'highlight' => SYSMAP_HIGHLIGHT_OFF,
+				'label_type' => MAP_LABEL_TYPE_LABEL,
+				'private' => 1,
+				'userGroups' => [
+					[
+						'usrgrpid' => 13,
+						'permission' => PERM_READ
+					]
+				],
+				'users' => [
+					[
+						'userid' => 2,
+						'permission' => PERM_READ
+					]
+				]
+			],
+			[
+				'name' => self::MAP_PRIVATE_TO_PUBLIC,
+				'width' => 800,
+				'height' => 600,
+				'highlight' => SYSMAP_HIGHLIGHT_OFF,
+				'label_type' => MAP_LABEL_TYPE_LABEL,
+				'private' => 1,
+				'userGroups' => [
+					[
+						'usrgrpid' => 13,
+						'permission' => PERM_READ
+					]
+				],
+				'users' => [
+					[
+						'userid' => 2,
+						'permission' => PERM_READ
+					]
+				]
+			],
+			[
+				'name' => self::MAP_REMOVE_ONE_SHARE,
+				'width' => 800,
+				'height' => 600,
+				'highlight' => SYSMAP_HIGHLIGHT_OFF,
+				'label_type' => MAP_LABEL_TYPE_LABEL,
+				'private' => 1,
+				'userGroups' => [
+					[
+						'usrgrpid' => 13,
+						'permission' => PERM_READ
+					],
+					[
+						'usrgrpid' => 7,
+						'permission' => PERM_READ_WRITE
+					]
+				],
+				'users' => [
+					[
+						'userid' => 2,
+						'permission' => PERM_READ
+					],
+					[
+						'userid' => 1,
+						'permission' => PERM_READ_WRITE
+					]
+				]
+			],
+			[
+				'name' => self::MAP_PUBLIC_TO_PRIVATE,
 				'width' => 800,
 				'height' => 600,
 				'highlight' => SYSMAP_HIGHLIGHT_OFF,
@@ -705,183 +799,7 @@ class testFormMapProperties extends CWebTest {
 					'error_details' => 'URL name should be unique for map "Non-unique URL".'
 				]
 			],
-			// #20 Public sharing with read-only permission for a group.
-			[
-				[
-					'expected' => TEST_BAD,
-					'map_properties' => [
-						'Name' => 'Public map with read-only permissions'
-					],
-					'sharing' => [
-						'Type' => 'Public'
-					],
-					'groups' => [
-						[
-							'name' => 'Zabbix administrators',
-							'permissions' => 'Read-only'
-						]
-					],
-					'error_details' => 'Map "Public map with read-only permissions" is public and read-only'.
-						' sharing is disallowed.'
-				]
-			],
-			// #21 Public sharing with read-only permission for a user.
-			[
-				[
-					'expected' => TEST_BAD,
-					'map_properties' => [
-						'Name' => 'Public map with read-only permissions'
-					],
-					'sharing' => [
-						'Type' => 'Public'
-					],
-					'users' => [
-						[
-							'name' => 'guest',
-							'permissions' => 'Read-only'
-						]
-					],
-					'error_details' => 'Map "Public map with read-only permissions" is public and read-only'.
-						' sharing is disallowed.'
-				]
-			],
-			// #22 Public sharing with read-only permission for a user and a group.
-			[
-				[
-					'expected' => TEST_BAD,
-					'map_properties' => [
-						'Name' => 'Public map with read-only permissions'
-					],
-					'sharing' => [
-						'Type' => 'Public'
-					],
-					'groups' => [
-						[
-							'name' => 'Zabbix administrators',
-							'permissions' => 'Read-only'
-						]
-					],
-					'users' => [
-						[
-							'name' => 'guest',
-							'permissions' => 'Read-only'
-						]
-					],
-					'error_details' => 'Map "Public map with read-only permissions" is public and read-only'.
-						' sharing is disallowed.'
-				]
-			],
-			// #23 Public sharing with read-write permission for a user and a group.
-			[
-				[
-					'expected' => TEST_GOOD,
-					'map_properties' => [
-						'Name' => 'Public map with public, read-write'
-					],
-					'sharing' => [
-						'Type' => 'Public'
-					],
-					'groups' => [
-						[
-							'name' => 'Zabbix administrators',
-							'permissions' => 'Read-write'
-						]
-					],
-					'users' => [
-						[
-							'name' => 'guest',
-							'permissions' => 'Read-write'
-						]
-					]
-				]
-			],
-			// #24 Private sharing with read-write permission for a user and a group.
-			[
-				[
-					'expected' => TEST_GOOD,
-					'map_properties' => [
-						'Name' => 'Private map with read-write permissions'
-					],
-					'sharing' => [
-						'Type' => 'Private'
-					],
-					'groups' => [
-						[
-							'name' => 'Zabbix administrators',
-							'permissions' => 'Read-write'
-						]
-					],
-					'users' => [
-						[
-							'name' => 'guest',
-							'permissions' => 'Read-write'
-						]
-					]
-				]
-			],
-			// #25 Private sharing with read-only permission for a user and a group.
-			[
-				[
-					'expected' => TEST_GOOD,
-					'map_properties' => [
-						'Name' => 'Private map with read-only permissions'
-					],
-					'sharing' => [
-						'Type' => 'Private'
-					],
-					'groups' => [
-						[
-							'name' => 'Zabbix administrators',
-							'permissions' => 'Read-only'
-						]
-					],
-					'users' => [
-						[
-							'name' => 'guest',
-							'permissions' => 'Read-only'
-						]
-					]
-				]
-			],
-			// #26 Private sharing with both permissions for a user and a group.
-			[
-				[
-					'expected' => TEST_GOOD,
-					'map_properties' => [
-						'Name' => 'Private map with both permissions'
-					],
-					'sharing' => [
-						'Type' => 'Private'
-					],
-					'groups' => [
-						[
-							'name' => 'Zabbix administrators',
-							'permissions' => 'Read-only'
-						]
-					],
-					'users' => [
-						[
-							'name' => 'guest',
-							'permissions' => 'Read-write'
-						]
-					]
-				]
-			],
-			// #27 Private sharing with all users and groups.
-			[
-				[
-					'expected' => TEST_GOOD,
-					'map_properties' => [
-						'Name' => 'Map with all users and groups selected'
-					],
-					'sharing' => [
-						'Type' => 'Private'
-					],
-					'groups' => ['all'],
-					'users' => ['all']
-				]
-			],
-			// #28 Mandatory fields.
+			// #20 Mandatory fields.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -890,7 +808,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #29 Leading and trailing spaces.
+			// #21 Leading and trailing spaces.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -940,7 +858,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #30 Maximum string length.
+			// #22 Maximum string length.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -981,7 +899,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #31 XSS imitation text.
+			// #23 XSS imitation text.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1021,7 +939,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #32 Non-default parameters #1.
+			// #24 Non-default parameters #1.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1047,7 +965,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #33 Non-default parameters #2.
+			// #25 Non-default parameters #2.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1069,7 +987,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #34 Non-default parameters #3.
+			// #26 Non-default parameters #3.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1091,7 +1009,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #35 Non-default parameters #4.
+			// #27 Non-default parameters #4.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1111,7 +1029,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #36 Advanced labels - Nothing.
+			// #28 Advanced labels - Nothing.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1127,7 +1045,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #37 Advanced labels - Element name.
+			// #29 Advanced labels - Element name.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1142,7 +1060,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #38 Advanced labels - Status only.
+			// #30 Advanced labels - Status only.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1157,7 +1075,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #39 Advanced labels - Label.
+			// #31 Advanced labels - Label.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1172,7 +1090,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #40 Advanced labels - different label types.
+			// #32 Advanced labels - different label types.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1188,7 +1106,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #41 Different type URLs.
+			// #33 Different type URLs.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1258,7 +1176,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #42 Sorting by name of URLs.
+			// #34 Sorting by name of URLs.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1368,7 +1286,193 @@ class testFormMapProperties extends CWebTest {
 	}
 
 	/**
+	 * These sharing cases are create-only: in update they would accumulate shares on the same map.
+	 * Additional data source is added for update sharing test cases.
+	 */
+	public function getMapSharingData() {
+		return [
+			// #35 Public sharing with read-only permission for a group.
+			[
+				[
+					'expected' => TEST_BAD,
+					'map_properties' => [
+						'Name' => 'Public map with read-only permissions'
+					],
+					'sharing' => [
+						'Type' => 'Public'
+					],
+					'groups' => [
+						[
+							'name' => 'Zabbix administrators',
+							'permissions' => 'Read-only'
+						]
+					],
+					'error_details' => 'Map "Public map with read-only permissions" is public and read-only'.
+						' sharing is disallowed.'
+				]
+			],
+			// #36 Public sharing with read-only permission for a user.
+			[
+				[
+					'expected' => TEST_BAD,
+					'map_properties' => [
+						'Name' => 'Public map with read-only permissions'
+					],
+					'sharing' => [
+						'Type' => 'Public'
+					],
+					'users' => [
+						[
+							'name' => 'guest',
+							'permissions' => 'Read-only'
+						]
+					],
+					'error_details' => 'Map "Public map with read-only permissions" is public and read-only'.
+						' sharing is disallowed.'
+				]
+			],
+			// #37 Public sharing with read-only permission for a user and a group.
+			[
+				[
+					'expected' => TEST_BAD,
+					'map_properties' => [
+						'Name' => 'Public map with read-only permissions'
+					],
+					'sharing' => [
+						'Type' => 'Public'
+					],
+					'groups' => [
+						[
+							'name' => 'Zabbix administrators',
+							'permissions' => 'Read-only'
+						]
+					],
+					'users' => [
+						[
+							'name' => 'guest',
+							'permissions' => 'Read-only'
+						]
+					],
+					'error_details' => 'Map "Public map with read-only permissions" is public and read-only'.
+						' sharing is disallowed.'
+				]
+			],
+			// #38 Public sharing with read-write permission for a user and a group.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'map_properties' => [
+						'Name' => 'Public map with public, read-write'
+					],
+					'sharing' => [
+						'Type' => 'Public'
+					],
+					'groups' => [
+						[
+							'name' => 'Zabbix administrators',
+							'permissions' => 'Read-write'
+						]
+					],
+					'users' => [
+						[
+							'name' => 'guest',
+							'permissions' => 'Read-write'
+						]
+					]
+				]
+			],
+			// #39 Private sharing with read-write permission for a user and a group.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'map_properties' => [
+						'Name' => 'Private map with read-write permissions'
+					],
+					'sharing' => [
+						'Type' => 'Private'
+					],
+					'groups' => [
+						[
+							'name' => 'Zabbix administrators',
+							'permissions' => 'Read-write'
+						]
+					],
+					'users' => [
+						[
+							'name' => 'guest',
+							'permissions' => 'Read-write'
+						]
+					]
+				]
+			],
+			// #40 Private sharing with read-only permission for a user and a group.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'map_properties' => [
+						'Name' => 'Private map with read-only permissions'
+					],
+					'sharing' => [
+						'Type' => 'Private'
+					],
+					'groups' => [
+						[
+							'name' => 'Zabbix administrators',
+							'permissions' => 'Read-only'
+						]
+					],
+					'users' => [
+						[
+							'name' => 'guest',
+							'permissions' => 'Read-only'
+						]
+					]
+				]
+			],
+			// #41 Private sharing with both permissions for a user and a group.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'map_properties' => [
+						'Name' => 'Private map with both permissions'
+					],
+					'sharing' => [
+						'Type' => 'Private'
+					],
+					'groups' => [
+						[
+							'name' => 'Zabbix administrators',
+							'permissions' => 'Read-only'
+						]
+					],
+					'users' => [
+						[
+							'name' => 'guest',
+							'permissions' => 'Read-write'
+						]
+					]
+				]
+			],
+			// #42 Private sharing with all users and groups.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'map_properties' => [
+						'Name' => 'Map with all users and groups selected'
+					],
+					'sharing' => [
+						'Type' => 'Private'
+					],
+					'groups' => ['all'],
+					'users' => ['all']
+				]
+			]
+		];
+	}
+
+	/**
 	 * @dataProvider getMapCommonData
+	 * @dataProvider getMapSharingData
 	 */
 	public function testFormMapProperties_Create($data) {
 		$this->checkSysmapForm($data);
@@ -1376,7 +1480,7 @@ class testFormMapProperties extends CWebTest {
 
 	public function getMapUpdateData() {
 		return [
-			// #43 Update - delete URLs and change other possible fields.
+			// #35 Update - delete URLs and change other possible fields.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1417,7 +1521,7 @@ class testFormMapProperties extends CWebTest {
 					]
 				]
 			],
-			// #44 Public sharing with all users and groups.
+			// #36 Public sharing with all users and groups.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1432,7 +1536,7 @@ class testFormMapProperties extends CWebTest {
 					'users' => ['all']
 				]
 			],
-			// #45 Map remove sharing.
+			// #37 Map remove sharing.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1453,6 +1557,123 @@ class testFormMapProperties extends CWebTest {
 						[
 							'action' => USER_ACTION_REMOVE,
 							'name' => 'guest'
+						]
+					]
+				]
+			],
+			// #38 Update permissions of existing shares from read-only to read-write.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'update_map' => self::MAP_UPDATE_PERMISSIONS,
+					'map_properties' => [
+						'Name' => self::MAP_UPDATE_PERMISSIONS
+					],
+					'sharing' => [
+						'Type' => 'Private'
+					],
+					'groups' => [
+						[
+							'action' => USER_ACTION_UPDATE,
+							'name' => 'Internal',
+							'permissions' => 'Read-write'
+						]
+					],
+					'users' => [
+						[
+							'action' => USER_ACTION_UPDATE,
+							'name' => 'guest',
+							'permissions' => 'Read-write'
+						]
+					]
+				]
+			],
+			// #39 Change private sharing with read-only shares to public.
+			[
+				[
+					'expected' => TEST_BAD,
+					'update_map' => self::MAP_PRIVATE_TO_PUBLIC,
+					'map_properties' => [
+						'Name' => self::MAP_PRIVATE_TO_PUBLIC
+					],
+					'sharing' => [
+						'Type' => 'Public'
+					],
+					'groups' => [
+						[
+							'action' => USER_ACTION_UPDATE,
+							'name' => 'Internal',
+							'permissions' => 'Read-only'
+						]
+					],
+					'users' => [
+						[
+							'action' => USER_ACTION_UPDATE,
+							'name' => 'guest',
+							'permissions' => 'Read-only'
+						]
+					],
+					'error_details' => 'Map "'.self::MAP_PRIVATE_TO_PUBLIC.'" is public and read-only sharing is disallowed.'
+				]
+			],
+			// #40 Remove one of several shares, other shares stay unchanged.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'update_map' => self::MAP_REMOVE_ONE_SHARE,
+					'map_properties' => [
+						'Name' => self::MAP_REMOVE_ONE_SHARE
+					],
+					'sharing' => [
+						'Type' => 'Private'
+					],
+					'groups' => [
+						[
+							'action' => USER_ACTION_REMOVE,
+							'name' => 'Internal'
+						],
+						[
+							'action' => USER_ACTION_UPDATE,
+							'name' => 'Zabbix administrators',
+							'permissions' => 'Read-write'
+						]
+					],
+					'users' => [
+						[
+							'action' => USER_ACTION_REMOVE,
+							'name' => 'guest'
+						],
+						[
+							'action' => USER_ACTION_UPDATE,
+							'name' => 'Admin (Zabbix Administrator)',
+							'permissions' => 'Read-write'
+						]
+					]
+				]
+			],
+			// #41 Change public sharing to private, read-write shares stay unchanged.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'update_map' => self::MAP_PUBLIC_TO_PRIVATE,
+					'map_properties' => [
+						'Name' => self::MAP_PUBLIC_TO_PRIVATE
+					],
+					'sharing' => [
+						'Type' => 'Private'
+					],
+					'groups' => [
+						[
+							'action' => USER_ACTION_UPDATE,
+							'name' => 'Internal',
+							'permissions' => 'Read-write'
+						]
+					],
+					'users' => [
+						[
+							'action' => USER_ACTION_UPDATE,
+							'name' => 'guest',
+							'permissions' => 'Read-write'
 						]
 					]
 				]
@@ -1592,7 +1813,7 @@ class testFormMapProperties extends CWebTest {
 	 */
 	protected function checkSysmapForm($data, $update = false) {
 		if ($data['expected'] === TEST_BAD) {
-			$old_hash = CDBHelper::getHash(self::HASH_SQL);
+			$old_hashes = $this->getSysmapHashes();
 		}
 
 		$this->page->login()->open('sysmaps.php')->waitUntilReady();
@@ -1639,8 +1860,8 @@ class testFormMapProperties extends CWebTest {
 					$data['error_details']
 			);
 
-			// Check that DB hash is not changed.
-			$this->assertEquals($old_hash, CDBHelper::getHash(self::HASH_SQL));
+			// Check that maps and their shares are not changed in DB.
+			$this->assertEquals($old_hashes, $this->getSysmapHashes());
 		}
 		else {
 			$this->page->waitUntilReady();
@@ -1676,9 +1897,10 @@ class testFormMapProperties extends CWebTest {
 			// Check that unchanged fields are not affected.
 			$this->assertEquals($values, $saved_form->getFields()->filter(CElementFilter::VISIBLE)->asValues());
 
-			// Check sharing the sharing tab.
+			// Check the sharing tab.
 			if (array_key_exists('sharing', $data)) {
 				$saved_form->selectTab('Sharing');
+				$saved_form->checkValue($data['sharing']);
 			}
 
 			if (array_key_exists('groups', $data)) {
@@ -1692,7 +1914,20 @@ class testFormMapProperties extends CWebTest {
 	}
 
 	/**
-	 * Fill dashboard sharing form.
+	 * Get DB hashes of maps and map shares.
+	 *
+	 * @return array
+	 */
+	private function getSysmapHashes() {
+		return [
+			'sysmaps' => CDBHelper::getHash(self::HASH_SQL),
+			'sysmap_user' => CDBHelper::getHash(self::USER_SHARE_HASH_SQL),
+			'sysmap_usrgrp' => CDBHelper::getHash(self::USER_GROUP_SHARE_HASH_SQL)
+		];
+	}
+
+	/**
+	 * Fill sysmap's sharing form.
 	 *
 	 * @param array	 $data		users or user groups data
 	 * @param string $list		users or user groups list
@@ -1724,7 +1959,7 @@ class testFormMapProperties extends CWebTest {
 						}
 
 						// Wait until new table row appears.
-//						$table->query('xpath://tbody/tr['.($rows + $add_rows).']')->waitUntilPresent();
+						$table->query('xpath:./tbody/tr['.($rows + $add_rows).']')->waitUntilPresent();
 
 						if (CTestArrayHelper::get($share, 'permissions', false)) {
 							$row = $table->findRow($list, $share['name']);
@@ -1749,12 +1984,12 @@ class testFormMapProperties extends CWebTest {
 	}
 
 	/**
-	 * Check form of dashboard share after changes.
+	 * Check sysmap's form share after changes.
 	 *
 	 * @param array		   $data		users or user groups data
 	 * @param string	   $list		users or user groups list of shares
 	 * @param CFormElement $form		form element
-	 * @param string	   $type		dashboard sharing type, private or public
+	 * @param string	   $type		sysmap's sharing type, private or public
 	 */
 	private function checkSharingForm($data, $list, $form, $type) {
 		if ($data) {
@@ -1805,8 +2040,8 @@ class testFormMapProperties extends CWebTest {
 					);
 				}
 				else {
-					$this->assertFalse($table->query('xpath://tbody/tr/td[text()='.
-							CXPathHelper::escapeQuotes($share['name']).']')->one(false)->isValid()
+					$this->assertFalse($table->findRow($list, $share['name'])->isPresent(),
+							'Share "'.$share['name'].'" is still present in the list of shares.'
 					);
 				}
 			}
