@@ -169,7 +169,7 @@ class testFormMapProperties extends CWebTest {
 				'severity_min' => TRIGGER_SEVERITY_HIGH,
 				'show_unack' => 2,
 				'show_suppressed' => 1,
-				'private' => 0,
+				'private' => PUBLIC_SHARING,
 				'userGroups' => [
 					[
 						'usrgrpid' => 13,
@@ -223,7 +223,7 @@ class testFormMapProperties extends CWebTest {
 				'height' => 600,
 				'highlight' => SYSMAP_HIGHLIGHT_OFF,
 				'label_type' => MAP_LABEL_TYPE_LABEL,
-				'private' => 0,
+				'private' => PUBLIC_SHARING,
 				'userGroups' => [
 					[
 						'usrgrpid' => 13,
@@ -243,7 +243,6 @@ class testFormMapProperties extends CWebTest {
 				'height' => 600,
 				'highlight' => SYSMAP_HIGHLIGHT_OFF,
 				'label_type' => MAP_LABEL_TYPE_LABEL,
-				'private' => 1,
 				'userGroups' => [
 					[
 						'usrgrpid' => 13,
@@ -263,7 +262,6 @@ class testFormMapProperties extends CWebTest {
 				'height' => 600,
 				'highlight' => SYSMAP_HIGHLIGHT_OFF,
 				'label_type' => MAP_LABEL_TYPE_LABEL,
-				'private' => 1,
 				'userGroups' => [
 					[
 						'usrgrpid' => 13,
@@ -283,7 +281,6 @@ class testFormMapProperties extends CWebTest {
 				'height' => 600,
 				'highlight' => SYSMAP_HIGHLIGHT_OFF,
 				'label_type' => MAP_LABEL_TYPE_LABEL,
-				'private' => 1,
 				'userGroups' => [
 					[
 						'usrgrpid' => 13,
@@ -311,7 +308,7 @@ class testFormMapProperties extends CWebTest {
 				'height' => 600,
 				'highlight' => SYSMAP_HIGHLIGHT_OFF,
 				'label_type' => MAP_LABEL_TYPE_LABEL,
-				'private' => 0,
+				'private' => PUBLIC_SHARING,
 				'userGroups' => [
 					[
 						'usrgrpid' => 13,

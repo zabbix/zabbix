@@ -263,7 +263,7 @@ class testFormMapSharing extends CWebTest {
 				'name' => self::MAP_PUBLIC_ONE_GROUP,
 				'width' => 1000,
 				'height' => 1000,
-				'private' => 0,
+				'private' => PUBLIC_SHARING,
 				'selements' => [
 					[
 						'selementid' => 24,
@@ -337,7 +337,7 @@ class testFormMapSharing extends CWebTest {
 				'name' => self::MAP_PUBLIC,
 				'width' => 1000,
 				'height' => 1000,
-				'private' => 0,
+				'private' => PUBLIC_SHARING,
 				'selements' => [
 					[
 						'selementid' => 1,
@@ -999,7 +999,7 @@ class testFormMapSharing extends CWebTest {
 				'name' => self::MAP_PUBLIC_ONE_GROUP_WRITE,
 				'width' => 1000,
 				'height' => 1000,
-				'private' => 0,
+				'private' => PUBLIC_SHARING,
 				'userGroups' => [
 					[
 						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_1],
@@ -1075,7 +1075,7 @@ class testFormMapSharing extends CWebTest {
 				'name' => self::MAP_PUBLIC_NO_IMAGE,
 				'width' => 1000,
 				'height' => 1000,
-				'private' => 0,
+				'private' => PUBLIC_SHARING,
 				'selements' => [
 					[
 						'selementid' => 49,
