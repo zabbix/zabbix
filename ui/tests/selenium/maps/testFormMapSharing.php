@@ -74,6 +74,9 @@ class testFormMapSharing extends CWebTest {
 	protected static $roleids;
 	protected static $userids;
 	protected static $triggerids;
+	protected static $sysmapids;
+	protected static $selementids;
+	protected static $image_selementids;
 
 	public function prepareMapsData() {
 		// Create host group.
@@ -1190,6 +1193,38 @@ class testFormMapSharing extends CWebTest {
 				]
 			]
 		]);
+
+		self::$sysmapids = CDataHelper::getIds('name') + [self::MAP_PUBLIC_ONE_GROUP => $submapid];
+
+		// Get the ID of each created map element. They will be used in map view and edit tests.
+		$names = [
+			SYSMAP_ELEMENT_TYPE_HOST => array_flip(self::$hostids),
+			SYSMAP_ELEMENT_TYPE_HOST_GROUP => array_flip(self::$hostgroupids),
+			SYSMAP_ELEMENT_TYPE_TRIGGER => array_flip(self::$triggerids),
+			SYSMAP_ELEMENT_TYPE_MAP => array_flip(self::$sysmapids)
+		];
+
+		$maps = CDataHelper::call('map.get', [
+			'output' => ['name'],
+			'sysmapids' => array_values(self::$sysmapids),
+			'selectSelements' => ['selementid', 'elementtype', 'elements']
+		]);
+
+		// Transform map elements to the form [map name => [element name => selementid]].
+		foreach ($maps as $map) {
+			self::$selementids[$map['name']] = [];
+			self::$image_selementids[$map['name']] = [];
+
+			foreach ($map['selements'] as $selement) {
+				if ($selement['elementtype'] == SYSMAP_ELEMENT_TYPE_IMAGE) {
+					self::$image_selementids[$map['name']][] = $selement['selementid'];
+					continue;
+				}
+
+				$name = $names[$selement['elementtype']][current($selement['elements'][0])];
+				self::$selementids[$map['name']][$name] = $selement['selementid'];
+			}
+		}
 	}
 
 	public function getMapPageData() {
@@ -1287,9 +1322,7 @@ class testFormMapSharing extends CWebTest {
 	 */
 	public function testFormMapSharing_CheckSysmapList($data) {
 		// Log in as specific user, to check that correct amount of maps is displayed and editable.
-		$this->page->userLogin($data['username'], self::USER_PASSWORD);
-		$this->page->open('sysmaps.php')->waitUntilReady();
-
+		$this->page->userLogin($data['username'], self::USER_PASSWORD)->open('sysmaps.php')->waitUntilReady();
 		// Check that expected maps are returned in the list.
 		$expected_data = CTestArrayHelper::get($data, 'expected', []);
 		$this->assertTableDataColumn($expected_data);
@@ -1336,6 +1369,175 @@ class testFormMapSharing extends CWebTest {
 			foreach (['Export', 'Delete'] as $button) {
 				$this->assertTrue($this->query('button', $button)->one()->isClickable());
 			}
+		}
+	}
+
+	/**
+	 * Map elements: host, trigger and host group of both host groups, an image without URLs and a submap.
+	 * Readable elements open a menu on click, not readable ones are shown with grayed out icon.
+	 * Image without URLs is readable, but its menu is empty, so nothing opens on click, and it is not grayed out.
+	 */
+	public function getMapViewData() {
+		$first_group = [self::HOST_1, self::TRIGGER_1, self::HOST_GROUP_1, self::MAP_PUBLIC_ONE_GROUP];
+		$both_groups = [self::HOST_1, self::HOST_2, self::TRIGGER_1, self::TRIGGER_2, self::HOST_GROUP_1,
+			self::HOST_GROUP_2, self::MAP_PUBLIC_ONE_GROUP
+		];
+
+		return [
+			// #0 No permissions to host groups, only submap is readable.
+			[
+				[
+					'username' => self::USER_NO_PERMISSIONS,
+					'map' => self::MAP_PUBLIC,
+					'clickable' => [self::MAP_PUBLIC_ONE_GROUP],
+					'unavailable' => 6
+				]
+			],
+			// #1 Read permissions to one host group.
+			[
+				[
+					'username' => self::USER_PERMISSIONS_1,
+					'map' => self::MAP_PUBLIC,
+					'clickable' => $first_group,
+					'unavailable' => 3
+				]
+			],
+			// #2 Read permissions to both host groups.
+			[
+				[
+					'username' => self::USER_PERMISSIONS_2,
+					'map' => self::MAP_PUBLIC,
+					'clickable' => $both_groups,
+					'unavailable' => 0
+				]
+			],
+			// #3 Write permissions to one host group.
+			[
+				[
+					'username' => self::USER_PERMISSIONS_3,
+					'map' => self::MAP_PUBLIC,
+					'clickable' => $first_group,
+					'unavailable' => 3
+				]
+			],
+			// #4 Write permissions to both host groups.
+			[
+				[
+					'username' => self::USER_PERMISSIONS_4,
+					'map' => self::MAP_PUBLIC,
+					'clickable' => $both_groups,
+					'unavailable' => 0
+				]
+			],
+			// #5 Read-write sharing does not give access to map elements.
+			[
+				[
+					'username' => self::USER_NO_PERMISSIONS,
+					'map' => self::MAP_USERS_WRITE,
+					'clickable' => [self::MAP_PUBLIC_ONE_GROUP],
+					'unavailable' => 6
+				]
+			]
+		];
+	}
+
+	/**
+	 * Check which map elements are clickable and how many are grayed out in map view mode.
+	 *
+	 * @dataProvider getMapViewData
+	 */
+	public function testFormMapSharing_MapView($data) {
+		$sysmapid = self::$sysmapids[$data['map']];
+		$selementids = self::$selementids[$data['map']];
+		$image_ids = self::$image_selementids[$data['map']];
+		$this->page->userLogin($data['username'], self::USER_PASSWORD)->open('zabbix.php?action=map.view&sysmapid='.$sysmapid)
+			->waitUntilReady();
+
+		// All map elements are displayed, also not readable ones.
+		$images = $this->query('xpath://div[@id="flickerfreescreen_mapimg"]//*[name()="image"]')
+			->waitUntilCount(count($selementids) + count($image_ids))->all();
+
+		// Unavailable elements have 'unavailable=1' parameter in the icon link.
+		$unavailable = $this->query('xpath://div[@id="flickerfreescreen_mapimg"]//*[name()="image"]'.
+				'[contains(@*[local-name()="href"], "unavailable=1")]'
+		)->all()->count();
+
+		$clickable = [];
+
+		foreach ($images as $image) {
+			$menu = $image->getAttribute('data-menu-popup');
+			$selementid = ($menu !== null) ? json_decode($menu, true)['data']['selementid'] : null;
+
+			// Image elements have menu data, but menu without URLs is empty and does not appear on click.
+			if ($selementid !== null && !in_array($selementid, $image_ids)) {
+				$clickable[] = $selementid;
+
+				// Menu appears on click.
+				$image->click();
+				CPopupMenuElement::find()->waitUntilVisible()->one()->close();
+			}
+		}
+
+		$expected_ids = array_map(fn($name) => $selementids[$name], $data['clickable']);
+		sort($clickable);
+		sort($expected_ids);
+
+		$this->assertEquals($expected_ids, $clickable, 'Clickable elements are not correct.');
+		$this->assertEquals($data['unavailable'], $unavailable, 'Amount of grayed out elements is not correct.');
+	}
+
+	public function getMapAccessDeniedData() {
+		return [
+			// #0 Private map is not shared with the user or the user's group.
+			[
+				[
+					'username' => self::USER_NO_PERMISSIONS,
+					'map' => self::MAP_GROUPS_READ
+				]
+			],
+			// #1 Public map without image, no read permissions to any element.
+			[
+				[
+					'username' => self::USER_NO_PERMISSIONS,
+					'map' => self::MAP_PUBLIC_NO_IMAGE
+				]
+			],
+			// #2 Private map without image is shared with the user, but there are no read permissions to any element.
+			[
+				[
+					'username' => self::USER_PERMISSIONS_1,
+					'map' => self::MAP_PRIVATE_NO_IMAGE
+				]
+			]
+		];
+	}
+
+	/**
+	 * Check that map view and edit form can't be opened by direct URL if the map is not readable for the user.
+	 *
+	 * @dataProvider getMapAccessDeniedData
+	 */
+	public function testFormMapSharing_MapAccessDenied($data) {
+
+		// Expected url, and locator of the main component, that shouldn't be visible and error message.
+		$url_selector = [
+			'view' => [
+				'url' => 'zabbix.php?action=map.view&sysmapid='.self::$sysmapids[$data['map']],
+				'selector' => 'id:flickerfreescreen_mapimg',
+				'error' => 'Access denied', 'You are logged in as "'.$data['username'].
+					'". You have no permissions to access this page.'
+			],
+			'edit' => [
+				'url' => 'sysmap.php?sysmapid='.self::$sysmapids[$data['map']],
+				'selector' => 'class:sysmap-scroll-container',
+				'error' => 'No permissions to referred object or it does not exist!'
+			]
+		];
+
+		foreach ($url_selector as $action) {
+			$this->page->userLogin($data['username'], self::USER_PASSWORD)->open($action['url'])->waitUntilReady();
+			$this->assertMessage(TEST_BAD, $action['error']);
+			$this->assertFalse($this->query($action['selector'])->exists());
 		}
 	}
 }
