@@ -857,6 +857,7 @@ class testDataCollection extends CIntegrationTest {
 		$items = [
 			'json.trap' => ['value_type' => ITEM_VALUE_TYPE_JSON],
 			'json.frag.trap' => ['value_type' => ITEM_VALUE_TYPE_JSON],
+			'log.trap' => ['value_type' => ITEM_VALUE_TYPE_LOG],
 			'pp.trap' => [
 				'value_type' => ITEM_VALUE_TYPE_STR,
 				'preprocessing' => [[
@@ -1124,6 +1125,11 @@ class testDataCollection extends CIntegrationTest {
 				implode('; ', $failures)
 			);
 		}
+
+		$this->waitForHistoryCacheSizeError('item.get', $itemids['json.trap']);
+		if ($component === self::COMPONENT_PROXY) {
+			$this->waitForHistoryCacheSizeError('discoveryrule.get', $itemids['lld.trap']);
+		}
 	}
 
 	/**
@@ -1239,6 +1245,65 @@ class testDataCollection extends CIntegrationTest {
 		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
 
 		$this->checkHistoryCacheFragmented(self::COMPONENT_SERVER, 'hc_frag_server_host', $itemids);
+	}
+
+
+	private function waitForHistoryCacheSizeError(string $method, string $itemid): void {
+		$this->callUntilDataIsPresent($method, ['itemids' => [$itemid], 'output' => ['state', 'error']], 30, 1,
+			static function ($response) {
+				return (int) $response['result'][0]['state'] === ITEM_STATE_NOTSUPPORTED
+					&& $response['result'][0]['error'] ===
+						'Value is too large for history cache. Increase HistoryCacheSize.';
+			});
+	}
+
+	public function historyCacheLogConfigurationProvider() {
+		$configuration = $this->historyCacheFullConfigurationProvider();
+		$configuration[self::COMPONENT_SERVER]['HistoryCacheSize'] = '128K';
+		$configuration[self::COMPONENT_PROXY]['HistoryCacheSize'] = '128K';
+
+		return $configuration;
+	}
+
+	/**
+	 * @required-components server, proxy
+	 * @configurationDataProvider historyCacheLogConfigurationProvider
+	 */
+	public function testDataCollection_historyCacheOversizedLog() {
+		if (!isset(self::$proxyid[self::HC_FULL_PROXY])) {
+			$response = $this->call('proxy.create', ['name' => self::HC_FULL_PROXY,
+				'operating_mode' => PROXY_OPERATING_MODE_ACTIVE]);
+			self::$proxyid[self::HC_FULL_PROXY] = $response['result']['proxyids'][0];
+		}
+
+		foreach ([self::COMPONENT_SERVER, self::COMPONENT_PROXY] as $component) {
+			$host = 'hc_log_'.$component.'_'.bin2hex(random_bytes(3));
+			$extra = $component === self::COMPONENT_PROXY
+				? ['monitored_by' => ZBX_MONITORED_BY_PROXY, 'proxyid' => self::$proxyid[self::HC_FULL_PROXY]]
+				: [];
+			$itemids = $this->createHistoryCacheFullHost($host, $extra);
+			$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
+			$this->waitForHistoryCacheFullHost($component, $host);
+
+			// 64K UTF-8 characters occupy 256K bytes, exceeding the minimum 128K history cache.
+			$this->sendHistoryCacheFullValues($component, $host,
+				['log.trap' => str_repeat("\xf0\x9f\x98\x80", 65536)]);
+			$this->waitForHistoryCacheSizeError('item.get', $itemids['log.trap']);
+			$this->assertEquals(0, CDBHelper::getCount('SELECT NULL FROM history_log WHERE itemid='.
+				$itemids['log.trap']));
+			$this->assertNull($this->checkHistoryCacheFullMarkers($component, $host, $itemids, 'oversized LOG', false));
+
+			$this->sendHistoryCacheFullValues($component, $host, ['log.trap' => 'recovered']);
+			$this->callUntilDataIsPresent('history.get', ['itemids' => [$itemids['log.trap']],
+				'history' => ITEM_VALUE_TYPE_LOG, 'output' => ['value']], 30, 1, static function ($response) {
+					return in_array('recovered', array_column($response['result'], 'value'), true);
+				});
+			$this->callUntilDataIsPresent('item.get', ['itemids' => [$itemids['log.trap']],
+				'output' => ['state', 'error']], 30, 1, static function ($response) {
+					return (int) $response['result'][0]['state'] === ITEM_STATE_NORMAL
+						&& $response['result'][0]['error'] === '';
+				});
+		}
 	}
 
 	public static function clearData(): void {

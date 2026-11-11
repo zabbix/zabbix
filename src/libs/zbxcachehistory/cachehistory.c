@@ -2350,6 +2350,63 @@ static void	dc_local_add_history_uint(zbx_uint64_t itemid, unsigned char item_va
 		item_value->value.value_uint = value_orig;
 }
 
+static void	dc_local_set_history_notsupported(dc_item_value_t *item_value, const char *error)
+{
+	item_value->item_value_type = ITEM_VALUE_TYPE_NONE;
+	item_value->value_type = ITEM_VALUE_TYPE_NONE;
+	item_value->state = ITEM_STATE_NOTSUPPORTED;
+	item_value->source.len = 0;
+
+	item_value->value.value_str.len = zbx_db_strlen_n(error, ZBX_ITEM_ERROR_LEN) + 1;
+	dc_string_buffer_realloc(item_value->value.value_str.len);
+	item_value->value.value_str.pvalue = string_values_offset;
+	memcpy(&string_values[string_values_offset], error, item_value->value.value_str.len);
+	string_values_offset += item_value->value.value_str.len;
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose: replace values that cannot fit in history cache with an error     *
+ *                                                                            *
+ * Return value: SUCCEED - the value fits in history cache                     *
+ *               FAIL    - the value was replaced with an error                *
+ *                                                                            *
+ ******************************************************************************/
+static int	dc_local_check_value_size(dc_item_value_t *item_value)
+{
+	zbx_uint64_t	size = zbx_shmem_required_chunk_size(sizeof(zbx_hc_data_t));
+
+	if (ITEM_STATE_NOTSUPPORTED == item_value->state || 0 != (item_value->flags & ZBX_DC_FLAG_LLD))
+	{
+		size += zbx_shmem_required_chunk_size(item_value->value.value_str.len);
+	}
+	else if (0 == (item_value->flags & ZBX_DC_FLAG_NOVALUE))
+	{
+		switch (item_value->value_type)
+		{
+			case ITEM_VALUE_TYPE_LOG:
+				size += zbx_shmem_required_chunk_size(sizeof(zbx_log_value_t));
+				size += zbx_shmem_required_chunk_size(item_value->source.len);
+				ZBX_FALLTHROUGH;
+			case ITEM_VALUE_TYPE_STR:
+			case ITEM_VALUE_TYPE_TEXT:
+			case ITEM_VALUE_TYPE_BIN:
+			case ITEM_VALUE_TYPE_JSON:
+				size += zbx_shmem_required_chunk_size(item_value->value.value_str.len);
+				break;
+		}
+	}
+
+	if (size <= hc_mem->total_size)
+		return SUCCEED;
+
+	item_value->flags &= ZBX_DC_FLAG_META;
+	dc_local_set_history_notsupported(item_value,
+			"Value is too large for history cache. Increase HistoryCacheSize.");
+
+	return FAIL;
+}
+
 static void	dc_local_add_history_text_bin_json_helper(unsigned char value_type, zbx_uint64_t itemid,
 		unsigned char item_value_type, const zbx_timespec_t *ts, const char *value_orig,
 		zbx_uint64_t lastlogsize, int mtime, unsigned char flags)
@@ -2395,6 +2452,9 @@ static void	dc_local_add_history_text_bin_json_helper(unsigned char value_type, 
 		}
 
 		item_value->value.value_str.len = zbx_db_strlen_n(value_orig, maxlen) + 1;
+		if (FAIL == dc_local_check_value_size(item_value))
+			return;
+
 		dc_string_buffer_realloc(item_value->value.value_str.len);
 
 		item_value->value.value_str.pvalue = string_values_offset;
@@ -2443,6 +2503,9 @@ static void	dc_local_add_history_log(zbx_uint64_t itemid, unsigned char item_val
 		item_value->source.len = 0;
 	}
 
+	if (FAIL == dc_local_check_value_size(item_value))
+		return;
+
 	if (0 != item_value->value.value_str.len + item_value->source.len)
 	{
 		dc_string_buffer_realloc(item_value->value.value_str.len + item_value->source.len);
@@ -2472,9 +2535,6 @@ static void	dc_local_add_history_notsupported(zbx_uint64_t itemid, const zbx_tim
 
 	item_value->itemid = itemid;
 	item_value->ts = *ts;
-	item_value->item_value_type = ITEM_VALUE_TYPE_NONE;
-	item_value->value_type = ITEM_VALUE_TYPE_NONE;
-	item_value->state = ITEM_STATE_NOTSUPPORTED;
 	item_value->flags = flags;
 
 	if (0 != (item_value->flags & ZBX_DC_FLAG_META))
@@ -2483,11 +2543,8 @@ static void	dc_local_add_history_notsupported(zbx_uint64_t itemid, const zbx_tim
 		item_value->mtime = mtime;
 	}
 
-	item_value->value.value_str.len = zbx_db_strlen_n(error, ZBX_ITEM_ERROR_LEN) + 1;
-	dc_string_buffer_realloc(item_value->value.value_str.len);
-	item_value->value.value_str.pvalue = string_values_offset;
-	memcpy(&string_values[string_values_offset], error, item_value->value.value_str.len);
-	string_values_offset += item_value->value.value_str.len;
+	dc_local_set_history_notsupported(item_value, error);
+	dc_local_check_value_size(item_value);
 }
 
 static void	dc_local_add_history_lld(zbx_uint64_t itemid, const zbx_timespec_t *ts, const char *value_orig)
@@ -2503,6 +2560,8 @@ static void	dc_local_add_history_lld(zbx_uint64_t itemid, const zbx_timespec_t *
 	item_value->value_type = ITEM_VALUE_TYPE_NONE;
 	item_value->flags = ZBX_DC_FLAG_LLD;
 	item_value->value.value_str.len = strlen(value_orig) + 1;
+	if (FAIL == dc_local_check_value_size(item_value))
+		return;
 
 	dc_string_buffer_realloc(item_value->value.value_str.len);
 	item_value->value.value_str.pvalue = string_values_offset;
@@ -3066,24 +3125,16 @@ static char	*hc_mem_value_str_dup(const dc_value_str_t *str)
  *                                                                            *
  * Purpose: clones string value into history data memory                      *
  *                                                                            *
- * Parameters: dst - [IN/OUT] a reference to the cloned value                 *
+ * Parameters: dst - [OUT] a reference to the cloned value                    *
  *             str - [IN] the string value to clone                           *
  *                                                                            *
- * Return value: SUCCESS - either there was no need to clone the string       *
- *                         (it was empty or already cloned) or the string was *
- *                          cloned successfully                               *
+ * Return value: SUCCESS - the string was empty or cloned successfully        *
  *               FAIL    - not enough memory                                  *
- *                                                                            *
- * Comments: This function can be called in loop with the same dst value      *
- *           until it finishes cloning string value.                          *
  *                                                                            *
  ******************************************************************************/
 static int	hc_clone_history_str_data(char **dst, const dc_value_str_t *str)
 {
 	if (0 == str->len)
-		return SUCCEED;
-
-	if (NULL != *dst)
 		return SUCCEED;
 
 	if (NULL != (*dst = hc_mem_value_str_dup(str)))
@@ -3096,26 +3147,22 @@ static int	hc_clone_history_str_data(char **dst, const dc_value_str_t *str)
  *                                                                            *
  * Purpose: clones log value into history data memory                         *
  *                                                                            *
- * Parameters: dst        - [IN/OUT] a reference to the cloned value          *
+ * Parameters: dst        - [OUT] a reference to the cloned value             *
  *             item_value - [IN] the log value to clone                       *
  *                                                                            *
  * Return value: SUCCESS - the log value was cloned successfully              *
  *               FAIL    - not enough memory                                  *
  *                                                                            *
- * Comments: This function can be called in loop with the same dst value      *
- *           until it finishes cloning log value.                             *
+ * Comments: On failure, the caller frees any partial allocations.            *
  *                                                                            *
  ******************************************************************************/
 static int	hc_clone_history_log_data(zbx_log_value_t **dst, const dc_item_value_t *item_value)
 {
-	if (NULL == *dst)
-	{
-		/* using realloc instead of malloc just to suppress 'not used' warning for realloc */
-		if (NULL == (*dst = (zbx_log_value_t *)__hc_shmem_realloc_func(NULL, sizeof(zbx_log_value_t))))
-			return FAIL;
+	/* using realloc instead of malloc just to suppress 'not used' warning for realloc */
+	if (NULL == (*dst = (zbx_log_value_t *)__hc_shmem_realloc_func(NULL, sizeof(zbx_log_value_t))))
+		return FAIL;
 
-		memset(*dst, 0, sizeof(zbx_log_value_t));
-	}
+	memset(*dst, 0, sizeof(zbx_log_value_t));
 
 	if (SUCCEED != hc_clone_history_str_data(&(*dst)->value, &item_value->value.value_str))
 		return FAIL;
@@ -3134,7 +3181,7 @@ static int	hc_clone_history_log_data(zbx_log_value_t **dst, const dc_item_value_
  *                                                                            *
  * Purpose: clones item value from local cache into history cache             *
  *                                                                            *
- * Parameters: data       - [IN/OUT] a reference to the cloned value          *
+ * Parameters: data       - [OUT] a reference to the cloned value             *
  *             item_value - [IN] the item value                               *
  *                                                                            *
  * Return value: SUCCESS - the item value was cloned successfully             *
@@ -3146,19 +3193,16 @@ static int	hc_clone_history_log_data(zbx_log_value_t **dst, const dc_item_value_
  ******************************************************************************/
 static int	hc_clone_history_data(zbx_hc_data_t **data, const dc_item_value_t *item_value)
 {
-	if (NULL == *data)
-	{
-		if (NULL == (*data = (zbx_hc_data_t *)__hc_shmem_malloc_func(NULL, sizeof(zbx_hc_data_t))))
-			return FAIL;
+	if (NULL == (*data = (zbx_hc_data_t *)__hc_shmem_malloc_func(NULL, sizeof(zbx_hc_data_t))))
+		return FAIL;
 
-		memset(*data, 0, sizeof(zbx_hc_data_t));
+	memset(*data, 0, sizeof(zbx_hc_data_t));
 
-		(*data)->state = item_value->state;
-		(*data)->ts = item_value->ts;
-		(*data)->flags = item_value->flags;
-		(*data)->value_type = (0 != (ZBX_DC_FLAG_LLD & item_value->flags) ? ITEM_VALUE_TYPE_TEXT :
-				item_value->value_type);
-	}
+	(*data)->state = item_value->state;
+	(*data)->ts = item_value->ts;
+	(*data)->flags = item_value->flags;
+	(*data)->value_type = (0 != (ZBX_DC_FLAG_LLD & item_value->flags) ? ITEM_VALUE_TYPE_TEXT :
+			item_value->value_type);
 
 	if (0 != (ZBX_DC_FLAG_META & item_value->flags))
 	{
@@ -3336,51 +3380,6 @@ void	zbx_hc_log_high_cache_usage(zbx_vector_uint64_pair_t *items)
 
 /******************************************************************************
  *                                                                            *
- * Purpose: replace values that cannot fit in history cache with an error     *
- *                                                                            *
- ******************************************************************************/
-static void	hc_check_value_size(dc_item_value_t *item_value)
-{
-	zbx_uint64_t	size = zbx_shmem_required_chunk_size(sizeof(zbx_hc_data_t));
-	const char	*error = "Value is too large for history cache. Increase HistoryCacheSize.";
-
-	if (ITEM_STATE_NOTSUPPORTED == item_value->state || 0 != (item_value->flags & ZBX_DC_FLAG_LLD))
-	{
-		size += zbx_shmem_required_chunk_size(item_value->value.value_str.len);
-	}
-	else if (0 == (item_value->flags & ZBX_DC_FLAG_NOVALUE))
-	{
-		switch (item_value->value_type)
-		{
-			case ITEM_VALUE_TYPE_LOG:
-				size += zbx_shmem_required_chunk_size(sizeof(zbx_log_value_t));
-				size += zbx_shmem_required_chunk_size(item_value->source.len);
-				ZBX_FALLTHROUGH;
-			case ITEM_VALUE_TYPE_STR:
-			case ITEM_VALUE_TYPE_TEXT:
-			case ITEM_VALUE_TYPE_BIN:
-			case ITEM_VALUE_TYPE_JSON:
-				size += zbx_shmem_required_chunk_size(item_value->value.value_str.len);
-				break;
-		}
-	}
-
-	if (size <= hc_mem->total_size)
-		return;
-
-	item_value->value.value_str.len = strlen(error) + 1;
-	dc_string_buffer_realloc(item_value->value.value_str.len);
-	memcpy(string_values + string_values_offset, error, item_value->value.value_str.len);
-	item_value->value.value_str.pvalue = string_values_offset;
-	string_values_offset += item_value->value.value_str.len;
-	item_value->state = ITEM_STATE_NOTSUPPORTED;
-	item_value->value_type = ITEM_VALUE_TYPE_NONE;
-	item_value->item_value_type = ITEM_VALUE_TYPE_NONE;
-	item_value->flags &= ZBX_DC_FLAG_META;
-}
-
-/******************************************************************************
- *                                                                            *
  * Purpose: adds item values to the history cache                             *
  *                                                                            *
  * Parameters: values     - [IN] the item values to add                       *
@@ -3421,8 +3420,6 @@ static void	hc_add_item_values(dc_item_value_t *values, int values_num)
 				continue;
 			}
 		}
-
-		hc_check_value_size(item_value);
 
 		if (SUCCEED != hc_clone_history_data(&data, item_value))
 		{
