@@ -5,7 +5,7 @@ display_help()
 	printf "  %-16s %s\n" "-d|--db" "Prefix of index, template and pipeline names ($ES_DB)"
 	printf "  %-16s %s\n" "-S|--shards" "Number of primary shards ($ES_SHARDS)"
 	printf "  %-16s %s\n" "-r|--replicas" "Number of replicas ($ES_REPLICAS)"
-	printf "  %-16s %s\n" "-p|--print" "Print the requests instead of sending them"
+	printf "  %-16s %s\n" "-n|--dry-run" "Print the requests instead of sending them"
 	printf "  %-16s %s\n" "-h|--help" "Help message"
 
 	exit 2
@@ -19,7 +19,7 @@ ES_DB=""
 ES_SHARDS=1
 ES_REPLICAS=1
 
-ES_PRINT=""
+ES_DRY_RUN=""
 
 if [ $# -eq 0 ]; then
 	display_help
@@ -43,8 +43,8 @@ while [ $# -gt 0 ]; do
 		shift
 		ES_REPLICAS=$1
 		;;
-	-p|--print)
-		ES_PRINT=1
+	-n|--dry-run)
+		ES_DRY_RUN=1
 		;;
 	-h|--help)
 		display_help
@@ -57,7 +57,7 @@ while [ $# -gt 0 ]; do
 	shift
 done
 
-if [ -z "$ES_PRINT" ] && ! curl --version > /dev/null 2>&1; then
+if [ -z "$ES_DRY_RUN" ] && ! curl --version > /dev/null 2>&1; then
 	echo "This script requires curl command utility"
 	exit 1
 fi
@@ -88,7 +88,7 @@ ES_CURL_OPTS=(-H 'Content-Type: application/json')
 
 es_put()
 {
-	if [ -n "$ES_PRINT" ]; then
+	if [ -n "$ES_DRY_RUN" ]; then
 		echo "PUT $1"
 		cat
 		echo
