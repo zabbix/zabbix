@@ -53,7 +53,7 @@ class testFormMapSharing extends CWebTest {
 	const ITEM_2 = 'item2';
 	const TRIGGER_1 = 'trigger1';
 	const TRIGGER_2 = 'trigger2';
-	const USER_NO_PERMISSIONS = 'User_with_no_permissions';
+	const USER_NO_PERMISSIONS = 'user_with_no_permissions';
 	const USER_PERMISSIONS_1 = 'user_with_read_permissions_to_1_group';
 	const USER_PERMISSIONS_2 = 'user_with_read_permissions_to_both_groups';
 	const USER_PERMISSIONS_3 = 'user_with_write_permissions_to_1_group';
