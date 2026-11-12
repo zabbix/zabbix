@@ -1134,7 +1134,7 @@ class testFormMapSharing extends CWebTest {
 		 * all elements are available, not available, and both types are present.
 		 */
 		if (array_key_exists('screenshot', $data)) {
-			$this->assertScreenshot($this->query('class:map-elements')->one(), 'map_view_screenshot'.$data['username']);
+			$this->assertScreenshot($this->query('class:map-elements')->one(), 'map_view_'.$data['username']);
 		}
 
 		// Unavailable elements have 'unavailable=1' parameter in the icon link.
