@@ -53,11 +53,11 @@ class testFormMapSharing extends CWebTest {
 	const ITEM_2 = 'item2';
 	const TRIGGER_1 = 'trigger1';
 	const TRIGGER_2 = 'trigger2';
-	const USER_NO_PERMISSIONS = 'User with no permissions';
-	const USER_PERMISSIONS_1 = 'User with read permissions to 1 group';
-	const USER_PERMISSIONS_2 = 'User with read permissions to both groups';
-	const USER_PERMISSIONS_3 = 'User with write permissions to 1 group';
-	const USER_PERMISSIONS_4 = 'User with write permissions to both groups';
+	const USER_NO_PERMISSIONS = 'User_with_no_permissions';
+	const USER_PERMISSIONS_1 = 'user_with_read_permissions_to_1_group';
+	const USER_PERMISSIONS_2 = 'user_with_read_permissions_to_both_groups';
+	const USER_PERMISSIONS_3 = 'user_with_write_permissions_to_1_group';
+	const USER_PERMISSIONS_4 = 'user_with_write_permissions_to_both_groups';
 	const USER_ADMIN = 'Admin with read permissions to 1 group';
 	const USER_PASSWORD = '#!password1234563!#';
 	const MAP_PUBLIC = 'Public map - all components';
@@ -296,7 +296,7 @@ class testFormMapSharing extends CWebTest {
 			[
 				'name' => self::MAP_PUBLIC_ONE_GROUP,
 				'width' => 1000,
-				'height' => 1000,
+				'height' => 800,
 				'private' => PUBLIC_SHARING,
 				'selements' => [
 					[
@@ -433,7 +433,7 @@ class testFormMapSharing extends CWebTest {
 			[
 				'name' => self::MAP_PUBLIC,
 				'width' => 1000,
-				'height' => 1000,
+				'height' => 800,
 				'private' => PUBLIC_SHARING,
 				'selements' => $map_elements
 			],
@@ -441,7 +441,7 @@ class testFormMapSharing extends CWebTest {
 			[
 				'name' => self::MAP_GROUPS_WRITE,
 				'width' => 1000,
-				'height' => 1000,
+				'height' => 800,
 				'userGroups' => [
 					[
 						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_1],
@@ -466,7 +466,7 @@ class testFormMapSharing extends CWebTest {
 			[
 				'name' => self::MAP_USERS_WRITE,
 				'width' => 1000,
-				'height' => 1000,
+				'height' => 800,
 				'users' => [
 					[
 						'userid' => self::$userids[self::USER_NO_PERMISSIONS],
@@ -495,7 +495,7 @@ class testFormMapSharing extends CWebTest {
 			[
 				'name' => self::MAP_USERS_READ,
 				'width' => 1000,
-				'height' => 1000,
+				'height' => 800,
 				'users' => [
 					[
 						'userid' => self::$userids[self::USER_NO_PERMISSIONS],
@@ -524,7 +524,7 @@ class testFormMapSharing extends CWebTest {
 			[
 				'name' => self::MAP_GROUPS_READ,
 				'width' => 1000,
-				'height' => 1000,
+				'height' => 800,
 				'userGroups' => [
 					[
 						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_1],
@@ -549,7 +549,7 @@ class testFormMapSharing extends CWebTest {
 			[
 				'name' => self::MAP_PUBLIC_ONE_GROUP_WRITE,
 				'width' => 1000,
-				'height' => 1000,
+				'height' => 800,
 				'private' => PUBLIC_SHARING,
 				'userGroups' => [
 					[
@@ -606,7 +606,7 @@ class testFormMapSharing extends CWebTest {
 			[
 				'name' => self::MAP_PUBLIC_NO_IMAGE,
 				'width' => 1000,
-				'height' => 1000,
+				'height' => 800,
 				'private' => PUBLIC_SHARING,
 				'selements' => [
 					[
@@ -642,7 +642,7 @@ class testFormMapSharing extends CWebTest {
 			[
 				'name' => self::MAP_PRIVATE_NO_IMAGE,
 				'width' => 1000,
-				'height' => 1000,
+				'height' => 800,
 				'users' => [
 					[
 						'userid' => self::$userids[self::USER_NO_PERMISSIONS],
@@ -699,7 +699,7 @@ class testFormMapSharing extends CWebTest {
 			[
 				'name' => self::MAP_LINK_TRIGGER,
 				'width' => 1000,
-				'height' => 1000,
+				'height' => 800,
 				'userGroups' => [
 					[
 						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_1],
@@ -755,7 +755,7 @@ class testFormMapSharing extends CWebTest {
 			[
 				'name' => self::MAP_LINK_ITEM,
 				'width' => 1000,
-				'height' => 1000,
+				'height' => 800,
 				'userGroups' => [
 					[
 						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_1],
@@ -1134,7 +1134,7 @@ class testFormMapSharing extends CWebTest {
 		 * all elements are available, not available, and both types are present.
 		 */
 		if (array_key_exists('screenshot', $data)) {
-			$this->assertScreenshot($this->query('class:map-elements')->one());
+			$this->assertScreenshot($this->query('class:map-elements')->one(), 'map_view_screenshot'.$data['username']);
 		}
 
 		// Unavailable elements have 'unavailable=1' parameter in the icon link.
