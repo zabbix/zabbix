@@ -702,7 +702,9 @@ $ZBX_SERVER_TLS[\'CERTIFICATE_SUBJECT\'] = \''.addcslashes($this->config['ZBX_SE
 				));
 			}
 
-			$provider += ['db' => ''];
+			if ($provider['provider'] === ZBX_HISTORY_SOURCE_ELASTIC) {
+				$provider += ['db' => ''];
+			}
 
 			$provider['url'] = rtrim($provider['url'], '/');
 			$provider['types'] = array_keys(array_intersect(self::VALUE_TYPE_CONFIG_NAME, $provider['types']));

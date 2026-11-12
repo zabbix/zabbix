@@ -42,6 +42,10 @@ Parameters:
 Example:
 ./history_all.sh -s http://localhost:9200
 
+It is recommended to use a unique prefix (for example zabbix_), so that the
+names do not clash with other indexes, index templates and pipelines in
+Elasticsearch.
+
 The json index parses the values with the json-parse ingest pipeline, which
 is set as the default pipeline of the index (with date_index=1 json-pipeline
 calls it before routing the values). JSON objects are stored in the
