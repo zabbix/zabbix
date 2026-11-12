@@ -42,12 +42,13 @@ class testFormMapSharing extends CWebTest {
 	const USER_GROUP_PERMISSIONS_2 = 'Group with read permissions to both host groups';
 	const USER_GROUP_PERMISSIONS_3 = 'Group with write permissions to one host group';
 	const USER_GROUP_PERMISSIONS_4 = 'Group with write permissions to both host groups';
-	const ROLE_USER = 'Guest role with API access';
+	const ROLE_USER = 'User role with API access';
 	const ROLE_ADMIN = 'Admin type';
 	const HOST_GROUP_1 = 'Host group for map permission check 1';
 	const HOST_GROUP_2 = 'Host group for map permission check 2';
 	const HOST_1 = 'mapsharing1';
 	const HOST_2 = 'mapsharing2';
+	const HOST_3 = 'Host with 2 groups';
 	const ITEM_1 = 'item1';
 	const ITEM_2 = 'item2';
 	const TRIGGER_1 = 'trigger1';
@@ -57,6 +58,7 @@ class testFormMapSharing extends CWebTest {
 	const USER_PERMISSIONS_2 = 'User with read permissions to both groups';
 	const USER_PERMISSIONS_3 = 'User with write permissions to 1 group';
 	const USER_PERMISSIONS_4 = 'User with write permissions to both groups';
+	const USER_ADMIN = 'Admin with read permissions to 1 group';
 	const USER_PASSWORD = '#!password1234563!#';
 	const MAP_PUBLIC = 'Public map - all components';
 	const MAP_GROUPS_WRITE = 'Private map - all components, write permissions user groups';
@@ -67,6 +69,8 @@ class testFormMapSharing extends CWebTest {
 	const MAP_PUBLIC_ONE_GROUP_WRITE = 'Public map with one host group - write permissions';
 	const MAP_PUBLIC_NO_IMAGE = 'Public map without image - first host group';
 	const MAP_PRIVATE_NO_IMAGE = 'Private map without image - second host group';
+	const MAP_LINK_TRIGGER = 'Private map - first host group, link trigger of second host group';
+	const MAP_LINK_ITEM = 'Private map - first host group, link item of second host group';
 
 	protected static $hostgroupids;
 	protected static $hostids;
@@ -74,6 +78,7 @@ class testFormMapSharing extends CWebTest {
 	protected static $roleids;
 	protected static $userids;
 	protected static $triggerids;
+	protected static $itemids;
 	protected static $sysmapids;
 	protected static $selementids;
 	protected static $image_selementids;
@@ -95,13 +100,28 @@ class testFormMapSharing extends CWebTest {
 			[
 				'host' => self::HOST_1,
 				'groups' => [
-					'groupid' => self::$hostgroupids[self::HOST_GROUP_1]
+					[
+						'groupid' => self::$hostgroupids[self::HOST_GROUP_1]
+					]
 				]
 			],
 			[
 				'host' => self::HOST_2,
 				'groups' => [
-					'groupid' => self::$hostgroupids[self::HOST_GROUP_2]
+					[
+						'groupid' => self::$hostgroupids[self::HOST_GROUP_2]
+					]
+				]
+			],
+			[
+				'host' => self::HOST_3,
+				'groups' => [
+					[
+						'groupid' => self::$hostgroupids[self::HOST_GROUP_1]
+					],
+					[
+						'groupid' => self::$hostgroupids[self::HOST_GROUP_2]
+					]
 				]
 			]
 		]);
@@ -117,13 +137,14 @@ class testFormMapSharing extends CWebTest {
 				'hostid' => self::$hostids[self::HOST_1]
 			],
 			[
-				'name' => self::ITEM_1,
+				'name' => self::ITEM_2,
 				'type' => ITEM_TYPE_TRAPPER,
 				'key_' => 'mapsharing2',
 				'value_type' => 0,
 				'hostid' => self::$hostids[self::HOST_2]
 			]
 		]);
+		self::$itemids = CDataHelper::getIds('name');
 
 		// Create triggers.
 		CDataHelper::call('trigger.create', [
@@ -254,6 +275,16 @@ class testFormMapSharing extends CWebTest {
 						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_4]
 					]
 				]
+			],
+			[
+				'username' => self::USER_ADMIN,
+				'passwd' => self::USER_PASSWORD,
+				'roleid' => self::$roleids[self::ROLE_ADMIN],
+				'usrgrps' => [
+					[
+						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_1]
+					]
+				]
 			]
 		]);
 		self::$userids = CDataHelper::getIds('username');
@@ -269,7 +300,6 @@ class testFormMapSharing extends CWebTest {
 				'private' => PUBLIC_SHARING,
 				'selements' => [
 					[
-						'selementid' => 24,
 						'x' => 100,
 						'y' => 100,
 						'elements' => [
@@ -279,7 +309,6 @@ class testFormMapSharing extends CWebTest {
 						'iconid_off' => 151
 					],
 					[
-						'selementid' => 25,
 						'x' => 100,
 						'y' => 400,
 						'elements' => [
@@ -289,7 +318,6 @@ class testFormMapSharing extends CWebTest {
 						'iconid_off' => 167
 					],
 					[
-						'selementid' => 26,
 						'x' => 300,
 						'y' => 200,
 						'elements' => [
@@ -299,40 +327,106 @@ class testFormMapSharing extends CWebTest {
 						'iconid_off' => 127
 					],
 					[
-						'selementid' => 27,
 						'x' => 600,
 						'y' => 50,
 						'elementtype' => SYSMAP_ELEMENT_TYPE_IMAGE,
 						'iconid_off' => 67
-					]
-				],
-				'links' => [
-					[
-						'selementid1' => 24,
-						'selementid2' => 25
 					],
 					[
-						'selementid1' => 24,
-						'selementid2' => 26
-					],
-					[
-						'selementid1' => 24,
-						'selementid2' => 27
-					]
-				],
-				'shapes' => [
-					[
-						'type' => SYSMAP_SHAPE_TYPE_RECTANGLE,
-						'x' => 20,
-						'y' => 20,
-						'width' => 960,
-						'height' => 700,
-						'border_type' => SYSMAP_SHAPE_BORDER_TYPE_SOLID
+						'x' => 600,
+						'y' => 400,
+						'elements' => [
+							['hostid' => self::$hostids[self::HOST_3]]
+						],
+						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST,
+						'iconid_off' => 151
 					]
 				]
 			]
 		]);
 		$submapid = CDataHelper::getIds('name')[self::MAP_PUBLIC_ONE_GROUP];
+
+		// Elements, that will be created for the maps:
+		$map_elements = [
+			[
+				'x' => 100,
+				'y' => 100,
+				'elements' => [
+					['hostid' => self::$hostids[self::HOST_1]]
+				],
+				'elementtype' => SYSMAP_ELEMENT_TYPE_HOST,
+				'iconid_off' => 151
+			],
+			[
+				'x' => 800,
+				'y' => 400,
+				'elements' => [
+					['hostid' => self::$hostids[self::HOST_2]]
+				],
+				'elementtype' => SYSMAP_ELEMENT_TYPE_HOST,
+				'iconid_off' => 151
+			],
+			[
+				'x' => 100,
+				'y' => 400,
+				'elements' => [
+					['triggerid' => self::$triggerids[self::TRIGGER_1]]
+				],
+				'elementtype' => SYSMAP_ELEMENT_TYPE_TRIGGER,
+				'iconid_off' => 167
+			],
+			[
+				'x' => 800,
+				'y' => 100,
+				'elements' => [
+					['triggerid' => self::$triggerids[self::TRIGGER_2]]
+				],
+				'elementtype' => SYSMAP_ELEMENT_TYPE_TRIGGER,
+				'iconid_off' => 167
+			],
+			[
+				'x' => 300,
+				'y' => 200,
+				'elements' => [
+					['groupid' => self::$hostgroupids[self::HOST_GROUP_1]]
+				],
+				'elementtype' => SYSMAP_ELEMENT_TYPE_HOST_GROUP,
+				'iconid_off' => 127
+			],
+			[
+				'x' => 600,
+				'y' => 250,
+				'elements' => [
+					['groupid' => self::$hostgroupids[self::HOST_GROUP_2]]
+				],
+				'elementtype' => SYSMAP_ELEMENT_TYPE_HOST_GROUP,
+				'iconid_off' => 127
+			],
+			[
+				'x' => 600,
+				'y' => 50,
+				'elementtype' => SYSMAP_ELEMENT_TYPE_IMAGE,
+				'iconid_off' => 67
+			],
+			[
+				'x' => 300,
+				'y' => 650,
+				'elements' => [
+					['sysmapid' => $submapid]
+				],
+				'elementtype' => SYSMAP_ELEMENT_TYPE_MAP,
+				'iconid_off' => 117
+			],
+			[
+				'x' => 600,
+				'y' => 400,
+				'elements' => [
+					['hostid' => self::$hostids[self::HOST_3]]
+				],
+				'elementtype' => SYSMAP_ELEMENT_TYPE_HOST,
+				'iconid_off' => 151
+			]
+		];
 
 		CDataHelper::call('map.create', [
 			// Map with all elements and both host groups.
@@ -341,117 +435,7 @@ class testFormMapSharing extends CWebTest {
 				'width' => 1000,
 				'height' => 1000,
 				'private' => PUBLIC_SHARING,
-				'selements' => [
-					[
-						'selementid' => 1,
-						'x' => 100,
-						'y' => 100,
-						'elements' => [
-							['hostid' => self::$hostids[self::HOST_1]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST,
-						'iconid_off' => 151
-					],
-					[
-						'selementid' => 2,
-						'x' => 800,
-						'y' => 400,
-						'elements' => [
-							['hostid' => self::$hostids[self::HOST_2]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST,
-						'iconid_off' => 151
-					],
-					[
-						'selementid' => 3,
-						'x' => 100,
-						'y' => 400,
-						'elements' => [
-							['triggerid' => self::$triggerids[self::TRIGGER_1]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_TRIGGER,
-						'iconid_off' => 167
-					],
-					[
-						'selementid' => 4,
-						'x' => 800,
-						'y' => 100,
-						'elements' => [
-							['triggerid' => self::$triggerids[self::TRIGGER_2]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_TRIGGER,
-						'iconid_off' => 167
-					],
-					[
-						'selementid' => 5,
-						'x' => 300,
-						'y' => 200,
-						'elements' => [
-							['groupid' => self::$hostgroupids[self::HOST_GROUP_1]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST_GROUP,
-						'iconid_off' => 127
-					],
-					[
-						'selementid' => 6,
-						'x' => 600,
-						'y' => 250,
-						'elements' => [
-							['groupid' => self::$hostgroupids[self::HOST_GROUP_2]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST_GROUP,
-						'iconid_off' => 127
-					],
-					[
-						'selementid' => 7,
-						'x' => 600,
-						'y' => 50,
-						'elementtype' => SYSMAP_ELEMENT_TYPE_IMAGE,
-						'iconid_off' => 67
-					],
-					[
-						'selementid' => 8,
-						'x' => 300,
-						'y' => 650,
-						'elements' => [
-							['sysmapid' => $submapid]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_MAP,
-						'iconid_off' => 117
-					]
-				],
-				'links' => [
-					[
-						'selementid1' => 1,
-						'selementid2' => 3
-					],
-					[
-						'selementid1' => 2,
-						'selementid2' => 4
-					],
-					[
-						'selementid1' => 3,
-						'selementid2' => 5
-					],
-					[
-						'selementid1' => 5,
-						'selementid2' => 7
-					],
-					[
-						'selementid1' => 6,
-						'selementid2' => 8
-					]
-				],
-				'shapes' => [
-					[
-						'type' => SYSMAP_SHAPE_TYPE_RECTANGLE,
-						'x' => 20,
-						'y' => 20,
-						'width' => 960,
-						'height' => 700,
-						'border_type' => SYSMAP_SHAPE_BORDER_TYPE_SOLID
-					]
-				]
+				'selements' => $map_elements
 			],
 			// Private map with all elements and both host groups, group write permissions.
 			[
@@ -476,117 +460,7 @@ class testFormMapSharing extends CWebTest {
 						'permission' => PERM_READ_WRITE
 					]
 				],
-				'selements' => [
-					[
-						'selementid' => 9,
-						'x' => 100,
-						'y' => 100,
-						'elements' => [
-							['hostid' => self::$hostids[self::HOST_1]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST,
-						'iconid_off' => 151
-					],
-					[
-						'selementid' => 10,
-						'x' => 800,
-						'y' => 400,
-						'elements' => [
-							['hostid' => self::$hostids[self::HOST_2]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST,
-						'iconid_off' => 151
-					],
-					[
-						'selementid' => 11,
-						'x' => 100,
-						'y' => 400,
-						'elements' => [
-							['triggerid' => self::$triggerids[self::TRIGGER_1]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_TRIGGER,
-						'iconid_off' => 167
-					],
-					[
-						'selementid' => 12,
-						'x' => 800,
-						'y' => 100,
-						'elements' => [
-							['triggerid' => self::$triggerids[self::TRIGGER_2]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_TRIGGER,
-						'iconid_off' => 167
-					],
-					[
-						'selementid' => 13,
-						'x' => 300,
-						'y' => 200,
-						'elements' => [
-							['groupid' => self::$hostgroupids[self::HOST_GROUP_1]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST_GROUP,
-						'iconid_off' => 127
-					],
-					[
-						'selementid' => 14,
-						'x' => 600,
-						'y' => 250,
-						'elements' => [
-							['groupid' => self::$hostgroupids[self::HOST_GROUP_2]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST_GROUP,
-						'iconid_off' => 127
-					],
-					[
-						'selementid' => 15,
-						'x' => 600,
-						'y' => 50,
-						'elementtype' => SYSMAP_ELEMENT_TYPE_IMAGE,
-						'iconid_off' => 67
-					],
-					[
-						'selementid' => 16,
-						'x' => 300,
-						'y' => 650,
-						'elements' => [
-							['sysmapid' => $submapid]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_MAP,
-						'iconid_off' => 117
-					]
-				],
-				'links' => [
-					[
-						'selementid1' => 9,
-						'selementid2' => 11
-					],
-					[
-						'selementid1' => 10,
-						'selementid2' => 12
-					],
-					[
-						'selementid1' => 11,
-						'selementid2' => 13
-					],
-					[
-						'selementid1' => 12,
-						'selementid2' => 14
-					],
-					[
-						'selementid1' => 13,
-						'selementid2' => 16
-					]
-				],
-				'shapes' => [
-					[
-						'type' => SYSMAP_SHAPE_TYPE_RECTANGLE,
-						'x' => 20,
-						'y' => 20,
-						'width' => 960,
-						'height' => 700,
-						'border_type' => SYSMAP_SHAPE_BORDER_TYPE_SOLID
-					]
-				]
+				'selements' => $map_elements
 			],
 			// Private map with all elements and both host groups, user write permissions.
 			[
@@ -615,117 +489,7 @@ class testFormMapSharing extends CWebTest {
 						'permission' => PERM_READ_WRITE
 					]
 				],
-				'selements' => [
-					[
-						'selementid' => 17,
-						'x' => 100,
-						'y' => 100,
-						'elements' => [
-							['hostid' => self::$hostids[self::HOST_1]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST,
-						'iconid_off' => 151
-					],
-					[
-						'selementid' => 18,
-						'x' => 800,
-						'y' => 400,
-						'elements' => [
-							['hostid' => self::$hostids[self::HOST_2]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST,
-						'iconid_off' => 151
-					],
-					[
-						'selementid' => 19,
-						'x' => 100,
-						'y' => 400,
-						'elements' => [
-							['triggerid' => self::$triggerids[self::TRIGGER_1]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_TRIGGER,
-						'iconid_off' => 167
-					],
-					[
-						'selementid' => 20,
-						'x' => 800,
-						'y' => 100,
-						'elements' => [
-							['triggerid' => self::$triggerids[self::TRIGGER_2]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_TRIGGER,
-						'iconid_off' => 167
-					],
-					[
-						'selementid' => 21,
-						'x' => 300,
-						'y' => 200,
-						'elements' => [
-							['groupid' => self::$hostgroupids[self::HOST_GROUP_1]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST_GROUP,
-						'iconid_off' => 127
-					],
-					[
-						'selementid' => 22,
-						'x' => 600,
-						'y' => 250,
-						'elements' => [
-							['groupid' => self::$hostgroupids[self::HOST_GROUP_2]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST_GROUP,
-						'iconid_off' => 127
-					],
-					[
-						'selementid' => 23,
-						'x' => 600,
-						'y' => 50,
-						'elementtype' => SYSMAP_ELEMENT_TYPE_IMAGE,
-						'iconid_off' => 67
-					],
-					[
-						'selementid' => 24,
-						'x' => 300,
-						'y' => 650,
-						'elements' => [
-							['sysmapid' => $submapid]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_MAP,
-						'iconid_off' => 117
-					]
-				],
-				'links' => [
-					[
-						'selementid1' => 17,
-						'selementid2' => 19
-					],
-					[
-						'selementid1' => 18,
-						'selementid2' => 20
-					],
-					[
-						'selementid1' => 19,
-						'selementid2' => 21
-					],
-					[
-						'selementid1' => 20,
-						'selementid2' => 22
-					],
-					[
-						'selementid1' => 21,
-						'selementid2' => 23
-					]
-				],
-				'shapes' => [
-					[
-						'type' => SYSMAP_SHAPE_TYPE_RECTANGLE,
-						'x' => 20,
-						'y' => 20,
-						'width' => 960,
-						'height' => 700,
-						'border_type' => SYSMAP_SHAPE_BORDER_TYPE_SOLID
-					]
-				]
+				'selements' => $map_elements
 			],
 			// Private map with all elements and both host groups, user read permissions.
 			[
@@ -754,117 +518,7 @@ class testFormMapSharing extends CWebTest {
 						'permission' => PERM_READ
 					]
 				],
-				'selements' => [
-					[
-						'selementid' => 29,
-						'x' => 100,
-						'y' => 100,
-						'elements' => [
-							['hostid' => self::$hostids[self::HOST_1]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST,
-						'iconid_off' => 151
-					],
-					[
-						'selementid' => 30,
-						'x' => 800,
-						'y' => 400,
-						'elements' => [
-							['hostid' => self::$hostids[self::HOST_2]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST,
-						'iconid_off' => 151
-					],
-					[
-						'selementid' => 31,
-						'x' => 100,
-						'y' => 400,
-						'elements' => [
-							['triggerid' => self::$triggerids[self::TRIGGER_1]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_TRIGGER,
-						'iconid_off' => 167
-					],
-					[
-						'selementid' => 32,
-						'x' => 800,
-						'y' => 100,
-						'elements' => [
-							['triggerid' => self::$triggerids[self::TRIGGER_2]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_TRIGGER,
-						'iconid_off' => 167
-					],
-					[
-						'selementid' => 33,
-						'x' => 300,
-						'y' => 200,
-						'elements' => [
-							['groupid' => self::$hostgroupids[self::HOST_GROUP_1]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST_GROUP,
-						'iconid_off' => 127
-					],
-					[
-						'selementid' => 34,
-						'x' => 600,
-						'y' => 250,
-						'elements' => [
-							['groupid' => self::$hostgroupids[self::HOST_GROUP_2]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST_GROUP,
-						'iconid_off' => 127
-					],
-					[
-						'selementid' => 35,
-						'x' => 600,
-						'y' => 50,
-						'elementtype' => SYSMAP_ELEMENT_TYPE_IMAGE,
-						'iconid_off' => 67
-					],
-					[
-						'selementid' => 36,
-						'x' => 300,
-						'y' => 650,
-						'elements' => [
-							['sysmapid' => $submapid]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_MAP,
-						'iconid_off' => 117
-					]
-				],
-				'links' => [
-					[
-						'selementid1' => 29,
-						'selementid2' => 31
-					],
-					[
-						'selementid1' => 30,
-						'selementid2' => 32
-					],
-					[
-						'selementid1' => 31,
-						'selementid2' => 33
-					],
-					[
-						'selementid1' => 34,
-						'selementid2' => 35
-					],
-					[
-						'selementid1' => 34,
-						'selementid2' => 36
-					]
-				],
-				'shapes' => [
-					[
-						'type' => SYSMAP_SHAPE_TYPE_RECTANGLE,
-						'x' => 20,
-						'y' => 20,
-						'width' => 960,
-						'height' => 700,
-						'border_type' => SYSMAP_SHAPE_BORDER_TYPE_SOLID
-					]
-				]
+				'selements' => $map_elements
 			],
 			// Private map with all elements and both host groups, group read permissions.
 			[
@@ -889,115 +543,9 @@ class testFormMapSharing extends CWebTest {
 						'permission' => PERM_READ
 					]
 				],
-				'selements' => [
-					[
-						'selementid' => 37,
-						'x' => 100,
-						'y' => 100,
-						'elements' => [
-							['hostid' => self::$hostids[self::HOST_1]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST,
-						'iconid_off' => 151
-					],
-					[
-						'selementid' => 38,
-						'x' => 800,
-						'y' => 400,
-						'elements' => [
-							['hostid' => self::$hostids[self::HOST_2]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST,
-						'iconid_off' => 151
-					],
-					[
-						'selementid' => 39,
-						'x' => 100,
-						'y' => 400,
-						'elements' => [
-							['triggerid' => self::$triggerids[self::TRIGGER_1]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_TRIGGER,
-						'iconid_off' => 167
-					],
-					[
-						'selementid' => 40,
-						'x' => 800,
-						'y' => 100,
-						'elements' => [
-							['triggerid' => self::$triggerids[self::TRIGGER_2]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_TRIGGER,
-						'iconid_off' => 167
-					],
-					[
-						'selementid' => 41,
-						'x' => 300,
-						'y' => 200,
-						'elements' => [
-							['groupid' => self::$hostgroupids[self::HOST_GROUP_1]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST_GROUP,
-						'iconid_off' => 127
-					],
-					[
-						'selementid' => 42,
-						'x' => 600,
-						'y' => 250,
-						'elements' => [
-							['groupid' => self::$hostgroupids[self::HOST_GROUP_2]]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST_GROUP,
-						'iconid_off' => 127
-					],
-					[
-						'selementid' => 43,
-						'x' => 600,
-						'y' => 50,
-						'elementtype' => SYSMAP_ELEMENT_TYPE_IMAGE,
-						'iconid_off' => 67
-					],
-					[
-						'selementid' => 44,
-						'x' => 300,
-						'y' => 650,
-						'elements' => [
-							['sysmapid' => $submapid]
-						],
-						'elementtype' => SYSMAP_ELEMENT_TYPE_MAP,
-						'iconid_off' => 117
-					]
-				],
-				'links' => [
-					[
-						'selementid1' => 37,
-						'selementid2' => 39
-					],
-					[
-						'selementid1' => 38,
-						'selementid2' => 40
-					],
-					[
-						'selementid1' => 41,
-						'selementid2' => 43
-					],
-					[
-						'selementid1' => 42,
-						'selementid2' => 44
-					]
-				],
-				'shapes' => [
-					[
-						'type' => SYSMAP_SHAPE_TYPE_RECTANGLE,
-						'x' => 20,
-						'y' => 20,
-						'width' => 960,
-						'height' => 700,
-						'border_type' => SYSMAP_SHAPE_BORDER_TYPE_SOLID
-					]
-				]
+				'selements' => $map_elements
 			],
-			// Map with one host group, without images.
+			// Public map with one host group, user group read-write permissions.
 			[
 				'name' => self::MAP_PUBLIC_ONE_GROUP_WRITE,
 				'width' => 1000,
@@ -1011,7 +559,6 @@ class testFormMapSharing extends CWebTest {
 				],
 				'selements' => [
 					[
-						'selementid' => 45,
 						'x' => 100,
 						'y' => 100,
 						'elements' => [
@@ -1021,7 +568,6 @@ class testFormMapSharing extends CWebTest {
 						'iconid_off' => 151
 					],
 					[
-						'selementid' => 46,
 						'x' => 100,
 						'y' => 400,
 						'elements' => [
@@ -1031,7 +577,6 @@ class testFormMapSharing extends CWebTest {
 						'iconid_off' => 167
 					],
 					[
-						'selementid' => 47,
 						'x' => 300,
 						'y' => 200,
 						'elements' => [
@@ -1041,35 +586,19 @@ class testFormMapSharing extends CWebTest {
 						'iconid_off' => 127
 					],
 					[
-						'selementid' => 48,
 						'x' => 600,
 						'y' => 50,
 						'elementtype' => SYSMAP_ELEMENT_TYPE_IMAGE,
 						'iconid_off' => 67
-					]
-				],
-				'links' => [
-					[
-						'selementid1' => 45,
-						'selementid2' => 46
 					],
 					[
-						'selementid1' => 45,
-						'selementid2' => 47
-					],
-					[
-						'selementid1' => 45,
-						'selementid2' => 48
-					]
-				],
-				'shapes' => [
-					[
-						'type' => SYSMAP_SHAPE_TYPE_RECTANGLE,
-						'x' => 20,
-						'y' => 20,
-						'width' => 960,
-						'height' => 700,
-						'border_type' => SYSMAP_SHAPE_BORDER_TYPE_SOLID
+						'x' => 600,
+						'y' => 400,
+						'elements' => [
+							['hostid' => self::$hostids[self::HOST_3]]
+						],
+						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST,
+						'iconid_off' => 151
 					]
 				]
 			],
@@ -1081,7 +610,6 @@ class testFormMapSharing extends CWebTest {
 				'private' => PUBLIC_SHARING,
 				'selements' => [
 					[
-						'selementid' => 49,
 						'x' => 100,
 						'y' => 100,
 						'elements' => [
@@ -1091,7 +619,6 @@ class testFormMapSharing extends CWebTest {
 						'iconid_off' => 151
 					],
 					[
-						'selementid' => 50,
 						'x' => 100,
 						'y' => 400,
 						'elements' => [
@@ -1101,7 +628,6 @@ class testFormMapSharing extends CWebTest {
 						'iconid_off' => 167
 					],
 					[
-						'selementid' => 51,
 						'x' => 300,
 						'y' => 200,
 						'elements' => [
@@ -1109,16 +635,6 @@ class testFormMapSharing extends CWebTest {
 						],
 						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST_GROUP,
 						'iconid_off' => 127
-					]
-				],
-				'links' => [
-					[
-						'selementid1' => 49,
-						'selementid2' => 50
-					],
-					[
-						'selementid1' => 49,
-						'selementid2' => 51
 					]
 				]
 			],
@@ -1151,7 +667,6 @@ class testFormMapSharing extends CWebTest {
 				],
 				'selements' => [
 					[
-						'selementid' => 52,
 						'x' => 100,
 						'y' => 100,
 						'elements' => [
@@ -1161,7 +676,6 @@ class testFormMapSharing extends CWebTest {
 						'iconid_off' => 151
 					],
 					[
-						'selementid' => 53,
 						'x' => 100,
 						'y' => 400,
 						'elements' => [
@@ -1171,7 +685,6 @@ class testFormMapSharing extends CWebTest {
 						'iconid_off' => 167
 					],
 					[
-						'selementid' => 54,
 						'x' => 300,
 						'y' => 200,
 						'elements' => [
@@ -1180,15 +693,118 @@ class testFormMapSharing extends CWebTest {
 						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST_GROUP,
 						'iconid_off' => 127
 					]
+				]
+			],
+			// Private map with first host group elements and a link indicator trigger of second host group.
+			[
+				'name' => self::MAP_LINK_TRIGGER,
+				'width' => 1000,
+				'height' => 1000,
+				'userGroups' => [
+					[
+						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_1],
+						'permission' => PERM_READ_WRITE
+					],
+					[
+						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_2],
+						'permission' => PERM_READ_WRITE
+					],
+					[
+						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_3],
+						'permission' => PERM_READ_WRITE
+					],
+					[
+						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_4],
+						'permission' => PERM_READ_WRITE
+					]
+				],
+				'selements' => [
+					[
+						'selementid' => 55,
+						'x' => 100,
+						'y' => 100,
+						'elements' => [
+							['hostid' => self::$hostids[self::HOST_1]]
+						],
+						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST,
+						'iconid_off' => 151
+					],
+					[
+						'selementid' => 56,
+						'x' => 300,
+						'y' => 200,
+						'elements' => [
+							['groupid' => self::$hostgroupids[self::HOST_GROUP_1]]
+						],
+						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST_GROUP,
+						'iconid_off' => 127
+					]
 				],
 				'links' => [
 					[
-						'selementid1' => 52,
-						'selementid2' => 53
+						'selementid1' => 55,
+						'selementid2' => 56,
+						'indicator_type' => MAP_INDICATOR_TYPE_TRIGGER,
+						'linktriggers' => [
+							['triggerid' => self::$triggerids[self::TRIGGER_2]]
+						]
+					]
+				]
+			],
+			// Private map with first host group elements and a link indicator item of second host group.
+			[
+				'name' => self::MAP_LINK_ITEM,
+				'width' => 1000,
+				'height' => 1000,
+				'userGroups' => [
+					[
+						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_1],
+						'permission' => PERM_READ_WRITE
 					],
 					[
-						'selementid1' => 52,
-						'selementid2' => 54
+						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_2],
+						'permission' => PERM_READ_WRITE
+					],
+					[
+						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_3],
+						'permission' => PERM_READ_WRITE
+					],
+					[
+						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_4],
+						'permission' => PERM_READ_WRITE
+					]
+				],
+				'selements' => [
+					[
+						'selementid' => 57,
+						'x' => 100,
+						'y' => 100,
+						'elements' => [
+							['hostid' => self::$hostids[self::HOST_1]]
+						],
+						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST,
+						'iconid_off' => 151
+					],
+					[
+						'selementid' => 58,
+						'x' => 300,
+						'y' => 200,
+						'elements' => [
+							['groupid' => self::$hostgroupids[self::HOST_GROUP_1]]
+						],
+						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST_GROUP,
+						'iconid_off' => 127
+					]
+				],
+				'links' => [
+					[
+						'selementid1' => 57,
+						'selementid2' => 58,
+						'indicator_type' => MAP_INDICATOR_TYPE_ITEM_VALUE,
+						'itemid' => self::$itemids[self::ITEM_2],
+						'thresholds' => [
+							['threshold' => 1]
+						]
 					]
 				]
 			]
@@ -1196,7 +812,7 @@ class testFormMapSharing extends CWebTest {
 
 		self::$sysmapids = CDataHelper::getIds('name') + [self::MAP_PUBLIC_ONE_GROUP => $submapid];
 
-		// Get the ID of each created map element. They will be used in map view and edit tests.
+		// Get the ID of each created map element. They will be used in map view tests.
 		$names = [
 			SYSMAP_ELEMENT_TYPE_HOST => array_flip(self::$hostids),
 			SYSMAP_ELEMENT_TYPE_HOST_GROUP => array_flip(self::$hostgroupids),
@@ -1248,6 +864,8 @@ class testFormMapSharing extends CWebTest {
 			self::MAP_USERS_READ,
 			self::MAP_GROUPS_WRITE,
 			self::MAP_USERS_WRITE,
+			self::MAP_LINK_ITEM,
+			self::MAP_LINK_TRIGGER,
 			self::MAP_PUBLIC,
 			'Public map with image',
 			self::MAP_PUBLIC_ONE_GROUP,
@@ -1261,6 +879,8 @@ class testFormMapSharing extends CWebTest {
 			self::MAP_USERS_READ,
 			self::MAP_GROUPS_WRITE,
 			self::MAP_USERS_WRITE,
+			self::MAP_LINK_ITEM,
+			self::MAP_LINK_TRIGGER,
 			self::MAP_PRIVATE_NO_IMAGE,
 			self::MAP_PUBLIC,
 			'Public map with image',
@@ -1271,7 +891,8 @@ class testFormMapSharing extends CWebTest {
 
 		/*
 		 * Editable maps must be shared with read-write permission to the user or user group, and all map elements
-		 * (host groups, hosts, triggers and submaps) must be at least readable by the user.
+		 * (host groups, hosts, triggers and submaps), link indicator triggers and items must be at least readable by
+		 * the user.
 		 */
 		return [
 			// #0 User group is not in any map share.
@@ -1295,7 +916,9 @@ class testFormMapSharing extends CWebTest {
 				[
 					'username' => self::USER_PERMISSIONS_2,
 					'expected' => $both_groups,
-					'editable' => [self::MAP_GROUPS_WRITE, self::MAP_USERS_WRITE]
+					'editable' => [self::MAP_GROUPS_WRITE, self::MAP_USERS_WRITE, self::MAP_LINK_TRIGGER,
+						self::MAP_LINK_ITEM
+					]
 				]
 			],
 			// #3 Write permissions to one host group.
@@ -1311,7 +934,38 @@ class testFormMapSharing extends CWebTest {
 				[
 					'username' => self::USER_PERMISSIONS_4,
 					'expected' => $both_groups,
-					'editable' => [self::MAP_GROUPS_WRITE, self::MAP_USERS_WRITE]
+					'editable' => [self::MAP_GROUPS_WRITE, self::MAP_USERS_WRITE, self::MAP_LINK_TRIGGER,
+						self::MAP_LINK_ITEM
+					]
+				]
+			],
+			/*
+			 * #5 Admin type user ignores map sharing, but host group permissions are still applied. Admin sees all maps
+			 * of the database, so only maps of this test are checked.
+			 */
+			[
+				[
+					'username' => self::USER_ADMIN,
+					'expected' => [
+						self::MAP_GROUPS_READ,
+						self::MAP_USERS_READ,
+						self::MAP_GROUPS_WRITE,
+						self::MAP_USERS_WRITE,
+						self::MAP_LINK_ITEM,
+						self::MAP_LINK_TRIGGER,
+						self::MAP_PUBLIC,
+						self::MAP_PUBLIC_ONE_GROUP,
+						self::MAP_PUBLIC_ONE_GROUP_WRITE,
+						self::MAP_PUBLIC_NO_IMAGE
+					],
+					// Map without image and with only second host group elements is not readable.
+					'hidden' => [self::MAP_PRIVATE_NO_IMAGE],
+					// All elements are readable, map sharing is not needed.
+					'editable' => [
+						self::MAP_PUBLIC_ONE_GROUP,
+						self::MAP_PUBLIC_ONE_GROUP_WRITE,
+						self::MAP_PUBLIC_NO_IMAGE
+					]
 				]
 			]
 		];
@@ -1323,15 +977,28 @@ class testFormMapSharing extends CWebTest {
 	public function testFormMapSharing_CheckSysmapList($data) {
 		// Log in as specific user, to check that correct amount of maps is displayed and editable.
 		$this->page->userLogin($data['username'], self::USER_PASSWORD)->open('sysmaps.php')->waitUntilReady();
-		// Check that expected maps are returned in the list.
 		$expected_data = CTestArrayHelper::get($data, 'expected', []);
-		$this->assertTableDataColumn($expected_data);
+		$table = $this->getTable();
 
-		// Check the displaying amount.
-		$this->assertTableStats(count($expected_data));
+		// Admin type user sees all maps of the database, so only presence of the maps of this test is checked.
+		if (array_key_exists('hidden', $data)) {
+			foreach ($expected_data as $map) {
+				$this->assertTrue($table->findRow('Name', $map)->isPresent(), 'Map "'.$map.'" is not displayed.');
+			}
+
+			foreach ($data['hidden'] as $map) {
+				$this->assertFalse($table->findRow('Name', $map)->isPresent(), 'Map "'.$map.'" is displayed.');
+			}
+		}
+		else {
+			// Check that expected maps are returned in the list.
+			$this->assertTableDataColumn($expected_data);
+
+			// Check the displaying amount.
+			$this->assertTableStats(count($expected_data));
+		}
 
 		// Check checkbox and actions for editable and non-editable maps.
-		$table = $this->getTable();
 		$editable_maps = CTestArrayHelper::get($data, 'editable', []);
 
 		foreach ($expected_data as $map) {
@@ -1373,14 +1040,16 @@ class testFormMapSharing extends CWebTest {
 	}
 
 	/**
-	 * Map elements: host, trigger and host group of both host groups, an image without URLs and a submap.
+	 * Map elements: host, trigger and host group of both host groups, a host that belongs to both host groups,
+	 * an image without URLs and a submap.
 	 * Readable elements open a menu on click, not readable ones are shown with grayed out icon.
+	 * Host in both host groups is readable if the user has read permissions to at least one of these groups.
 	 * Image without URLs is readable, but its menu is empty, so nothing opens on click, and it is not grayed out.
 	 */
 	public function getMapViewData() {
-		$first_group = [self::HOST_1, self::TRIGGER_1, self::HOST_GROUP_1, self::MAP_PUBLIC_ONE_GROUP];
-		$both_groups = [self::HOST_1, self::HOST_2, self::TRIGGER_1, self::TRIGGER_2, self::HOST_GROUP_1,
-			self::HOST_GROUP_2, self::MAP_PUBLIC_ONE_GROUP
+		$first_group = [self::HOST_1, self::HOST_3, self::TRIGGER_1, self::HOST_GROUP_1, self::MAP_PUBLIC_ONE_GROUP];
+		$both_groups = [self::HOST_1, self::HOST_2, self::HOST_3, self::TRIGGER_1, self::TRIGGER_2,
+			self::HOST_GROUP_1, self::HOST_GROUP_2, self::MAP_PUBLIC_ONE_GROUP
 		];
 
 		return [
@@ -1390,7 +1059,8 @@ class testFormMapSharing extends CWebTest {
 					'username' => self::USER_NO_PERMISSIONS,
 					'map' => self::MAP_PUBLIC,
 					'clickable' => [self::MAP_PUBLIC_ONE_GROUP],
-					'unavailable' => 6
+					'unavailable' => 7,
+					'screenshot' => true
 				]
 			],
 			// #1 Read permissions to one host group.
@@ -1399,7 +1069,8 @@ class testFormMapSharing extends CWebTest {
 					'username' => self::USER_PERMISSIONS_1,
 					'map' => self::MAP_PUBLIC,
 					'clickable' => $first_group,
-					'unavailable' => 3
+					'unavailable' => 3,
+					'screenshot' => true
 				]
 			],
 			// #2 Read permissions to both host groups.
@@ -1426,7 +1097,8 @@ class testFormMapSharing extends CWebTest {
 					'username' => self::USER_PERMISSIONS_4,
 					'map' => self::MAP_PUBLIC,
 					'clickable' => $both_groups,
-					'unavailable' => 0
+					'unavailable' => 0,
+					'screenshot' => true
 				]
 			],
 			// #5 Read-write sharing does not give access to map elements.
@@ -1435,7 +1107,7 @@ class testFormMapSharing extends CWebTest {
 					'username' => self::USER_NO_PERMISSIONS,
 					'map' => self::MAP_USERS_WRITE,
 					'clickable' => [self::MAP_PUBLIC_ONE_GROUP],
-					'unavailable' => 6
+					'unavailable' => 7
 				]
 			]
 		];
@@ -1457,11 +1129,20 @@ class testFormMapSharing extends CWebTest {
 		$images = $this->query('xpath://div[@id="flickerfreescreen_mapimg"]//*[name()="image"]')
 			->waitUntilCount(count($selementids) + count($image_ids))->all();
 
+		/*
+		 * Take screenshot to check, that correct elements are greyed out. Screenshots are taken for 3 cases: when
+		 * all elements are available, not available, and both types are present.
+		 */
+		if (array_key_exists('screenshot', $data)) {
+			$this->assertScreenshot($this->query('class:map-elements')->one());
+		}
+
 		// Unavailable elements have 'unavailable=1' parameter in the icon link.
 		$unavailable = $this->query('xpath://div[@id="flickerfreescreen_mapimg"]//*[name()="image"]'.
-				'[contains(@*[local-name()="href"], "unavailable=1")]'
-		)->all()->count();
+			'[contains(@*[local-name()="href"], "unavailable=1")]')->all()->count();
 
+		// Element names by selementid, to compare clickable elements with the names in data provider.
+		$names = array_flip($selementids);
 		$clickable = [];
 
 		foreach ($images as $image) {
@@ -1470,7 +1151,7 @@ class testFormMapSharing extends CWebTest {
 
 			// Image elements have menu data, but menu without URLs is empty and does not appear on click.
 			if ($selementid !== null && !in_array($selementid, $image_ids)) {
-				$clickable[] = $selementid;
+				$clickable[] = $names[$selementid];
 
 				// Menu appears on click.
 				$image->click();
@@ -1478,11 +1159,7 @@ class testFormMapSharing extends CWebTest {
 			}
 		}
 
-		$expected_ids = array_map(fn($name) => $selementids[$name], $data['clickable']);
-		sort($clickable);
-		sort($expected_ids);
-
-		$this->assertEquals($expected_ids, $clickable, 'Clickable elements are not correct.');
+		$this->assertEqualsCanonicalizing($data['clickable'], $clickable, 'Clickable elements are not correct.');
 		$this->assertEquals($data['unavailable'], $unavailable, 'Amount of grayed out elements is not correct.');
 	}
 
@@ -1519,13 +1196,14 @@ class testFormMapSharing extends CWebTest {
 	 */
 	public function testFormMapSharing_MapAccessDenied($data) {
 
-		// Expected url, and locator of the main component, that shouldn't be visible and error message.
+		// Expected url, locator of the main component and error message to check.
 		$url_selector = [
 			'view' => [
 				'url' => 'zabbix.php?action=map.view&sysmapid='.self::$sysmapids[$data['map']],
 				'selector' => 'id:flickerfreescreen_mapimg',
-				'error' => 'Access denied', 'You are logged in as "'.$data['username'].
-					'". You have no permissions to access this page.'
+				'error' => 'Access denied',
+				'details' => 'You are logged in as "'.$data['username'].
+						'". You have no permissions to access this page.'
 			],
 			'edit' => [
 				'url' => 'sysmap.php?sysmapid='.self::$sysmapids[$data['map']],
@@ -1534,9 +1212,12 @@ class testFormMapSharing extends CWebTest {
 			]
 		];
 
+		$this->page->userLogin($data['username'], self::USER_PASSWORD);
+
+		// Check that map is not displayed for both URLs and correct error message appears.
 		foreach ($url_selector as $action) {
-			$this->page->userLogin($data['username'], self::USER_PASSWORD)->open($action['url'])->waitUntilReady();
-			$this->assertMessage(TEST_BAD, $action['error']);
+			$this->page->open($action['url'])->waitUntilReady();
+			$this->assertMessage(TEST_BAD, $action['error'], CTestArrayHelper::get($action, 'details'));
 			$this->assertFalse($this->query($action['selector'])->exists());
 		}
 	}
