@@ -23,7 +23,7 @@ require_once __DIR__.'/../behaviors/CTableBehavior.php';
  *
  * @onBefore prepareMapsData
  */
-class testFormMapSharing extends CWebTest {
+class testMapSharing extends CWebTest {
 
 	/**
 	 * Attach MessageBehavior and TableBehavior to the test.
@@ -974,7 +974,7 @@ class testFormMapSharing extends CWebTest {
 	/**
 	 * @dataProvider getMapPageData
 	 */
-	public function testFormMapSharing_CheckSysmapList($data) {
+	public function testMapSharing_CheckSysmapList($data) {
 		// Log in as specific user, to check that correct amount of maps is displayed and editable.
 		$this->page->userLogin($data['username'], self::USER_PASSWORD)->open('sysmaps.php')->waitUntilReady();
 		$expected_data = CTestArrayHelper::get($data, 'expected', []);
@@ -1118,7 +1118,7 @@ class testFormMapSharing extends CWebTest {
 	 *
 	 * @dataProvider getMapViewData
 	 */
-	public function testFormMapSharing_MapView($data) {
+	public function testMapSharing_MapView($data) {
 		$sysmapid = self::$sysmapids[$data['map']];
 		$selementids = self::$selementids[$data['map']];
 		$image_ids = self::$image_selementids[$data['map']];
@@ -1194,7 +1194,7 @@ class testFormMapSharing extends CWebTest {
 	 *
 	 * @dataProvider getMapAccessDeniedData
 	 */
-	public function testFormMapSharing_MapAccessDenied($data) {
+	public function testMapSharing_MapAccessDenied($data) {
 
 		// Expected url, locator of the main component and error message to check.
 		$url_selector = [
