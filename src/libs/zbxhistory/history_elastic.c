@@ -111,7 +111,11 @@ static const char	*elastic_get_pipeline(zbx_history_elastic_data_t *data, unsign
  *                                                                            *
  * Parameters: value_type - [IN] history value type                           *
  *                                                                            *
- * Return value: description of the history value type                        *
+ * Return value: value type name as used in index names or "unknown" if the   *
+ *               value type is invalid                                        *
+ *                                                                            *
+ * Comments: "bin" is present only to keep the names indexed by value type,   *
+ *           binary history is not supported by Elasticsearch storage         *
  *                                                                            *
  ******************************************************************************/
 static const char	*elastic_get_value_type_name(unsigned char value_type)
