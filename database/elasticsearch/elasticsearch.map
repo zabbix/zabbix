@@ -1,6 +1,6 @@
-PUT _index_template/dbl
+PUT _index_template/zabbix_dbl
 {
-	"index_patterns": ["dbl", "dbl-*"],
+	"index_patterns": ["zabbix_dbl", "zabbix_dbl-*"],
 	"template": {
 		"settings": {
 			"index": {
@@ -25,23 +25,23 @@ PUT _index_template/dbl
 	}
 }
 
-PUT _ingest/pipeline/dbl-pipeline
+PUT _ingest/pipeline/zabbix_dbl-pipeline
 {
 	"processors": [
 		{
 			"date_index_name": {
 				"field": "clock",
 				"date_formats": ["UNIX"],
-				"index_name_prefix": "dbl-",
+				"index_name_prefix": "zabbix_dbl-",
 				"date_rounding": "d"
 			}
 		}
 	]
 }
 
-PUT _index_template/str
+PUT _index_template/zabbix_str
 {
-	"index_patterns": ["str", "str-*"],
+	"index_patterns": ["zabbix_str", "zabbix_str-*"],
 	"template": {
 		"settings": {
 			"index": {
@@ -74,23 +74,23 @@ PUT _index_template/str
 	}
 }
 
-PUT _ingest/pipeline/str-pipeline
+PUT _ingest/pipeline/zabbix_str-pipeline
 {
 	"processors": [
 		{
 			"date_index_name": {
 				"field": "clock",
 				"date_formats": ["UNIX"],
-				"index_name_prefix": "str-",
+				"index_name_prefix": "zabbix_str-",
 				"date_rounding": "d"
 			}
 		}
 	]
 }
 
-PUT _index_template/log
+PUT _index_template/zabbix_log
 {
-	"index_patterns": ["log", "log-*"],
+	"index_patterns": ["zabbix_log", "zabbix_log-*"],
 	"template": {
 		"settings": {
 			"index": {
@@ -123,23 +123,23 @@ PUT _index_template/log
 	}
 }
 
-PUT _ingest/pipeline/log-pipeline
+PUT _ingest/pipeline/zabbix_log-pipeline
 {
 	"processors": [
 		{
 			"date_index_name": {
 				"field": "clock",
 				"date_formats": ["UNIX"],
-				"index_name_prefix": "log-",
+				"index_name_prefix": "zabbix_log-",
 				"date_rounding": "d"
 			}
 		}
 	]
 }
 
-PUT _index_template/uint
+PUT _index_template/zabbix_uint
 {
-	"index_patterns": ["uint", "uint-*"],
+	"index_patterns": ["zabbix_uint", "zabbix_uint-*"],
 	"template": {
 		"settings": {
 			"index": {
@@ -164,23 +164,23 @@ PUT _index_template/uint
 	}
 }
 
-PUT _ingest/pipeline/uint-pipeline
+PUT _ingest/pipeline/zabbix_uint-pipeline
 {
 	"processors": [
 		{
 			"date_index_name": {
 				"field": "clock",
 				"date_formats": ["UNIX"],
-				"index_name_prefix": "uint-",
+				"index_name_prefix": "zabbix_uint-",
 				"date_rounding": "d"
 			}
 		}
 	]
 }
 
-PUT _index_template/text
+PUT _index_template/zabbix_text
 {
-	"index_patterns": ["text", "text-*"],
+	"index_patterns": ["zabbix_text", "zabbix_text-*"],
 	"template": {
 		"settings": {
 			"index": {
@@ -213,21 +213,21 @@ PUT _index_template/text
 	}
 }
 
-PUT _ingest/pipeline/text-pipeline
+PUT _ingest/pipeline/zabbix_text-pipeline
 {
 	"processors": [
 		{
 			"date_index_name": {
 				"field": "clock",
 				"date_formats": ["UNIX"],
-				"index_name_prefix": "text-",
+				"index_name_prefix": "zabbix_text-",
 				"date_rounding": "d"
 			}
 		}
 	]
 }
 
-PUT _ingest/pipeline/json-parse
+PUT _ingest/pipeline/zabbix_json-parse
 {
 	"processors": [
 		{
@@ -261,7 +261,7 @@ PUT _ingest/pipeline/json-parse
 	]
 }
 
-PUT _component_template/json
+PUT _component_template/zabbix_json
 {
 	"template": {
 		"settings": {
@@ -296,23 +296,23 @@ PUT _component_template/json
 	}
 }
 
-PUT _index_template/json
+PUT _index_template/zabbix_json
 {
-	"index_patterns": ["json"],
-	"composed_of": ["json"],
+	"index_patterns": ["zabbix_json"],
+	"composed_of": ["zabbix_json"],
 	"template": {
 		"settings": {
 			"index": {
-				"default_pipeline": "json-parse"
+				"default_pipeline": "zabbix_json-parse"
 			}
 		}
 	}
 }
 
-PUT _index_template/json-daily
+PUT _index_template/zabbix_json-daily
 {
-	"index_patterns": ["json-*"],
-	"composed_of": ["json"],
+	"index_patterns": ["zabbix_json-*"],
+	"composed_of": ["zabbix_json"],
 	"template": {
 		"settings": {
 			"index": {
@@ -322,19 +322,19 @@ PUT _index_template/json-daily
 	}
 }
 
-PUT _ingest/pipeline/json-pipeline
+PUT _ingest/pipeline/zabbix_json-pipeline
 {
 	"processors": [
 		{
 			"pipeline": {
-				"name": "json-parse"
+				"name": "zabbix_json-parse"
 			}
 		},
 		{
 			"date_index_name": {
 				"field": "clock",
 				"date_formats": ["UNIX"],
-				"index_name_prefix": "json-",
+				"index_name_prefix": "zabbix_json-",
 				"date_rounding": "d"
 			}
 		}

@@ -84,7 +84,7 @@ ES_URL=${ES_URL%/}
 # same names as the server uses with the db option, <db><index>
 ES_INDEX_PREFIX=$ES_DB
 
-ES_CURL_OPTS=(-H 'Content-Type: application/json')
+ES_CURL_OPTS=( -H 'Content-Type: application/json' )
 
 es_put()
 {
