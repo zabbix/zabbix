@@ -42,13 +42,13 @@ class testMapSharing extends CWebTest {
 	const USER_GROUP_PERMISSIONS_2 = 'Group with read permissions to both host groups';
 	const USER_GROUP_PERMISSIONS_3 = 'Group with write permissions to one host group';
 	const USER_GROUP_PERMISSIONS_4 = 'Group with write permissions to both host groups';
-	const ROLE_USER = 'User role with API access';
+	const ROLE_USER = 'User type';
 	const ROLE_ADMIN = 'Admin type';
 	const HOST_GROUP_1 = 'Host group for map permission check 1';
 	const HOST_GROUP_2 = 'Host group for map permission check 2';
-	const HOST_1 = 'mapsharing1';
-	const HOST_2 = 'mapsharing2';
-	const HOST_3 = 'Host with 2 groups';
+	const HOST_1 = 'Host in first group';
+	const HOST_2 = 'Host in second group';
+	const HOST_3 = 'Host in both groups';
 	const ITEM_1 = 'item1';
 	const ITEM_2 = 'item2';
 	const TRIGGER_1 = 'trigger1';
@@ -65,8 +65,8 @@ class testMapSharing extends CWebTest {
 	const MAP_USERS_WRITE = 'Private map - all components, write permissions users';
 	const MAP_GROUPS_READ = 'Private map - all components, read permissions user groups';
 	const MAP_USERS_READ = 'Private map - all components, read permissions users';
-	const MAP_PUBLIC_ONE_GROUP = 'Public map with one host group';
-	const MAP_PUBLIC_ONE_GROUP_WRITE = 'Public map with one host group - write permissions';
+	const MAP_PUBLIC_ONE_GROUP = 'Public map - first host group';
+	const MAP_PUBLIC_ONE_GROUP_WRITE = 'Public map - first host group, write permissions for one user group';
 	const MAP_PUBLIC_NO_IMAGE = 'Public map without image - first host group';
 	const MAP_PRIVATE_NO_IMAGE = 'Private map without image - second host group';
 	const MAP_LINK_TRIGGER = 'Private map - first host group, link trigger of second host group';
@@ -292,7 +292,7 @@ class testMapSharing extends CWebTest {
 		// Create maps.
 		// Create the map that is used as a submap first, to reference its ID in other maps.
 		CDataHelper::call('map.create', [
-			// Public map with one host group, used as a submap in other maps.
+			// Public map with first host group elements, used as a submap in other maps.
 			[
 				'name' => self::MAP_PUBLIC_ONE_GROUP,
 				'width' => 1000,
@@ -545,7 +545,7 @@ class testMapSharing extends CWebTest {
 				],
 				'selements' => $map_elements
 			],
-			// Public map with one host group, user group read-write permissions.
+			// Public map with first host group elements, one user group with read-write permissions.
 			[
 				'name' => self::MAP_PUBLIC_ONE_GROUP_WRITE,
 				'width' => 1000,
@@ -853,9 +853,9 @@ class testMapSharing extends CWebTest {
 			self::MAP_USERS_READ,
 			self::MAP_USERS_WRITE,
 			self::MAP_PUBLIC,
-			'Public map with image',
 			self::MAP_PUBLIC_ONE_GROUP,
-			self::MAP_PUBLIC_ONE_GROUP_WRITE
+			self::MAP_PUBLIC_ONE_GROUP_WRITE,
+			'Public map with image'
 		];
 
 		// Users with read access only to the first host group.
@@ -867,9 +867,9 @@ class testMapSharing extends CWebTest {
 			self::MAP_LINK_ITEM,
 			self::MAP_LINK_TRIGGER,
 			self::MAP_PUBLIC,
-			'Public map with image',
 			self::MAP_PUBLIC_ONE_GROUP,
 			self::MAP_PUBLIC_ONE_GROUP_WRITE,
+			'Public map with image',
 			self::MAP_PUBLIC_NO_IMAGE
 		];
 
@@ -883,9 +883,9 @@ class testMapSharing extends CWebTest {
 			self::MAP_LINK_TRIGGER,
 			self::MAP_PRIVATE_NO_IMAGE,
 			self::MAP_PUBLIC,
-			'Public map with image',
 			self::MAP_PUBLIC_ONE_GROUP,
 			self::MAP_PUBLIC_ONE_GROUP_WRITE,
+			'Public map with image',
 			self::MAP_PUBLIC_NO_IMAGE
 		];
 
