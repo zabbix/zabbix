@@ -289,7 +289,7 @@ class testMapSharing extends CWebTest {
 		// Create maps.
 		// Create the map that is used as a submap first, to reference its ID in other maps.
 		CDataHelper::call('map.create', [
-			// Public map with one host group, used as a submap in other maps.
+			// Public map with first host group elements, used as a submap in other maps.
 			[
 				'name' => self::MAP_PUBLIC_ONE_GROUP,
 				'width' => 1000,
@@ -542,7 +542,7 @@ class testMapSharing extends CWebTest {
 				],
 				'selements' => $map_elements
 			],
-			// Public map with one host group, user group read-write permissions.
+			// Public map with first host group elements, one user group with read-write permissions.
 			[
 				'name' => self::MAP_PUBLIC_ONE_GROUP_WRITE,
 				'width' => 1000,
@@ -797,9 +797,9 @@ class testMapSharing extends CWebTest {
 			self::MAP_USERS_READ,
 			self::MAP_USERS_WRITE,
 			self::MAP_PUBLIC,
-			'Public map with image',
 			self::MAP_PUBLIC_ONE_GROUP,
-			self::MAP_PUBLIC_ONE_GROUP_WRITE
+			self::MAP_PUBLIC_ONE_GROUP_WRITE,
+			'Public map with image'
 		];
 
 		// Users with read access only to the first host group.
@@ -810,9 +810,9 @@ class testMapSharing extends CWebTest {
 			self::MAP_USERS_WRITE,
 			self::MAP_LINK_TRIGGER,
 			self::MAP_PUBLIC,
-			'Public map with image',
 			self::MAP_PUBLIC_ONE_GROUP,
 			self::MAP_PUBLIC_ONE_GROUP_WRITE,
+			'Public map with image',
 			self::MAP_PUBLIC_NO_IMAGE
 		];
 
@@ -825,9 +825,9 @@ class testMapSharing extends CWebTest {
 			self::MAP_LINK_TRIGGER,
 			self::MAP_PRIVATE_NO_IMAGE,
 			self::MAP_PUBLIC,
-			'Public map with image',
 			self::MAP_PUBLIC_ONE_GROUP,
 			self::MAP_PUBLIC_ONE_GROUP_WRITE,
+			'Public map with image',
 			self::MAP_PUBLIC_NO_IMAGE
 		];
 
