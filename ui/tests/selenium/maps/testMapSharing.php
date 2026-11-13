@@ -42,13 +42,13 @@ class testMapSharing extends CWebTest {
 	const USER_GROUP_PERMISSIONS_2 = 'Group with read permissions to both host groups';
 	const USER_GROUP_PERMISSIONS_3 = 'Group with write permissions to one host group';
 	const USER_GROUP_PERMISSIONS_4 = 'Group with write permissions to both host groups';
-	const ROLE_USER = 'User role with API access';
+	const ROLE_USER = 'User type';
 	const ROLE_ADMIN = 'Admin type';
 	const HOST_GROUP_1 = 'Host group for map permission check 1';
 	const HOST_GROUP_2 = 'Host group for map permission check 2';
-	const HOST_1 = 'mapsharing1';
-	const HOST_2 = 'mapsharing2';
-	const HOST_3 = 'Host with 2 groups';
+	const HOST_1 = 'Host in first group';
+	const HOST_2 = 'Host in second group';
+	const HOST_3 = 'Host in both groups';
 	const ITEM_1 = 'item1';
 	const ITEM_2 = 'item2';
 	const TRIGGER_1 = 'trigger1';
@@ -65,8 +65,8 @@ class testMapSharing extends CWebTest {
 	const MAP_USERS_WRITE = 'Private map - all components, write permissions users';
 	const MAP_GROUPS_READ = 'Private map - all components, read permissions user groups';
 	const MAP_USERS_READ = 'Private map - all components, read permissions users';
-	const MAP_PUBLIC_ONE_GROUP = 'Public map with one host group';
-	const MAP_PUBLIC_ONE_GROUP_WRITE = 'Public map with one host group - write permissions';
+	const MAP_PUBLIC_ONE_GROUP = 'Public map - first host group';
+	const MAP_PUBLIC_ONE_GROUP_WRITE = 'Public map - first host group, write permissions for one user group';
 	const MAP_PUBLIC_NO_IMAGE = 'Public map without image - first host group';
 	const MAP_PRIVATE_NO_IMAGE = 'Private map without image - second host group';
 	const MAP_LINK_TRIGGER = 'Private map - first host group, link trigger of second host group';
@@ -77,7 +77,6 @@ class testMapSharing extends CWebTest {
 	protected static $roleids;
 	protected static $userids;
 	protected static $triggerids;
-	protected static $itemids;
 	protected static $sysmapids;
 	protected static $selementids;
 	protected static $image_selementids;
@@ -143,7 +142,6 @@ class testMapSharing extends CWebTest {
 				'hostid' => self::$hostids[self::HOST_2]
 			]
 		]);
-		self::$itemids = CDataHelper::getIds('name');
 
 		// Create triggers.
 		CDataHelper::call('trigger.create', [
