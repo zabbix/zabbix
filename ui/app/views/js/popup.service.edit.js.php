@@ -452,7 +452,12 @@ window.service_edit_popup = new class {
 		if ('tags' in fields) {
 			for (const tag of Object.values(fields.tags)) {
 				tag.tag = tag.tag.trim();
-				tag.value = tag.value.trim();
+			}
+		}
+
+		if ('problem_tags' in fields) {
+			for (const problem_tag of Object.values(fields.problem_tags)) {
+				problem_tag.tag = problem_tag.tag.trim();
 			}
 		}
 

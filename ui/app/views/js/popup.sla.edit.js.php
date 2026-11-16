@@ -195,6 +195,12 @@ window.sla_edit_popup = new class {
 		fields.name = fields.name.trim();
 		fields.slo = fields.slo.trim();
 
+		if ('service_tags' in fields) {
+			for (const service_tag of Object.values(fields.service_tags)) {
+				service_tag.tag = service_tag.tag.trim();
+			}
+		}
+
 		this.overlay.setLoading();
 
 		const curl = new Curl('zabbix.php');

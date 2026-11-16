@@ -147,6 +147,8 @@ elseif (hasRequest('hostid')) {
 
 $tags = getRequest('tags', []);
 foreach ($tags as $key => $tag) {
+	$tag['tag'] = trim($tag['tag']);
+
 	if ($tag['tag'] === '' && $tag['value'] === '') {
 		unset($tags[$key]);
 	}
@@ -654,6 +656,8 @@ else {
 		];
 
 		foreach (getRequest('filter_tags', []) as $filter_tag) {
+			$filter_tag['tag'] = trim($filter_tag['tag']);
+
 			if ($filter_tag['tag'] === '' && $filter_tag['value'] === '') {
 				continue;
 			}
