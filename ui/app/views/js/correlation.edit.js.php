@@ -259,14 +259,11 @@ window.correlation_edit_popup = new class {
 
 		const fields = this.form.getAllValues(['conditions']);
 
-		/** @type {Object[]} */
-		const conditions = Array.from(fields.conditions);
+		for (const [key, condition] of Object.entries(fields.conditions)) {
+			condition.tag = condition.tag.trim();
 
-		for (const condition of conditions) {
-			for (const field_name of Object.keys(condition)) {
-				if (!['tag', 'value'].includes(field_name)) {
-					condition[field_name] = condition[field_name].trim();
-				}
+			if (condition.tag === '' && condition.value === '') {
+				delete fields.conditions[key];
 			}
 		}
 

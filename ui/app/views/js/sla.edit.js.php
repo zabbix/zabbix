@@ -184,8 +184,8 @@ window.sla_edit_popup = new class {
 		this.overlay.setLoading();
 
 		if ('service_tags' in fields) {
-			for (const key in fields.service_tags) {
-				const service_tag = fields.service_tags[key];
+			for (const [key, service_tag] of Object.entries(fields.service_tags)) {
+				service_tag.tag = service_tag.tag.trim();
 
 				if (service_tag.tag === '' && service_tag.value === '') {
 					delete fields.service_tags[key];

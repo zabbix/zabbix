@@ -140,7 +140,7 @@ window.ceprule_operation_condition_edit_popup = new class {
 	}
 
 	submit() {
-		const fields = this.form.getAllValues(['tag', 'tag_name', 'tag_value']);
+		const fields = this.form.getAllValues(['tag_value']);
 
 		return new Promise((resolve, reject) => this.form.validateSubmit(fields)
 			.then(result => {
