@@ -44,7 +44,7 @@ window.correlation_condition_popup = new class {
 
 	#submit() {
 		this.#removePopupMessages();
-		const fields = this.form.getAllValues(['value']);
+		const fields = this.form.getAllValues();
 
 		this.form.validateSubmit(fields)
 			.then((result) => {

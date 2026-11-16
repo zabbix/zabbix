@@ -415,27 +415,8 @@ window.ceprule_edit_popup = new class {
 	}
 
 	#submit() {
-		const fields = this.form.getAllValues(['filter[conditions]', 'operations']);
+		const fields = this.form.getAllValues();
 		fields[CSRF_TOKEN_NAME] = <?= json_encode(CCsrfTokenHelper::get('ceprule')) ?>;
-
-		if ('filter' in fields && 'conditions' in fields.filter) {
-			for (const [key, condition] of Object.entries(fields.filter.conditions)) {
-				if ('tag' in condition) {
-					condition.tag = condition.tag.trim();
-
-					if (condition.tag === '') {
-						delete fields.filter.conditions[key];
-					}
-				}
-				else if ('tag_name' in condition) {
-					condition.tag_name = condition.tag_name.trim();
-
-					if (condition.tag_name === '' && condition.tag_value === '') {
-						delete fields.filter.conditions[key];
-					}
-				}
-			}
-		}
 
 		this.#removePopupMessages();
 		this.form.validateSubmit(fields)
@@ -621,28 +602,7 @@ window.ceprule_edit_popup = new class {
 					isSubmit: true,
 					action: (overlay) => {
 						const form = ceprule_operation_edit_popup.form;
-						const fields = form.getAllValues(['filter[conditions]']);
-
-						if ('filter' in fields && 'conditions' in fields.filter) {
-							for (const key in Array.from(fields.filter.conditions)) {
-								const condition = fields.filter.conditions[key];
-
-								if ('tag' in condition) {
-									condition.tag = condition.tag.trim();
-
-									if (condition.tag === '') {
-										delete fields.filter.conditions[key];
-									}
-								}
-								else if ('tag_name' in condition) {
-									condition.tag_name = condition.tag_name.trim();
-
-									if (condition.tag_name === '' && condition.tag_value === '') {
-										delete fields.filter.conditions[key];
-									}
-								}
-							}
-						}
+						const fields = form.getAllValues();
 
 						form.validateSubmit(fields)
 							.then((result) => {
@@ -845,7 +805,7 @@ window.ceprule_edit_popup = new class {
 				<input data-field-type="hidden" name="operations[${operation.row_index}][filter][conditions][${condition_index}][tag_name]"
 					type="hidden" value="#{tag_name}" data-changed/>
 				<input data-field-type="hidden" name="operations[${operation.row_index}][filter][conditions][${condition_index}][tag_value]"
-					type="hidden" value="#{tag_value}" data-changed/>
+					type="hidden" value="#{tag_value}" data-changed data-notrim/>
 				<input data-field-type="hidden" name="operations[${operation.row_index}][filter][conditions][${condition_index}][formulaid]"
 					type="hidden" value="#{formulaid}" data-changed/>
 			`)).evaluate(condition)).join('');
@@ -861,7 +821,7 @@ window.ceprule_edit_popup = new class {
 				<input data-field-type="hidden" name="operations[${operation.row_index}][scope_filter][conditions][${condition_index}][tag_name]"
 					type="hidden" value="#{tag_name}" data-changed/>
 				<input data-field-type="hidden" name="operations[${operation.row_index}][scope_filter][conditions][${condition_index}][tag_value]"
-					type="hidden" value="#{tag_value}" data-changed/>
+					type="hidden" value="#{tag_value}" data-changed data-notrim/>
 				<input data-field-type="hidden" name="operations[${operation.row_index}][scope_filter][conditions][${condition_index}][formulaid]"
 					type="hidden" value="#{formulaid}" data-changed/>
 			`)).evaluate(condition)).join('');

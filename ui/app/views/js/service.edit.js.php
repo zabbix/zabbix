@@ -452,23 +452,11 @@ window.service_edit_popup = new class {
 
 	#submit() {
 		this.#removePopupMessages();
-		const fields = this.form.getAllValues(['problem_tags']);
+		const fields = this.form.getAllValues();
 
 		fields.child_serviceids = [...this.children.keys()];
-
-		if ('problem_tags' in fields) {
-			if (fields.child_serviceids.length) {
-				delete fields.problem_tags;
-			}
-			else {
-				for (const [key, problem_tag] of Object.entries(fields.problem_tags)) {
-					problem_tag.tag = problem_tag.tag.trim();
-
-					if (problem_tag.tag === '' && problem_tag.value === '') {
-						delete fields.problem_tags[key];
-					}
-				}
-			}
+		if (fields.child_serviceids.length) {
+			delete fields.problem_tags;
 		}
 
 		this.form.validateSubmit(fields)

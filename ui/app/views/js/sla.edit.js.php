@@ -180,12 +180,12 @@ window.sla_edit_popup = new class {
 	submit() {
 		this.#removePopupMessages();
 
-		const fields = this.form.getAllValues(['service_tags']);
+		const fields = this.form.getAllValues();
 		this.overlay.setLoading();
 
 		if ('service_tags' in fields) {
-			for (const [key, service_tag] of Object.entries(fields.service_tags)) {
-				service_tag.tag = service_tag.tag.trim();
+			for (const key in fields.service_tags) {
+				const service_tag = fields.service_tags[key];
 
 				if (service_tag.tag === '' && service_tag.value === '') {
 					delete fields.service_tags[key];
