@@ -156,6 +156,9 @@ class testMapSharing extends CWebTest {
 		]);
 		self::$triggerids = CDataHelper::getIds('description');
 
+		// Link indicator change the link color: trigger in problem state.
+		CDBHelper::setTriggerProblem(self::TRIGGER_2);
+
 		// Create user groups with different permissions.
 		CDataHelper::call('usergroup.create', [
 			[
@@ -322,12 +325,6 @@ class testMapSharing extends CWebTest {
 						],
 						'elementtype' => SYSMAP_ELEMENT_TYPE_HOST_GROUP,
 						'iconid_off' => 127
-					],
-					[
-						'x' => 600,
-						'y' => 50,
-						'elementtype' => SYSMAP_ELEMENT_TYPE_IMAGE,
-						'iconid_off' => 67
 					],
 					[
 						'x' => 600,
@@ -747,7 +744,10 @@ class testMapSharing extends CWebTest {
 						'selementid1' => 1,
 						'selementid2' => 2,
 						'linktriggers' => [
-							['triggerid' => self::$triggerids[self::TRIGGER_2]]
+							[
+								'triggerid' => self::$triggerids[self::TRIGGER_2],
+								'color' => 'FF0000'
+							]
 						]
 					]
 				]
@@ -797,7 +797,6 @@ class testMapSharing extends CWebTest {
 			self::MAP_USERS_READ,
 			self::MAP_USERS_WRITE,
 			self::MAP_PUBLIC,
-			self::MAP_PUBLIC_ONE_GROUP,
 			self::MAP_PUBLIC_ONE_GROUP_WRITE,
 			'Public map with image'
 		];
@@ -990,13 +989,13 @@ class testMapSharing extends CWebTest {
 		];
 
 		return [
-			// #0 No permissions to host groups, only submap is readable.
+			// #0 No permissions to host groups, nothing is readable.
 			[
 				[
 					'username' => self::USER_NO_PERMISSIONS,
 					'map' => self::MAP_PUBLIC,
-					'clickable' => [self::MAP_PUBLIC_ONE_GROUP],
-					'unavailable' => 7,
+					'clickable' => [],
+					'unavailable' => 8,
 					'screenshot' => true
 				]
 			],
@@ -1043,8 +1042,28 @@ class testMapSharing extends CWebTest {
 				[
 					'username' => self::USER_NO_PERMISSIONS,
 					'map' => self::MAP_USERS_WRITE,
-					'clickable' => [self::MAP_PUBLIC_ONE_GROUP],
-					'unavailable' => 7
+					'clickable' => [],
+					'unavailable' => 8
+				]
+			],
+			// #6 Link indicator trigger of the second host group is not readable, link has default color.
+			[
+				[
+					'username' => self::USER_PERMISSIONS_1,
+					'map' => self::MAP_LINK_TRIGGER,
+					'clickable' => [self::HOST_1, self::HOST_GROUP_1],
+					'unavailable' => 0,
+					'link_color' => 'rgb(0, 0, 0)'
+				]
+			],
+			// #7 Link indicator trigger of the second host group is readable, link has the trigger color.
+			[
+				[
+					'username' => self::USER_PERMISSIONS_2,
+					'map' => self::MAP_LINK_TRIGGER,
+					'clickable' => [self::HOST_1, self::HOST_GROUP_1],
+					'unavailable' => 0,
+					'link_color' => 'rgb(255, 0, 0)'
 				]
 			]
 		];
@@ -1098,6 +1117,12 @@ class testMapSharing extends CWebTest {
 
 		$this->assertEqualsCanonicalizing($data['clickable'], $clickable, 'Clickable elements are not correct.');
 		$this->assertEquals($data['unavailable'], $unavailable, 'Amount of grayed out elements is not correct.');
+
+		// Link color is set on the group element, that contains the link line.
+		if (array_key_exists('link_color', $data)) {
+			$link = $this->query('css:#flickerfreescreen_mapimg .map-links line')->one();
+			$this->assertEquals($data['link_color'], $link->getCSSValue('stroke'), 'Link color is not correct.');
+		}
 	}
 
 	public function getMapAccessDeniedData() {
