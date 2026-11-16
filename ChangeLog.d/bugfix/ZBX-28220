@@ -1,0 +1,1 @@
+..F....... [ZBX-28220] fixed cloning of template/host, when a macro description or any form text contains question marks (gklavins)
