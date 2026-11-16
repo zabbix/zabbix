@@ -1541,8 +1541,9 @@ define('SEC_PER_MONTH',			2592000);
 define('SEC_PER_YEAR',			31536000);
 
 // Time suffixes and multipliers.
-define('ZBX_TIME_SUFFIXES', 'ns|us|ms|s|m|h|d|w');
-define('ZBX_TIME_SUFFIXES_WITH_YEAR', 'ns|us|ms|s|m|h|d|w|M|y');
+define('ZBX_TIME_SUFFIXES_NS', 'ns|us|ms');
+define('ZBX_TIME_SUFFIXES', 's|m|h|d|w');
+define('ZBX_TIME_SUFFIXES_WITH_YEAR', 's|m|h|d|w|M|y');
 define('ZBX_TIME_SUFFIX_MULTIPLIERS', [
 	'ns' => SEC_PER_NANOSEC,
 	'us' => SEC_PER_MICROSEC,

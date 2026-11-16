@@ -21,6 +21,7 @@ class CTimeUnitValidator extends CValidator {
 	protected bool $usermacros = false;
 	protected bool $lldmacros = false;
 	protected bool $accept_zero = false;
+	protected bool $with_ns = false;
 	protected bool $with_year = false;
 
 	public function __construct(array $options = []) {
@@ -34,6 +35,10 @@ class CTimeUnitValidator extends CValidator {
 
 		if (array_key_exists('accept_zero', $options)) {
 			$this->accept_zero = (bool) $options['accept_zero'];
+		}
+
+		if (array_key_exists('with_ns', $options)) {
+			$this->with_ns = (bool) $options['with_ns'];
 		}
 
 		if (array_key_exists('with_year', $options)) {
@@ -60,7 +65,7 @@ class CTimeUnitValidator extends CValidator {
 	 */
 	public function validate($value): bool {
 		$interval_parser = new CSimpleIntervalParser(['usermacros' => $this->usermacros,
-			'lldmacros' => $this->lldmacros, 'with_year' => $this->with_year
+			'lldmacros' => $this->lldmacros, 'with_year' => $this->with_year, 'with_ns' => $this->with_ns
 		]);
 		$result = $interval_parser->parse($value);
 

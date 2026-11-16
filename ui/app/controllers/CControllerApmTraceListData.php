@@ -62,8 +62,12 @@ class CControllerApmTraceListData extends CControllerDataTable {
 			'service_name' => ['string'],
 			'span_name' => ['string'],
 			'scope_name' => ['string'],
-			'min_duration' => ['string', 'use' => [CTimeUnitValidator::class, ['min' => null, 'max' => null]]],
-			'max_duration' => ['string', 'use' => [CTimeUnitValidator::class, ['min' => null, 'max' => null]]],
+			'min_duration' => ['string', 'use' => [CTimeUnitValidator::class, [
+				'min' => null, 'max' => null, 'with_ns' => true
+			]]],
+			'max_duration' => ['string', 'use' => [CTimeUnitValidator::class, [
+				'min' => null, 'max' => null, 'with_ns' => true
+			]]],
 			'statuses' => ['array', 'field' => ['integer', 'in' => [APM_TRACE_STATUS_UNSET, APM_TRACE_STATUS_OK,
 				APM_TRACE_STATUS_ERROR
 			]]],
