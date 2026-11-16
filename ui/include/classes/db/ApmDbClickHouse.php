@@ -79,13 +79,7 @@ class ApmDbClickHouse {
 				return strlen($header);
 			},
 			CURLOPT_WRITEFUNCTION => static function (CurlHandle $curl, string $data) use (&$buffer, &$rows): int {
-				static $http_status_code = null;
-
-				if ($http_status_code === null) {
-					$http_status_code = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
-				}
-
-				if ($http_status_code == 200) {
+				if (curl_getinfo($curl, CURLINFO_RESPONSE_CODE) == 200) {
 					self::collectRows($data, $buffer, $rows);
 				}
 
@@ -131,7 +125,10 @@ class ApmDbClickHouse {
 
 			$curl_info = curl_multi_info_read($curl_multi);
 
-			if ($curl_info !== false && $curl_info['result'] != CURLE_OK) {
+			if ($curl_info === false) {
+				throw new DBException(_('Unable to load data from ClickHouse.'), DB::INIT_ERROR);
+			}
+			elseif ($curl_info['result'] != CURLE_OK) {
 				throw new DBException(
 					_s('Unable to load data from ClickHouse: %1$s.', curl_strerror($curl_info['result'])),
 					DB::INIT_ERROR
