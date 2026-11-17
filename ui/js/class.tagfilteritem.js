@@ -19,6 +19,7 @@ class CTagFilterItem extends CBaseComponent {
 		super(target);
 
 		this._operation = new CBaseComponent(this._target.querySelector('z-select'));
+		this._tag = new CBaseComponent(this._target.querySelector('[name*="tag"]'));
 		this._value = new CBaseComponent(this._target.querySelector('[name*="value"]'));
 
 		this.registerEvents();
@@ -26,6 +27,7 @@ class CTagFilterItem extends CBaseComponent {
 	}
 
 	init() {
+		this._tag.fire('change');
 		this._operation.fire('change');
 	}
 
@@ -34,6 +36,12 @@ class CTagFilterItem extends CBaseComponent {
 	 */
 	registerEvents() {
 		this._events = {
+			/**
+			 * Event called when tag field changes.
+			 */
+			changeTag: () => {
+				this._tag._target.value = this._tag._target.value.trim();
+			},
 			/**
 			 * Event called when operation field changes.
 			 */
@@ -61,6 +69,7 @@ class CTagFilterItem extends CBaseComponent {
 			}
 		}
 
+		this._tag.on('change', this._events.changeTag);
 		this._operation.on('change', this._events.changeOperation);
 	}
 }
