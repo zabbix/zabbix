@@ -57,7 +57,8 @@ $condition_hidden_data = (new CCol([
 	(new CButtonLink(_('Remove')))->addClass('js-remove-condition'),
 	new CInput('hidden', 'conditions[#{row_index}][conditiontype]', '#{conditiontype}'),
 	new CInput('hidden', 'conditions[#{row_index}][operator]', '#{operator}'),
-	new CInput('hidden', 'conditions[#{row_index}][value]', '#{value}'),
+	(new CInput('hidden', 'conditions[#{row_index}][value]', '#{value}'))
+		->setAttribute('data-notrim', ''),
 	new CInput('hidden', 'conditions[#{row_index}][value2]', '#{value2}'),
 	new CInput('hidden', 'conditions[#{row_index}][formulaid]', '#{label}')
 ]));
