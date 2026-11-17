@@ -2376,7 +2376,7 @@ static int	dc_local_check_value_size(dc_item_value_t *item_value)
 {
 	zbx_uint64_t	size = zbx_shmem_required_chunk_size(sizeof(zbx_hc_data_t));
 
-	if (ITEM_STATE_NOTSUPPORTED == item_value->state || 0 != (item_value->flags & ZBX_DC_FLAG_LLD))
+	if (0 != (item_value->flags & ZBX_DC_FLAG_LLD))
 	{
 		size += zbx_shmem_required_chunk_size(item_value->value.value_str.len);
 	}
@@ -2496,15 +2496,15 @@ static void	dc_local_add_history_log(zbx_uint64_t itemid, unsigned char item_val
 			item_value->source.len = zbx_db_strlen_n(log->source, ZBX_HISTORY_LOG_SOURCE_LEN) + 1;
 		else
 			item_value->source.len = 0;
+
+		if (FAIL == dc_local_check_value_size(item_value))
+			return;
 	}
 	else
 	{
 		item_value->value.value_str.len = 0;
 		item_value->source.len = 0;
 	}
-
-	if (FAIL == dc_local_check_value_size(item_value))
-		return;
 
 	if (0 != item_value->value.value_str.len + item_value->source.len)
 	{
@@ -2544,7 +2544,6 @@ static void	dc_local_add_history_notsupported(zbx_uint64_t itemid, const zbx_tim
 	}
 
 	dc_local_set_history_notsupported(item_value, error);
-	dc_local_check_value_size(item_value);
 }
 
 static void	dc_local_add_history_lld(zbx_uint64_t itemid, const zbx_timespec_t *ts, const char *value_orig)
@@ -3216,7 +3215,6 @@ static int	hc_clone_history_data(zbx_hc_data_t **data, const dc_item_value_t *it
 			goto fail;
 
 		(*data)->sz_value = item_value->value.value_str.len;
-		(*data)->value_type = item_value->value_type;
 
 		cache->stats.notsupported_counter++;
 
@@ -3229,7 +3227,6 @@ static int	hc_clone_history_data(zbx_hc_data_t **data, const dc_item_value_t *it
 			goto fail;
 
 		(*data)->sz_value = item_value->value.value_str.len;
-		(*data)->value_type = ITEM_VALUE_TYPE_TEXT;
 
 		cache->stats.history_text_counter++;
 		cache->stats.history_counter++;
@@ -3299,8 +3296,6 @@ static int	hc_clone_history_data(zbx_hc_data_t **data, const dc_item_value_t *it
 
 		cache->stats.history_counter++;
 	}
-
-	(*data)->value_type = item_value->value_type;
 
 	return SUCCEED;
 fail:
