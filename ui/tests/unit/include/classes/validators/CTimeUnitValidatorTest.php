@@ -20,19 +20,32 @@ class CTimeUnitValidatorTest extends TestCase {
 	public function dataProvider(): array {
 		return [
 			// Valid time units.
-			['10',			['max' => ZBX_MAX_DATE],										null],
-			['10s',			['max' => ZBX_MAX_DATE],										null],
-			['10h',			['max' => ZBX_MAX_DATE],										null],
-			['90s',			['max' => 90], 													null],
-			['0',			['max' => 90], 													null],
-			['{$MACRO}',	['usermacros' => true, 'max' => ZBX_MAX_DATE],					null],
-			['{#MACRO}',	['lldmacros' => true, 'max' => ZBX_MAX_DATE],					null],
-			['5y',			['with_year' => true, 'max' => ZBX_MAX_DATE],					null],
-			['0',			['accept_zero' => true, 'min' => 10, 'max' => 50],				null],
-			['0s',			['accept_zero' => true, 'min' => 10, 'max' => 50],				null],
-			['0h',			['accept_zero' => true, 'min' => 10, 'max' => 50],				null],
+			['10',			['max' => ZBX_MAX_DATE],													null],
+			['10s',			['max' => ZBX_MAX_DATE],													null],
+			['10h',			['max' => ZBX_MAX_DATE],													null],
+			['90s',			['max' => 90], 																null],
+			['0',			['max' => 90], 																null],
+			['{$MACRO}',	['usermacros' => true, 'max' => ZBX_MAX_DATE],								null],
+			['{#MACRO}',	['lldmacros' => true, 'max' => ZBX_MAX_DATE],								null],
+			['5y',			['with_year' => true, 'max' => ZBX_MAX_DATE],								null],
+			['0',			['accept_zero' => true, 'min' => 10, 'max' => 50],							null],
+			['0s',			['accept_zero' => true, 'min' => 10, 'max' => 50],							null],
+			['0h',			['accept_zero' => true, 'min' => 10, 'max' => 50],							null],
 
-			// Invalid time: format.
+			// Valid time units with ns.
+			['10ms',		['min' => 10, 'max' => 50, 'with_ns' => true],								null],
+			['10us',		['min' => 10, 'max' => 50, 'with_ns' => true],								null],
+			['0ns',			['accept_zero' => true, 'min' => 10, 'max' => 50, 'with_ns' => true],		null],
+
+			// Invalid time: format with ns.
+			['-2ns',		[],																'a time unit is expected'],
+			['-2ms',		[],																'a time unit is expected'],
+			['-2us',		[],																'a time unit is expected'],
+			['-2ns',		['with_year' => true],											'a time unit is expected'],
+			['-2ms',		['with_year' => true],											'a time unit is expected'],
+			['-2us',		['with_year' => true],											'a time unit is expected'],
+
+			// Invalid time: format with ns.
 			['-2s',			[],																'a time unit is expected'],
 			['10M',			[],																'a time unit is expected'],
 			['10y',			[],																'a time unit is expected'],
