@@ -66,7 +66,6 @@ declare -A BASELINE_TIMES=(
   [testWebScenarioDynamicVariables]=15
   [testAgentItems]=13
   [testTagInheritance]=11
-  [testPermissionsRebuild]=10
   [testDiagInfo]=10
   [testScriptItems]=10
   [testAutoregistration]=10
