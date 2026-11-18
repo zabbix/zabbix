@@ -65,6 +65,7 @@ require_once dirname(__FILE__).'/testAgentJsonProtocol.php';
 require_once dirname(__FILE__).'/testTrapperAuthentication.php';
 require_once dirname(__FILE__).'/testSnmpTrapsInHa.php';
 require_once dirname(__FILE__).'/testPermissions.php';
+require_once dirname(__FILE__).'/testPermissionsRebuild.php';
 require_once dirname(__FILE__).'/testFunctionChangeCount.php';
 require_once dirname(__FILE__).'/testProxyHa.php';
 require_once dirname(__FILE__).'/testBrowserMonitoring.php';
@@ -152,6 +153,7 @@ class IntegrationTests {
 		$suite->addTestSuite('testTrapperAuthentication');
 		$suite->addTestSuite('testSnmpTrapsInHa');
 		$suite->addTestSuite('testPermissions');
+		$suite->addTestSuite('testPermissionsRebuild');
 		$suite->addTestSuite('testFunctionChangeCount');
 		$suite->addTestSuite('testProxyHa');
 		$suite->addTestSuite('testBrowserMonitoring');
