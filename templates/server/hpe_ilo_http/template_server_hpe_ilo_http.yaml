@@ -1236,28 +1236,27 @@ zabbix_export:
                 - type: JAVASCRIPT
                   parameters:
                     - |
-                      var drive = JSON.parse(value);
+                      var drive = JSON.parse(value),
+                      	status = 'Unknown',
+                      	idx = {
+                      		OK: 0,
+                      		Fail: 1,
+                      		Rebuild: 2,
+                      		PredictiveFailureAnalysis: 3,
+                      		Hotspare: 4,
+                      		InACriticalArray: 5,
+                      		InAFailedArray: 6,
+                      		Warning: 7,
+                      		Critical: 8
+                      	};
                       
-                      if (typeof drive.StatusIndicator !== 'undefined') {
-                      	return drive.StatusIndicator;
+                      if (typeof drive.StatusIndicator === 'string' && drive.StatusIndicator !== '') {
+                      	status = drive.StatusIndicator;
+                      } else if (typeof drive.Status === 'object' && drive.Status !== null && typeof drive.Status.Health === 'string') {
+                      	status = drive.Status.Health;
                       }
                       
-                      return typeof drive.Status !== 'undefined' ? drive.Status.Health : 'Unknown';
-                - type: JAVASCRIPT
-                  parameters:
-                    - |
-                      const idx = [
-                      	'OK',
-                      	'Fail',
-                      	'Rebuild',
-                      	'PredictiveFailureAnalysis',
-                      	'Hotspare',
-                      	'InACriticalArray',
-                      	'InAFailedArray',
-                      	'Warning',
-                      	'Critical'
-                      ].indexOf(value);
-                      return idx !== -1 ? idx : 10;
+                      return typeof idx[status] === 'undefined' ? 10 : idx[status];
                 - type: DISCARD_UNCHANGED_HEARTBEAT
                   parameters:
                     - 1h
