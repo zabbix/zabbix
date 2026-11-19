@@ -70,7 +70,7 @@ class CNumberParser extends CParser {
 		$this->options = array_replace($this->options, array_intersect_key($options, $this->options));
 
 		if (!$this->options['with_time_suffix'] && $this->options['with_year']) {
-			throw new Exception('Ambiguous options.');
+			throw new InvalidArgumentException('Ambiguous options.');
 		}
 
 		if ($this->options['with_size_suffix']) {
@@ -83,7 +83,7 @@ class CNumberParser extends CParser {
 
 		if ($this->options['with_time_suffix']) {
 			if ($this->options['with_ns']) {
-				$this->suffixes .= '|'.ZBX_TIME_SUFFIXES_NS;
+				$this->suffixes .= '|'.ZBX_PREG_SUBSECOND_TIME_SUFFIXES;
 			}
 
 			$this->suffixes .= '|['.($this->options['with_year'] ? ZBX_TIME_SUFFIXES_WITH_YEAR : ZBX_TIME_SUFFIXES).']';
