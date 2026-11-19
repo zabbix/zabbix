@@ -1584,7 +1584,7 @@ define('ZBX_PREG_DEF_FONT_STRING', '/^[0-9.:% ]+$/');
 define('ZBX_TLS_PSK_PATTERN', '/^(.{2}){1,}$/');
 define('ZBX_PREG_HOST_FORMAT', '([0-9a-zA-Z_. -]+)');
 define('ZBX_PREG_PSK_IDENTITY_FORMAT', '[^`\']*');
-define('ZBX_PREG_SUBSECOND_TIME_SUFFIXES', 'ns|us|ms');
+define('ZBX_PREG_SUBSECOND_UNITS', 'ns|us|ms');
 
 define('TRIGGER_QUERY_PLACEHOLDER', '$');
 
