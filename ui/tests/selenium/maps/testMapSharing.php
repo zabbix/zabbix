@@ -21,7 +21,7 @@ require_once __DIR__.'/../behaviors/CTableBehavior.php';
 /**
  * @backup sysmaps
  *
- * @onBefore prepareMapsData
+ * @onBefore prepareMapsSharingData
  */
 class testMapSharing extends CWebTest {
 
@@ -81,7 +81,7 @@ class testMapSharing extends CWebTest {
 	protected static $selementids;
 	protected static $image_selementids;
 
-	public function prepareMapsData() {
+	public function prepareMapsSharingData() {
 		// Create host group.
 		CDataHelper::call('hostgroup.create', [
 			[
