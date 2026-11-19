@@ -774,12 +774,8 @@ function convertUnitsRaw(array $options): array {
  * @return int|float|null  Decimal integer seconds or null on error. Returns a floating-point number if the resulting
  *                         value exceeds PHP_INT_MAX.
  */
-function timeUnitToSeconds(string $time, bool $with_year = false, bool $with_ns = false): int|float|null {
-	$suffixes = '['.($with_year ? ZBX_TIME_SUFFIXES_WITH_YEAR : ZBX_TIME_SUFFIXES).']';
-
-	if ($with_ns) {
-		$suffixes = ZBX_TIME_SUFFIXES_NS.'|'.$suffixes;
-	}
+function timeUnitToSeconds(string $time, bool $with_year = false): int|float|null {
+	$suffixes = ZBX_TIME_SUFFIXES_NS.'|['.($with_year ? ZBX_TIME_SUFFIXES_WITH_YEAR : ZBX_TIME_SUFFIXES).']';
 
 	if (!preg_match('/^'.ZBX_PREG_INT.'(?<suffix>('.$suffixes.'))?$/', $time, $matches)) {
 		return null;
