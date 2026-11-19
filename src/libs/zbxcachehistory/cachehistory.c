@@ -2368,8 +2368,8 @@ static void	dc_local_set_history_notsupported(dc_item_value_t *item_value, const
  *                                                                            *
  * Purpose: replace values that cannot fit in history cache with an error     *
  *                                                                            *
- * Return value: SUCCEED - the value fits in history cache                     *
- *               FAIL    - the value was replaced with an error                *
+ * Return value: SUCCEED - the value fits in history cache                    *
+ *               FAIL    - the value was replaced with an error               *
  *                                                                            *
  ******************************************************************************/
 static int	dc_local_check_value_size(dc_item_value_t *item_value)
@@ -2380,7 +2380,7 @@ static int	dc_local_check_value_size(dc_item_value_t *item_value)
 	{
 		size += zbx_shmem_required_chunk_size(item_value->value.value_str.len);
 	}
-	else if (0 == (item_value->flags & ZBX_DC_FLAG_NOVALUE))
+	else
 	{
 		switch (item_value->value_type)
 		{
@@ -2393,6 +2393,10 @@ static int	dc_local_check_value_size(dc_item_value_t *item_value)
 			case ITEM_VALUE_TYPE_BIN:
 			case ITEM_VALUE_TYPE_JSON:
 				size += zbx_shmem_required_chunk_size(item_value->value.value_str.len);
+				break;
+			default:
+				THIS_SHOULD_NEVER_HAPPEN_MSG("unexpected value type: %u",
+						(unsigned char)item_value->value_type);
 				break;
 		}
 	}
