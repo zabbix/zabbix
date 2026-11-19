@@ -16,8 +16,8 @@
 
 class CTimeUnitValidator extends CValidator {
 
-	protected int $max = 0;
-	protected int $min = 0;
+	protected ?int $max = 0;
+	protected ?int $min = 0;
 	protected bool $usermacros = false;
 	protected bool $lldmacros = false;
 	protected bool $accept_zero = false;
