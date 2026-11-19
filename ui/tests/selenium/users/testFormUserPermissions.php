@@ -115,10 +115,11 @@ class testFormUserPermissions extends CWebTest {
 			]
 		]);
 		$this->assertArrayHasKey('roleids', $role);
-		self::$admin_roleid = $role['roleids'][0];
-		self::$redirect_no_url_roleid = $role['roleids'][1];
-		self::$redirect_with_url_roleid = $role['roleids'][2];
-		self::$no_redirect_with_url_roleid = $role['roleids'][3];
+		$roleids = CDataHelper::getIds('name');
+		self::$admin_roleid = $roleids['admin_role'];
+		self::$redirect_no_url_roleid = $roleids['redirect_enforce_no_url'];
+		self::$redirect_with_url_roleid = $roleids['redirect_enforce_with_url'];
+		self::$no_redirect_with_url_roleid = $roleids['no_redirect_with_url'];
 
 		$user = CDataHelper::call('user.create', [
 			[
@@ -161,7 +162,13 @@ class testFormUserPermissions extends CWebTest {
 					]
 				]
 			]
-		])['userids'][0];
+		]);
+		$this->assertArrayHasKey('userids', $user);
+		$userids = CDataHelper::getIds('username');
+		self::$admin_user = $userids['admin_role_check'];
+		self::$redirect_no_url_user = $userids['redirect_no_url'];
+		self::$redirect_with_url_user = $userids['redirect_with_url'];
+		self::$no_redirect_with_url_user = $userids['no_redirect_with_url'];
 
 		self::$proxy_access_usrgrpid = CDataHelper::call('usergroup.create', [
 			[
@@ -201,11 +208,7 @@ class testFormUserPermissions extends CWebTest {
 				'name' => 'Unselected proxy group'
 			]
 		]);
-		$this->assertArrayHasKey('userids', $user);
-		self::$admin_user = $user['userids'][0];
-		self::$redirect_no_url_user = $user['userids'][1];
-		self::$redirect_with_url_user = $user['userids'][2];
-		self::$no_redirect_with_url_user = $user['userids'][3];
+
 	}
 
 	public static function getUpdateRoleData() {
@@ -694,14 +697,14 @@ class testFormUserPermissions extends CWebTest {
 		}
 	}
 
-	public static function getRedirectURLData() {
+		public static function getRedirectURLData() {
 		return [
 			// #0 No redirect URL, no enforce.
 			[
 				[
 					'username' => 'admin_role_check',
 					'enabled_url_field' => true,
-					'permissions_url_status' => false
+					'permissions_icon_class' => 'status-grey'
 				]
 			],
 			// #1 No redirect URL, enforce enabled.
@@ -709,7 +712,7 @@ class testFormUserPermissions extends CWebTest {
 				[
 					'username' => 'redirect_no_url',
 					'enabled_url_field' => false,
-					'permissions_url_status' => true
+					'permissions_icon_class' => 'status-green'
 				]
 			],
 			// #2 Redirect URL, enforce enabled.
@@ -717,7 +720,7 @@ class testFormUserPermissions extends CWebTest {
 				[
 					'username' => 'redirect_with_url',
 					'enabled_url_field' => false,
-					'permissions_url_status' => true,
+					'permissions_icon_class' => 'status-green',
 					'displayed_url' => 'zabbix.php?action=mediatype.list'
 				]
 			],
@@ -726,7 +729,7 @@ class testFormUserPermissions extends CWebTest {
 				[
 					'username' => 'no_redirect_with_url',
 					'enabled_url_field' => true,
-					'permissions_url_status' => false,
+					'permissions_icon_class' => 'status-grey',
 					'displayed_url' => 'zabbix.php?action=report.status'
 				]
 			]
@@ -738,27 +741,26 @@ class testFormUserPermissions extends CWebTest {
 	 *
 	 * @dataProvider getRedirectURLData
 	 */
-	public function testFormUserPermissions_RedirectURL($data) {
-		$this->page->login()->open('zabbix.php?action=user.list');
-		$this->query('link', $data['username'])->one()->click();
+	public function testFormUserPermissions_RedirectUrl($data) {
+		$this->page->login()->open('zabbix.php?action=user.list')->waitUntilReady();
+		$this->query('link', $data['username'])->waitUntilClickable()->one()->click();
+		$form = $this->query('id:user-form')->waitUntilPresent()->asForm()->one();
 
 		// Check if redirect URL is displayed and if URL field is editable.
-		if ($data['enabled_url_field'] === false) {
-			$this->assertFalse($this->query('id:url')->waitUntilPresent()->one()->isEnabled());
-		} else $this->assertTrue($this->query('id:url')->waitUntilPresent()->one()->isEnabled());
+		$this->assertEquals($data['enabled_url_field'], $form->getField('URL (after login)')->isEnabled());
 
-		// Switch to Permissions tab and check that the icon is in the correct status.
-		$this->query('xpath://form[@name="user_form"]')->waitUntilPresent()->one()->asForm()->selectTab('Permissions');
-		$redirect_rule_status = 'xpath://h4[text()="User profile settings"]/../../following::li[1]//span';
-		if ($data['permissions_url_status'] === true ) {
-			$this->assertEquals('status-green', $this->query($redirect_rule_status)->one()
-						->getAttribute('class')
-				);
+		// Check the display of the default URL if such should exist.
+		$default_url = $form->query('class:form-fields-hint')->one(false);
+		if (array_key_exists('displayed_url', $data)) {
+			$this->assertEquals($data['displayed_url'], $default_url->getAttribute('title'));
 		}
 		else {
-			$this->assertEquals('status-grey', $this->query($redirect_rule_status)->one()
-						->getAttribute('class')
-				);
+			$this->assertFalse($default_url->isValid());
 		}
+
+		// Switch to Permissions tab and check that the icon is in the correct status.
+		$form->selectTab('Permissions');
+		$redirect_rule_status = 'xpath://h4[text()="User profile settings"]/../../following::li[1]//span';
+		$this->assertEquals($data['permissions_icon_class'], $form->query($redirect_rule_status)->one()->getAttribute('class'));
 	}
 }

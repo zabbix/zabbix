@@ -43,13 +43,7 @@ class testFormUserProfile extends CLegacyWebTest {
 		$role = CDataHelper::call('role.create', [
 			[
 				'name' => 'no_redirect_no_url',
-				'type' => 2,
-				'rules' => [
-					'api.access' => ZBX_ROLE_RULE_ENABLED,
-					'api' => [
-						'host.create'
-					]
-				]
+				'type' => 2
 			],
 			[
 				'name' => 'redirect_no_url',
@@ -75,10 +69,11 @@ class testFormUserProfile extends CLegacyWebTest {
 			]
 		]);
 		$this->assertArrayHasKey('roleids', $role);
-		self::$no_redirect_no_url_roleid = $role['roleids'][0];
-		self::$redirect_no_url_roleid = $role['roleids'][1];
-		self::$redirect_with_url_roleid = $role['roleids'][2];
-		self::$no_redirect_with_url_roleid = $role['roleids'][3];
+		$roleids = CDataHelper::getIds('name');
+		self::$no_redirect_no_url_roleid = $roleids['no_redirect_no_url'];
+		self::$redirect_no_url_roleid = $roleids['redirect_no_url'];
+		self::$redirect_with_url_roleid = $roleids['redirect_with_url'];
+		self::$no_redirect_with_url_roleid = $roleids['no_redirect_with_url'];
 
 		$user = CDataHelper::call('user.create', [
 			[
@@ -123,10 +118,11 @@ class testFormUserProfile extends CLegacyWebTest {
 			]
 		]);
 		$this->assertArrayHasKey('userids', $user);
-		self::$no_redirect_no_url_user = $user['userids'][0];
-		self::$redirect_no_url_user = $user['userids'][1];
-		self::$redirect_with_url_user = $user['userids'][2];
-		self::$no_redirect_with_url_user = $user['userids'][3];
+		$userids = CDataHelper::getIds('username');
+		self::$no_redirect_no_url_user = $userids['no_redirect_no_url'];
+		self::$redirect_no_url_user = $userids['redirect_no_url'];
+		self::$redirect_with_url_user = $userids['redirect_with_url'];
+		self::$no_redirect_with_url_user = $userids['no_redirect_with_url'];
 	}
 
 	/**
@@ -818,13 +814,17 @@ class testFormUserProfile extends CLegacyWebTest {
 		$form = $this->query('name:userprofile_form')->asForm()->waitUntilVisible()->one();
 
 		// Check if URL field is in correct state.
-		if (array_key_exists('URL_field_enabled', $data)) {
-			$this->assertTrue($form->getField('URL (after login)')->isEnabled());
-		} else $this->assertTrue($form->getField('URL (after login)')->isEnabled(false));
+		$this->assertEquals(CTestArrayHelper::get($data, 'URL_field_enabled', false),
+				$form->getField('URL (after login)')->isEnabled()
+		);
 
 		// Check if Default URL appears as a hint under URL field.
+		$default = $form->query('class:form-fields-hint')->one(false);
 		if (array_key_exists('default_hint', $data)) {
-			$this->assertEquals('Default: '.$data['URL_on_login'], $form->query('class:form-fields-hint')->waitUntilVisible()->one()->getText());
+			$this->assertEquals('Default: '.$data['URL_on_login'], $default->getText());
+		}
+		else {
+			$this->assertFalse($default->isValid());
 		}
 
 		// Set a new redirect URL and assert that it takes precedence over user role URL.
