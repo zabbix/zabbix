@@ -16,8 +16,8 @@
 
 class CTimeUnitValidator extends CValidator {
 
-	protected ?float $max = 0;
-	protected ?float $min = 0;
+	protected int $max = 0;
+	protected int $min = 0;
 	protected bool $usermacros = false;
 	protected bool $lldmacros = false;
 	protected bool $accept_zero = false;
@@ -25,20 +25,32 @@ class CTimeUnitValidator extends CValidator {
 	protected bool $with_year = false;
 
 	public function __construct(array $options = []) {
+		if (array_key_exists('with_ns', $options)) {
+			$this->with_ns = (bool) $options['with_ns'];
+		}
+
 		if (array_key_exists('min', $options)) {
-			$this->min = $options['min'] === null ? null : (float) $options['min'];
+			$this->min = $options['min'] === null ? null : (int) $options['min'];
+
+			if ($this->with_ns) {
+				throw new InvalidArgumentException('"min" is not supported with "with_ns" enabled');
+			}
 		}
 
 		if (array_key_exists('max', $options)) {
-			$this->max = $options['max'] === null ? null : (float) $options['max'];
+			$this->max = $options['max'] === null ? null : (int) $options['max'];
+
+			if ($this->with_ns) {
+				throw new InvalidArgumentException('"max" is not supported with "with_ns" enabled');
+			}
 		}
 
 		if (array_key_exists('accept_zero', $options)) {
 			$this->accept_zero = (bool) $options['accept_zero'];
-		}
 
-		if (array_key_exists('with_ns', $options)) {
-			$this->with_ns = (bool) $options['with_ns'];
+			if ($this->with_ns) {
+				throw new InvalidArgumentException('"accept_zero" is not supported with "with_ns" enabled');
+			}
 		}
 
 		if (array_key_exists('with_year', $options)) {
@@ -76,6 +88,10 @@ class CTimeUnitValidator extends CValidator {
 		}
 
 		if (($this->usermacros || $this->lldmacros) && $value[0] === '{') {
+			return true;
+		}
+
+		if ($this->with_ns) {
 			return true;
 		}
 

@@ -61,7 +61,7 @@ class CSimpleIntervalParser extends CParser {
 		if (preg_match(
 			'/^('.$minus.'(0|[1-9][0-9]*)('.
 			($this->options['with_ns'] ? ZBX_TIME_SUFFIXES_NS.'|' : '').
-			($this->options['with_year'] ? ZBX_TIME_SUFFIXES_WITH_YEAR : ZBX_TIME_SUFFIXES).')?)/',
+			'['.($this->options['with_year'] ? ZBX_TIME_SUFFIXES_WITH_YEAR : ZBX_TIME_SUFFIXES).'])?)/',
 			substr($source, $p), $matches)
 		) {
 			$p += strlen($matches[0]);

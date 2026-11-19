@@ -74,7 +74,7 @@ class CNumberParser extends CParser {
 		}
 
 		if ($this->options['with_size_suffix']) {
-			$this->suffixes .= '|'.ZBX_SIZE_SUFFIXES;
+			$this->suffixes = '['.ZBX_SIZE_SUFFIXES.']';
 
 			$this->suffix_multipliers += $this->options['is_binary_size']
 				? ZBX_SIZE_SUFFIX_MULTIPLIERS_BINARY
@@ -83,9 +83,10 @@ class CNumberParser extends CParser {
 
 		if ($this->options['with_time_suffix']) {
 			if ($this->options['with_ns']) {
-				$this->suffixes .= '|'.(ZBX_TIME_SUFFIXES_NS);
+				$this->suffixes .= '|'.ZBX_TIME_SUFFIXES_NS;
 			}
-			$this->suffixes .= '|'.($this->options['with_year'] ? ZBX_TIME_SUFFIXES_WITH_YEAR : ZBX_TIME_SUFFIXES);
+
+			$this->suffixes .= '|['.($this->options['with_year'] ? ZBX_TIME_SUFFIXES_WITH_YEAR : ZBX_TIME_SUFFIXES).']';
 			$this->suffix_multipliers += ZBX_TIME_SUFFIX_MULTIPLIERS;
 		}
 

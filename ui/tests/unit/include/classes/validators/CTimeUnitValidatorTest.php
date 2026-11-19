@@ -33,9 +33,9 @@ class CTimeUnitValidatorTest extends TestCase {
 			['0h',			['accept_zero' => true, 'min' => 10, 'max' => 50],							null],
 
 			// Valid time units with ns.
-			['10ms',		['min' => 10, 'max' => 50, 'with_ns' => true],								null],
-			['10us',		['min' => 10, 'max' => 50, 'with_ns' => true],								null],
-			['0ns',			['accept_zero' => true, 'min' => 10, 'max' => 50, 'with_ns' => true],		null],
+			['10ms',		['with_ns' => true],														null],
+			['10us',		['with_ns' => true],														null],
+			['0ns',			['with_ns' => true],														null],
 
 			// Invalid time: format with ns.
 			['-2ns',		[],																'a time unit is expected'],
