@@ -34,14 +34,14 @@ class testFormHostWizard extends CWebTest {
 		];
 	}
 
-	const WIZARD_TEMPLATE = 'HOST WIZARD';
-	const WIZARD_TEMPLATE_AGENT = 'AGENT WIZARD';
-	const WIZARD_TEMPLATE_SNMP = 'SNMP WIZARD';
-	const WIZARD_TEMPLATE_JMX = 'JMX WIZARD';
-	const WIZARD_TEMPLATE_IPMI = 'IPMI WIZARD';
-	const WIZARD_TEMPLATE_EMPTY = 'EMPTY';
+	const WIZARD_TEMPLATE = 'Host Wizard';
+	const WIZARD_TEMPLATE_AGENT = 'Agent Wizard';
+	const WIZARD_TEMPLATE_ACTIVE_AGENT = 'Template agent active';
+	const WIZARD_TEMPLATE_SNMP = 'SNMP Wizard';
+	const WIZARD_TEMPLATE_JMX = 'JMX Wizard';
+	const WIZARD_TEMPLATE_IPMI = 'IPMI Wizard';
+	const WIZARD_TEMPLATE_EMPTY = 'Empty';
 	const README_TEST = 'Readme test for Host Wizard';
-	const MACRO_NOT_USED = '{$NOT_USED}';
 	const MACRO_TEXTBOX = '{$TEXTBOX}';
 	const MACRO_TEXTBOX_REQUIRED = '{$TEXTBOX_REQUIRED}';
 	const MACRO_TEXTBOX_REQUIRED_SECRET = '{$TEXTBOX_REQUIRED_SECRET}';
@@ -51,21 +51,35 @@ class testFormHostWizard extends CWebTest {
 	const MACRO_REGEX = '{$REGEX}';
 	const MACRO_REGEX_SECRET = '{$REGEX_SECRET}';
 	const EXISTING_HOST = 'Existing host for Host Wizard';
+	const XSS_1 = '\'><img src=x onerror=alert(1)>';
+	const XSS_2 = '<script>alert(\'xss\');</script>';
+	const XSS_3 = '\'&apos;&quot;&gt;><s>\x3cs\x3e&lt;s&gt;test';
+	const SPECIAL_CHAR = 'Special characters: 🙂🙂🙂🙂 ĀāĒēŽž';
+	const TEMPLATE_CLASS = 'Host Wizard';
+	const TEMPLATE_SUBCLASS_1 = 'Template subclass 1';
+	const TEMPLATE_SUBCLASS_2 = 'Template subclass 2';
+	const TEMPLATE_SPACES = 'Name   with  spaces';
 
 	public function prepareWizardTemplate() {
 		CDataHelper::call('template.create', [
 			[
 				'host' => self::WIZARD_TEMPLATE,
-				'wizard_ready' => 1,
+				'wizard_ready' => ZBX_WIZARD_READY,
 				'readme' => self::README_TEST,
 				'groups' => [
 					[
-							'groupid' => 1
+						'groupid' => 1
+					]
+				],
+				'tags' => [
+					[
+						'tag' => 'class',
+						'value' => self::TEMPLATE_CLASS
 					]
 				],
 				'macros' => [
 					[
-						'macro' => self::MACRO_NOT_USED,
+						'macro' => '{$NOT_USED}',
 						'value' => '',
 						'config' => [
 							'type' => 0 // Not used in Host Wizard.
@@ -179,12 +193,12 @@ class testFormHostWizard extends CWebTest {
 			],
 			[
 				'host' => self::WIZARD_TEMPLATE_AGENT,
-				'wizard_ready' => 1,
+				'wizard_ready' => ZBX_WIZARD_READY,
 				'readme' => self::README_TEST,
 				'description' => 'Template description for Host Wizard',
 				'groups' => [
 					[
-							'groupid' => 1
+						'groupid' => 1
 					]
 				],
 				'tags' => [
@@ -193,8 +207,12 @@ class testFormHostWizard extends CWebTest {
 						'value' => ''
 					],
 					[
+						'tag' => 'class',
+						'value' => self::TEMPLATE_CLASS
+					],
+					[
 						'tag' => 'target',
-						'value' => '\'><img src=x onerror=alert(1)>'
+						'value' => self::XSS_1
 					],
 					[
 						'tag' => 'unicode',
@@ -203,42 +221,75 @@ class testFormHostWizard extends CWebTest {
 				]
 			],
 			[
+				'host' => self::WIZARD_TEMPLATE_ACTIVE_AGENT,
+				'wizard_ready' => ZBX_WIZARD_READY,
+				'groups' => [
+					[
+						'groupid' => 1
+					]
+				],
+				'tags' => [
+					[
+						'tag' => 'class',
+						'value' => self::TEMPLATE_CLASS
+					]
+				]
+			],
+			[
 				'host' => self::WIZARD_TEMPLATE_SNMP,
-				'wizard_ready' => 1,
+				'wizard_ready' => ZBX_WIZARD_READY,
 				'readme' => self::README_TEST,
 				'groups' => [
 					[
-							'groupid' => 1
+						'groupid' => 1
+					]
+				],
+				'tags' => [
+					[
+						'tag' => 'class',
+						'value' => self::TEMPLATE_CLASS
 					]
 				]
 			],
 			[
 				'host' => self::WIZARD_TEMPLATE_JMX,
-				'wizard_ready' => 1,
+				'wizard_ready' => ZBX_WIZARD_READY,
 				'readme' => self::README_TEST,
 				'groups' => [
 					[
-							'groupid' => 1
+						'groupid' => 1
+					]
+				],
+				'tags' => [
+					[
+						'tag' => 'class',
+						'value' => self::TEMPLATE_CLASS
 					]
 				]
 			],
 			[
 				'host' => self::WIZARD_TEMPLATE_IPMI,
-				'wizard_ready' => 1,
+				'wizard_ready' => ZBX_WIZARD_READY,
 				'readme' => self::README_TEST,
 				'groups' => [
 					[
-							'groupid' => 1
+						'groupid' => 1
+					]
+				],
+				'tags' => [
+					[
+						'tag' => 'class',
+						'value' => self::TEMPLATE_CLASS
 					]
 				]
 			],
 			[
 				'host' => self::WIZARD_TEMPLATE_EMPTY,
-				'wizard_ready' => 1,
+				'wizard_ready' => ZBX_WIZARD_READY,
 				'readme' => self::README_TEST,
 				'groups' => [
 					[
-							'groupid' => 1
+						'groupid' => 1
 					]
 				],
 				'macros' => [
@@ -251,10 +302,103 @@ class testFormHostWizard extends CWebTest {
 							'description' => 'Textbox macro'
 						]
 					]
+				],
+				'tags' => [
+					[
+						'tag' => 'class',
+						'value' => self::TEMPLATE_CLASS
+					]
+				]
+			],
+			[
+				'host' => 'Template with XSS_1 in visible name',
+				'name' => self::XSS_1,
+				'wizard_ready' => ZBX_WIZARD_READY,
+				'groups' => [
+					[
+						'groupid' => 1
+					]
+				],
+				'tags' => [
+					[
+						'tag' => 'class',
+						'value' => self::TEMPLATE_CLASS
+					]
+				]
+			],
+			[
+				'host' => 'Template with XSS_2 in visible name',
+				'name' => self::XSS_2,
+				'wizard_ready' => ZBX_WIZARD_READY,
+				'groups' => [
+					[
+						'groupid' => 1
+					]
+				],
+				'tags' => [
+					[
+						'tag' => 'class',
+						'value' => self::TEMPLATE_CLASS
+					],
+					[
+						'tag' => 'subclass',
+						'value' => self::TEMPLATE_SUBCLASS_1
+					]
+				]
+			],
+			[
+				'host' => 'Template with XSS_3 in visible name',
+				'name' => self::XSS_3,
+				'wizard_ready' => ZBX_WIZARD_READY,
+				'groups' => [
+					[
+						'groupid' => 1
+					]
+				],
+				'tags' => [
+					[
+						'tag' => 'class',
+						'value' => self::TEMPLATE_CLASS
+					],
+					[
+						'tag' => 'subclass',
+						'value' => self::TEMPLATE_SUBCLASS_2
+					]
+				]
+			],
+			[
+				'host' => 'Template with 4-byte character in the visible name',
+				'name' => self::SPECIAL_CHAR,
+				'wizard_ready' => ZBX_WIZARD_READY,
+				'groups' => [
+					[
+						'groupid' => 1
+					]
+				],
+				'tags' => [
+					[
+						'tag' => 'class',
+						'value' => self::TEMPLATE_CLASS
+					]
+				]
+			],
+			[
+				'host' => self::TEMPLATE_SPACES,
+				'wizard_ready' => ZBX_WIZARD_READY,
+				'groups' => [
+					[
+						'groupid' => 1
+					]
+				],
+				'tags' => [
+					[
+						'tag' => 'class',
+						'value' => self::TEMPLATE_CLASS
+					]
 				]
 			]
 		]);
-		$templateid = CDataHelper::getIds('host');
+		$templateids = CDataHelper::getIds('host');
 
 		CDataHelper::call('host.create', [
 			[
@@ -269,37 +413,45 @@ class testFormHostWizard extends CWebTest {
 
 		CDataHelper::call('item.create', [
 			[
-				'hostid' => $templateid[self::WIZARD_TEMPLATE_AGENT],
+				'hostid' => $templateids[self::WIZARD_TEMPLATE_AGENT],
 				'name' => 'agent',
 				'key_' => 'agent.ping',
 				'type' => ITEM_TYPE_ZABBIX,
-				'value_type' => 1,
+				'value_type' => ITEM_VALUE_TYPE_STR,
 				'delay' => '5s'
 			],
 			[
-				'hostid' => $templateid[self::WIZARD_TEMPLATE_SNMP],
+				'hostid' => $templateids[self::WIZARD_TEMPLATE_ACTIVE_AGENT],
+				'name' => 'agent',
+				'key_' => 'agent.ping',
+				'type' => ITEM_TYPE_ZABBIX_ACTIVE,
+				'value_type' => ITEM_VALUE_TYPE_STR,
+				'delay' => '5s'
+			],
+			[
+				'hostid' => $templateids[self::WIZARD_TEMPLATE_SNMP],
 				'name' => 'snmp',
 				'key_' => 'snmp',
 				'snmp_oid' => 'test',
 				'type' => ITEM_TYPE_SNMP,
-				'value_type' => 1,
+				'value_type' => ITEM_VALUE_TYPE_STR,
 				'delay' => '5s'
 			],
 			[
-				'hostid' => $templateid[self::WIZARD_TEMPLATE_JMX],
+				'hostid' => $templateids[self::WIZARD_TEMPLATE_JMX],
 				'name' => 'jmx',
 				'key_' => 'jmx',
 				'type' => ITEM_TYPE_JMX,
-				'value_type' => 1,
+				'value_type' => ITEM_VALUE_TYPE_STR,
 				'delay' => '5s'
 			],
 			[
-				'hostid' => $templateid[self::WIZARD_TEMPLATE_IPMI],
+				'hostid' => $templateids[self::WIZARD_TEMPLATE_IPMI],
 				'name' => 'ipmi',
 				'key_' => 'ipmi',
 				'ipmi_sensor' => 'test',
 				'type' => ITEM_TYPE_IPMI,
-				'value_type' => 1,
+				'value_type' => ITEM_VALUE_TYPE_STR,
 				'delay' => '5s'
 			]
 		]);
@@ -328,7 +480,8 @@ class testFormHostWizard extends CWebTest {
 			'xpath:.//div[@class="progress-step progress-step-disabled"]' => 'A few more steps',
 			'xpath:.//div/section[1]/div/div/h1' => 'Select a template',
 			'xpath:.//div/section[1]/div/div/p[1]' => 'A template is a set of predefined configurations (metrics to be'.
-				' collected, conditions for generating alerts, etc.) designed for your monitoring target.'
+				' collected, conditions for generating alerts, etc.) designed for your monitoring target.',
+			'xpath:.//div[@class="form-fields-hint"]' => 'Type a keyword to search for templates.'
 		];
 
 		// Open template selection page in Host Wizard.
@@ -341,7 +494,7 @@ class testFormHostWizard extends CWebTest {
 		// Check search field.
 		$attribute = [
 			'maxlength' => 255,
-			'placeholder' => "Apache, AWS, MySQL, etc."
+			'placeholder' => 'Apache, AWS, MySQL, etc.'
 		];
 
 		foreach ($attribute as $name => $value) {
@@ -356,112 +509,44 @@ class testFormHostWizard extends CWebTest {
 			'id:agent_mode' => ['All', 'Active', 'Passive']
 		];
 
-		foreach ($radio as $xpath => $values) {
-			$radio_button = $dialog->query($xpath)->one()->asSegmentedRadio();
+		foreach ($radio as $selector => $values) {
+			$radio_button = $dialog->query($selector)->one()->asSegmentedRadio();
 			$this->assertEquals($values, $radio_button->getLabels()->asText());
-			$this->assertEquals($values[0], $radio_button->getText());
+			$this->assertEquals($values[0], $radio_button->getSelected());
 		}
 
 		// Check hintboxes.
-		$hintbox = [
-			'xpath:.//div/section[1]/div/div[3]/div[1]/label/button' => '<b>Agent-based</b> - Data is collected by'.
+		$hintboxes = [
+			'Data collection' => '<b>Agent-based</b> - Data is collected by'.
 				' Zabbix agent, a lightweight software `component'.
 				' installed on your monitoring target.<br><b>Agentless</b>'.
 				' - Data is collected by Zabbix server or proxy using standard protocols (e.g., SNMP, ICMP) or remote'.
 				' access methods (e.g., SSH).',
-			'xpath:.//div/section[1]/div/div[3]/div[2]/label/button' => '<b>Active</b> - Zabbix agent initiates'.
+			'Agent mode' => '<b>Active</b> - Zabbix agent initiates'.
 				' connections to Zabbix server or proxy to send data. Recommended for monitoring targets behind a'.
 				' firewall.<br><b>Passive</b> - Zabbix server or proxy initiates connections to Zabbix agent to'.
 				' request data. Recommended for networks without a firewall or with open firewall ports.'
 		];
 
-		foreach ($hintbox as $xpath => $text) {
-			$hintbox_element = $dialog->query($xpath)->one();
+		foreach ($hintboxes as $label => $text) {
+			$hintbox_element = $form->query('xpath:.//label[text()='.CXPathHelper::escapeQuotes($label).']//button')
+					->one();
 			$this->assertEquals($text, $hintbox_element->getAttribute('data-hintbox-html'));
 			$this->assertTrue($hintbox_element->isClickable());
 		}
 
-		// Simple check of filter's functionality.
-		$form->getField('id:template_search_query')->fill('WIZARD');
+		// Check for layout of one template, radio buttons and collapsible elements.
+		$form->getField('id:template_search_query')->fill('Wizard');
 
 		$data_collection = $dialog->query('id:data_collection')->one()->asSegmentedRadio();
 		$agent_mode = $dialog->query('id:agent_mode')->one()->asSegmentedRadio();
-
-		$filters = [
-			[
-				'data_collection' => 'All',
-				'amount' => 5,
-				'templates' => [
-					self::WIZARD_TEMPLATE_AGENT,
-					self::WIZARD_TEMPLATE,
-					self::WIZARD_TEMPLATE_IPMI,
-					self::WIZARD_TEMPLATE_JMX,
-					self::WIZARD_TEMPLATE_SNMP
-				]
-			],
-			[
-				'data_collection' => 'Agent-based',
-				'agent_mode' => 'All',
-				'amount' => 2,
-				'templates' => [
-					self::WIZARD_TEMPLATE_AGENT,
-					self::WIZARD_TEMPLATE
-				]
-			],
-			[
-				'data_collection' => 'Agent-based',
-				'agent_mode' => 'Active',
-				'amount' => 0
-			],
-			[
-				'data_collection' => 'Agent-based',
-				'agent_mode' => 'Passive',
-				'amount' => 1,
-				'templates' => [self::WIZARD_TEMPLATE_AGENT]
-			],
-			[
-				'data_collection' => 'Agentless',
-				'amount' => 4,
-				'templates' => [
-					self::WIZARD_TEMPLATE,
-					self::WIZARD_TEMPLATE_IPMI,
-					self::WIZARD_TEMPLATE_JMX,
-					self::WIZARD_TEMPLATE_SNMP
-				]
-			]
-		];
-
-		// Check that correct templates are displayed based on radio buttons.
-		foreach ($filters as $filter) {
-			$data_collection->select($filter['data_collection']);
-
-			// Agent mode is enabled only for agent-based data collection.
-			if (array_key_exists('agent_mode', $filter)) {
-				$agent_mode->select($filter['agent_mode']);
-			}
-
-			if ($filter['amount'] === 0) {
-				$this->assertTrue($form->query('class:no-found')->exists());
-			}
-			else {
-				$this->assertEquals('Other ('.$filter['amount'].')',
-						$form->query('class:section-head')->one()->getText()
-				);
-
-				// Check that only expected templates are displayed in correct order (sorted by name).
-				$this->assertEquals($filter['templates'],
-						$form->query('class:radio-card-label')->all()->asText()
-				);
-			}
-		}
 
 		// Leave only the agent template card displayed.
 		$data_collection->select('Agent-based');
 		$agent_mode->select('Passive');
 
 		// Check that "Show more" button expands and collapses template information.
-		$card = $form->query('xpath:.//label[@title='.CXPathHelper::escapeQuotes(self::WIZARD_TEMPLATE_AGENT).']/..')
-				->one();
+		$card = $form->query('xpath:.//label[@title='.CXPathHelper::escapeQuotes(self::WIZARD_TEMPLATE_AGENT).']/..')->one();
 		$info = $card->query('class:template-info')->one();
 		$show_more = $card->query('class:js-template-info-toggle')->one();
 
@@ -472,11 +557,11 @@ class testFormHostWizard extends CWebTest {
 		$tags = $card->query('class:template-tags')->one();
 		$this->assertTrue($tags->isDisplayed());
 		$this->assertEquals('Tags', $tags->query('tag:label')->one()->getText());
-		$this->assertEquals(['no_value'], $tags->query('class:tag')->all()->asText());
+		$this->assertEquals(['no_value', 'class: '.self::TEMPLATE_CLASS], $tags->query('class:tag')->all()->asText());
 
 		$tags->query('class:zi-more')->one()->click();
 		$hint = $this->query('xpath://div[contains(@class, "overlay-dialogue hintbox")]')->waitUntilVisible()->one();
-		$this->assertEquals(['no_value', 'target: \'><img src=x onerror=alert(1)>', 'unicode: 😀'],
+		$this->assertEquals(['no_value', 'class: '.self::TEMPLATE_CLASS, 'target: '.self::XSS_1, 'unicode: 😀'],
 				$hint->query('class:tag')->all()->asText()
 		);
 
@@ -505,27 +590,248 @@ class testFormHostWizard extends CWebTest {
 		$info->waitUntilNotVisible();
 		$this->assertEquals('Show more', $show_more->getText());
 
-		// Check that "Other" section can be collapsed and expanded.
-		$section = $form->query('xpath:.//section[contains(@class, "collapsible")]')->one();
+		// Check that template class can be collapsed and expanded.
+		$section = $form->query('class:collapsible')->one();
 		$toggle = $section->query('class:toggle')->one();
 		$card_list = $section->query('class:templates-card-list')->one();
 
-		foreach ([true, false, true] as $expanded) {
-			if (!$expanded) {
-				$toggle->click();
-				$card_list->waitUntilNotVisible();
-			}
-			elseif ($section->hasClass('collapsed')) {
-				$toggle->click();
+		// Section is expanded by default, so each click toggles it: collapse, expand, collapse.
+		foreach ([false, true, false] as $expanded) {
+			$toggle->click();
+
+			if ($expanded) {
 				$card_list->waitUntilVisible();
 			}
+			else {
+				$card_list->waitUntilNotVisible();
+			}
 
-			$this->assertEquals('Other (1)', $toggle->getText());
+			$this->assertEquals(self::TEMPLATE_CLASS.' (1)', $toggle->getText());
 			$this->assertEquals($expanded ? 'true' : 'false', $toggle->getAttribute('aria-expanded'));
 			$this->assertEquals($expanded ? 'Collapse section' : 'Expand section', $toggle->getAttribute('aria-label'));
-			$this->assertEquals(!$expanded, $section->hasClass('collapsed'));
+
+			// Expanded section must not have the "collapsed" class.
+			$this->assertNotEquals($expanded, $section->hasClass('collapsed'));
 			$this->assertEquals($expanded, $card_list->isDisplayed());
 		}
+	}
+
+	public function getTemplateFilterData() {
+		return [
+			// #0 Search for Wizard templates by class name.
+			[
+				[
+					'search' => 'Wizard',
+					'templates' => [
+						self::WIZARD_TEMPLATE_AGENT,
+						self::XSS_3,
+						self::WIZARD_TEMPLATE_EMPTY,
+						self::WIZARD_TEMPLATE,
+						self::XSS_1,
+						self::WIZARD_TEMPLATE_IPMI,
+						self::WIZARD_TEMPLATE_JMX,
+						// Multiple spaces in the template name are collapsed on display.
+						'Name with spaces',
+						self::XSS_2,
+						self::WIZARD_TEMPLATE_SNMP,
+						self::SPECIAL_CHAR,
+						self::WIZARD_TEMPLATE_ACTIVE_AGENT
+					]
+				]
+			],
+			// #1 Agent-based templates.
+			[
+				[
+					'search' => 'Wizard',
+					'data_collection' => 'Agent-based',
+					'templates' => [
+						self::WIZARD_TEMPLATE_AGENT,
+						self::XSS_3,
+						self::WIZARD_TEMPLATE_EMPTY,
+						self::WIZARD_TEMPLATE,
+						self::XSS_1,
+						'Name with spaces',
+						self::XSS_2,
+						self::SPECIAL_CHAR,
+						self::WIZARD_TEMPLATE_ACTIVE_AGENT
+					]
+				]
+			],
+			// #2 Active agent templates.
+			[
+				[
+					'search' => 'Wizard',
+					'data_collection' => 'Agent-based',
+					'agent_mode' => 'Active',
+					'templates' => [
+						self::WIZARD_TEMPLATE_ACTIVE_AGENT
+					]
+				]
+			],
+			// #3 Passive agent templates.
+			[
+				[
+					'search' => 'Wizard',
+					'data_collection' => 'Agent-based',
+					'agent_mode' => 'Passive',
+					'templates' => [
+						self::WIZARD_TEMPLATE_AGENT
+					]
+				]
+			],
+			// #4 Agentless templates.
+			[
+				[
+					'search' => 'Wizard',
+					'data_collection' => 'Agentless',
+					'templates' => [
+						self::XSS_3,
+						self::WIZARD_TEMPLATE_EMPTY,
+						self::WIZARD_TEMPLATE,
+						self::XSS_1,
+						self::WIZARD_TEMPLATE_IPMI,
+						self::WIZARD_TEMPLATE_JMX,
+						'Name with spaces',
+						self::XSS_2,
+						self::WIZARD_TEMPLATE_SNMP,
+						self::SPECIAL_CHAR
+					]
+				]
+			],
+			// #5 Filter with first subclass.
+			[
+				[
+					'search' => 'Wizard',
+					'subclass' => [self::TEMPLATE_SUBCLASS_1],
+					'templates' => [
+						self::XSS_2
+					]
+				]
+			],
+			// #6 Filter with second subclass.
+			[
+				[
+					'search' => 'Wizard',
+					'subclass' => [self::TEMPLATE_SUBCLASS_2],
+					'templates' => [
+						self::XSS_3
+					]
+				]
+			],
+			// #7 Both subclasses selected.
+			[
+				[
+					'search' => 'Wizard',
+					'subclass' => [self::TEMPLATE_SUBCLASS_1, self::TEMPLATE_SUBCLASS_2],
+					'templates' => [
+						self::XSS_3,
+						self::XSS_2
+					]
+				]
+			],
+			// #8 Search XSS_1, template with the same value in the tag is found as well.
+			[
+				[
+					'search' => self::XSS_1,
+					'templates' => [
+						self::WIZARD_TEMPLATE_AGENT,
+						self::XSS_1
+					]
+				]
+			],
+			// #9 Search XSS_2.
+			[
+				[
+					'search' => self::XSS_2,
+					'templates' => [
+						self::XSS_2
+					]
+				]
+			],
+			// #10 Search XSS_3.
+			[
+				[
+					'search' => self::XSS_3,
+					'templates' => [
+						self::XSS_3
+					]
+				]
+			],
+			// #11 Search special characters, WebDriver is not able to type 4-byte characters.
+			[
+				[
+					'search' => 'ĀāĒ',
+					'templates' => [
+						self::SPECIAL_CHAR
+					]
+				]
+			],
+			// #12 Search of non existing template.
+			[
+				[
+					'search' => 'Non-existing',
+					'templates' => []
+				]
+			]
+		];
+	}
+
+	/**
+	 * @dataProvider getTemplateFilterData
+	 */
+	public function testFormHostWizard_TemplateFilter($data) {
+		// Open template selection page in Host Wizard.
+		$dialog = $this->selectWizardStep('template');
+		$form = $dialog->asForm();
+
+		$form->getField('id:template_search_query')->fill($data['search']);
+		$data_collection = $dialog->query('id:data_collection')->one()->asSegmentedRadio();
+		$agent_mode = $dialog->query('id:agent_mode')->one()->asSegmentedRadio();
+
+		// Check that correct templates are displayed based on radio buttons.
+		if (array_key_exists('data_collection', $data)) {
+			$data_collection->select($data['data_collection']);
+		}
+
+		// Agent mode is enabled only for agent-based data collection.
+		if (array_key_exists('agent_mode', $data)) {
+			$agent_mode->select($data['agent_mode']);
+		}
+
+		// Subclass filter buttons are displayed only if templates of the class have more than one subclass.
+		if (array_key_exists('subclass', $data)) {
+			$this->assertEquals([self::TEMPLATE_SUBCLASS_1, self::TEMPLATE_SUBCLASS_2],
+					$form->query('class:template-subfilter-item')->all()->asText()
+			);
+
+			foreach ($data['subclass'] as $button) {
+				$form->query('button:'.$button)->one()->click();
+			}
+
+			$this->assertEquals($data['subclass'], $form->query('xpath:.//button[contains(@class,'.
+					' "template-subfilter-item") and contains(@class, "selected")]')->all()->asText()
+			);
+		}
+
+		if (count($data['templates']) === 0) {
+			$this->assertEquals('No data found', $form->query('class:no-data-message')->one()->getText());
+		}
+		else {
+			$this->assertEquals(self::TEMPLATE_CLASS.' ('.count($data['templates']).')', $form->query('class:section-head')
+					->one()->getText()
+			);
+
+			/*
+			 * Check that only expected templates are displayed. Templates are sorted by name in the database,
+			 * and the order of names with special characters depends on the database collation.
+			 */
+			$this->assertEqualsCanonicalizing($data['templates'],
+					$form->query('class:radio-card-label')->all()->asText()
+			);
+		}
+
+		// Check that XSS in template names is not executed.
+		$this->assertFalse($this->page->isAlertPresent());
 	}
 
 	public function getHostLayoutData() {
@@ -675,7 +981,7 @@ class testFormHostWizard extends CWebTest {
 			[
 				[
 					'expected' => TEST_BAD,
-					'host' => '\'><img src=x onerror=alert(1)>',
+					'host' => self::XSS_1,
 					'groups' => ['Zabbix servers'],
 					'inline_errors' => [
 						'id:host' => 'Incorrect characters used for host name.'
@@ -760,7 +1066,7 @@ class testFormHostWizard extends CWebTest {
 					'expected' => TEST_GOOD,
 					'submit_form' => true,
 					'host' => 'TEST',
-					'groups' => ['\'><img src=x onerror=alert(1)>'],
+					'groups' => [self::XSS_1],
 					'back_groups' => ['\'><img src=x onerror=alert(1)> (new)']
 				]
 			],
@@ -857,7 +1163,7 @@ class testFormHostWizard extends CWebTest {
 					'scripts' => [
 						'$(command -v curl || echo $(command -v wget) -O -)'.
 							' https://cdn.zabbix.com/scripts/install-zabbix.sh'.
-							' | bash -s -- --version 8.0 --server-host \'192.0.2.1:10051\' --hostname \'TEST\''.
+							' | bash -s -- --version 8.2 --server-host \'192.0.2.1:10051\' --hostname \'TEST\''.
 							' --psk-identity \'TEST PSK\' --psk {PSK}'
 					]
 				]
@@ -872,7 +1178,7 @@ class testFormHostWizard extends CWebTest {
 					'scripts' => [
 						'Invoke-WebRequest -Uri https://cdn.zabbix.com/scripts/install-zabbix.ps1'.
 							' -OutFile install-zabbix.ps1',
-						'powershell -executionpolicy bypass .\install-zabbix.ps1 -zabbixVersion 8.0'.
+						'powershell -executionpolicy bypass .\install-zabbix.ps1 -zabbixVersion 8.2'.
 							' -serverHost \'192.0.2.1:10051\' -hostName \'TEST\' -pskIdentity \'TEST` PSK\' -psk {PSK}'
 					]
 				]
@@ -886,7 +1192,7 @@ class testFormHostWizard extends CWebTest {
 						' installation instructions below.',
 					'paragraphs' => array_merge($instructions, ['Open installation instructions']),
 					'links' => [
-						'https://www.zabbix.com/documentation/8.0/en/manual/installation/install_from_packages/win_msi'
+						'https://www.zabbix.com/documentation/8.2/en/manual/installation/install_from_packages/win_msi'
 					]
 				]
 			],
@@ -901,8 +1207,8 @@ class testFormHostWizard extends CWebTest {
 						'Open installation instructions (Other OS)'
 					]),
 					'links' => [
-						'https://www.zabbix.com/documentation/8.0/en/manual/installation/install_from_packages/mac_pkg',
-						'https://www.zabbix.com/documentation/8.0/en/manual/installation/install_from_packages'
+						'https://www.zabbix.com/documentation/8.2/en/manual/installation/install_from_packages/mac_pkg',
+						'https://www.zabbix.com/documentation/8.2/en/manual/installation/install_from_packages'
 					]
 				]
 			]
@@ -1439,7 +1745,7 @@ class testFormHostWizard extends CWebTest {
 						'xpath:.//div[@class="form-description markdown"]/p[2]' => 'For more details, see IPMI checks'
 					],
 					'links' => [
-						'IPMI checks' => 'https://www.zabbix.com/documentation/8.0/en/'.
+						'IPMI checks' => 'https://www.zabbix.com/documentation/8.2/en/'.
 							'manual/config/items/itemtypes/ipmi'
 					],
 					'inputs' => [
@@ -1506,9 +1812,9 @@ class testFormHostWizard extends CWebTest {
 							' JMX monitoring'
 					],
 					'links' => [
-						'Zabbix documentation' => 'https://www.zabbix.com/documentation/8.0/en/'.
+						'Zabbix documentation' => 'https://www.zabbix.com/documentation/8.2/en/'.
 							'manual/config/items/itemtypes/jmx_monitoring',
-						'JMX monitoring' => 'https://www.zabbix.com/documentation/8.0/en/manual/concepts/java'
+						'JMX monitoring' => 'https://www.zabbix.com/documentation/8.2/en/manual/concepts/java'
 					],
 					'inputs' => [
 						'xpath:.//input[@id="interfaces_0_address"]' => [
@@ -1789,7 +2095,7 @@ class testFormHostWizard extends CWebTest {
 					'submit_form' => true,
 					'check_back' => true,
 					'fields' => [
-						'id:interfaces_0_address' => '\'&apos;&quot;&gt;><s>\x3cs\x3e&lt;s&gt;test'
+						'id:interfaces_0_address' => self::XSS_3
 					]
 				]
 			],
@@ -1800,7 +2106,7 @@ class testFormHostWizard extends CWebTest {
 					'submit_form' => true,
 					'check_back' => true,
 					'fields' => [
-						'id:interfaces_0_address' => '\'><img src=x onerror=alert(1)>'
+						'id:interfaces_0_address' => self::XSS_1
 					]
 				]
 			],
@@ -2175,7 +2481,7 @@ class testFormHostWizard extends CWebTest {
 					'submit_form' => true,
 					'check_back' => true,
 					'fields' => [
-						'id:interfaces_0_details_community' => '\'&apos;&quot;&gt;><s>\x3cs\x3e&lt;s&gt;test'
+						'id:interfaces_0_details_community' => self::XSS_3
 					]
 				]
 			],
@@ -2186,7 +2492,7 @@ class testFormHostWizard extends CWebTest {
 					'submit_form' => true,
 					'check_back' => true,
 					'fields' => [
-						'id:interfaces_0_address' => '\'><img src=x onerror=alert(1)>'
+						'id:interfaces_0_address' => self::XSS_1
 					]
 				]
 			],
@@ -2198,8 +2504,8 @@ class testFormHostWizard extends CWebTest {
 					'submit_form' => true,
 					'check_back' => true,
 					'fields' => [
-						'id:interfaces_0_details_contextname' => '\'><img src=x onerror=alert(1)>',
-						'id:interfaces_0_details_securityname' => '<script>alert(\'xss\');</script>'
+						'id:interfaces_0_details_contextname' => self::XSS_1,
+						'id:interfaces_0_details_securityname' => self::XSS_2
 					]
 				]
 			],
@@ -2227,10 +2533,10 @@ class testFormHostWizard extends CWebTest {
 					'submit_form' => true,
 					'check_back' => true,
 					'fields' => [
-						'id:interfaces_0_details_contextname' => '\'&apos;&quot;&gt;><s>\x3cs\x3e&lt;s&gt;test',
-						'id:interfaces_0_details_securityname' => '\'&apos;&quot;&gt;><s>\x3cs\x3e&lt;s&gt;test',
-						'id:interfaces_0_details_authpassphrase' => '\'&apos;&quot;&gt;><s>\x3cs\x3e&lt;s&gt;test',
-						'id:interfaces_0_details_privpassphrase' => '\'&apos;&quot;&gt;><s>\x3cs\x3e&lt;s&gt;test'
+						'id:interfaces_0_details_contextname' => self::XSS_3,
+						'id:interfaces_0_details_securityname' => self::XSS_3,
+						'id:interfaces_0_details_authpassphrase' => self::XSS_3,
+						'id:interfaces_0_details_privpassphrase' => self::XSS_3
 					]
 				]
 			]
@@ -2403,7 +2709,7 @@ class testFormHostWizard extends CWebTest {
 					'submit_form' => true,
 					'check_back' => true,
 					'fields' => [
-						'id:interfaces_0_address' => '\'&apos;&quot;&gt;><s>\x3cs\x3e&lt;s&gt;test'
+						'id:interfaces_0_address' => self::XSS_3
 					]
 				]
 			],
@@ -2414,7 +2720,7 @@ class testFormHostWizard extends CWebTest {
 					'submit_form' => true,
 					'check_back' => true,
 					'fields' => [
-						'id:interfaces_0_address' => '\'><img src=x onerror=alert(1)>'
+						'id:interfaces_0_address' => self::XSS_1
 					]
 				]
 			],
@@ -2705,37 +3011,36 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// TODO: Uncomment when ZBX-27996 is merged. Update numbering and check that case is working.
-			// # Inline validation triggered twice (reproducible with additional clicks on required fields).
-//			[
-//				[
-//					'expected' => TEST_BAD,
-//					'click' => true,
-//					'macros' => [
-//						[
-//							'index' => 1, // Required textbox macro.
-//							'value' => ''
-//						],
-//						[
-//							'index' => 2, // Required secret macro.
-//							'value' => ''
-//						],
-//						[
-//							'index' => 0, // Text macro.
-//							'value' => 'test'
-//						],
-//						[
-//							'index' => 1, // Required textbox macro.
-//							'value' => ''
-//						]
-//					],
-//					'inline_errors' => [
-//						'xpath:.//div/section[2]/div/div/div[3]/span' => 'This field cannot be empty.',
-//						'xpath:.//div/section[2]/div/div/div[5]/span' => 'This field cannot be empty.'
-//					]
-//				]
-//			],
-			// #2 Empty secret required macro.
+			// #2 Inline validation triggered twice (reproducible with additional clicks on required fields).
+			[
+				[
+					'expected' => TEST_BAD,
+					'click' => true,
+					'macros' => [
+						[
+							'index' => 1, // Required textbox macro.
+							'value' => ''
+						],
+						[
+							'index' => 2, // Required secret macro.
+							'value' => ''
+						],
+						[
+							'index' => 0, // Text macro.
+							'value' => 'test'
+						],
+						[
+							'index' => 1, // Required textbox macro.
+							'value' => ''
+						]
+					],
+					'inline_errors' => [
+						'xpath:.//div/section[2]/div/div/div[3]/span' => 'This field cannot be empty.',
+						'xpath:.//div/section[2]/div/div/div[5]/span' => 'This field cannot be empty.'
+					]
+				]
+			],
+			// #3 Empty secret required macro.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -2751,7 +3056,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #3 Empty vault required macro.
+			// #4 Empty vault required macro.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -2774,7 +3079,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #4 Value not matching regex - text macro.
+			// #5 Value not matching regex - text macro.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -2798,7 +3103,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #5 Value not matching regex - secret macro.
+			// #6 Value not matching regex - secret macro.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -2822,7 +3127,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #6 Several inline errors before submitting the form.
+			// #7 Several inline errors before submitting the form.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -2861,7 +3166,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #7 Only mandatory macros filled.
+			// #8 Only mandatory macros filled.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -2882,7 +3187,7 @@ class testFormHostWizard extends CWebTest {
 					]
 				]
 			],
-			// #8 All values.
+			// #9 All values.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -3142,7 +3447,9 @@ class testFormHostWizard extends CWebTest {
 		if ($step !== 'template') {
 			$form = $dialog->asForm();
 			$form->getField('id:template_search_query')->fill($template);
-			$form->query('class:radio-card-label')->one()->click();
+
+			// Search also matches template tags, so select the template card by its exact name.
+			$form->query('xpath:.//label[@title='.CXPathHelper::escapeQuotes($template).']')->one()->click();
 			$dialog->getFooter()->query('button:Next')->one()->click();
 		}
 
