@@ -1,0 +1,1 @@
+..F....... [ZBX-28274] fixed disabled log links receiving focus, removed jQuery from the script execution popup, improved media type test popup typing and field privacy, and made minor code quality and JSDoc fixes (ggrigorjevs)
