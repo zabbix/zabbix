@@ -1,0 +1,1 @@
+..F....... [ZBX-28274] improved script execution and media type test popups by removing jQuery, reducing duplication, adding type annotations, and fixing disabled log link focus and JSDoc (ggrigorjevs)
