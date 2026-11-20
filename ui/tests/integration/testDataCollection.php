@@ -1130,6 +1130,8 @@ class testDataCollection extends CIntegrationTest {
 	 * @param array  $itemids      item key => itemid
 	 */
 	private function checkHistoryCacheFragmented(string $component, string $host, array $itemids): void {
+		global $DB;
+
 		$this->waitForHistoryCacheFullHost($component, $host);
 
 		// History cache must be empty, so the values below are placed from the start of the cache.
@@ -1173,6 +1175,11 @@ class testDataCollection extends CIntegrationTest {
 		}
 
 		foreach (['log.trap' => $first, 'log.frag.trap' => $second] as $key => $value) {
+			// MySQL TEXT is limited to 65535 bytes; keep complete four-byte UTF-8 characters.
+			if ($DB['TYPE'] === ZBX_DB_MYSQL) {
+				$value = substr($value, 0, intdiv(65535, 4) * 4);
+			}
+
 			$this->callUntilDataIsPresent('history.get', ['itemids' => [$itemids[$key]],
 				'history' => ITEM_VALUE_TYPE_LOG, 'output' => ['value']], 30, 1,
 				static function ($response) use ($value) {
