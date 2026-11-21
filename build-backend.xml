@@ -323,14 +323,10 @@
 		<ant antfile="../build-backend.xml" dir="sources" target="build-dist" inheritAll="true" inheritRefs="true"/>
 	</target>
 
-	<!-- Create, build & test agent2; the tests run with coverage, see gen-agent2-coverage-report -->
-	<target name="agent2-tests" depends="gen-agent2-coverage-report"/>
-
-	<target name="gen-agent2-coverage-report">
-		<!-- Generate agent2 Go unit tests coverage report, rendered by genhtml like the cmocka one. -->
-		<!-- The report is generated even when tests fail, the target fails afterwards. -->
+	<target name="agent2-tests">
+		<!-- Create, build & test agent2 -->
+		<!-- The tests run with coverage, the profile is rendered into a report by the backend-agent2 job. -->
 		<property name="go.coverage.dir" value="tests_results/html-go"/>
-		<property name="go.coverage.profile" value="${basedir}/${go.coverage.dir}/cover.out"/>
 
 		<delete dir="${go.coverage.dir}"/>
 		<mkdir dir="${go.coverage.dir}"/>
@@ -340,88 +336,12 @@
 			<arg line="--quiet"/>
 			<arg line="--enable-agent2"/>
 		</exec>
-		<exec executable="make" failonerror="off" resultproperty="agent2.tests.result">
+		<exec executable="make" failonerror="on">
 			<arg line="-s"/>
 			<arg line="-j5"/>
 			<arg line="check"/>
-			<arg value="GO_TEST_FLAGS=-coverprofile=${go.coverage.profile} -covermode=count"/>
+			<arg value="GO_TEST_FLAGS=-coverprofile=${basedir}/${go.coverage.dir}/cover.out -covermode=count"/>
 		</exec>
-
-		<!-- Converts a "go test -coverprofile" profile to an lcov tracefile. Each profile line is
-		     "<package path>/<file>:<startLine>.<startCol>,<endLine>.<endCol> <numStmt> <count>";
-		     every line a block spans gets a DA record, with the highest count of the blocks
-		     covering it. -->
-		<echo file="${go.coverage.dir}/go2lcov.awk"><![CDATA[
-/^mode:/ { next }
-{
-	n = split($0, parts, ":")
-	pos = parts[n]
-	path = substr($0, 1, length($0) - length(pos) - 1)
-
-	if (index(path, prefix) == 1)
-		path = substr(path, length(prefix) + 1)
-
-	src = root "/" path
-
-	split(pos, fields, " ")
-	split(fields[1], range, ",")
-	split(range[1], start, ".")
-	split(range[2], end, ".")
-	count = fields[3] + 0
-
-	if (!(src in seen)) {
-		seen[src] = 1
-		files[++nfiles] = src
-	}
-
-	for (line = start[1] + 0; line <= end[1] + 0; line++) {
-		if (!((src, line) in hits)) {
-			hits[src, line] = count
-			lines[src] = lines[src] " " line
-		}
-		else if (count > hits[src, line])
-			hits[src, line] = count
-	}
-}
-END {
-	for (f = 1; f <= nfiles; f++) {
-		src = files[f]
-		print "TN:"
-		print "SF:" src
-
-		m = split(lines[src], nums, " ")
-		for (i = 1; i <= m; i++)
-			print "DA:" nums[i] "," hits[src, nums[i]]
-
-		print "end_of_record"
-	}
-}
-]]></echo>
-
-		<available file="${go.coverage.profile}" property="go.coverage.profile.present"/>
-
-		<exec executable="awk" failonerror="on" output="${go.coverage.dir}/go.info" if:set="go.coverage.profile.present">
-			<arg line="-v prefix=golang.zabbix.com/agent2/"/>
-			<arg value="-v"/>
-			<arg value="root=${basedir}/src/go"/>
-			<arg line="-f ${go.coverage.dir}/go2lcov.awk"/>
-			<arg value="${go.coverage.profile}"/>
-		</exec>
-		<exec executable="genhtml" failonerror="on" if:set="go.coverage.profile.present">
-			<arg line="-p"/>
-			<arg line="${basedir}/src/go"/>
-			<arg line="-o"/>
-			<arg line="${go.coverage.dir}"/>
-			<arg line="${go.coverage.dir}/go.info"/>
-		</exec>
-
-		<fail message="agent2 unit tests failed">
-			<condition>
-				<not>
-					<equals arg1="${agent2.tests.result}" arg2="0"/>
-				</not>
-			</condition>
-		</fail>
 	</target>
 
 	<target name="java-tests" depends="make-dist">
