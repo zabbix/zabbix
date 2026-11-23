@@ -2,11 +2,17 @@ display_help()
 {
 	echo "Arguments:"
 	printf "  %-16s %s\n" "-s|--server" "Elasticsearch URL ($ES_URL)"
-	printf "  %-16s %s\n" "-d|--db" "Prefix of index, template and pipeline names ($ES_DB)"
+	printf "  %-16s %s\n" "-d|--db" "Prefix of index, template and pipeline names ($ES_DB),"
+	printf "  %-16s %s\n" "" "the same as db in HistoryProvider and HISTORY_PROVIDERS"
 	printf "  %-16s %s\n" "-S|--shards" "Number of primary shards ($ES_SHARDS)"
 	printf "  %-16s %s\n" "-r|--replicas" "Number of replicas ($ES_REPLICAS)"
 	printf "  %-16s %s\n" "-n|--dry-run" "Print the requests instead of sending them"
 	printf "  %-16s %s\n" "-h|--help" "Help message"
+	echo ""
+	echo "Example:"
+	echo "  ${ES_SCRIPT:-$0} -s http://localhost:9200 -d zabbix_"
+	echo ""
+	echo "See README for server and frontend configuration."
 
 	exit 2
 }
