@@ -1144,7 +1144,9 @@ void	zbx_http_convert_to_utf8(CURL *easyhandle, char **body, size_t *size, size_
 
 			*body = converted;
 			*size = strlen(converted);
-			*allocated = *size;
+			/* converted buffer holds at least the string and */
+			/* its terminator; never report 0 bytes allocated */
+			*allocated = *size + 1;
 		}
 	}
 

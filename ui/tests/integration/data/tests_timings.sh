@@ -75,4 +75,5 @@ declare -A BASELINE_TIMES=(
   [testVfsDevGet]=5
   [testReportTest]=5
   [testFunctions]=3
+  [testHttpRequest]=3
 )
