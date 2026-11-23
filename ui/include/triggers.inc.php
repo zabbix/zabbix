@@ -1988,7 +1988,7 @@ function getTriggerDependencies(array $triggers) {
 	$db_triggers = CMacrosResolverHelper::resolveTriggerNames($db_triggers);
 
 	foreach ($db_triggers as &$trigger) {
-		order_result($trigger['hosts'], 'name', ZBX_SORT_UP);
+		order_result($trigger['hosts'], 'name');
 		$trigger['description'] = implode(', ', array_column($trigger['hosts'], 'name')).
 			NAME_DELIMITER.$trigger['description'];
 	}
