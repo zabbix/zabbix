@@ -39,6 +39,27 @@ class CSimpleIntervalParserTest extends TestCase {
 				]
 			],
 			[
+				'10ns', 0, ['with_ns' => true],
+				[
+					'rc' => CParser::PARSE_SUCCESS,
+					'match' => '10ns'
+				]
+			],
+			[
+				'10us', 0, ['with_ns' => true],
+				[
+					'rc' => CParser::PARSE_SUCCESS,
+					'match' => '10us'
+				]
+			],
+			[
+				'10ms', 0, ['with_ns' => true],
+				[
+					'rc' => CParser::PARSE_SUCCESS,
+					'match' => '10ms'
+				]
+			],
+			[
 				'30m', 0, [],
 				[
 					'rc' => CParser::PARSE_SUCCESS,
@@ -247,6 +268,27 @@ class CSimpleIntervalParserTest extends TestCase {
 				[
 					'rc' => CParser::PARSE_SUCCESS_CONT,
 					'match' => '{{#M}.regsub("^([0-9]+)", "{#M}: \1")}'
+				]
+			],
+			[
+				'10ns', 0, [],
+				[
+					'rc' => CParser::PARSE_SUCCESS_CONT,
+					'match' => '10'
+				]
+			],
+			[
+				'10us', 0, [],
+				[
+					'rc' => CParser::PARSE_SUCCESS_CONT,
+					'match' => '10'
+				]
+			],
+			[
+				'10ms', 0, [],
+				[
+					'rc' => CParser::PARSE_SUCCESS_CONT,
+					'match' => '10m'
 				]
 			],
 			// fail

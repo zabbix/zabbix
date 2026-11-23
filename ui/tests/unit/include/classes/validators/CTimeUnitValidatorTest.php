@@ -37,6 +37,11 @@ class CTimeUnitValidatorTest extends TestCase {
 			['10us',		['with_ns' => true],														null],
 			['0ns',			['with_ns' => true],														null],
 
+			// Invalid time units with ns.
+			['10ms',		[],																'a time unit is expected'],
+			['10us',		[],																'a time unit is expected'],
+			['0ns',			[],																'a time unit is expected'],
+
 			// Invalid time: format with ns.
 			['-2ns',		[],																'a time unit is expected'],
 			['-2ms',		[],																'a time unit is expected'],
@@ -44,8 +49,11 @@ class CTimeUnitValidatorTest extends TestCase {
 			['-2ns',		['with_year' => true],											'a time unit is expected'],
 			['-2ms',		['with_year' => true],											'a time unit is expected'],
 			['-2us',		['with_year' => true],											'a time unit is expected'],
+			['2ns',			['with_year' => true, 'max' => ZBX_MAX_DATE],					'a time unit is expected'],
+			['2ms',			['with_year' => true, 'max' => ZBX_MAX_DATE],					'a time unit is expected'],
+			['2us',			['with_year' => true, 'max' => ZBX_MAX_DATE],					'a time unit is expected'],
 
-			// Invalid time: format with ns.
+			// Invalid time: format.
 			['-2s',			[],																'a time unit is expected'],
 			['10M',			[],																'a time unit is expected'],
 			['10y',			[],																'a time unit is expected'],
