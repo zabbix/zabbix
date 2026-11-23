@@ -124,16 +124,11 @@ class CTimeUnitValidator extends CValidator {
 		return true;
 	}
 
-	private function getSecondsText(float $seconds): string {
+	private function getSecondsText(int $seconds): string {
 		$convert_options = ['with_year' => $this->with_year];
 
-		if ($seconds > 0 && $seconds < 1) {
-			return convertSecondsToTimeUnits($seconds);
-		}
-		elseif ($seconds >= 60) {
-			return $seconds._x('s', 'second short').' ('.convertUnitsS($seconds, $convert_options) .')';
-		}
-
-		return convertUnitsS($seconds, $convert_options);
+		return $seconds >= 60
+			? $seconds._x('s', 'second short').' ('.convertUnitsS($seconds, $convert_options) .')'
+			: convertUnitsS($seconds, $convert_options);
 	}
 }
