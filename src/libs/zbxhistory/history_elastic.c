@@ -349,6 +349,7 @@ static int	history_elastic_curl_check_error(CURLcode err, CURLoption opt, char *
 static int	history_elastic_conn_init(zbx_elastic_conn_t *conn, zbx_history_elastic_data_t *d,
 		const char *path, const char *content_type, char *data, char **error)
 {
+#define ZBX_CURLOPT_TIMEOUT	(SEC_PER_MIN * 10L)
 	memset(conn, 0, sizeof(zbx_elastic_conn_t));
 
 	if (NULL != path)
@@ -410,7 +411,8 @@ static int	history_elastic_conn_init(zbx_elastic_conn_t *conn, zbx_history_elast
 			SUCCEED != CURL_SETOPT(conn, CURLOPT_FAILONERROR, 1L, error) ||
 			SUCCEED != CURL_SETOPT(conn, CURLOPT_ERRORBUFFER, conn->resp.errbuf, error) ||
 			SUCCEED != CURL_SETOPT(conn, CURLOPT_ACCEPT_ENCODING, "", error) ||
-			SUCCEED != CURL_SETOPT(conn, CURLOPT_PRIVATE, conn, error))
+			SUCCEED != CURL_SETOPT(conn, CURLOPT_PRIVATE, conn, error) ||
+			SUCCEED != CURL_SETOPT(conn, CURLOPT_TIMEOUT, ZBX_CURLOPT_TIMEOUT, error))
 	{
 		return FAIL;
 	}
@@ -425,7 +427,7 @@ static int	history_elastic_conn_init(zbx_elastic_conn_t *conn, zbx_history_elast
 		*conn->resp.page.data = '\0';
 		conn->resp.page.offset = 0;
 	}
-
+#undef	ZBX_CURLOPT_TIMEOUT
 	return SUCCEED;
 }
 
