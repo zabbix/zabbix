@@ -825,11 +825,14 @@ int	zbx_db_connect_basic(const zbx_config_dbhigh_t *cfg)
 		goto out;
 
 	/* disable "nonstandard use of \' in a string literal" warning */
-	if (0 < (ret = zbx_db_execute_basic("set escape_string_warning to off")))
-		ret = ZBX_DB_OK;
+	if (ZBX_DBVERSION_UNDEFINED != ZBX_PG_SVERSION && 190000 > ZBX_PG_SVERSION)
+	{
+		if (0 < (ret = zbx_db_execute_basic("set escape_string_warning to off")))
+			ret = ZBX_DB_OK;
 
-	if (ZBX_DB_OK != ret)
-		goto out;
+		if (ZBX_DB_OK != ret)
+			goto out;
+	}
 
 	/* increase float precision */
 	if (0 < (ret = zbx_db_execute_basic("set extra_float_digits to 3")))
@@ -838,18 +841,23 @@ int	zbx_db_connect_basic(const zbx_config_dbhigh_t *cfg)
 	if (ZBX_DB_OK != ret)
 		goto out;
 
-	result = zbx_db_select_basic("show standard_conforming_strings");
-
-	if ((zbx_db_result_t)ZBX_DB_DOWN == result || NULL == result)
+	if (190000 > ZBX_PG_SVERSION)
 	{
-		ret = (NULL == result) ? ZBX_DB_FAIL : ZBX_DB_DOWN;
-		goto out;
+		result = zbx_db_select_basic("show standard_conforming_strings");
+
+		if ((zbx_db_result_t)ZBX_DB_DOWN == result || NULL == result)
+		{
+			ret = (NULL == result) ? ZBX_DB_FAIL : ZBX_DB_DOWN;
+			goto out;
+		}
+
+		if (NULL != (row = zbx_db_fetch_basic(result)))
+			ZBX_PG_ESCAPE_BACKSLASH = (0 == strcmp(row[0], "off"));
+
+		zbx_db_free_result(result);
 	}
-
-	if (NULL != (row = zbx_db_fetch_basic(result)))
-		ZBX_PG_ESCAPE_BACKSLASH = (0 == strcmp(row[0], "off"));
-
-	zbx_db_free_result(result);
+	else
+		ZBX_PG_ESCAPE_BACKSLASH = 0;
 
 	result = zbx_db_select_basic("show default_transaction_read_only");
 
