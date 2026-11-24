@@ -373,8 +373,7 @@ static int	dbconn_open(zbx_dbconn_t *db)
 	zbx_dbconn_mode_t	last_mode;
 
 #if defined(HAVE_MYSQL)
-	int				err_no = 0;
-	struct	zbx_db_version_info_t	version_info = {0};
+	int	err_no = 0;
 #elif defined(HAVE_POSTGRESQL)
 #	define ZBX_DB_MAX_PARAMS	11
 
@@ -385,8 +384,13 @@ static int	dbconn_open(zbx_dbconn_t *db)
 	const char	*keywords[ZBX_DB_MAX_PARAMS + 1];
 	const char	*values[ZBX_DB_MAX_PARAMS + 1];
 	unsigned int	i = 0;
+	zbx_uint32_t	current_version;
 #elif defined(HAVE_SQLITE3)
 	char		*p, *path = NULL;
+#endif
+
+#if defined(HAVE_MYSQL) || defined(HAVE_POSTGRESQL)
+	struct	zbx_db_version_info_t	version_info = {0};
 #endif
 
 	/* Allow executing statements during a connection initialization. Make sure to mark transaction as failed. */
@@ -685,12 +689,19 @@ static int	dbconn_open(zbx_dbconn_t *db)
 	if (ZBX_DB_FAIL == ret || ZBX_DB_DOWN == ret)
 		goto out;
 
-	/* disable "nonstandard use of \' in a string literal" warning */
-	if (0 < (ret = dbconn_execute(db, "set escape_string_warning to off")))
-		ret = ZBX_DB_OK;
+	zbx_dbconn_extract_version_info(db, &version_info);
+	current_version = version_info.current_version;
+	zbx_db_version_info_clear(&version_info);
 
-	if (ZBX_DB_OK != ret)
-		goto out;
+	if (190000 > current_version)
+	{
+		/* disable "nonstandard use of \' in a string literal" warning */
+		if (0 < (ret = dbconn_execute(db, "set escape_string_warning to off")))
+			ret = ZBX_DB_OK;
+
+		if (ZBX_DB_OK != ret)
+			goto out;
+	}
 
 	/* increase float precision */
 	if (0 < (ret = dbconn_execute(db, "set extra_float_digits to 3")))
@@ -699,18 +710,23 @@ static int	dbconn_open(zbx_dbconn_t *db)
 	if (ZBX_DB_OK != ret)
 		goto out;
 
-	result = dbconn_select(db, "show standard_conforming_strings");
-
-	if ((zbx_db_result_t)ZBX_DB_DOWN == result || NULL == result)
+	if (190000 > current_version)
 	{
-		ret = (NULL == result) ? ZBX_DB_FAIL : ZBX_DB_DOWN;
-		goto out;
+		result = dbconn_select(db, "show standard_conforming_strings");
+
+		if ((zbx_db_result_t)ZBX_DB_DOWN == result || NULL == result)
+		{
+			ret = (NULL == result) ? ZBX_DB_FAIL : ZBX_DB_DOWN;
+			goto out;
+		}
+
+		if (NULL != (row = zbx_db_fetch(result)))
+			db->pg_escape_backslash = (0 == strcmp(row[0], "off"));
+
+		zbx_db_free_result(result);
 	}
-
-	if (NULL != (row = zbx_db_fetch(result)))
-		db->pg_escape_backslash = (0 == strcmp(row[0], "off"));
-
-	zbx_db_free_result(result);
+	else
+		db->pg_escape_backslash = 0;
 
 	result = dbconn_select(db, "show default_transaction_read_only");
 
