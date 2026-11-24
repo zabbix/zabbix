@@ -20,6 +20,9 @@
 #include "zbxnum.h"
 #include "zbxstr.h"
 #include "zbxtime.h"
+#if defined(HAVE_POSTGRESQL)
+#include "zbx_dbversion_constants.h"
+#endif
 
 #if defined(HAVE_POSTGRESQL)
 #	define ZBX_PG_READ_ONLY	"25006"
@@ -668,12 +671,15 @@ static int	dbconn_open(zbx_dbconn_t *db)
 	if (ZBX_DB_FAIL == ret || ZBX_DB_DOWN == ret)
 		goto out;
 
-	/* disable "nonstandard use of \' in a string literal" warning */
-	if (0 < (ret = dbconn_execute(db, "set escape_string_warning to off")))
-		ret = ZBX_DB_OK;
+	if (ZBX_DBVERSION_UNDEFINED != db_get_server_version() && 190000 > db_get_server_version())
+	{
+		/* disable "nonstandard use of \' in a string literal" warning */
+		if (0 < (ret = dbconn_execute(db, "set escape_string_warning to off")))
+			ret = ZBX_DB_OK;
 
-	if (ZBX_DB_OK != ret)
-		goto out;
+		if (ZBX_DB_OK != ret)
+			goto out;
+	}
 
 	/* increase float precision */
 	if (0 < (ret = dbconn_execute(db, "set extra_float_digits to 3")))
@@ -682,18 +688,23 @@ static int	dbconn_open(zbx_dbconn_t *db)
 	if (ZBX_DB_OK != ret)
 		goto out;
 
-	result = dbconn_select(db, "show standard_conforming_strings");
-
-	if ((zbx_db_result_t)ZBX_DB_DOWN == result || NULL == result)
+	if (190000 > db_get_server_version())
 	{
-		ret = (NULL == result) ? ZBX_DB_FAIL : ZBX_DB_DOWN;
-		goto out;
+		result = dbconn_select(db, "show standard_conforming_strings");
+
+		if ((zbx_db_result_t)ZBX_DB_DOWN == result || NULL == result)
+		{
+			ret = (NULL == result) ? ZBX_DB_FAIL : ZBX_DB_DOWN;
+			goto out;
+		}
+
+		if (NULL != (row = zbx_db_fetch(result)))
+			ZBX_PG_ESCAPE_BACKSLASH = (0 == strcmp(row[0], "off"));
+
+		zbx_db_free_result(result);
 	}
-
-	if (NULL != (row = zbx_db_fetch(result)))
-		ZBX_PG_ESCAPE_BACKSLASH = (0 == strcmp(row[0], "off"));
-
-	zbx_db_free_result(result);
+	else
+		ZBX_PG_ESCAPE_BACKSLASH = 0;
 
 	result = dbconn_select(db, "show default_transaction_read_only");
 
