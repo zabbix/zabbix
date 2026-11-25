@@ -1,0 +1,100 @@
+---
+test case: ISO-8859-1 body is converted
+in:
+  content_type: 'text/plain; charset=ISO-8859-1'
+  body:
+    - 'caf\xE9'
+out:
+  body:
+    - 'café'
+---
+test case: ISO-8859-1 empty body is converted to empty body
+in:
+  content_type: 'text/plain; charset=ISO-8859-1'
+  body: []
+out:
+  body: []
+---
+test case: ISO-8859-1 NUL byte is converted to empty body
+in:
+  content_type: 'text/plain; charset=ISO-8859-1'
+  body:
+    - '\x00'
+out:
+  body: []
+---
+test case: UTF-16LE BOM only, charset detected from BOM
+in:
+  content_type: 'text/plain'
+  body:
+    - '\xFF\xFE'
+out:
+  body: []
+---
+test case: UTF-16BE BOM only
+in:
+  content_type: 'text/plain; charset=UTF-16BE'
+  body:
+    - '\xFE\xFF'
+out:
+  body: []
+---
+test case: UTF-16LE NUL character is converted to empty body
+in:
+  content_type: 'text/plain; charset=UTF-16LE'
+  body:
+    - '\x00\x00'
+out:
+  body: []
+---
+test case: UTF-16LE body with BOM is converted
+in:
+  content_type: 'text/plain'
+  body:
+    - '\xFF\xFEo\x00k\x00'
+out:
+  body:
+    - 'ok'
+---
+test case: UTF-16BE body with BOM is converted
+in:
+  content_type: 'text/plain'
+  body:
+    - '\xFE\xFF\x00o\x00k'
+out:
+  body:
+    - 'ok'
+---
+test case: UTF-8 body is not converted
+in:
+  content_type: 'text/plain; charset=UTF-8'
+  body:
+    - 'ok'
+out:
+  body:
+    - 'ok'
+---
+test case: empty body without Content-Type is not converted
+in:
+  body: []
+out:
+  body: []
+---
+test case: invalid UTF-8 sequence is replaced
+in:
+  content_type: 'text/plain; charset=UTF-8'
+  body:
+    - 'a\xFFb'
+out:
+  body:
+    - 'a?b'
+---
+test case: unknown charset leaves body unconverted
+in:
+  content_type: 'text/plain; charset=NO-SUCH-CHARSET'
+  body:
+    - 'ok'
+out:
+  body:
+    - 'ok'
+...
