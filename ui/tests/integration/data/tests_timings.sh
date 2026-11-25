@@ -71,7 +71,6 @@ declare -A BASELINE_TIMES=(
   [testAutoregistration]=10
   [testUserMacrosWithContext]=10
   [testGraphLinking]=8
-  [testHttpRequest]=8
   [testScheduledReports]=5
   [testVfsDevGet]=5
   [testReportTest]=5
