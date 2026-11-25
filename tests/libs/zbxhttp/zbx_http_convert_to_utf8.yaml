@@ -97,4 +97,126 @@ in:
 out:
   body:
     - 'ok'
+---
+test case: quoted charset in Content-Type
+in:
+  content_type: 'text/plain; charset="ISO-8859-1"'
+  body:
+    - 'caf\xE9'
+out:
+  body:
+    - 'café'
+---
+test case: lowercase charset in Content-Type
+in:
+  content_type: 'text/plain; charset=iso-8859-1'
+  body:
+    - 'caf\xE9'
+out:
+  body:
+    - 'café'
+---
+test case: charset followed by other Content-Type parameter
+in:
+  content_type: 'text/plain; charset=ISO-8859-1; format=flowed'
+  body:
+    - 'caf\xE9'
+out:
+  body:
+    - 'café'
+---
+test case: charset from HTML meta tag
+in:
+  content_type: 'text/html'
+  body:
+    - '<meta charset="ISO-8859-1">caf\xE9'
+out:
+  body:
+    - '<meta charset="ISO-8859-1">café'
+---
+test case: non-UTF-8 body without charset is converted from WINDOWS-1252
+in:
+  content_type: 'text/plain'
+  body:
+    - 'caf\xE9 \x80'
+out:
+  body:
+    - 'café €'
+---
+test case: WINDOWS-1251 body is converted
+in:
+  content_type: 'text/plain; charset=WINDOWS-1251'
+  body:
+    - '\xCF\xF0\xE8'
+out:
+  body:
+    - 'При'
+---
+test case: converted body is longer than allocated buffer
+in:
+  content_type: 'text/plain; charset=ISO-8859-1'
+  body:
+    - '\xE9\xE9\xE9\xE9\xE9\xE9\xE9\xE9'
+out:
+  body:
+    - 'éééééééé'
+---
+test case: ISO-8859-1 NUL byte in the middle truncates body
+in:
+  content_type: 'text/plain; charset=ISO-8859-1'
+  body:
+    - 'a\x00b'
+out:
+  body:
+    - 'a'
+---
+test case: UTF-16 with BOM is converted
+in:
+  content_type: 'text/plain; charset=UTF-16'
+  body:
+    - '\xFF\xFEo\x00k\x00'
+out:
+  body:
+    - 'ok'
+---
+test case: UTF-16LE truncated character is dropped
+in:
+  content_type: 'text/plain; charset=UTF-16LE'
+  body:
+    - 'o\x00k'
+out:
+  body:
+    - 'o'
+---
+test case: UTF-16LE invalid sequence stops conversion
+in:
+  content_type: 'text/plain; charset=UTF-16LE'
+  body:
+    - '\x00\xD8o\x00'
+out:
+  body: []
+---
+test case: UTF-8 BOM only is not converted
+in:
+  content_type: 'text/plain'
+  body:
+    - '\xEF\xBB\xBF'
+out:
+  body:
+    - '\xEF\xBB\xBF'
+---
+test case: UTF-16LE empty body
+in:
+  content_type: 'text/plain; charset=UTF-16LE'
+  body: []
+out:
+  body: []
+---
+test case: UTF-8 body without Content-Type is not converted
+in:
+  body:
+    - 'ok'
+out:
+  body:
+    - 'ok'
 ...
