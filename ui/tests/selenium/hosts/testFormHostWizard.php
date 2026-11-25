@@ -1356,40 +1356,39 @@ class testFormHostWizard extends CWebTest {
 							.self::WIZARD_TEMPLATE_SNMP,
 						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
 							"\nTEST (new)",
-						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
+						'class:progress-step-current' => 'Add host interface',
 						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.
+						'xpath:.//p[1]' => 'The template you selected ('.
 							self::WIZARD_TEMPLATE_SNMP.')'.
 							' requires the Simple Network Management Protocol (SNMP) interface to be added'.
 							' to the host (TEST).',
-						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: SNMP must be configured and enabled on your'.
-							' monitoring target.',
-						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address, port, and'.
-							' authentication details of your SNMP-enabled monitoring target.'
+						'xpath:.//p[2]' => 'Note: SNMP must be configured and enabled on your monitoring target.',
+						'class:column-full' => 'Enter the IP/DNS address, port, and authentication details of your'.
+							' SNMP-enabled monitoring target.'
 					],
 					'inputs' => [
-						'xpath:.//input[@id="interfaces_0_address"]' => [
+						'id:interfaces_0_address' => [
 							'maxlength' => 255,
 							'aria-required' => 'true'
 						],
-						'xpath:.//input[@id="interfaces_0_port"]' => [
+						'id:interfaces_0_port' => [
 							'maxlength' => 64,
 							'aria-required' => 'true'
 						],
-						'xpath:.//input[@id="interfaces_0_details_community"]' => [
+						'id:interfaces_0_details_community' => [
 							'maxlength' => 64,
 							'aria-required' => 'true'
 						],
-						'xpath:.//input[@id="interfaces_0_details_max_repetitions"]' => [
+						'id:interfaces_0_details_max_repetitions' => [
 							'maxlength' => 255
 						],
-						'xpath:.//div[@class="form-field js-snmp-repetition-count"]/label/button' => [
+						'xpath:.//label[@for="interfaces_0_details_max_repetitions"]/button' => [
 							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
 						],
-						'xpath:.//input[@id="interfaces_0_details_retries"]' => [
+						'id:interfaces_0_details_retries' => [
 							'maxlength' => 255
 						],
-						'xpath:.//div[@class="form-field js-snmp-retries"]/label/button' => [
+						'xpath:.//label[@for="interfaces_0_details_retries"]/button' => [
 							'data-hintbox-html' => 'Maximum number of retries after a timeout for walk[]/get[] items.'.
 								' For walk[], retries are shared across the entire walk. 0 disables retries.'
 						]
@@ -1401,7 +1400,7 @@ class testFormHostWizard extends CWebTest {
 						]
 					],
 					'dropdowns' => [
-						'xpath:.//z-select[@name="interfaces[0][details][version]"]' => [
+						'name:interfaces[0][details][version]' => [
 							'options' => ['SNMPv1', 'SNMPv2', 'SNMPv3'],
 							'value' => 'SNMPv2'
 						]
@@ -1418,40 +1417,39 @@ class testFormHostWizard extends CWebTest {
 							.self::WIZARD_TEMPLATE_SNMP,
 						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
 							"\nTEST (new)",
-						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
+						'class:progress-step-current' => 'Add host interface',
 						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.
+						'xpath:.//p[1]' => 'The template you selected ('.
 							self::WIZARD_TEMPLATE_SNMP.')'.
 							' requires the Simple Network Management Protocol (SNMP) interface to be added'.
 							' to the host (TEST).',
-						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: SNMP must be configured and enabled on your'.
-							' monitoring target.',
-						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address, port, and'.
-							' authentication details of your SNMP-enabled monitoring target.'
+						'xpath:.//p[2]' => 'Note: SNMP must be configured and enabled on your monitoring target.',
+						'class:column-full' => 'Enter the IP/DNS address, port, and authentication details of your'.
+							' SNMP-enabled monitoring target.'
 					],
 					'inputs' => [
-						'xpath:.//input[@id="interfaces_0_address"]' => [
+						'id:interfaces_0_address' => [
 							'maxlength' => 255,
 							'aria-required' => 'true'
 						],
-						'xpath:.//input[@id="interfaces_0_port"]' => [
+						'id:interfaces_0_port' => [
 							'maxlength' => 64,
 							'aria-required' => 'true'
 						],
-						'xpath:.//input[@id="interfaces_0_details_community"]' => [
+						'id:interfaces_0_details_community' => [
 							'maxlength' => 64,
 							'aria-required' => 'true'
 						],
-						'xpath:.//input[@id="interfaces_0_details_max_repetitions"]' => [
+						'id:interfaces_0_details_max_repetitions' => [
 							'maxlength' => 255
 						],
-						'xpath:.//div[@class="form-field js-snmp-repetition-count"]/label/button' => [
+						'xpath:.//label[@for="interfaces_0_details_max_repetitions"]/button' => [
 							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
 						],
-						'xpath:.//input[@id="interfaces_0_details_retries"]' => [
+						'id:interfaces_0_details_retries' => [
 							'maxlength' => 255
 						],
-						'xpath:.//div[@class="form-field js-snmp-retries"]/label/button' => [
+						'xpath:.//label[@for="interfaces_0_details_retries"]/button' => [
 							'data-hintbox-html' => 'Maximum number of retries after a timeout for walk[]/get[] items.'.
 								' For walk[], retries are shared across the entire walk. 0 disables retries.'
 						]
@@ -1480,47 +1478,46 @@ class testFormHostWizard extends CWebTest {
 							.self::WIZARD_TEMPLATE_SNMP,
 						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
 							"\nTEST (new)",
-						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
+						'class:progress-step-current' => 'Add host interface',
 						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.
+						'xpath:.//p[1]' => 'The template you selected ('.
 							self::WIZARD_TEMPLATE_SNMP.')'.
 							' requires the Simple Network Management Protocol (SNMP) interface to be added'.
 							' to the host (TEST).',
-						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: SNMP must be configured and enabled on your'.
-							' monitoring target.',
-						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address, port, and'.
-							' authentication details of your SNMP-enabled monitoring target.'
+						'xpath:.//p[2]' => 'Note: SNMP must be configured and enabled on your monitoring target.',
+						'class:column-full' => 'Enter the IP/DNS address, port, and authentication details of your'.
+							' SNMP-enabled monitoring target.'
 					],
 					'inputs' => [
-						'xpath:.//input[@id="interfaces_0_address"]' => [
+						'id:interfaces_0_address' => [
 							'maxlength' => 255,
 							'aria-required' => 'true'
 						],
-						'xpath:.//input[@id="interfaces_0_port"]' => [
+						'id:interfaces_0_port' => [
 							'maxlength' => 64,
 							'aria-required' => 'true'
 						],
-						'xpath:.//input[@id="interfaces_0_details_community"]' => [
+						'id:interfaces_0_details_community' => [
 							'maxlength' => 64,
 							'aria-required' => 'true'
 						],
-						'xpath:.//input[@id="interfaces_0_details_max_repetitions"]' => [
+						'id:interfaces_0_details_max_repetitions' => [
 							'maxlength' => 255
 						],
-						'xpath:.//div[@class="form-field js-snmp-repetition-count"]/label/button' => [
+						'xpath:.//label[@for="interfaces_0_details_max_repetitions"]/button' => [
 							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
 						],
-						'xpath:.//input[@id="interfaces_0_details_retries"]' => [
+						'id:interfaces_0_details_retries' => [
 							'maxlength' => 255
 						],
-						'xpath:.//div[@class="form-field js-snmp-retries"]/label/button' => [
+						'xpath:.//label[@for="interfaces_0_details_retries"]/button' => [
 							'data-hintbox-html' => 'Maximum number of retries after a timeout for walk[]/get[] items.'.
 								' For walk[], retries are shared across the entire walk. 0 disables retries.'
 						],
-						'xpath:.//input[@id="interfaces_0_details_contextname"]' => [
+						'id:interfaces_0_details_contextname' => [
 							'maxlength' => 255
 						],
-						'xpath:.//input[@id="interfaces_0_details_securityname"]' => [
+						'id:interfaces_0_details_securityname' => [
 							'maxlength' => 64
 						]
 					],
@@ -1553,50 +1550,49 @@ class testFormHostWizard extends CWebTest {
 							.self::WIZARD_TEMPLATE_SNMP,
 						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
 							"\nTEST (new)",
-						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
+						'class:progress-step-current' => 'Add host interface',
 						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.
+						'xpath:.//p[1]' => 'The template you selected ('.
 							self::WIZARD_TEMPLATE_SNMP.')'.
 							' requires the Simple Network Management Protocol (SNMP) interface to be added'.
 							' to the host (TEST).',
-						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: SNMP must be configured and enabled on your'.
-							' monitoring target.',
-						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address, port, and'.
-							' authentication details of your SNMP-enabled monitoring target.'
+						'xpath:.//p[2]' => 'Note: SNMP must be configured and enabled on your monitoring target.',
+						'class:column-full' => 'Enter the IP/DNS address, port, and authentication details of your'.
+							' SNMP-enabled monitoring target.'
 					],
 					'inputs' => [
-						'xpath:.//input[@id="interfaces_0_address"]' => [
+						'id:interfaces_0_address' => [
 							'maxlength' => 255,
 							'aria-required' => 'true'
 						],
-						'xpath:.//input[@id="interfaces_0_port"]' => [
+						'id:interfaces_0_port' => [
 							'maxlength' => 64,
 							'aria-required' => 'true'
 						],
-						'xpath:.//input[@id="interfaces_0_details_community"]' => [
+						'id:interfaces_0_details_community' => [
 							'maxlength' => 64,
 							'aria-required' => 'true'
 						],
-						'xpath:.//input[@id="interfaces_0_details_max_repetitions"]' => [
+						'id:interfaces_0_details_max_repetitions' => [
 							'maxlength' => 255
 						],
-						'xpath:.//div[@class="form-field js-snmp-repetition-count"]/label/button' => [
+						'xpath:.//label[@for="interfaces_0_details_max_repetitions"]/button' => [
 							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
 						],
-						'xpath:.//input[@id="interfaces_0_details_retries"]' => [
+						'id:interfaces_0_details_retries' => [
 							'maxlength' => 255
 						],
-						'xpath:.//div[@class="form-field js-snmp-retries"]/label/button' => [
+						'xpath:.//label[@for="interfaces_0_details_retries"]/button' => [
 							'data-hintbox-html' => 'Maximum number of retries after a timeout for walk[]/get[] items.'.
 								' For walk[], retries are shared across the entire walk. 0 disables retries.'
 						],
-						'xpath:.//input[@id="interfaces_0_details_contextname"]' => [
+						'id:interfaces_0_details_contextname' => [
 							'maxlength' => 255
 						],
-						'xpath:.//input[@id="interfaces_0_details_securityname"]' => [
+						'id:interfaces_0_details_securityname' => [
 							'maxlength' => 64
 						],
-						'xpath:.//input[@id="interfaces_0_details_authpassphrase"]' => [
+						'id:interfaces_0_details_authpassphrase' => [
 							'maxlength' => 64
 						]
 					],
@@ -1633,53 +1629,52 @@ class testFormHostWizard extends CWebTest {
 							.self::WIZARD_TEMPLATE_SNMP,
 						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
 							"\nTEST (new)",
-						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
+						'class:progress-step-current' => 'Add host interface',
 						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.
+						'xpath:.//p[1]' => 'The template you selected ('.
 							self::WIZARD_TEMPLATE_SNMP.')'.
 							' requires the Simple Network Management Protocol (SNMP) interface to be added'.
 							' to the host (TEST).',
-						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: SNMP must be configured and enabled on your'.
-							' monitoring target.',
-						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address, port, and'.
-							' authentication details of your SNMP-enabled monitoring target.'
+						'xpath:.//p[2]' => 'Note: SNMP must be configured and enabled on your monitoring target.',
+						'class:column-full' => 'Enter the IP/DNS address, port, and authentication details of your'.
+							' SNMP-enabled monitoring target.'
 					],
 					'inputs' => [
-						'xpath:.//input[@id="interfaces_0_address"]' => [
+						'id:interfaces_0_address' => [
 							'maxlength' => 255,
 							'aria-required' => 'true'
 						],
-						'xpath:.//input[@id="interfaces_0_port"]' => [
+						'id:interfaces_0_port' => [
 							'maxlength' => 64,
 							'aria-required' => 'true'
 						],
-						'xpath:.//input[@id="interfaces_0_details_community"]' => [
+						'id:interfaces_0_details_community' => [
 							'maxlength' => 64,
 							'aria-required' => 'true'
 						],
-						'xpath:.//input[@id="interfaces_0_details_max_repetitions"]' => [
+						'id:interfaces_0_details_max_repetitions' => [
 							'maxlength' => 255
 						],
-						'xpath:.//div[@class="form-field js-snmp-repetition-count"]/label/button' => [
+						'xpath:.//label[@for="interfaces_0_details_max_repetitions"]/button' => [
 							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
 						],
-						'xpath:.//input[@id="interfaces_0_details_retries"]' => [
+						'id:interfaces_0_details_retries' => [
 							'maxlength' => 255
 						],
-						'xpath:.//div[@class="form-field js-snmp-retries"]/label/button' => [
+						'xpath:.//label[@for="interfaces_0_details_retries"]/button' => [
 							'data-hintbox-html' => 'Maximum number of retries after a timeout for walk[]/get[] items.'.
 								' For walk[], retries are shared across the entire walk. 0 disables retries.'
 						],
-						'xpath:.//input[@id="interfaces_0_details_contextname"]' => [
+						'id:interfaces_0_details_contextname' => [
 							'maxlength' => 255
 						],
-						'xpath:.//input[@id="interfaces_0_details_securityname"]' => [
+						'id:interfaces_0_details_securityname' => [
 							'maxlength' => 64
 						],
-						'xpath:.//input[@id="interfaces_0_details_authpassphrase"]' => [
+						'id:interfaces_0_details_authpassphrase' => [
 							'maxlength' => 64
 						],
-						'xpath:.//input[@id="interfaces_0_details_privpassphrase"]' => [
+						'id:interfaces_0_details_privpassphrase' => [
 							'maxlength' => 64
 						]
 					],
@@ -1718,16 +1713,14 @@ class testFormHostWizard extends CWebTest {
 							.self::WIZARD_TEMPLATE_IPMI,
 						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
 							"\nTEST (new)",
-						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
+						'class:progress-step-current' => 'Add host interface',
 						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.
+						'xpath:.//div/section[1]//p[1]' => 'The template you selected ('.
 							self::WIZARD_TEMPLATE_IPMI.')'.
 							' requires the Intelligent Platform Management Interface (IPMI) to be added'.
 							' to the host (TEST).',
-						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: IPMI must be configured and enabled on your'.
-							' monitoring target.',
-						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address and port of'.
-							' your IPMI-enabled monitoring target.',
+						'xpath:.//div/section[1]//p[2]' => 'Note: IPMI must be configured and enabled on your monitoring target.',
+						'class:column-full' => 'Enter the IP/DNS address and port of your IPMI-enabled monitoring target.',
 						'xpath:.//div[@class="form-description markdown"]/h4' => 'Enable IPMI checks on Zabbix server',
 						'xpath:.//div[@class="form-description markdown"]/p[1]' => 'In the Zabbix server configuration'.
 							' file (zabbix_server.conf), set the StartIPMIPollers parameter to a non-zero value.',
@@ -1738,18 +1731,18 @@ class testFormHostWizard extends CWebTest {
 							'manual/config/items/itemtypes/ipmi'
 					],
 					'inputs' => [
-						'xpath:.//input[@id="interfaces_0_address"]' => [
+						'id:interfaces_0_address' => [
 							'maxlength' => 255,
 							'aria-required' => 'true'
 						],
-						'xpath:.//input[@id="interfaces_0_port"]' => [
+						'id:interfaces_0_port' => [
 							'maxlength' => 64,
 							'aria-required' => 'true'
 						],
-						'xpath:.//input[@id="ipmi_username"]' => [
+						'id:ipmi_username' => [
 							'maxlength' => 16
 						],
-						'xpath:.//input[@id="ipmi_password"]' => [
+						'id:ipmi_password' => [
 							'maxlength' => 20
 						]
 					],
@@ -1774,22 +1767,21 @@ class testFormHostWizard extends CWebTest {
 							.self::WIZARD_TEMPLATE_JMX,
 						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
 							"\nTEST (new)",
-						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
+						'class:progress-step-current' => 'Add host interface',
 						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.
+						'xpath:.//div/section[1]//p[1]' => 'The template you selected ('.
 							self::WIZARD_TEMPLATE_JMX.')'.
 							' requires the Java Management Extensions (JMX) interface to be added to the host (TEST).',
-						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: JMX must be configured and enabled on your'.
+						'xpath:.//div/section[1]//p[2]' => 'Note: JMX must be configured and enabled on your'.
 							' monitoring target.',
-						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address and port of'.
-							' your JMX-enabled monitoring target.',
+						'class:column-full' => 'Enter the IP/DNS address and port of your JMX-enabled monitoring target.',
 						'xpath:.//div[@class="form-description markdown"]/h4' => 'Enable remote JMX monitoring',
 						'xpath:.//div[@class="form-description markdown"]/p[1]' => '1. Install Java Gateway'.
 							' on the same machine running Zabbix server by following the instructions'.
 							' in Zabbix documentation',
 						'xpath:.//div[@class="form-description markdown"]/p[2]' => '2. Configure your Java application'.
 							' to support remote JMX monitoring. For example:',
-						'xpath:.//div[@class="form-description markdown"]/pre' => "JAVA_OPTS=\"".
+						'xpath:.//pre' => "JAVA_OPTS=\"".
 							"-Dcom.sun.management.jmxremote".
 							" \\\n-Dcom.sun.management.jmxremote.local.only=false".
 							" \\\n-Dcom.sun.management.jmxremote.port=<JMX port>".
@@ -1806,11 +1798,11 @@ class testFormHostWizard extends CWebTest {
 						'JMX monitoring' => 'https://www.zabbix.com/documentation/8.2/en/manual/concepts/java'
 					],
 					'inputs' => [
-						'xpath:.//input[@id="interfaces_0_address"]' => [
+						'id:interfaces_0_address' => [
 							'maxlength' => 255,
 							'aria-required' => 'true'
 						],
-						'xpath:.//input[@id="interfaces_0_port"]' => [
+						'id:interfaces_0_port' => [
 							'maxlength' => 64,
 							'aria-required' => 'true'
 						]
@@ -1828,22 +1820,22 @@ class testFormHostWizard extends CWebTest {
 						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
 							"\nTEST (new)",
 						'xpath:.//div[@class="progress-step progress-step-complete"][3]' => 'Install Zabbix agent',
-						'xpath:.//div[@class="progress-step progress-step-current"]' => 'Add host interface',
+						'class:progress-step-current' => 'Add host interface',
 						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.
+						'xpath:.//div/section[1]//p[1]' => 'The template you selected ('.
 							self::WIZARD_TEMPLATE_AGENT.')'.
 							' requires the Agent interface to be added to the host (TEST).',
-						'xpath:.//div/section[1]/div/div/p[2]' => 'Note: Agent must be configured and enabled on your'.
+						'xpath:.//div/section[1]//p[2]' => 'Note: Agent must be configured and enabled on your'.
 							' monitoring target.',
-						'xpath:.//div[@class="form-fields-hint column-full"]' => 'Enter the IP/DNS address and port of'.
+						'class:column-full' => 'Enter the IP/DNS address and port of'.
 							' the Zabbix agent installed on your monitoring target.'
 					],
 					'inputs' => [
-						'xpath:.//input[@id="interfaces_0_address"]' => [
+						'id:interfaces_0_address' => [
 							'maxlength' => 255,
 							'aria-required' => 'true'
 						],
-						'xpath:.//input[@id="interfaces_0_port"]' => [
+						'id:interfaces_0_port' => [
 							'maxlength' => 64,
 							'aria-required' => 'true'
 						]
