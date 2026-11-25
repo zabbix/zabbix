@@ -140,7 +140,7 @@ class CControllerHostCreate extends CControllerHostUpdateGeneral {
 			'main_interface_'.INTERFACE_TYPE_JMX => ['db interface.interfaceid'],
 			'groups_new' => ['array', 'field' => [
 					'db hstgrp.name',
-					'use' => [CHostGroupNameParser::class, []],
+					'use' => [CHostGroupNameParser::class],
 					'messages' => ['use' => _('Invalid host group name.')]
 				]
 			],
@@ -221,7 +221,7 @@ class CControllerHostCreate extends CControllerHostUpdateGeneral {
 					],
 					'description' => ['db hostmacro.description'],
 					'macro' => [
-						['db hostmacro.macro', 'use' => [CUserMacroParser::class, []], 'messages' => ['use' => _('Expected user macro format is "{$MACRO}".')]],
+						['db hostmacro.macro', 'use' => [CUserMacroParser::class], 'messages' => ['use' => _('Expected user macro format is "{$MACRO}".')]],
 						['db hostmacro.macro', 'required', 'not_empty', 'when' => ['value', 'not_empty']],
 						['db hostmacro.macro', 'required', 'not_empty', 'when' => ['description', 'not_empty']]
 					],

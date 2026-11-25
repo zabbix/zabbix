@@ -41,7 +41,7 @@ class CControllerTemplateCreate extends CController {
 			'template_add_templates' => ['array', 'field' => ['db hosts.hostid']],
 			'template_groups_new' => ['array', 'field' => [
 					'db hstgrp.name',
-					'use' => [CHostGroupNameParser::class, []],
+					'use' => [CHostGroupNameParser::class],
 					'messages' => ['use' => _('Invalid template group name.')]
 				]
 			],
@@ -76,7 +76,7 @@ class CControllerTemplateCreate extends CController {
 					],
 					'description' => ['db hostmacro.description'],
 					'macro' => [
-						['db hostmacro.macro', 'use' => [CUserMacroParser::class, []], 'messages' => ['use' => _('Expected user macro format is "{$MACRO}".')]],
+						['db hostmacro.macro', 'use' => [CUserMacroParser::class], 'messages' => ['use' => _('Expected user macro format is "{$MACRO}".')]],
 						['db hostmacro.macro', 'required', 'not_empty', 'when' => ['value', 'not_empty']],
 						['db hostmacro.macro', 'required', 'not_empty', 'when' => ['description', 'not_empty']]
 					],

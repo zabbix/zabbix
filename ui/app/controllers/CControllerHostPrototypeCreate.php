@@ -195,7 +195,7 @@ class CControllerHostPrototypeCreate extends CController {
 						],
 						'description' => ['db hostmacro.description'],
 						'macro' => [
-							['db hostmacro.macro', 'use' => [CUserMacroParser::class, []],
+							['db hostmacro.macro', 'use' => [CUserMacroParser::class],
 								'messages' => ['use' => _('Expected user macro format is "{$MACRO}".')]
 							],
 							['db hostmacro.macro', 'required', 'not_empty', 'when' => ['value', 'not_empty']],
