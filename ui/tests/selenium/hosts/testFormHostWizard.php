@@ -459,11 +459,11 @@ class testFormHostWizard extends CWebTest {
 
 	public function testFormHostWizard_WelcomeLayout() {
 		$data = [
-			'xpath:.//div/section[1]/div/div/h1' => 'Welcome to the Host Wizard',
-			'xpath:.//div/section[1]/div/div/p[1]' => 'The Host Wizard will help you set up your monitoring target'.
+			'tag:h1' => 'Welcome to the Host Wizard',
+			'xpath:.//p[1]' => 'The Host Wizard will help you set up your monitoring target'.
 				' (device, application, service, etc.) in Zabbix.',
-			'xpath:.//div/section[1]/div/div/p[2]' => 'You can always access Host Wizard from Data collection > Hosts.',
-			'xpath:.//div/section[2]/div/div/label' => 'Do not show welcome screen'
+			'xpath:.//p[2]' => 'You can always access Host Wizard from Data collection > Hosts.',
+			'tag:label' => 'Do not show welcome screen'
 		];
 
 		$dialog = $this->selectWizardStep('welcome');
@@ -475,13 +475,14 @@ class testFormHostWizard extends CWebTest {
 
 	public function testFormHostWizard_TemplateLayout() {
 		$data = [
-			'xpath:.//div[@class="progress-step progress-step-current"]' => 'Select a template',
+			'class:progress-step-current' => 'Select a template',
 			'xpath:.//div[@class="progress-step"]' => 'Create or select a host',
-			'xpath:.//div[@class="progress-step progress-step-disabled"]' => 'A few more steps',
-			'xpath:.//div/section[1]/div/div/h1' => 'Select a template',
-			'xpath:.//div/section[1]/div/div/p[1]' => 'A template is a set of predefined configurations (metrics to be'.
+			'class:progress-step-disabled' => 'A few more steps',
+			'xpath:.//div/section[1]//h1' => 'Select a template',
+			'xpath:.//div/section[1]//p' => 'A template is a set of predefined configurations (metrics to be'.
 				' collected, conditions for generating alerts, etc.) designed for your monitoring target.',
-			'xpath:.//div[@class="form-fields-hint"]' => 'Type a keyword to search for templates.'
+			'xpath:.//div[@class="form-fields-hint"]' => 'Type a keyword to search for templates.',
+			'class:form-fields-hint' => 'Type a keyword to search for templates.'
 		];
 
 		// Open template selection page in Host Wizard.
@@ -869,36 +870,34 @@ class testFormHostWizard extends CWebTest {
 	 */
 	public function testFormHostWizard_HostLayout($data) {
 		$page_data = [
-			'xpath:.//div[@class="progress-step progress-step-complete"]' => "Select a template:\n".
-				self::WIZARD_TEMPLATE,
-			'xpath:.//div[@class="progress-step progress-step-current"]' => $data['progress'],
-			'xpath:.//div[@class="progress-step progress-step-disabled"]' => 'A few more steps',
-			'xpath:.//div/section[1]/div/div/h1' => 'Create or select a host',
-			'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE.') must be'.
+			'class:progress-step-complete' => "Select a template:\n".self::WIZARD_TEMPLATE,
+			'class:progress-step-current' => $data['progress'],
+			'class:progress-step-disabled' => 'A few more steps',
+			'tag:h1' => 'Create or select a host',
+			'xpath:.//p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE.') must be'.
 				' linked to a host - an entity in Zabbix that represents your monitoring target.',
-			'xpath:.//div/section[1]/div/div/p[2]' => 'Hosts are organized into host groups for easier management'.
-				' and access control.',
-			'xpath:(.//div/section[2]//label)[1]' => 'Host name',
-			'xpath:(.//div/section[2]//label)[2]' => 'Host groups',
-			'xpath:(.//div/section[2]//div[@class="form-fields-hint"])[1]' => 'Start typing or click Select to choose'.
+			'xpath:.//p[2]' => 'Hosts are organized into host groups for easier management and access control.',
+			'class:form-label-asterisk' => 'Host name',
+			'xpath:(.//label)[2]' => 'Host groups',
+			'xpath:(.//div[@class="form-fields-hint"])[1]' => 'Start typing or click Select to choose'.
 				' an existing host, or enter a new host name.',
-			'xpath:(.//div/section[2]//div[@class="form-fields-hint"])[2]' => 'Start typing or click Select to choose'.
+			'xpath:(.//div[@class="form-fields-hint"])[2]' => 'Start typing or click Select to choose'.
 				' existing host groups, or enter a new host group name.'
 		];
 
 		// Open host creation step in Host Wizard, and fill only the host name if it is set.
-		$dialog = array_key_exists('host', $data)
-			? $this->selectWizardStep('host_group', self::WIZARD_TEMPLATE, $data['host'])
-			: $this->selectWizardStep('host');
+		if (array_key_exists('host', $data)) {
+			$dialog = $this->selectWizardStep('host_group', self::WIZARD_TEMPLATE, $data['host']);
+		}
+		else {
+			$dialog = $this->selectWizardStep('host');
+		}
+
 		$this->checkStepLayout($dialog, $page_data);
 
 		// Host name is always mandatory, host groups - only for a new host.
-		$this->assertTrue($dialog->query('xpath:(.//div/section[2]//label)[1]')->one()
-				->hasClass('form-label-asterisk')
-		);
-		$this->assertEquals($data['groups_required'],
-				$dialog->query('xpath:(.//div/section[2]//label)[2]')->one()->hasClass('form-label-asterisk')
-		);
+		$this->assertTrue($dialog->query('xpath:(.//label)[1]')->one()->hasClass('form-label-asterisk'));
+		$this->assertEquals($data['groups_required'], $dialog->query('xpath:(.//label)[2]')->one()->hasClass('form-label-asterisk'));
 
 		// Host groups description is displayed only for an existing host.
 		$description = $dialog->query('class:js-groups-description')->one();
@@ -1115,9 +1114,7 @@ class testFormHostWizard extends CWebTest {
 			$this->assertInlineError($dialog->asForm(), $data['inline_errors']);
 
 			// Check that there are no other inline errors and it is not possible to proceed.
-			$this->assertEquals(count($data['inline_errors']), $dialog->query('xpath:.//span[@class="error"]')->all()
-					->count()
-			);
+			$this->assertEquals(count($data['inline_errors']), $dialog->query('xpath:.//span[@class="error"]')->all()->count());
 			$this->assertFalse($dialog->getFooter()->query('button:Next')->one()->isClickable());
 		}
 		// Check that in positive test case - next page is displayed with the host name in the progress.
@@ -1126,18 +1123,15 @@ class testFormHostWizard extends CWebTest {
 			$current_step->waitUntilTextNotPresent('Create or select a host');
 			$this->assertEquals('Configure host', $current_step->getText());
 			$this->assertEquals("Create or select a host:\n".$data['host'].
-					(array_key_exists('existing_host', $data) ? '' : ' (new)'),
-					$dialog->query('xpath:..//div[@class="progress-step progress-step-complete"][2]')->one()->getText()
+					(array_key_exists('existing_host', $data) ? '' : ' (new)'), $dialog->query('class:progress-step-complete')
+					->all()->last()->getText()
 			);
 
 			// Return to the previous step, where the selected host groups are restored from the saved wizard data.
 			if (array_key_exists('back_groups', $data)) {
 				$dialog->getFooter()->query('button:Back')->one()->click();
-				$dialog->query('xpath:..//div[@class="progress-step progress-step-current"]')->one()
-						->waitUntilTextPresent('Create or select a host');
-				$this->assertEquals($data['back_groups'], $dialog->query($fields['groups'])->asMultiselect()->one()
-						->getValue()
-				);
+				$current_step->waitUntilTextPresent('Create or select a host');
+				$this->assertEquals($data['back_groups'], $dialog->query($fields['groups'])->asMultiselect()->one()->getValue());
 			}
 		}
 
@@ -1220,14 +1214,13 @@ class testFormHostWizard extends CWebTest {
 	 */
 	public function testFormHostWizard_InstallAgentLayout($data) {
 		$page_data = [
-			'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n".
-				self::WIZARD_TEMPLATE_AGENT,
+			'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n".self::WIZARD_TEMPLATE_AGENT,
 			'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
-			'xpath:.//div[@class="progress-step progress-step-current"]' => 'Install Zabbix agent',
-			'xpath:.//div/section[1]/div/div/h1' => 'Install Zabbix agent',
-			'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_AGENT.')'.
+			'class:progress-step-current' => 'Install Zabbix agent',
+			'tag:h1' => 'Install Zabbix agent',
+			'xpath:.//div/section[1]//p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_AGENT.')'.
 				' requires Zabbix agent to be installed and running on your monitoring target.',
-			'xpath:.//div/section[1]/div/div/p[2]' => 'Skip OS selection if you already have Zabbix agent installed.'
+			'xpath:.//div/section[1]//p[2]' => 'Skip OS selection if you already have Zabbix agent installed.'
 		];
 
 		$dialog = $this->selectWizardStep('install_agent', self::WIZARD_TEMPLATE_AGENT);
@@ -1241,7 +1234,7 @@ class testFormHostWizard extends CWebTest {
 		$server_host = $dialog->query('id:agent_script_server_host')->one();
 		$this->assertTrue($server_host->isVisible());
 
-		$description = $dialog->query('xpath:.//div[contains(@class, "form-description")]')->one();
+		$description = $dialog->query('class:form-description')->one();
 		$this->assertEquals(['Example:', 'Use:'], $description->query('tag:h5')->all()->asText());
 		$this->assertEquals(['192.0.2.0:10051, [2001:db8::]:10051, zbx1.local:10051;zbx2.local:10051',
 				'Zabbix agent must be able to connect to the specified address or list of addresses.'],
@@ -1254,8 +1247,7 @@ class testFormHostWizard extends CWebTest {
 		);
 
 		// Check hints, for a new host PSK fields are displayed and existing encryption warning is hidden.
-		$this->assertEquals(['Enter the IP/DNS address and port of your Zabbix server, proxy, or cluster'.
-				' configuration.',
+		$this->assertEquals(['Enter the IP/DNS address and port of your Zabbix server, proxy, or cluster configuration.',
 				'Enter a unique name that Zabbix components will use to recognize the pre-shared key.',
 				'Avoid including sensitive data.', 'Generate a secret pre-shared key hexadecimal string.'],
 				$dialog->query('class:form-fields-hint')->all()->asText()
@@ -1271,9 +1263,7 @@ class testFormHostWizard extends CWebTest {
 		$psk = $dialog->query('id:tls_psk')->one();
 
 		foreach (['Pre-shared key identity', 'Pre-shared key'] as $label) {
-			$this->assertTrue($dialog->query('xpath:.//label[text()='.CXPathHelper::escapeQuotes($label).']')->one()
-					->isVisible()
-			);
+			$this->assertTrue($dialog->query('xpath:.//label[text()='.CXPathHelper::escapeQuotes($label).']')->one()->isVisible());
 		}
 
 		foreach ([[$psk_identity, 128], [$psk, 512]] as [$field, $maxlength]) {
@@ -1299,15 +1289,14 @@ class testFormHostWizard extends CWebTest {
 		$this->assertEquals(['Linux', 'Windows', 'Other'],
 				$dialog->query('xpath:.//label[.//input[@name="monitoring_os"]]')->all()->asText()
 		);
-		$this->assertTrue($dialog->query('xpath:.//input[@name="monitoring_os" and @value="linux"]')->one()
-				->isSelected()
-		);
+		$this->assertTrue($dialog->query('xpath:.//input[@name="monitoring_os" and @value="linux"]')->one()->isSelected());
 
 		$dialog->query('xpath:.//z-textarea-flexible[@id="agent_script_server_host"]/textarea')->one()
 				->fill('192.0.2.1:10051');
 
 		$dialog->query('xpath:.//label[text()='.CXPathHelper::escapeQuotes($data['os']).
-				' and .//input[@name="monitoring_os"]]')->one()->click();
+			' and .//input[@name="monitoring_os"]]'
+		)->one()->click();
 
 		// Distribution selection is displayed only for Windows.
 		$distribution = $dialog->query('class:js-windows-distribution-select')->one();
@@ -1320,7 +1309,7 @@ class testFormHostWizard extends CWebTest {
 			$this->assertTrue($distribution->query('xpath:.//input[@value="windows-new"]')->one()->isSelected());
 
 			$distribution->query('xpath:.//label[text()='.CXPathHelper::escapeQuotes($data['distribution']).']')
-					->one()->click();
+				->one()->click();
 		}
 		else {
 			$this->assertFalse($distribution->isVisible());
@@ -1336,7 +1325,7 @@ class testFormHostWizard extends CWebTest {
 		$readme = $dialog->query('class:js-install-agent-readme')->one();
 
 		if (array_key_exists('scripts', $data)) {
-			$scripts = array_map(fn ($script) => str_replace('{PSK}', $new_psk, $script), $data['scripts']);
+			$scripts = str_replace('{PSK}', $new_psk, $data['scripts']);
 			$this->assertEquals($scripts, $readme->query('tag:pre')->all()->asText());
 		}
 
@@ -3353,7 +3342,7 @@ class testFormHostWizard extends CWebTest {
 		}
 
 		// Move focus out of the last filled field to trigger the inline validation.
-		$dialog->query('xpath:.//div/section[1]/div/div/h1')->one()->click();
+		$dialog->query('tag:h1')->one()->click();
 
 		/*
 		 * Inline validation of an invalid value disables the Next button, so the form is submitted only
@@ -3379,7 +3368,7 @@ class testFormHostWizard extends CWebTest {
 		}
 		// Check that in positive test case - next page is displayed.
 		else {
-			$current_step = $dialog->query('xpath:..//div[@class="progress-step progress-step-current"]')->one();
+			$current_step = $dialog->query('class:progress-step-current')->one();
 			$current_step->waitUntilTextNotPresent('Add host interface');
 			$this->assertEquals('Configure host', $current_step->getText());
 			$this->assertFalse($this->page->isAlertPresent());
@@ -3387,8 +3376,7 @@ class testFormHostWizard extends CWebTest {
 			// Return to the interface step and check that the entered values are displayed as plain text.
 			if (array_key_exists('check_back', $data)) {
 				$dialog->getFooter()->query('button:Back')->one()->click();
-				$dialog->query('xpath:..//div[@class="progress-step progress-step-current"]')->one()
-						->waitUntilTextPresent('Add host interface');
+				$dialog->query('class:progress-step-current')->one()->waitUntilTextPresent('Add host interface');
 				$this->assertFalse($this->page->isAlertPresent());
 
 				foreach ($data['fields'] as $field => $value) {
