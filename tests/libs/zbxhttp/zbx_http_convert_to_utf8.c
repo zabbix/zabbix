@@ -21,7 +21,6 @@
 #include "zbxhttp.h"
 #include "zbxstr.h"
 
-/* Content-Type header of the response, NULL if the test case has none */
 static const char	*content_type;
 
 const char	*__wrap_zbx_curl_content_type(CURL *easyhandle);
@@ -36,7 +35,7 @@ const char	*__wrap_zbx_curl_content_type(CURL *easyhandle)
 void	zbx_mock_test_entry(void **state)
 {
 	char	*in, *expected, *body;
-	size_t	in_len = 0, expected_len = 0, size, allocated;
+	size_t	allocated, size, in_len = 0, expected_len = 0;
 
 	ZBX_UNUSED(state);
 
@@ -48,7 +47,7 @@ void	zbx_mock_test_entry(void **state)
 	in = zbx_yaml_assemble_binary_sequence("in.body", &in_len);
 	expected = zbx_yaml_assemble_binary_sequence("out.body", &expected_len);
 
-	/* response buffer as filled by cURL write callback: allocated and terminated even if body is empty */
+	/* Response buffer as filled by cURL write callback: allocated and terminated even if body is empty. */
 	allocated = in_len + 1;
 	body = (char *)zbx_malloc(NULL, allocated);
 
@@ -65,12 +64,14 @@ void	zbx_mock_test_entry(void **state)
 	if (0 != memcmp(body, expected, expected_len) || '\0' != body[size])
 		fail_msg("unexpected body");
 
-	/* the buffer must stay usable for appending - with 0 allocated bytes the buffer would never grow */
+	/* Buffer must stay usable for appending - with 0 allocated bytes the buffer would never grow. */
 	if (allocated <= size)
+	{
 		fail_msg("allocated size " ZBX_FS_SIZE_T " is not larger than body length " ZBX_FS_SIZE_T,
 				(zbx_fs_size_t)allocated, (zbx_fs_size_t)size);
+	}
 
-	/* next response on the same buffer, as HttpRequest does it */
+	/* Next response on the same buffer, as HttpRequest does it. */
 	size = 0;
 	zbx_str_memcpy_alloc(&body, &allocated, &size, "next", ZBX_CONST_STRLEN("next"));
 	zbx_mock_assert_str_eq("appended body", "next", body);
