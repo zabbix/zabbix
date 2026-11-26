@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -1014,9 +1014,9 @@ class testUsersPasswordComplexity extends CWebTest {
 		if (array_key_exists('hint', $data)) {
 			// Summon hint-box and assert text accordingly to password complexity settings, then close hint-box.
 			$user_form->getLabel('Password')->query('xpath:./button[@data-hintbox]')->one()->click();
-			$hint = $user_form->query('xpath://div[@class="overlay-dialogue wordbreak"]')->waitUntilPresent();
-			$this->assertEquals($data['hint'], $hint->one()->getText());
-			$hint->one()->query('xpath:.//button[@class="btn-overlay-close"]')->one()->click();
+			$hint = $this->query('css:div.overlay-dialogue.wordbreak')->waitUntilPresent()->one();
+			$this->assertEquals($data['hint'], $hint->getText());
+			$hint->query('xpath:.//button[@class="btn-overlay-close"]')->one()->click();
 			$hint->waitUntilNotPresent();
 		}
 		else {

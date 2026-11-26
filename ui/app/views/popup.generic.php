@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -456,8 +456,8 @@ switch ($data['popup_type']) {
 			$documentation_link = (new CLink(null, CDocHelper::getUrl($item['documentation_link'])))
 				->addClass(ZBX_STYLE_BTN_ICON)
 				->addClass(ZBX_ICON_HELP)
-				->setTitle(_('Help'))
-				->setTarget('_blank');
+				->setTarget('_blank')
+				->setAttribute('aria-label', _('Open Zabbix documentation in a new tab'));
 
 			$table->addRow([$name, $description, $documentation_link]);
 		}

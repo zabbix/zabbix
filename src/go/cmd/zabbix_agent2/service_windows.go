@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -253,7 +253,7 @@ func isInteractiveSession() (bool, error) {
 }
 
 func setHostname() error {
-	if err := log.Open(log.Console, log.None, "", 0); err != nil {
+	if err := log.NewWithOptions(log.NewOptions().WithLogType(log.Console).WithLevel(log.None)); err != nil {
 		return fmt.Errorf("cannot initialize logger: %s", err)
 	}
 

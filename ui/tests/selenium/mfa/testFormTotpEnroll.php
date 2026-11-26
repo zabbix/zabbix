@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -134,13 +134,14 @@ class testFormTotpEnroll extends testFormTotp {
 		$this->page->waitUntilReady();
 		if (CTestArrayHelper::get($data, 'expected', TEST_GOOD) === TEST_GOOD) {
 			// Successful login.
+			$this->query('class:zi-sign-out')->waitUntilPresent();
 			$this->page->assertUserIsLoggedIn();
 			// Check that no error messages are displayed after logging in.
 			$this->assertFalse($this->query('class:msg-bad')->one(false)->isValid(), 'Unexpected error on page.');
 		}
 		else {
 			// Verify validation error.
-			$this->assertEquals($data['error'], $form->query('class:red')->one()->getText());
+			$this->assertEquals($data['error'], $form->query('class:red')->waitUntilVisible()->one()->getText());
 		}
 	}
 
@@ -294,6 +295,7 @@ class testFormTotpEnroll extends testFormTotp {
 		$form->getField('id:verification_code')->fill($totp);
 		$form->query('button:Sign in')->one()->click();
 		$this->page->waitUntilReady();
+		$this->query('class:zi-sign-out')->waitUntilPresent();
 	}
 
 	/**

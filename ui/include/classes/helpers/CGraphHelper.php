@@ -1,6 +1,6 @@
 <?php declare(strict_types = 0);
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -247,14 +247,20 @@ class CGraphHelper extends CGraphGeneralHelper {
 
 			$metric['delay'] = self::getItemMaxDelay($metric);
 
-			if (strpos($metric['units'], ',') === false) {
-				$metric['units_long'] = '';
-			}
-			else {
-				list($metric['units'], $metric['units_long']) = explode(',', $metric['units'], 2);
-			}
+			[$metric['units'], $metric['units_long']] = self::splitUnits($metric['units']);
 		}
 		unset($metric);
+	}
+
+	/**
+	 * Splits item units into the units shown with the Y axis values and the title of the vertical axis.
+	 *
+	 * @param string $units
+	 *
+	 * @return array
+	 */
+	public static function splitUnits(string $units): array {
+		return strpos($units, ',') === false ? [$units, ''] : explode(',', $units, 2);
 	}
 
 	/**
@@ -271,6 +277,7 @@ class CGraphHelper extends CGraphGeneralHelper {
 			$items = API::Item()->get([
 				'output' => ['itemid', 'hostid', 'type', 'master_itemid', 'delay'],
 				'itemids' => $master_itemids,
+				'webitems' => true,
 				'filter' => [
 					'flags' => [ZBX_FLAG_DISCOVERY_NORMAL, ZBX_FLAG_DISCOVERY_PROTOTYPE, ZBX_FLAG_DISCOVERY_CREATED]
 				]

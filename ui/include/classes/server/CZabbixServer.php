@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -265,7 +265,6 @@ class CZabbixServer {
 	 * @param array  $data                       Array of report test data to send.
 	 * @param string $data['name']               Report name (used to make attachment file name).
 	 * @param string $data['dashboardid']        Dashboard ID.
-	 * @param string $data['userid']             User ID used to access the dashboard.
 	 * @param string $data['period']             Report period. Possible values:
 	 *                                            0 - ZBX_REPORT_PERIOD_DAY;
 	 *                                            1 - ZBX_REPORT_PERIOD_WEEK;

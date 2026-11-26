@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -249,12 +249,11 @@ class testDashboardItemValueWidget extends testWidgets {
 					'id:units_bold' => true,
 					'Aggregation function' => 'not used',
 					'Time period' => 'Dashboard',
-					'id:time_period_reference' => '',
+					'Widget' => '',
 					'id:time_period_from' => 'now-1h',
 					'id:time_period_to' => 'now',
 					'History data' => 'Auto'
 				];
-
 				foreach ($default_values_advanced as $field => $value) {
 					$this->assertEquals($value, $form->getField($field)->getValue());
 				}
@@ -272,7 +271,7 @@ class testDashboardItemValueWidget extends testWidgets {
 
 				// Check Thresholds warning icon text.
 				$thresholds_icon->click();
-				$hint_dialog = $this->query('xpath://div[@class="overlay-dialogue wordbreak"]')->one()->waitUntilVisible();
+				$hint_dialog = $this->query('css:div.overlay-dialogue.wordbreak')->one()->waitUntilVisible();
 				$this->assertEquals('This setting applies only to numeric data.', $hint_dialog->getText());
 				$hint_dialog->query('xpath:.//button[@class="btn-overlay-close"]')->one()->click();
 				$hint_dialog->waitUntilNotPresent();
@@ -314,7 +313,7 @@ class testDashboardItemValueWidget extends testWidgets {
 							$warning_button->click();
 
 							// Check hintbox text.
-							$hint_dialog = $this->query('xpath://div[@class="overlay-dialogue wordbreak"]')->one()->waitUntilVisible();
+							$hint_dialog = $this->query('css:div.overlay-dialogue.wordbreak')->one()->waitUntilVisible();
 							$this->assertEquals($hint_text, $hint_dialog->getText());
 
 							// Close the hintbox.
@@ -364,8 +363,8 @@ class testDashboardItemValueWidget extends testWidgets {
 					'id:thresholds_0_threshold' => [
 						'maxlength' => 255
 					],
-					'xpath:.//input[@id="thresholds_0_color"]/..' => [
-						'color' => 'FF465C'
+					'id:thresholds_0_color' => [
+						'value' => 'FF465C'
 					],
 					'id:time_period_from' => [
 						'maxlength' => 255,
@@ -385,12 +384,7 @@ class testDashboardItemValueWidget extends testWidgets {
 				];
 				foreach ($inputs as $field => $attributes) {
 					foreach ($attributes as $attribute => $value) {
-						if ($attribute === 'color') {
-							$this->assertEquals($value, $form->query($field)->asColorPicker()->one()->getValue());
-						}
-						else {
-							$this->assertEquals($value, $form->getField($field)->getAttribute($attribute));
-						}
+						$this->assertEquals($value, $form->getField($field)->getAttribute($attribute));
 					}
 				}
 
@@ -412,6 +406,7 @@ class testDashboardItemValueWidget extends testWidgets {
 						$form->fill([$config => $state]);
 
 						foreach ($elements as $element) {
+							$element = str_replace('/..', '', $element);
 							$this->assertTrue($form->getField($element)->isEnabled($state));
 						}
 					}
@@ -2159,7 +2154,7 @@ class testDashboardItemValueWidget extends testWidgets {
 
 			// Check hint-box.
 			$form->query($data['selector'])->one()->click();
-			$hint = $form->query('xpath://div[@class="overlay-dialogue wordbreak"]')->one()->waitUntilVisible();
+			$hint = $this->query('css:div.overlay-dialogue.wordbreak')->waitUntilVisible()->one();
 			$this->assertEquals($data['warning_message'], $hint->getText());
 
 			// Close the hint-box.
@@ -2171,7 +2166,7 @@ class testDashboardItemValueWidget extends testWidgets {
 
 	public static function getThresholdData() {
 		return [
-			// Numeric (unsigned) item without data.
+			// #0 Numeric (unsigned) item without data.
 			[
 				[
 					'fields' => [
@@ -2186,7 +2181,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'opacity' => 'transparent'
 				]
 			],
-			// Numeric (float) item without data.
+			// #1 Numeric (float) item without data.
 			[
 				[
 					'fields' => [
@@ -2202,7 +2197,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'opacity' => 'transparent'
 				]
 			],
-			// Non-numeric (Log) item without data and with aggregation function min.
+			// #2 Non-numeric (Log) item without data and with aggregation function min.
 			[
 				[
 					'fields' => [
@@ -2218,7 +2213,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'opacity' => 'transparent'
 				]
 			],
-			// Non-numeric (Character) item without data and with aggregation function max.
+			// #3 Non-numeric (Character) item without data and with aggregation function max.
 			[
 				[
 					'fields' => [
@@ -2234,7 +2229,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'opacity' => 'transparent'
 				]
 			],
-			// Non-numeric (Text) item without data and with aggregation function avg.
+			// #4 Non-numeric (Text) item without data and with aggregation function avg.
 			[
 				[
 					'fields' => [
@@ -2250,7 +2245,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'opacity' => 'transparent'
 				]
 			],
-			// Non-numeric (Log) item without data and with aggregation function sum.
+			// #5 Non-numeric (Log) item without data and with aggregation function sum.
 			[
 				[
 					'fields' => [
@@ -2266,7 +2261,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'opacity' => 'transparent'
 				]
 			],
-			// Non-numeric (Character) item without data and with aggregation function first.
+			// #6 Non-numeric (Character) item without data and with aggregation function first.
 			[
 				[
 					'fields' => [
@@ -2282,7 +2277,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'opacity' => 'transparent'
 				]
 			],
-			// Non-numeric (Text) item without data and with aggregation function last.
+			// #7 Non-numeric (Text) item without data and with aggregation function last.
 			[
 				[
 					'fields' => [
@@ -2298,7 +2293,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'opacity' => 'transparent'
 				]
 			],
-			// Non-numeric (Log) item without data and with aggregation function not used.
+			// #8 Non-numeric (Log) item without data and with aggregation function not used.
 			[
 				[
 					'fields' => [
@@ -2313,7 +2308,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'opacity' => 'transparent'
 				]
 			],
-			// Non-numeric (Log) item without data but with aggregation function count (return 0).
+			// #9 Non-numeric (Log) item without data but with aggregation function count (return 0).
 			[
 				[
 					'fields' => [
@@ -2329,7 +2324,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'opacity' => 'transparent'
 				]
 			],
-			// Non-numeric (Character) item without data but with aggregation function count (return 0).
+			// #10 Non-numeric (Character) item without data but with aggregation function count (return 0).
 			[
 				[
 					'fields' => [
@@ -2345,7 +2340,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'opacity' => 'transparent'
 				]
 			],
-			// Non-numeric (Text) item without data but with aggregation function count (return 0).
+			// #11 Non-numeric (Text) item without data but with aggregation function count (return 0).
 			[
 				[
 					'fields' => [
@@ -2361,7 +2356,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'opacity' => 'transparent'
 				]
 			],
-			// Non-numeric (Log) item without data but with aggregation function count (return 0) and threshold equals 0.
+			// #12 Non-numeric (Log) item without data but with aggregation function count (return 0) and threshold equals 0.
 			[
 				[
 					'fields' => [
@@ -2375,7 +2370,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					]
 				]
 			],
-			// Non-numeric (Character) item without data but with aggregation function count (return 0) and threshold equals 0.
+			// #13 Non-numeric (Character) item without data but with aggregation function count (return 0) and threshold equals 0.
 			[
 				[
 					'fields' => [
@@ -2389,7 +2384,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					]
 				]
 			],
-			// Non-numeric (Text) item without data but with aggregation function count (return 0) and threshold equals 0.
+			// #14 Non-numeric (Text) item without data but with aggregation function count (return 0) and threshold equals 0.
 			[
 				[
 					'fields' => [
@@ -2403,7 +2398,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					]
 				]
 			],
-			// Numeric (unsigned) item with data and aggregation function not used.
+			// #15 Numeric (unsigned) item with data and aggregation function not used.
 			[
 				[
 					'numeric' => true,
@@ -2419,7 +2414,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'value' => '1'
 				]
 			],
-			// Numeric (float) item with data and aggregation function not used.
+			// #16 Numeric (float) item with data and aggregation function not used.
 			[
 				[
 					'numeric' => true,
@@ -2435,7 +2430,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'value' => '1.02'
 				]
 			],
-			// Numeric (unsigned) item with data and aggregation function count.
+			// #17 Numeric (unsigned) item with data and aggregation function count.
 			[
 				[
 					'numeric' => true,
@@ -2452,7 +2447,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'value' => '1'
 				]
 			],
-			// Numeric (float) item with data and aggregation function count.
+			// #18 Numeric (float) item with data and aggregation function count.
 			[
 				[
 					'numeric' => true,
@@ -2469,7 +2464,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'value' => '1.02'
 				]
 			],
-			// Non-numeric (Text) item with data and aggregation function count.
+			// #19 Non-numeric (Text) item with data and aggregation function count.
 			[
 				[
 					'fields' => [
@@ -2485,7 +2480,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'value' => 'test'
 				]
 			],
-			// Non-numeric (Log) item with data and aggregation function count.
+			// #20 Non-numeric (Log) item with data and aggregation function count.
 			[
 				[
 					'fields' => [
@@ -2501,7 +2496,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'value' => 'test'
 				]
 			],
-			// Non-numeric (Character) item with data and aggregation function count.
+			// #21 Non-numeric (Character) item with data and aggregation function count.
 			[
 				[
 					'fields' => [
@@ -2517,7 +2512,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'value' => 'test'
 				]
 			],
-			// Numeric (unsigned) item with data and aggregation function min.
+			// #22 Numeric (unsigned) item with data and aggregation function min.
 			[
 				[
 					'numeric' => true,
@@ -2535,7 +2530,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'value' => '1'
 				]
 			],
-			// Numeric (float) item with data and aggregation function max.
+			// #23 Numeric (float) item with data and aggregation function max.
 			[
 				[
 					'numeric' => true,
@@ -2553,7 +2548,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'value' => '1.01'
 				]
 			],
-			// Numeric (unsigned) item with data and aggregation function avg.
+			// #24 Numeric (unsigned) item with data and aggregation function avg.
 			[
 				[
 					'numeric' => true,
@@ -2571,7 +2566,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'value' => '1'
 				]
 			],
-			// Numeric (float) item with data and aggregation function sum.
+			// #25 Numeric (float) item with data and aggregation function sum.
 			[
 				[
 					'numeric' => true,
@@ -2589,7 +2584,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'value' => '2.22'
 				]
 			],
-			// Numeric (unsigned) item with data and aggregation function first.
+			// #26 Numeric (unsigned) item with data and aggregation function first.
 			[
 				[
 					'numeric' => true,
@@ -2607,7 +2602,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'value' => '0'
 				]
 			],
-			// Numeric (float) item with data and aggregation function last.
+			// #27 Numeric (float) item with data and aggregation function last.
 			[
 				[
 					'numeric' => true,
@@ -2625,7 +2620,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'value' => '0'
 				]
 			],
-			// Non-numeric (Log) item with data and aggregation function min.
+			// #28 Non-numeric (Log) item with data and aggregation function min.
 			[
 				[
 					'fields' => [
@@ -2642,7 +2637,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'opacity' => 'transparent'
 				]
 			],
-			// Non-numeric (Character) item with data and aggregation function max.
+			// #29 Non-numeric (Character) item with data and aggregation function max.
 			[
 				[
 					'fields' => [
@@ -2660,7 +2655,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'opacity' => 'transparent'
 				]
 			],
-			// Non-numeric (Text) item with data and aggregation function avg.
+			// #30 Non-numeric (Text) item with data and aggregation function avg.
 			[
 				[
 					'fields' => [
@@ -2678,7 +2673,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'opacity' => 'transparent'
 				]
 			],
-			// Non-numeric (Log) item with data and aggregation function sum.
+			// #31 Non-numeric (Log) item with data and aggregation function sum.
 			[
 				[
 					'fields' => [
@@ -2696,7 +2691,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'opacity' => 'transparent'
 				]
 			],
-			// Non-numeric (Character) item with data and aggregation function first.
+			// #32 Non-numeric (Character) item with data and aggregation function first.
 			[
 				[
 					'fields' => [
@@ -2713,7 +2708,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'opacity' => 'transparent'
 				]
 			],
-			// Non-numeric (Text) item with data and aggregation function last.
+			// #33 Non-numeric (Text) item with data and aggregation function last.
 			[
 				[
 					'fields' => [
@@ -2730,7 +2725,7 @@ class testDashboardItemValueWidget extends testWidgets {
 					'opacity' => 'transparent'
 				]
 			],
-			// Non-numeric (Text) item with data and aggregation function not used.
+			// #34 Non-numeric (Text) item with data and aggregation function not used.
 			[
 				[
 					'fields' => [
@@ -3001,7 +2996,7 @@ class testDashboardItemValueWidget extends testWidgets {
 
 		// Check hint-box.
 		$dashboard->query($time_icon)->one()->click();
-		$hint = $this->query('xpath://div[@class="overlay-dialogue wordbreak"]')->one()->waitUntilVisible();
+		$hint = $this->query('css:div.overlay-dialogue.wordbreak')->one()->waitUntilVisible();
 		$this->assertEquals('Last 1 hour', $hint->getText());
 
 		// Close the hint-box.

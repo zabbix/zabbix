@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -470,7 +470,7 @@ class testUsersAuthenticationLdap extends testFormAuthentication {
 					],
 					'check_provisioning' => [
 						'role' => 'Super admin role',
-						'groups' => 'Zabbix administratorsGuests',
+						'groups' => "Zabbix administrators\nGuests",
 						'medias' => 'mail'
 					]
 				]
@@ -3022,7 +3022,7 @@ class testUsersAuthenticationLdap extends testFormAuthentication {
 			if ($field === 'Host') {
 				$ldap_form->checkValue(['Bind password' => '']);
 				$bind_password_field->query('xpath:./button[@data-hintbox]')->one()->click();
-				$hint = $this->query('xpath://div[@class="overlay-dialogue wordbreak"]')->waitUntilPresent()->one();
+				$hint = $this->query('css:div.overlay-dialogue.wordbreak')->waitUntilPresent()->one();
 				$this->assertEquals('The previous password was cleared due to a host change. Please enter the new password.',
 						$hint->getText()
 				);

@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -913,7 +913,7 @@ zbx_uint64_t	zbx_db_get_maxid_num(const char *tablename, int num)
 			0 == strcmp(tablename, "proxy_dhistory") ||
 			0 == strcmp(tablename, "proxy_autoreg_host") ||
 			0 == strcmp(tablename, "host_proxy"))
-		return zbx_cb_nextid(tablename, num);
+		return zbx_cb_nextid(tablename, num); /* zbx_dc_get_nextid() */
 
 	return DBget_nextid(tablename, num);
 }
@@ -933,7 +933,7 @@ void	zbx_db_extract_version_info(struct zbx_db_version_info_t *version_info)
  *                                                                            *
  * Purpose: retrieves TimescaleDB (TSDB) license information                  *
  *                                                                            *
- * Return value: license information from datase as string                    *
+ * Return value: license information from database as string                  *
  *               "apache"    for TimescaleDB Apache 2 Edition                 *
  *               "timescale" for TimescaleDB Community Edition                *
  *                                                                            *
@@ -1197,11 +1197,44 @@ void	zbx_db_version_info_clear(struct zbx_db_version_info_t *version_info)
 }
 
 #if defined(HAVE_MYSQL) || defined(HAVE_POSTGRESQL)
-#define MAX_EXPRESSIONS	1000	/* tune according to batch size to avoid unnecessary or conditions */
+/******************************************************************************
+ *                                                                            *
+ * Purpose: Takes an initial part of SQL query and appends a generated        *
+ *          WHERE condition. The WHERE condition is generated from the given  *
+ *          list of values.                                                   *
+ *                                                                            *
+ * Parameters: sql        - [IN/OUT] buffer for SQL query construction        *
+ *             sql_alloc  - [IN/OUT] size of the 'sql' buffer                 *
+ *             sql_offset - [IN/OUT] current position in the 'sql' buffer     *
+ *             fieldname  - [IN] field name to be used in SQL WHERE condition *
+ *             values     - [IN] array of numerical values sorted in          *
+ *                               ascending order to be included in WHERE      *
+ *             num        - [IN] number of elements in 'values' array         *
+ *                                                                            *
+ ******************************************************************************/
+void	zbx_db_add_condition_alloc(char **sql, size_t *sql_alloc, size_t *sql_offset, const char *fieldname,
+		const zbx_uint64_t *values, const int num)
+{
+	if (0 == num)
+		return;
+
+	if (1 == num)
+	{
+		zbx_snprintf_alloc(sql, sql_alloc, sql_offset, " %s=" ZBX_FS_UI64, fieldname, values[0]);
+		return;
+	}
+
+	zbx_snprintf_alloc(sql, sql_alloc, sql_offset, " %s in (", fieldname);
+
+	for (int i = 0; i < num; i++)
+		zbx_snprintf_alloc(sql, sql_alloc, sql_offset, ZBX_FS_UI64 ",", values[i]);
+
+	(*sql_offset)--;
+	zbx_chrcpy_alloc(sql, sql_alloc, sql_offset, ')');
+}
+
 #else
 #define MAX_EXPRESSIONS	950
-#endif
-
 #ifdef HAVE_ORACLE
 #define MIN_NUM_BETWEEN	5	/* minimum number of consecutive values for using "between <id1> and <idN>" */
 
@@ -1429,6 +1462,7 @@ void	zbx_db_add_condition_alloc(char **sql, size_t *sql_alloc, size_t *sql_offse
 #undef MIN_NUM_BETWEEN
 #endif
 }
+#endif
 
 void	add_batch_select_condition(char **sql, size_t *sql_alloc, size_t *sql_offset, const char* column,
 		const zbx_vector_uint64_t *itemids, int *index)
@@ -1459,20 +1493,16 @@ void	add_batch_select_condition(char **sql, size_t *sql_alloc, size_t *sql_offse
  *             values     - [IN] array of string values                          *
  *             num        - [IN] number of elements in 'values' array            *
  *                                                                               *
- * Comments: To support Oracle empty values are checked separately (is null      *
- *           for Oracle and ='' for the other databases).                        *
  *                                                                               *
  *********************************************************************************/
 void	zbx_db_add_str_condition_alloc(char **sql, size_t *sql_alloc, size_t *sql_offset, const char *fieldname,
 		const char * const *values, const int num)
 {
-#if defined(HAVE_MYSQL) || defined(HAVE_POSTGRESQL)
-#define MAX_EXPRESSIONS	1000	/* tune according to batch size to avoid unnecessary or conditions */
-#else
+#if defined(HAVE_SQLITE3) || defined(HAVE_ORACLE)
 #define MAX_EXPRESSIONS	950
 #endif
 
-	int	i, cnt = 0;
+	int	i;
 	char	*value_esc;
 	int	values_num = 0, empty_num = 0;
 
@@ -1488,8 +1518,13 @@ void	zbx_db_add_str_condition_alloc(char **sql, size_t *sql_alloc, size_t *sql_o
 		else
 			values_num++;
 	}
+#if defined(HAVE_SQLITE3) || defined(HAVE_ORACLE)
+	int	cnt = 0;
 
 	if (MAX_EXPRESSIONS < values_num || (0 != values_num && 0 != empty_num))
+#else
+	if (0 != values_num && 0 != empty_num)
+#endif
 		zbx_chrcpy_alloc(sql, sql_alloc, sql_offset, '(');
 
 	if (0 != empty_num)
@@ -1526,7 +1561,7 @@ void	zbx_db_add_str_condition_alloc(char **sql, size_t *sql_alloc, size_t *sql_o
 	{
 		if ('\0' == *values[i])
 			continue;
-
+#if defined(HAVE_SQLITE3) || defined(HAVE_ORACLE)
 		if (MAX_EXPRESSIONS == cnt)
 		{
 			cnt = 0;
@@ -1535,20 +1570,22 @@ void	zbx_db_add_str_condition_alloc(char **sql, size_t *sql_alloc, size_t *sql_o
 			zbx_strcpy_alloc(sql, sql_alloc, sql_offset, fieldname);
 			zbx_strcpy_alloc(sql, sql_alloc, sql_offset, " in (");
 		}
-
+		cnt++;
+#endif
 		value_esc = zbx_db_dyn_escape_string(values[i]);
 		zbx_chrcpy_alloc(sql, sql_alloc, sql_offset, '\'');
 		zbx_strcpy_alloc(sql, sql_alloc, sql_offset, value_esc);
 		zbx_strcpy_alloc(sql, sql_alloc, sql_offset, "',");
 		zbx_free(value_esc);
-
-		cnt++;
 	}
 
 	(*sql_offset)--;
 	zbx_chrcpy_alloc(sql, sql_alloc, sql_offset, ')');
-
+#if defined(HAVE_SQLITE3) || defined(HAVE_ORACLE)
 	if (MAX_EXPRESSIONS < values_num || 0 != empty_num)
+#else
+	if (0 != empty_num)
+#endif
 		zbx_chrcpy_alloc(sql, sql_alloc, sql_offset, ')');
 
 #undef MAX_EXPRESSIONS
@@ -1766,9 +1803,10 @@ const char	*zbx_db_sql_id_cmp(zbx_uint64_t id)
  * Purpose: execute a set of SQL statements IF it is big enough               *
  *                                                                            *
  ******************************************************************************/
-static int	db_execute_overflowed_sql(char **sql, size_t *sql_alloc, size_t *sql_offset, const char *clause)
+static int	db_execute_overflowed_sql(int connect_options, char **sql, size_t *sql_alloc, size_t *sql_offset,
+		const char *clause)
 {
-	int	ret = SUCCEED;
+	int	ret = SUCCEED, rc;
 
 	if (ZBX_MAX_OVERFLOW_SQL_SIZE < *sql_offset)
 	{
@@ -1802,7 +1840,12 @@ static int	db_execute_overflowed_sql(char **sql, size_t *sql_alloc, size_t *sql_
 #endif
 		/* For Oracle with max_overflow_sql_size == 0, jump over "begin\n" */
 		/* before execution. ZBX_SQL_EXEC_FROM is 0 for all other cases. */
-		if (ZBX_DB_OK > zbx_db_execute("%s", *sql + ZBX_SQL_EXEC_FROM))
+		if (ZBX_DB_CONNECT_NORMAL == connect_options)
+			rc = zbx_db_execute("%s", *sql + ZBX_SQL_EXEC_FROM);
+		else
+			rc = zbx_db_execute_once("%s", *sql + ZBX_SQL_EXEC_FROM);
+
+		if (ZBX_DB_OK > rc)
 			ret = FAIL;
 
 		*sql_offset = 0;
@@ -1820,7 +1863,7 @@ static int	db_execute_overflowed_sql(char **sql, size_t *sql_alloc, size_t *sql_
  ******************************************************************************/
 int	zbx_db_execute_overflowed_sql(char **sql, size_t *sql_alloc, size_t *sql_offset)
 {
-	return db_execute_overflowed_sql(sql, sql_alloc, sql_offset, NULL);
+	return db_execute_overflowed_sql(ZBX_DB_CONNECT_NORMAL, sql, sql_alloc, sql_offset, NULL);
 }
 
 /******************************************************************************
@@ -2841,6 +2884,7 @@ void	zbx_db_insert_prepare_dyn(zbx_db_insert_t *self, const zbx_db_table_t *tabl
 	self->autoincrement = -1;
 	self->lastid = 0;
 	self->clause = NULL;
+	self->connect_options = ZBX_DB_CONNECT_NORMAL;
 
 	zbx_vector_db_field_ptr_create(&self->fields);
 	zbx_vector_db_value_ptr_create(&self->rows);
@@ -2857,17 +2901,16 @@ void	zbx_db_insert_prepare_dyn(zbx_db_insert_t *self, const zbx_db_table_t *tabl
  *                                                                            *
  * Parameters: self  - [IN] the bulk insert data                              *
  *             table - [IN] the target table name                             *
- *             ...   - [IN] names of the fields to insert                     *
+ *                   - [IN] names of the fields to insert                     *
  *             NULL  - [IN] terminating NULL pointer                          *
  *                                                                            *
  * Comments: This is a convenience wrapper for zbx_db_insert_prepare_dyn()    *
- *           function.                                                        *
+ *           function. The caller is responsible for va_start()/va_end().     *
  *                                                                            *
  ******************************************************************************/
-void	zbx_db_insert_prepare(zbx_db_insert_t *self, const char *table, ...)
+static void	db_insert_prepare(zbx_db_insert_t *self, const char *table, va_list args)
 {
 	zbx_vector_ptr_t	fields;
-	va_list			args;
 	char			*field;
 	const zbx_db_table_t	*ptable;
 	const zbx_db_field_t	*pfield;
@@ -2878,8 +2921,6 @@ void	zbx_db_insert_prepare(zbx_db_insert_t *self, const char *table, ...)
 		THIS_SHOULD_NEVER_HAPPEN;
 		exit(EXIT_FAILURE);
 	}
-
-	va_start(args, table);
 
 	zbx_vector_ptr_create(&fields);
 
@@ -2895,11 +2936,57 @@ void	zbx_db_insert_prepare(zbx_db_insert_t *self, const char *table, ...)
 		zbx_vector_ptr_append(&fields, (zbx_db_field_t *)pfield);
 	}
 
-	va_end(args);
-
 	zbx_db_insert_prepare_dyn(self, ptable, (const zbx_db_field_t **)fields.values, fields.values_num);
 
 	zbx_vector_ptr_destroy(&fields);
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose: prepare for database bulk insert operation                        *
+ *                                                                            *
+ * Parameters: self  - [IN] the bulk insert data                              *
+ *             table - [IN] the target table name                             *
+ *             ...   - [IN] names of the fields to insert                     *
+ *             NULL  - [IN] terminating NULL pointer                          *
+ *                                                                            *
+ * Comments: This is a convenience wrapper for zbx_db_insert_prepare_dyn()    *
+ *           function.                                                        *
+ *           Intended for connections opened with ZBX_DB_CONNECT_NORMAL.      *
+ *                                                                            *
+ ******************************************************************************/
+void	zbx_db_insert_prepare(zbx_db_insert_t *self, const char *table, ...)
+{
+	va_list	args;
+
+	va_start(args, table);
+	db_insert_prepare(self, table, args);
+	va_end(args);
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose: prepare for database bulk insert operation                        *
+ *                                                                            *
+ * Parameters: self  - [IN] the bulk insert data                              *
+ *             table - [IN] the target table name                             *
+ *             ...   - [IN] names of the fields to insert                     *
+ *             NULL  - [IN] terminating NULL pointer                          *
+ *                                                                            *
+ * Comments: This is a convenience wrapper for zbx_db_insert_prepare_dyn()    *
+ *           function.                                                        *
+ *           Intended for connections opened with ZBX_DB_CONNECT_ONCE.        *
+ *                                                                            *
+ ******************************************************************************/
+void	zbx_db_insert_prepare_once(zbx_db_insert_t *self, const char *table, ...)
+{
+	va_list	args;
+
+	va_start(args, table);
+	db_insert_prepare(self, table, args);
+	va_end(args);
+
+	self->connect_options = ZBX_DB_CONNECT_ONCE;
 }
 
 /******************************************************************************
@@ -3051,7 +3138,7 @@ static void	decode_and_escape_binary_value_for_sql(char **sql_insert_data)
 
 	zbx_base64_decode(*sql_insert_data, binary_data, binary_data_max_len, &binary_data_len);
 #if defined (HAVE_MYSQL)
-	escaped_binary = (char*)zbx_malloc(NULL, 2 * binary_data_len);
+	escaped_binary = (char*)zbx_malloc(NULL, 2 * binary_data_len + 1);
 	zbx_mysql_escape_bin(binary_data, escaped_binary, binary_data_len);
 #elif defined (HAVE_POSTGRESQL)
 	zbx_postgresql_escape_bin(binary_data, &escaped_binary, binary_data_len);
@@ -3074,7 +3161,7 @@ static void	decode_and_escape_binary_value_for_sql(char **sql_insert_data)
  ******************************************************************************/
 int	zbx_db_insert_execute(zbx_db_insert_t *self)
 {
-	int			ret = FAIL, i, j;
+	int			ret = FAIL, i, j, rc;
 	const zbx_db_field_t	*field;
 	char			*sql_command, delim[2] = {',', '('};
 	size_t			sql_command_alloc = 512, sql_command_offset = 0;
@@ -3089,7 +3176,7 @@ int	zbx_db_insert_execute(zbx_db_insert_t *self)
 #	endif
 #else
 	zbx_db_bind_context_t	*contexts;
-	int			rc, tries = 0;
+	int			tries = 0;
 #endif
 
 	if (0 == self->rows.values_num)
@@ -3099,6 +3186,12 @@ int	zbx_db_insert_execute(zbx_db_insert_t *self)
 	if (-1 != self->autoincrement)
 	{
 		zbx_uint64_t	id;
+
+		if (ZBX_DB_CONNECT_NORMAL != self->connect_options)
+		{
+			THIS_SHOULD_NEVER_HAPPEN;
+			return FAIL;
+		}
 
 		id = zbx_db_get_maxid_num(self->table->table, self->rows.values_num);
 
@@ -3183,7 +3276,10 @@ int	zbx_db_insert_execute(zbx_db_insert_t *self)
 	contexts = (zbx_db_bind_context_t *)zbx_malloc(NULL, sizeof(zbx_db_bind_context_t) * self->fields.values_num);
 
 retry_oracle:
-	zbx_db_statement_prepare(sql_command);
+	if (ZBX_DB_CONNECT_NORMAL == self->connect_options)
+		zbx_db_statement_prepare(sql_command);
+	else if (ZBX_DB_OK > zbx_db_statement_prepare_basic(sql_command))
+		goto out;
 
 	for (j = 0; j < self->fields.values_num; j++)
 	{
@@ -3229,7 +3325,7 @@ retry_oracle:
 	for (j = 0; j < self->fields.values_num; j++)
 		zbx_db_clean_bind_context(&contexts[j]);
 
-	if (ZBX_DB_DOWN == rc)
+	if (ZBX_DB_DOWN == rc && ZBX_DB_CONNECT_NORMAL == self->connect_options)
 	{
 		if (0 < tries++)
 		{
@@ -3324,8 +3420,11 @@ retry_oracle:
 
 		zbx_strcpy_alloc(&sql, &sql_alloc, &sql_offset, ")" ZBX_ROW_DL);
 
-		if (SUCCEED != (ret = db_execute_overflowed_sql(&sql, &sql_alloc, &sql_offset, self->clause)))
+		if (SUCCEED != (ret = db_execute_overflowed_sql(self->connect_options, &sql, &sql_alloc, &sql_offset,
+				self->clause)))
+		{
 			goto out;
+		}
 	}
 
 	if (16 < sql_offset)
@@ -3342,7 +3441,12 @@ retry_oracle:
 #	endif
 		zbx_db_end_multiple_update(sql, sql_alloc, sql_offset);
 
-		if (ZBX_DB_OK > zbx_db_execute("%s", sql))
+		if (ZBX_DB_CONNECT_NORMAL == self->connect_options)
+			rc = zbx_db_execute("%s", sql);
+		else
+			rc = zbx_db_execute_once("%s", sql);
+
+		if (ZBX_DB_OK > rc)
 			ret = FAIL;
 	}
 #endif
@@ -3682,6 +3786,7 @@ out:
  ******************************************************************************/
 int	zbx_db_get_user_by_auth_token(const char *formatted_auth_token_hash, zbx_user_t *user)
 {
+	char		*formatted_auth_token_hash_esc = NULL;
 	int		ret = FAIL;
 	zbx_db_result_t	result = NULL;
 	zbx_db_row_t	row;
@@ -3697,6 +3802,8 @@ int	zbx_db_get_user_by_auth_token(const char *formatted_auth_token_hash, zbx_use
 		goto out;
 	}
 
+	formatted_auth_token_hash_esc = zbx_db_dyn_escape_string(formatted_auth_token_hash);
+
 	if (NULL == (result = zbx_db_select(
 			"select u.userid,u.roleid,u.username,r.type"
 				" from token t,users u,role r"
@@ -3705,8 +3812,8 @@ int	zbx_db_get_user_by_auth_token(const char *formatted_auth_token_hash, zbx_use
 				" and u.roleid=r.roleid"
 				" and t.status=%d"
 				" and (t.expires_at=%d or t.expires_at > %lu)",
-			formatted_auth_token_hash, ZBX_AUTH_TOKEN_ENABLED, ZBX_AUTH_TOKEN_NEVER_EXPIRES,
-			(unsigned long)t)))
+			formatted_auth_token_hash_esc, ZBX_AUTH_TOKEN_ENABLED,
+			ZBX_AUTH_TOKEN_NEVER_EXPIRES, (unsigned long)t)))
 	{
 		goto out;
 	}
@@ -3721,6 +3828,7 @@ int	zbx_db_get_user_by_auth_token(const char *formatted_auth_token_hash, zbx_use
 	ret = SUCCEED;
 out:
 	zbx_db_free_result(result);
+	zbx_free(formatted_auth_token_hash_esc);
 
 	zabbix_log(LOG_LEVEL_DEBUG, "End of %s():%s", __func__, zbx_result_string(ret));
 

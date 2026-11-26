@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -91,7 +91,7 @@ class testLowLevelDiscovery extends CWebTest {
 			'Parameters' => ['value' => [['name' => '', 'value' => '']]],
 			'name:parameters[0][name]' => ['maxlength' => 255],
 			'name:parameters[0][value]' => ['maxlength' => 2048],
-			'xpath://div[@id="script"]/input[@type="text"]' => ['value' => '', 'placeholder' => 'script'],
+			'xpath:.//div[@id="script"]/span' => ['value' => '', 'data-placeholder' => 'script'],
 			'Request type' => ['options' => ['GET', 'POST', 'PUT', 'HEAD'], 'value' => 'GET'],
 			'Request body type' => ['labels' => ['Raw data', 'JSON data', 'XML data'], 'value' => 'Raw data'],
 			'Request body' => ['value' => ''],
@@ -455,7 +455,7 @@ class testLowLevelDiscovery extends CWebTest {
 					$hint->query('xpath:.//button[@title="Close"]')->waitUntilClickable()->one()->click();
 				}
 
-			case 'Zabbix agent';
+			case 'Zabbix agent':
 			case 'JMX agent':
 			case 'IPMI agent':
 				if (static::$context === 'host') {
@@ -2683,7 +2683,7 @@ class testLowLevelDiscovery extends CWebTest {
 		$this->page->login()->open('host_discovery.php?filter_set=1&filter_hostids%5B0%5D='.$url);
 		$this->query('link', self::SIMPLE_UPDATE_CLONE_LLD)->waitUntilClickable()->one()->click();
 		$form = $this->query('id:host-discovery-form')->asForm()->waitUntilVisible()->one();
-		$form->query('button:Clone')->waitUntilClickable()->one()->click();
+		$form->query('button:Clone')->waitUntilClickable()->one()->click()->waitUntilNotVisible();
 		$form->invalidate();
 		$this->assertEquals(['Add', 'Test', 'Cancel'], $form->query('xpath:.//div[@class="form-actions"]/button')
 				->waitUntilVisible()->all()->filter(CElementFilter::CLICKABLE)->asText()
@@ -2721,7 +2721,7 @@ class testLowLevelDiscovery extends CWebTest {
 		if (array_key_exists('Overrides', $data) && CTestArrayHelper::get($data, 'change_overrides')) {
 			$form->selectTab('Overrides');
 			$form->query('link:Override')->waitUntilClickable()->one()->click();
-			$override_dialog_form = COverlayDialogElement::find()->all()->last()->asForm()->waitUntilReady();
+			$override_dialog_form = COverlayDialogElement::get('Override')->asForm();
 			$override_dialog_form->fill($data['Overrides']);
 			$override_dialog_form->submit();
 			$override_dialog_form->waitUntilNotVisible();
@@ -2750,7 +2750,7 @@ class testLowLevelDiscovery extends CWebTest {
 					? $data['Overrides']['Name']
 					: 'Override';
 				$form->query('link', $override_name)->waitUntilClickable()->one()->click();
-				$override_dialog_form = COverlayDialogElement::find()->all()->last()->asForm()->waitUntilReady();
+				$override_dialog_form = COverlayDialogElement::get('Override')->asForm();
 				$override_dialog_form->checkValue($data['Overrides']);
 				$override_dialog_form->submit();
 				$override_dialog_form->waitUntilNotVisible();
@@ -2890,7 +2890,7 @@ class testLowLevelDiscovery extends CWebTest {
 				$form->query('link:Cancel override')->waitUntilClickable()->one()->click();
 			}
 
-			$override_dialog_form = COverlayDialogElement::find()->all()->last()->asForm()->waitUntilReady();
+			$override_dialog_form = COverlayDialogElement::get('Override')->asForm();
 			$override_dialog_form->fill($fields['overrides_fields']['filters']);
 			$override_dialog_form->getFieldContainer('Operations')->query('button:Add')->waitUntilClickable()->one()->click();
 			$operation_dialog_form = COverlayDialogElement::find()->all()->last()->asForm()->waitUntilReady();
@@ -2950,23 +2950,22 @@ class testLowLevelDiscovery extends CWebTest {
 
 		foreach ($fields_array as $id => $parameters) {
 			$error_output = 'Failed field: '.$id;
+			$field = $form->getField($id);
 
-			$this->assertEquals(CTestArrayHelper::get($parameters, 'value', ''),
-					$form->getField($id)->getValue(), $error_output
-			);
+			$this->assertEquals(CTestArrayHelper::get($parameters, 'value', ''), $field->getValue(), $error_output);
 
-			foreach (['placeholder', 'maxlength'] as $attribute) {
-				$this->assertEquals(CTestArrayHelper::get($parameters, $attribute),
-						$form->getField($id)->getAttribute($attribute), $error_output
+			foreach (['placeholder', 'data-placeholder', 'maxlength'] as $attribute) {
+				$this->assertEquals(CTestArrayHelper::get($parameters, $attribute), $field->getAttribute($attribute),
+						$error_output
 				);
 			}
 
 			if (array_key_exists('options', $parameters)) {
-				$this->assertEquals($parameters['options'], $form->getField($id)->getOptions()->asText(), $error_output);
+				$this->assertEquals($parameters['options'], $field->getOptions()->asText(), $error_output);
 			}
 
 			if (array_key_exists('labels', $parameters)) {
-				$this->assertEquals($parameters['labels'], $form->getField($id)->getLabels()->asText(), $error_output);
+				$this->assertEquals($parameters['labels'], $field->getLabels()->asText(), $error_output);
 			}
 		}
 	}

@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -181,6 +181,10 @@ func (h *handler) report(w http.ResponseWriter, r *http.Request) {
 	}
 
 	opts := chromedp.DefaultExecAllocatorOptions[:]
+
+	opts = append(opts, chromedp.Env(
+		"BREAKPAD_DUMP_LOCATION="+h.breakpadDumpDir,
+	))
 
 	if options.IgnoreURLCertErrors == 1 {
 		opts = append(opts, chromedp.Flag("ignore-certificate-errors", "1"))

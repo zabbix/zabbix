@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -18,10 +18,7 @@
 
 	function updateProperties(obj, $elm) {
 		obj.$hidden.prop('disabled', obj.options.disabled ? true : null);
-		obj.$input
-			.prop('disabled', obj.options.disabled ? true : null)
-			.prop('readonly', obj.options.disabled ? null : true)
-			.prop('title', obj.options.disabled ? '' : obj.options.hint);
+		obj.$preview.attr('title', obj.options.disabled ? '' : obj.options.hint);
 		obj.$button
 			.prop('disabled', obj.options.disabled ? true : null)
 			.prop('title', obj.options.disabled ? '' : obj.options.hint);
@@ -102,7 +99,7 @@
 			$textarea.css('margin-left', $line_numbers.outerWidth());
 		}
 
-		var height_offset = 220,
+		var height_offset = 216,
 			$content = $('<div>', {class: 'multilineinput-container'}),
 			monospace_font = obj.options.monospace_font ? ' monospace-font' : '',
 			$textarea = $('<textarea>', {
@@ -123,7 +120,7 @@
 			$footer.html(sprintf(t('S_N_CHAR_COUNT'), '<span>0</span>'));
 		}
 
-		overlayDialogue({
+		const overlay = overlayDialogue({
 			'title': obj.options.title,
 			'class': 'modal-popup multilineinput-modal',
 			'content': $content,
@@ -143,6 +140,9 @@
 				}
 			]
 		}, obj.$button);
+
+		// Display the close button after the screen reader announces the dialog title.
+		overlay.$dialogue.$close_btn.show();
 
 		if (obj.options.label_before.length) {
 			height_offset += $('<div>', {class: 'multilineinput-label' + monospace_font})
@@ -206,7 +206,7 @@
 						$node: $this,
 						options: $.extend({
 							title: '',
-							hint: t('S_CLICK_TO_VIEW_OR_EDIT'),
+							hint: t('Click to view or edit'),
 							value: '',
 							placeholder: '',
 							placeholder_textarea: '',
@@ -228,14 +228,12 @@
 					name: $this.data('name')
 				});
 
-				obj.$input = $('<input>', {
-					type: 'text',
-					placeholder: obj.options.placeholder,
-					title: obj.options.hint,
-					tabindex: -1
+				obj.$preview = $('<span>', {
+					class: 'multilineinput-preview',
+					title: obj.options.hint
 				})
+					.attr('data-placeholder', obj.options.placeholder)
 					.toggleClass('monospace-font', obj.options.monospace_font)
-					.prop('readonly', obj.options.disabled ? null : true)
 					.on('mousedown', obj, openModal);
 
 				obj.$button = $('<button>', {
@@ -243,11 +241,13 @@
 					type: 'button',
 					title: obj.options.hint,
 					autofocus: obj.options.autofocus || null
-				}).on('click', obj, openModal);
+				})
+					.attr('aria-label', t('Click to view or edit'))
+					.on('click', obj, openModal);
 
 				$this
 					.data('multilineInput', obj)
-					.append(obj.$hidden, obj.$input, obj.$button)
+					.append(obj.$hidden, obj.$preview, obj.$button)
 					.on('disable enable', obj, setDisabled)
 					.on('readonly readwrite', obj, setReadOnly)
 					.trigger(obj.options.disabled ? 'disable' : 'enable');
@@ -271,10 +271,13 @@
 						value_lines = $.trim(value).split("\n");
 
 					obj.$hidden.val(value);
-					obj.$input.val(value_lines.length > 1
+
+					var preview = value_lines.length > 1
 						? value_lines[0] + String.fromCharCode(8230) // U+2026 Horizontal ellipsis character.
-						: value_lines[0]
-					);
+						: value_lines[0];
+					obj.$preview
+						.text(preview)
+						.toggleClass('multilineinput-preview-placeholder', preview === '');
 					$this.trigger('change');
 				});
 			}

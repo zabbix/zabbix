@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -448,7 +448,7 @@ class CDataHelper extends CAPIHelper {
 	public static function getItemDataTableSuffix($itemid) {
 		// Check item value type to set correct history table.
 		$value_type = CDBHelper::getValue('SELECT value_type FROM items where itemid='.zbx_dbstr($itemid));
-		$suffixes = ['', '_str', '_log', '_uint', '_text'];
+		$suffixes = ['', '_str', '_log', '_uint', '_text', '_bin'];
 
 		if (!array_key_exists($value_type, $suffixes)) {
 			throw new Exception('Unsupported item value type: '.$value_type);

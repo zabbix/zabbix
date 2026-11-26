@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -78,6 +78,9 @@ const ZBX_ICON_TEXT = 'zi-text';
 const ZBX_ICON_WIDGET_AWAITING_DATA_LARGE = 'zi-widget-awaiting-data-large';
 const ZBX_ICON_WIDGET_EMPTY_REFERENCES_LARGE = 'zi-widget-empty-references-large';
 const ZBX_ICON_WRENCH_ALT_SMALL = 'zi-wrench-alt-small';
+
+const HOST_MAINTENANCE_STATUS_OFF = 0;
+const HOST_MAINTENANCE_STATUS_ON = 1;
 
 const TRIGGER_SEVERITY_NOT_CLASSIFIED = 0;
 const TRIGGER_SEVERITY_INFORMATION = 1;

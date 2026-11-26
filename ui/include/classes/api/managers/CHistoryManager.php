@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -929,14 +929,14 @@ class CHistoryManager {
 	 *
 	 * The $item parameter must have the value_type, itemid and source properties set.
 	 *
-	 * @param array $items      Items to get aggregated values for.
-	 * @param int   $time_from  Minimal timestamp (seconds) to get data from.
-	 * @param int   $time_to    Maximum timestamp (seconds) to get data from.
-	 * @param int   $width      Graph width in pixels (is not required for pie charts).
+	 * @param array    $items      Items to get aggregated values for.
+	 * @param int      $time_from  Minimal timestamp (seconds) to get data from.
+	 * @param int      $time_to    Maximum timestamp (seconds) to get data from.
+	 * @param int|null $width      Graph width in pixels (is not required for pie charts).
 	 *
 	 * @return array  History value aggregation for graphs.
 	 */
-	public function getGraphAggregationByWidth(array $items, $time_from, $time_to, $width = null) {
+	public function getGraphAggregationByWidth(array $items, int $time_from, int $time_to, ?int $width = null): array {
 		$grouped_items = $this->getItemsGroupedByStorage($items);
 
 		$results = [];
@@ -960,7 +960,9 @@ class CHistoryManager {
 	 *
 	 * @see CHistoryManager::getGraphAggregationByWidth
 	 */
-	private function getGraphAggregationByWidthFromElasticsearch(array $items, $time_from, $time_to, $width) {
+	private function getGraphAggregationByWidthFromElasticsearch(array $items, int $time_from, int $time_to,
+			?int $width): array {
+
 		$terms = [];
 
 		foreach ($items as $item) {
@@ -1047,6 +1049,10 @@ class CHistoryManager {
 				'group_by_script' => [
 					'terms' => [
 						'size' => $width,
+						'order' => [
+							'_key' => ZBX_SORT_UP
+						],
+						'value_type' => 'integer',
 						'script' => $script
 					],
 					'aggs' => $aggs
@@ -1124,9 +1130,10 @@ class CHistoryManager {
 	 *
 	 * @see CHistoryManager::getGraphAggregationByWidth
 	 */
-	private function getGraphAggregationByWidthFromSql(array $items, $time_from, $time_to, $width) {
-		$group_by = 'itemid';
+	private function getGraphAggregationByWidthFromSql(array $items, int $time_from, int $time_to, ?int $width): array {
 		$sql_select_extra = '';
+		$group_by = 'itemid';
+		$order_by = '';
 
 		if ($width !== null) {
 			$period = $time_to - $time_from;
@@ -1136,6 +1143,7 @@ class CHistoryManager {
 
 			$sql_select_extra = ','.$calc_field.' AS i';
 			$group_by .= ','.$calc_field;
+			$order_by .= ' ORDER BY itemid,i';
 		}
 
 		$results = [];
@@ -1172,7 +1180,8 @@ class CHistoryManager {
 					' WHERE itemid='.zbx_dbstr($item['itemid']).
 						' AND clock>='.zbx_dbstr($_time_from).
 						' AND clock<='.zbx_dbstr($time_to).
-					' GROUP BY '.$group_by
+					' GROUP BY '.$group_by.
+					$order_by
 				);
 
 				while (($row = DBfetch($result)) !== false) {

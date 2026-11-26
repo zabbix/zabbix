@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -811,8 +811,18 @@ class testFormUserRoles extends CWebTest {
 		// Unchecking API, button and radio button becomes disabled.
 		$form->fill(['Enabled' => false]);
 		$this->assertFalse($form->getField('API methods')->isEnabled());
-		$this->assertFalse($this->query('button:Select')->one()->isClickable());
+		$selector = 'xpath://div[@id="api_methods_"]/following::button[text()="Select"]';
+		$this->assertFalse($this->query($selector)->one()->isClickable());
 		$this->assertTrue($this->query('xpath://div[@id="api_methods_" and @aria-disabled="true"]')->exists());
+
+		// After enabling API access again, API methods controls become active.
+		$form->fill(['Enabled' => true]);
+		$this->assertTrue($form->getField('API methods')->isEnabled());
+		$this->assertTrue($this->query($selector)->one()->isClickable());
+		$this->assertTrue($this->query('xpath://div[@id="api_methods_" and not(@aria-disabled)]')->exists());
+		$this->query($selector)->one()->click();
+		COverlayDialogElement::find()->one()->waitUntilReady()->close();
+
 		$this->page->refresh()->waitUntilReady();
 		$this->assertEquals(4, $form->query('button', ['Update', 'Clone', 'Delete', 'Cancel'])->all()
 				->filter(new CElementFilter(CElementFilter::CLICKABLE))->count());

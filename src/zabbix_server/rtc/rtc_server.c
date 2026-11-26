@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -48,6 +48,12 @@ static int	rtc_parse_options_server(const char *opt, zbx_uint32_t *code, struct 
 	if (0 == strcmp(opt, ZBX_HA_STATUS))
 	{
 		*code = ZBX_RTC_HA_STATUS;
+		return SUCCEED;
+	}
+
+	if (0 == strcmp(opt, ZBX_PERMISSIONS_REBUILD))
+	{
+		*code = ZBX_RTC_PERMISSIONS_REBUILD;
 		return SUCCEED;
 	}
 
@@ -488,6 +494,9 @@ int	rtc_process_request_ex_server(zbx_rtc_t *rtc, zbx_uint32_t code, const unsig
 			return SUCCEED;
 		case ZBX_RTC_PROXYPOLLER_PROCESS:
 			zbx_rtc_notify(rtc, ZBX_PROCESS_TYPE_PROXYPOLLER, 0, ZBX_RTC_PROXYPOLLER_PROCESS, NULL, 0);
+			return SUCCEED;
+		case ZBX_RTC_PERMISSIONS_REBUILD:
+			zbx_rtc_notify(rtc, ZBX_PROCESS_TYPE_TASKMANAGER, 0, ZBX_RTC_PERMISSIONS_REBUILD, NULL, 0);
 			return SUCCEED;
 	}
 

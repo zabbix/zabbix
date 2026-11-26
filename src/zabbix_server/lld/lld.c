@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -1109,8 +1109,8 @@ int	lld_process_discovery_rule(zbx_uint64_t lld_ruleid, const char *value, char 
 			break;											\
 														\
 		lt_res = zbx_strdup(NULL, lt_str);								\
-		zbx_substitute_simple_macros(NULL, NULL, NULL, NULL, &hostid, NULL, NULL, NULL, NULL, NULL,	\
-				NULL, NULL, &lt_res, ZBX_MACRO_TYPE_COMMON, NULL, 0);				\
+		zbx_substitute_simple_macros(NULL, NULL, NULL, NULL, NULL, &item.host, NULL, NULL, NULL,	\
+				NULL, NULL, NULL, &lt_res, ZBX_MACRO_TYPE_COMMON, NULL, 0);			\
 														\
 		if (SUCCEED != zbx_is_time_suffix(lt_res, &lt.duration, ZBX_LENGTH_UNLIMITED))			\
 		{												\

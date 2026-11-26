@@ -33,7 +33,7 @@
 .
 .  hy \\n(HY
 ..
-.TH ZABBIX_SERVER 8 "2022\-01\-06" Zabbix
+.TH ZABBIX_SERVER 8 "2026\-08\-27" Zabbix
 .SH NAME
 zabbix_server \- Zabbix server daemon
 .SH SYNOPSIS
@@ -102,7 +102,7 @@ Ignored if configuration cache or secrets are being currently loaded.
 .TP 4
 \fBdiaginfo\fR[=\fIsection\fR]
 Log internal diagnostic information of the specified section. Section can be \fIhistorycache\fR, \fIpreprocessing\fR,
-\fIalerting\fR, \fIlld\fR, \fIvaluecache\fR, \fIlocks\fR.
+\fIalerting\fR, \fIlld\fR, \fIvaluecache\fR, \fIlocks\fR, and \fIconnector\fR.
 By default diagnostic information of all sections is logged.
 .RE
 .RS 4
@@ -118,7 +118,7 @@ Disable profiling, affects all processes if target is not specified
 .RS 4
 .TP 4
 .B ha_status
-Display high availability cluster status. 
+Display high availability cluster status.
 Can be performed only on active node.
 .RE
 .RS 4
@@ -145,6 +145,14 @@ Increase log level, affects all processes if target is not specified
 \fBlog_level_decrease\fR[=\fItarget\fR]
 Decrease log level, affects all processes if target is not specified
 .RE
+.RS 4
+.TP 4
+.B permissions_rebuild
+Rebuild the cache of user group and host group permissions. Run this runtime control option if the granted permissions do not match what users actually see.
+The cache rebuild may take a long time.
+During the rebuild, the permission cache tables can be modified by the Zabbix frontend, the Zabbix API, or low-level discovery, which can lead to database errors and failed operations.
+Use this runtime control option only when necessary, and avoid using it while someone else is configuring user group or host group permissions.
+.RE
 .RE
 .SS
 .RS 4
@@ -152,7 +160,7 @@ Log level control targets
 .RS 4
 .TP 4
 .I process\-type
-All processes of specified type (alerter, alert\ manager, availability\ manager, browser\ poller, configuration\ syncer, configuration\ syncer worker, connector\ manager, connector\ worker, discovery\ manager, escalator, ha\ manager, history\ poller, history\ syncer, housekeeper, http\ poller, icmp\ pinger, internal\ poller, ipmi\ manager, ipmi\ poller, java\ poller, odbc\ poller, poller, agent\ poller, http\ agent\ poller, snmp\ poller, preprocessing\ manager, proxy\ group\ manager, proxy\ poller, self\-monitoring, service\ manager, snmp\ trapper, task\ manager, timer, trapper, unreachable\ poller, vmware\ collector)
+All processes of specified type (alerter, alert\ manager, alert\ syncer, availability\ manager, browser\ poller, configuration\ syncer, configuration\ syncer\ worker, connector\ manager, connector\ worker, discovery\ manager, escalator, ha\ manager, history\ poller, history\ syncer, housekeeper, http\ poller, http\ agent\ poller, icmp\ pinger, internal\ poller, ipmi\ manager, ipmi\ poller, java\ poller, lld\ manager, lld\ worker, odbc\ poller, poller, agent\ poller, preprocessing\ manager, preprocessing\ worker, proxy\ poller, proxy\ group\ manager, report\ manager, report\ writer, self\-monitoring, service\ manager, snmp\ poller, snmp\ trapper, task\ manager, timer, trapper, trigger\ housekeeper, unreachable\ poller, vmware\ collector)
 .RE
 .RS 4
 .TP 4
@@ -171,7 +179,7 @@ Profiling control targets
 .RS 4
 .TP 4
 .I process\-type
-All processes of specified type (alerter, alert\ manager, availability\ manager, configuration\ syncer, connector\ manager, connector\ worker, discovery\ manager, escalator, ha\ manager, history\ poller, history\ syncer, housekeeper, http\ poller, icmp\ pinger, internal\ poller, ipmi\ manager, ipmi\ poller, java\ poller, odbc\ poller, poller, agent\ poller, http\ agent\ poller, snmp\ poller, preprocessing\ manager, proxy\ group\ manager, proxy\ poller, self\-monitoring, service\ manager, snmp\ trapper, task\ manager, timer, trapper, unreachable\ poller, vmware\ collector)
+All processes of specified type (alerter, alert\ manager, alert\ syncer, availability\ manager, browser\ poller, configuration\ syncer, configuration\ syncer\ worker, connector\ manager, connector\ worker, discovery\ manager, escalator, ha\ manager, history\ poller, history\ syncer, housekeeper, http\ poller, http\ agent\ poller, icmp\ pinger, internal\ poller, ipmi\ manager, ipmi\ poller, java\ poller, lld\ manager, lld\ worker, odbc\ poller, poller, agent\ poller, preprocessing\ manager, proxy\ poller, proxy\ group\ manager, report\ manager, report\ writer, self\-monitoring, service\ manager, snmp\ poller, snmp\ trapper, task\ manager, timer, trapper, trigger\ housekeeper, unreachable\ poller, vmware\ collector)
 .RE
 .RS 4
 .TP 4

@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -50,6 +50,12 @@ class CWidgetGeoMap extends CWidget {
 		this._initial_load = true;
 		this._home_coords = {};
 		this._severity_levels = new Map();
+	}
+
+	onResize() {
+		if (this._map !== null) {
+			this._map.invalidateSize();
+		}
 	}
 
 	promiseReady() {
@@ -112,7 +118,7 @@ class CWidgetGeoMap extends CWidget {
 	}
 
 	#getDefaultSelectable() {
-		if (this.#config === null) {
+		if (this.#config === null || this.#hosts.length == 0) {
 			return null;
 		}
 
@@ -247,7 +253,6 @@ class CWidgetGeoMap extends CWidget {
 
 			const hintbox = document.createElement('div');
 			hintbox.classList.add(CWidgetGeoMap.ZBX_STYLE_HINTBOX);
-			hintbox.style.maxHeight = `${node.getBoundingClientRect().top - 27}px`;
 			hintbox.append(this.makePopupContent(cluster.layer.getAllChildMarkers().map(o => o.feature)));
 
 			node.hintBoxItem = hintBox.createBox(cluster.originalEvent, node, hintbox, '', true);
@@ -255,16 +260,8 @@ class CWidgetGeoMap extends CWidget {
 			// Adjust hintbox size in case if scrollbar is necessary.
 			hintBox.positionElement(cluster.originalEvent, node, node.hintBoxItem);
 
-			// Center hintbox relative to node.
-			node.hintBoxItem.position({
-				my: 'center bottom',
-				at: 'center top',
-				of: node,
-				collision: 'fit'
-			});
-
-			Overlay.prototype.recoverFocus.call({'$dialogue': node.hintBoxItem});
-			Overlay.prototype.containFocus.call({'$dialogue': node.hintBoxItem});
+			Focuser.recoverFocus(node.hintBoxItem[0]);
+			Focuser.containFocus(node.hintBoxItem[0]);
 		});
 
 		this._markers.on('click keypress', (e) => {
@@ -290,7 +287,6 @@ class CWidgetGeoMap extends CWidget {
 
 			const hintbox = document.createElement('div');
 			hintbox.classList.add(CWidgetGeoMap.ZBX_STYLE_HINTBOX);
-			hintbox.style.maxHeight = `${node.getBoundingClientRect().top - 27}px`;
 			hintbox.append(this.makePopupContent([e.layer.feature]));
 
 			node.hintBoxItem = hintBox.createBox(e.originalEvent, node, hintbox, '', true);
@@ -299,16 +295,8 @@ class CWidgetGeoMap extends CWidget {
 			// Adjust hintbox size in case if scrollbar is necessary.
 			hintBox.positionElement(e.originalEvent, node, node.hintBoxItem);
 
-			// Center hintbox relative to node.
-			node.hintBoxItem.position({
-				my: 'center bottom',
-				at: 'center top',
-				of: node,
-				collision: 'fit'
-			});
-
-			Overlay.prototype.recoverFocus.call({'$dialogue': node.hintBoxItem});
-			Overlay.prototype.containFocus.call({'$dialogue': node.hintBoxItem});
+			Focuser.recoverFocus(node.hintBoxItem[0]);
+			Focuser.containFocus(node.hintBoxItem[0]);
 		});
 
 		this._map.getContainer().addEventListener('cluster.dblclick', (e) => {
@@ -551,6 +539,29 @@ class CWidgetGeoMap extends CWidget {
 			return btn;
 		};
 
+		const makeMaintenanceInfo = (host) => {
+			const maintenance = host.properties.maintenance;
+
+			if (maintenance.status == HOST_MAINTENANCE_STATUS_OFF) {
+				return null;
+			}
+
+			const maintenance_info = document.createElement('div');
+			maintenance_info.classList.add('widget-info-maintenance');
+
+			const button = document.createElement('button');
+			button.type = 'button';
+			button.classList.add(ZBX_STYLE_BTN_ICON, ZBX_ICON_WRENCH_ALT_SMALL,	ZBX_STYLE_COLOR_WARNING);
+			button.dataset.hintbox = '1';
+			button.dataset.hintboxStatic = '1';
+			button.dataset.hintboxContents = escapeHtml(`${maintenance.name} [${maintenance.type}] `
+				+ (maintenance.description ? `\n${maintenance.description}` : ''));
+
+			maintenance_info.appendChild(button);
+
+			return maintenance_info;
+		};
+
 		const makeDataCell = (host, severity) => {
 			if (severity in host.properties.problems) {
 				const style = this._severity_levels.get(severity).class;
@@ -581,7 +592,10 @@ class CWidgetGeoMap extends CWidget {
 
 				rows += `
 					<tr data-hostid="${host.properties.hostid}" ${row_class}>
-						<td class="nowrap">${makeHostBtn(host).outerHTML}</td>
+						<td class="nowrap">
+							${makeHostBtn(host).outerHTML}
+							${makeMaintenanceInfo(host)?.outerHTML ?? ''}
+						</td>
 						${makeDataCell(host, CWidgetGeoMap.SEVERITY_DISASTER)}
 						${makeDataCell(host, CWidgetGeoMap.SEVERITY_HIGH)}
 						${makeDataCell(host, CWidgetGeoMap.SEVERITY_AVERAGE)}

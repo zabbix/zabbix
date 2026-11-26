@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -1526,7 +1526,8 @@ function getMenuPopupURLData(urls, trigger_element, hostid, eventid) {
 				manualinput_default_value: url.manualinput_default_value,
 				scriptid: url.scriptid,
 				hostid,
-				eventid
+				eventid,
+				error: 'error' in url ? url.error : null
 			});
 		}
 	}
@@ -1584,7 +1585,11 @@ function getMenuPopupURLItems(tree, trigger_elm) {
 			}
 
 			if (data.params !== undefined) {
-				if (data.params.scriptid !== undefined) {
+
+				if (data.params.error !== null) {
+					item.error = data.params.error;
+				}
+				else if (data.params.scriptid !== undefined) {
 					item.clickCallback = function(e) {
 						jQuery(this)
 							.closest('.menu-popup-top')
@@ -1752,6 +1757,7 @@ jQuery(function($) {
 				if (sections.length > 1 && section_label !== null) {
 					item.ariaLabel = section_label + ', ' + item['label'];
 				}
+
 				$menu_popup.append(createMenuItem(item));
 			});
 		});
@@ -1808,7 +1814,7 @@ jQuery(function($) {
 			// Close other action menus and prevent focus jumping before opening a new popup.
 			$('.menu-popup-top').menuPopup('close', null, false);
 
-			$opener.attr('aria-expanded', 'true');
+			event.target.setAttribute('aria-expanded', 'true');
 
 			let $menu_popup = $('<ul>', {
 				'role': 'menu',
@@ -1819,6 +1825,11 @@ jQuery(function($) {
 			// Add custom class, if specified.
 			if ('class' in options) {
 				$menu_popup.addClass(options.class);
+			}
+
+			// Add dynamic ID, if specified.
+			if ('id' in options) {
+				$menu_popup.prop('id', options.id);
 			}
 
 			$opener.data({
@@ -2268,20 +2279,31 @@ jQuery(function($) {
 			link.addClass('disabled');
 		}
 		else {
-			if (options.url !== undefined) {
-				link.attr('href', options.url);
-
-				if ('target' in options) {
-					link.attr('target', options.target);
+			if ('error' in options && options.error) {
+				if (options.dataAttributes === undefined) {
+					options.dataAttributes = {};
 				}
 
-				if ('rel' in options) {
-					link.attr('rel', options.rel);
-				}
+				options.dataAttributes.error = options.error;
+
+				link.on('click', (e) => alert(e.target.dataset.error));
 			}
+			else {
+				if (options.url !== undefined) {
+					link.attr('href', options.url);
 
-			if (options.clickCallback !== undefined) {
-				link.on('click', options.clickCallback);
+					if ('target' in options) {
+						link.attr('target', options.target);
+					}
+
+					if ('rel' in options) {
+						link.attr('rel', options.rel);
+					}
+				}
+
+				if (options.clickCallback !== undefined) {
+					link.on('click', options.clickCallback);
+				}
 			}
 		}
 

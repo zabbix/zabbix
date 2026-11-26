@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -35,6 +35,10 @@ func (p *Plugin) Configure(global *plugin.GlobalOptions, options any) {
 	if p.options.Timeout == 0 {
 		p.options.Timeout = global.Timeout
 	}
+
+	// Keep the default in configuration setup so it can be replaced with a plugin option later.
+	// A future option value of 0 will disable the consecutive-error cutoff; index bounds still apply.
+	p.maxConsecutiveRaidErrors = 3
 
 	p.ctl = NewSmartCtl(p.Logger, p.options.Path, p.options.Timeout)
 }

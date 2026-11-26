@@ -12,7 +12,7 @@ Zabbix version: 7.0 and higher.
 ## Tested versions
 
 This template has been tested on:
-- Microsoft SQL, version 2019, 2022
+- Microsoft SQL, version 2017, 2019, 2022
 
 ## Configuration
 
@@ -26,19 +26,33 @@ This template has been tested on:
 
 Loadable plugin requires installation of a separate package or binary file or [compilation from sources](https://www.zabbix.com/documentation/7.0/manual/extensions/plugins/build).
 
-2. Create an MSSQL user for monitoring. For example, "zbx_monitor".
-
-**View Server State** and **View Any Definition** permissions should be granted to the user.
-Grant this user read permissions to the `sysjobschedules`, `sysjobhistory`, and `sysjobs` tables.
-
-For example, using T-SQL commands:
-
-```sql
-GRANT SELECT ON OBJECT::msdb.dbo.sysjobs TO zbx_monitor;
-GRANT SELECT ON OBJECT::msdb.dbo.sysjobservers TO zbx_monitor;
-GRANT SELECT ON OBJECT::msdb.dbo.sysjobactivity TO zbx_monitor;
-GRANT EXECUTE ON OBJECT::msdb.dbo.agent_datetime TO zbx_monitor;
-```
+2. Create a monitoring user on MSSQL for Zabbix to connect to:
+- for MSSQL version 2022
+  ```sql
+  CREATE LOGIN zabbix WITH PASSWORD = 'password'
+  GRANT VIEW SERVER PERFORMANCE STATE TO zabbix
+  GRANT VIEW ANY DEFINITION TO zabbix
+  USE msdb
+  CREATE USER zabbix FOR LOGIN zabbix
+  GRANT EXECUTE ON msdb.dbo.agent_datetime TO zabbix
+  GRANT SELECT ON msdb.dbo.sysjobactivity TO zabbix
+  GRANT SELECT ON msdb.dbo.sysjobservers TO zabbix
+  GRANT SELECT ON msdb.dbo.sysjobs TO zabbix
+  GO
+  ```
+- for MSSQL versions 2017 and 2019
+  ```sql
+  CREATE LOGIN zabbix WITH PASSWORD = 'password'
+  GRANT VIEW SERVER STATE TO zabbix
+  GRANT VIEW ANY DEFINITION TO zabbix
+  USE msdb
+  CREATE USER zabbix FOR LOGIN zabbix
+  GRANT EXECUTE ON msdb.dbo.agent_datetime TO zabbix
+  GRANT SELECT ON msdb.dbo.sysjobactivity TO zabbix
+  GRANT SELECT ON msdb.dbo.sysjobservers TO zabbix
+  GRANT SELECT ON msdb.dbo.sysjobs TO zabbix
+  GO
+  ```
 
 For more information, see MSSQL documentation:
 
@@ -76,7 +90,7 @@ Note: Since version 7.0.6, you can also connect to the MSSQL instance using its 
 |{$MSSQL.BUFFER_CACHE_RATIO.MIN.WARN}|<p>The minimum buffer cache hit ratio, in percent - for the Warning trigger expression.</p>|`50`|
 |{$MSSQL.FREE_LIST_STALLS.MAX}|<p>The maximum free list stalls per second - for the trigger expression.</p>|`2`|
 |{$MSSQL.LAZY_WRITES.MAX}|<p>The maximum lazy writes per second - for the trigger expression.</p>|`20`|
-|{$MSSQL.PAGE_LIFE_EXPECTANCY.MIN}|<p>The minimum page life expectancy - for the trigger expression.</p>|`300`|
+|{$MSSQL.PAGE_LIFE_EXPECTANCY.MIN}|<p>The minimum page life (in seconds) expectancy - for the trigger expression.</p>|`300`|
 |{$MSSQL.PAGE_READS.MAX}|<p>The maximum page reads per second - for the trigger expression.</p>|`90`|
 |{$MSSQL.PAGE_WRITES.MAX}|<p>The maximum page writes per second - for the trigger expression.</p>|`90`|
 |{$MSSQL.AVERAGE_WAIT_TIME.MAX}|<p>The maximum average wait time, in milliseconds - for the trigger expression.</p>|`500`|

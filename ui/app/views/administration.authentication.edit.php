@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -76,7 +76,7 @@ $auth_tab = (new CFormGrid())
 	->addItem([
 		new CLabel(_('Minimum password length'), 'passwd_min_length'),
 		new CFormField(
-			(new CNumericBox('passwd_min_length', $data['passwd_min_length'], 2, false, false, false))
+			(new CNumericBox('passwd_min_length', $data['passwd_min_length'], 2, false, false))
 				->setWidth(ZBX_TEXTAREA_NUMERIC_STANDARD_WIDTH)
 		)
 	])

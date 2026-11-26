@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -42,7 +42,8 @@ class ZVertical extends HTMLElement {
 			position: 'absolute',
 			bottom: 0,
 			left: 0,
-			transform: 'rotate(270deg)'
+			transform: 'rotate(270deg)',
+			willChange: 'transform'
 		});
 
 		const slot = document.createElement('slot');
@@ -88,7 +89,7 @@ class ZVertical extends HTMLElement {
 		this.style.width = `${this.#inner_container.scrollHeight}px`;
 		this.style.height = `${this.#inner_container.scrollWidth}px`;
 
-		const anchor_position = Math.min(this.#inner_container.scrollHeight, this.#inner_container.scrollWidth) / 2;
+		const anchor_position = this.#inner_container.scrollHeight / 2;
 
 		this.#inner_container.style.transformOrigin = `${anchor_position}px ${anchor_position}px`;
 	}

@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -107,8 +107,8 @@ class testFormTotp extends CWebTest {
 
 		$help_link = $links->query('link:Help')->one();
 		$this->assertTrue($help_link->isClickable());
-		$this->assertEquals(1,
-				preg_match('/^https:\/\/www.zabbix.com\/documentation\/\d.\d\/$/', $help_link->getAttribute('href'))
+		$this->assertEquals('https://www.zabbix.com/documentation/'.ZABBIX_EXPORT_VERSION.'/en/manual',
+				$help_link->getAttribute('href')
 		);
 		$this->assertEquals('_blank', $help_link->getAttribute('target')); // opens link in a new tab
 

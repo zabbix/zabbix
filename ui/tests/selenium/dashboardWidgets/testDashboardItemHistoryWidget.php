@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -18,6 +18,8 @@ require_once __DIR__.'/../../include/CWebTest.php';
 require_once __DIR__.'/../behaviors/CMessageBehavior.php';
 require_once __DIR__.'/../behaviors/CTableBehavior.php';
 require_once __DIR__.'/../common/testWidgets.php';
+
+use Facebook\WebDriver\Exception\ElementNotInteractableException;
 
 /**
  * @backup dashboard
@@ -43,17 +45,20 @@ class testDashboardItemHistoryWidget extends testWidgets {
 	const DEFAULT_WIDGET = 'Default Item history Widget';
 	const DELETE_WIDGET = 'Widget for delete';
 	const DATA_WIDGET = 'Widget for data check';
+	const ITEM_BIN = 'Item with BINARY data for table test';
+	const HOST_HISTORY_WIDGET = 'Simple host with item for Item history widget';
 
 	protected static $dashboardid;
 	protected static $dashboard_create;
 	protected static $dashboard_data;
+	protected static $depend_items;
 	protected static $update_widget = 'Update Item history Widget';
 
 	public static function prepareData() {
 		// Create host for widget header and data tests.
 		CDataHelper::createHosts([
 			[
-				'host' => 'Simple host with item for Item history widget',
+				'host' => self::HOST_HISTORY_WIDGET,
 				'interfaces' => [
 					[
 						'type' => INTERFACE_TYPE_AGENT,
@@ -79,6 +84,20 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			]
 		]);
 		$itemids = CDataHelper::getIds('name');
+
+		// Create dependent item with binary data.
+		$hostid = CDBHelper::getValue('SELECT hostid FROM hosts WHERE host='.zbx_dbstr(self::HOST_HISTORY_WIDGET));
+		CDataHelper::call('item.create', [
+			[
+				'hostid' => $hostid,
+				'name' => self::ITEM_BIN,
+				'key_' => 'bin_table',
+				'master_itemid' => $itemids['Test Item history'],
+				'type' => ITEM_TYPE_DEPENDENT,
+				'value_type' => ITEM_VALUE_TYPE_BINARY
+			]
+		]);
+		self::$depend_items = CDataHelper::getIds('name');
 
 		$response = CDataHelper::call('dashboard.create', [
 			[
@@ -299,6 +318,21 @@ class testDashboardItemHistoryWidget extends testWidgets {
 										'type' => ZBX_WIDGET_FIELD_TYPE_STR,
 										'name' => 'override_hostid._reference',
 										'value' => 'DASHBOARD._hostid'
+									],
+									[
+										'type' => ZBX_WIDGET_FIELD_TYPE_STR,
+										'name' => 'columns.5.name',
+										'value' => 'BIN'
+									],
+									[
+										'type' => ZBX_WIDGET_FIELD_TYPE_INT32,
+										'name' => 'columns.5.history',
+										'value' => 1
+									],
+									[
+										'type' => ZBX_WIDGET_FIELD_TYPE_ITEM,
+										'name' => 'columns.5.itemid',
+										'value' => self::$depend_items[self::ITEM_BIN]
 									]
 								]
 							]
@@ -677,7 +711,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #6.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'same_host' => 'ЗАББИКС Сервер',
 					'fields' => [
 						'Name' => '2 columns from one host'
@@ -707,7 +740,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #7 Test case with items from two different hosts.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Name' => ''
 					],
@@ -726,7 +758,7 @@ class testDashboardItemHistoryWidget extends testWidgets {
 								'Name' => 'Column2',
 								'Item' => [
 									'values' => 'Test Item history',
-									'context' => ['values' => 'Simple host with item for Item history widget']
+									'context' => ['values' => self::HOST_HISTORY_WIDGET]
 								]
 							]
 						]
@@ -736,7 +768,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #8 Test case with items from the same host and with custom name.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Name' => 'Test custom name'
 					],
@@ -765,7 +796,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #9 Test case with items from two different hosts and with custom name.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Name' => 'Test custom name2'
 					],
@@ -784,7 +814,7 @@ class testDashboardItemHistoryWidget extends testWidgets {
 								'Name' => 'Column2',
 								'Item' => [
 									'values' => 'Test Item history',
-									'context' => ['values' => 'Simple host with item for Item history widget']
+									'context' => ['values' => self::HOST_HISTORY_WIDGET]
 								]
 							]
 						]
@@ -794,7 +824,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #10.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Name' => 'Custom refresh',
 						'Refresh interval' => 'Default (1 minute)'
@@ -805,7 +834,7 @@ class testDashboardItemHistoryWidget extends testWidgets {
 								'Name' => 'Column1',
 								'Item' => [
 									'values' => 'Test Item history',
-									'context' => ['values' => 'Simple host with item for Item history widget']
+									'context' => ['values' => self::HOST_HISTORY_WIDGET]
 								]
 							]
 						]
@@ -815,7 +844,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #11.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Name' => 'Header is hidden',
 						'Show header' => false,
@@ -842,7 +870,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #12.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Name' => 'Header appears',
 						'Show header' => true,
@@ -866,7 +893,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #13.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Refresh interval' => '30 seconds'
 					],
@@ -886,7 +912,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #14.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Refresh interval' => '1 minute'
 					],
@@ -906,7 +931,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #15.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Show lines' => '1',
 						'Refresh interval' => '2 minutes'
@@ -927,7 +951,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #16.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Show lines' => '100',
 						'Refresh interval' => '10 minutes'
@@ -948,7 +971,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #17.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Refresh interval' => '15 minutes'
 					],
@@ -968,7 +990,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #18.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Refresh interval' => '10 minutes'
 					],
@@ -988,7 +1009,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #19.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Override host' => 'Dashboard',
 						'Refresh interval' => '2 minutes'
@@ -1009,7 +1029,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #20.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Override host' => 'Dashboard',
 						'Refresh interval' => '1 minute'
@@ -1030,7 +1049,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #21.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Name' => ' Widget with trimmed trailing and leading spaces ',
 						'Refresh interval' => '30 seconds',
@@ -1042,7 +1060,7 @@ class testDashboardItemHistoryWidget extends testWidgets {
 								'Name' => 'Column1',
 								'Item' => [
 									'values' => 'Test Item history',
-									'context' => ['values' => 'Simple host with item for Item history widget']
+									'context' => ['values' => self::HOST_HISTORY_WIDGET]
 								]
 							]
 						]
@@ -1053,7 +1071,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #22.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Show header' => true,
 						'Name' => 'Widget with updated fields',
@@ -1098,7 +1115,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #24.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Name' => 'Binary column with color'
 					],
@@ -1119,7 +1135,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #25.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Name' => 'Character column with color and highlights'
 					],
@@ -1497,7 +1512,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #41.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Name' => 'Float with negative Thresholds'
 					],
@@ -1534,7 +1548,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #42.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Name' => 'Float with different colors Thresholds'
 					],
@@ -1567,7 +1580,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #43.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Name' => 'Float with empty Threshold'
 					],
@@ -1591,7 +1603,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #44.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Name' => 'Log item column'
 					],
@@ -1612,7 +1623,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #45.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Name' => 'Text item column'
 					],
@@ -1708,7 +1718,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #49.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Name' => 'Time period = Custom, Default from/to',
 						'Advanced configuration' => true,
@@ -1729,7 +1738,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #50.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Name' => 'Time period = Custom',
 						'Advanced configuration' => true,
@@ -1753,7 +1761,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #51.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Name' => 'Time period = Custom, To in future',
 						'Advanced configuration' => true,
@@ -1776,7 +1783,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #52.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Name' => 'Time period = Custom, human readable in the past',
 						'Advanced configuration' => true,
@@ -1847,7 +1853,6 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			// #55.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'fields' => [
 						'Name' => 'Time period = widget',
 						'Advanced configuration' => true,
@@ -1993,7 +1998,16 @@ class testDashboardItemHistoryWidget extends testWidgets {
 					}
 				}
 
-				$column_overlay->getFooter()->query('button:Add')->waitUntilClickable()->one()->click();
+				// Selecting an item renders type-specific fields that shift the dialog, so the footer button can move
+				// while being clicked. Retry the click if that happens.
+				$add_button = $column_overlay->getFooter()->query('button:Add')->waitUntilClickable()->one();
+
+				try {
+					$add_button->click();
+				}
+				catch (ElementNotInteractableException $exception) {
+					$add_button->click();
+				}
 
 				if (array_key_exists('column_error', $data)) {
 					break;
@@ -2169,10 +2183,21 @@ class testDashboardItemHistoryWidget extends testWidgets {
 		$column_overlay->asForm()->fill([
 			'Item' => [
 				'values' => 'Test Item history',
-				'context' => ['values' => 'Simple host with item for Item history widget']
+				'context' => ['values' => self::HOST_HISTORY_WIDGET]
 			]
 		]);
-		$column_overlay->getFooter()->query('button:Add')->waitUntilClickable()->one()->click();
+
+		// Selecting an item renders type-specific fields that shift the dialog, so the footer button can move
+		// while being clicked. Retry the click if that happens.
+		$add_button = $column_overlay->getFooter()->query('button:Add')->waitUntilClickable()->one();
+
+		try {
+			$add_button->click();
+		}
+		catch (ElementNotInteractableException $exception) {
+			$add_button->click();
+		}
+
 		$column_overlay->waitUntilNotVisible();
 		$form->waitUntilReloaded();
 
@@ -2360,7 +2385,7 @@ class testDashboardItemHistoryWidget extends testWidgets {
 						[
 							'Timestamp' => date('Y-m-d H:i:s', strtotime('-16 hours')),
 							'Name' => 'Host name',
-							'Value' => '<span style="text-transform:uppercase;">'.'test'.'</span>'
+							'Value' => '<span style="text-transform:uppercase;">test</span>'
 						],
 						[
 							'Timestamp' => date('Y-m-d H:i:s', strtotime('-25 hours')),
@@ -2371,29 +2396,34 @@ class testDashboardItemHistoryWidget extends testWidgets {
 					'result' => [
 						[
 							'Timestamp' => date('Y-m-d H:i:s', strtotime('now')),
-							'Master item' => '1' // Value rounding is expected.
+							'Name' => 'Master item',
+							'Value' => 1
 						],
 						[
 							'Timestamp' => date('Y-m-d H:i:s', strtotime('-15 hours')),
-							'Host name' => STRING_128
+							'Name' => 'Host name',
+							'Value' => '<b>'.STRING_128.'</b>'
 						],
 						[
 							'Timestamp' => date('Y-m-d H:i:s', strtotime('-16 hours')),
-							'Host name' => 'TEST'
+							'Name' => 'Host name',
+							'Value' => '<span style="text-transform:uppercase;">test</span>'
 						],
 						[
 							'Timestamp' => date('Y-m-d H:i:s', strtotime('-25 hours')),
-							'Host name' => STRING_255
+							'Name' => 'Host name',
+							'Value' => STRING_255
 						]
 					],
 					'item_data' => [
 						['itemid' => '99142', 'values' => '1.00001', 'time' => strtotime('now')],
 						['itemid' => '42227', 'values' => '<b>'.STRING_128.'</b>', 'time' => strtotime('-15 hours')],
-						['itemid' => '42227', 'values' => '<span style="text-transform:uppercase;">'.'test'.'</span>',
+						['itemid' => '42227', 'values' => '<span style="text-transform:uppercase;">test</span>',
 								'time' => strtotime('-16 hours')
 						],
 						['itemid' => '42227', 'values' => STRING_255, 'time' => strtotime('-25 hours')]
-					]
+					],
+					'screenshot' => true
 				]
 			],
 			// #5 Test case for 'Items location' and 'Show text as Single line' options check.
@@ -2421,7 +2451,7 @@ class testDashboardItemHistoryWidget extends testWidgets {
 						[
 							'Timestamp' => date('Y-m-d H:i:s', strtotime('-16 hours')),
 							'Name' => 'Host name',
-							'Value' => '<span style="text-transform:uppercase;">'.'test'.'</span>'
+							'Value' => '<span style="text-transform:uppercase;">test</span>'
 						],
 						[
 							'Timestamp' => date('Y-m-d H:i:s', strtotime('-25 hours')),
@@ -2450,7 +2480,7 @@ class testDashboardItemHistoryWidget extends testWidgets {
 					'item_data' => [
 						['itemid' => '99142', 'values' => '1.00001', 'time' => strtotime('now')],
 						['itemid' => '42227', 'values' => '<b>'.STRING_128.'</b>', 'time' => strtotime('-15 hours')],
-						['itemid' => '42227', 'values' => '<span style="text-transform:uppercase;">'.'test'.'</span>',
+						['itemid' => '42227', 'values' => '<span style="text-transform:uppercase;">test</span>',
 								'time' => strtotime('-16 hours')
 						],
 						['itemid' => '42227', 'values' => STRING_255, 'time' => strtotime('-25 hours')]
@@ -2461,7 +2491,7 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			[
 				[
 					'host_select' => [
-						'without_data' => 'Simple host with item for Item history widget',
+						'without_data' => self::HOST_HISTORY_WIDGET,
 						'with_data' => 'ЗАББИКС Сервер'
 					],
 					'initial_data' => [
@@ -2535,7 +2565,7 @@ class testDashboardItemHistoryWidget extends testWidgets {
 						[
 							'Timestamp' => date('Y-m-d H:i:s', strtotime('-16 hours')),
 							'Name' => 'Host name',
-							'Value' => '<span style="text-transform:uppercase;">'.'test'.'</span>'
+							'Value' => '<span style="text-transform:uppercase;">test</span>'
 						],
 						[
 							'Timestamp' => date('Y-m-d H:i:s', strtotime('-25 hours')),
@@ -2552,7 +2582,7 @@ class testDashboardItemHistoryWidget extends testWidgets {
 						[
 							'Timestamp' => date('Y-m-d H:i:s', strtotime('-16 hours')),
 							'Name' => 'Host name',
-							'Value' => '<span style="text-transform:uppercase;">'.'test'.'</span>'
+							'Value' => '<span style="text-transform:uppercase;">test</span>'
 						],
 						[
 							'Timestamp' => date('Y-m-d H:i:s', strtotime('-25 hours')),
@@ -2563,7 +2593,7 @@ class testDashboardItemHistoryWidget extends testWidgets {
 					'item_data' => [
 						['itemid' => '99142', 'values' => '1.00001', 'time' => strtotime('now')],
 						['itemid' => '42227', 'values' => '<b>'.STRING_128.'</b>', 'time' => strtotime('-15 hours')],
-						['itemid' => '42227', 'values' => '<span style="text-transform:uppercase;">'.'test'.'</span>',
+						['itemid' => '42227', 'values' => '<span style="text-transform:uppercase;">test</span>',
 							'time' => strtotime('-16 hours')
 						],
 						['itemid' => '42227', 'values' => STRING_255, 'time' => strtotime('-25 hours')]
@@ -2620,24 +2650,139 @@ class testDashboardItemHistoryWidget extends testWidgets {
 						['itemid' => '42244', 'values' => '82.061797', 'time' => strtotime('+1 hours')]
 					]
 				]
+			],
+			// #9 Data for Binary type.
+			[
+				[
+					'initial_data' => [
+						[
+							'Timestamp' => date('Y-m-d H:i:s', strtotime('now')),
+							'Name' => 'BIN',
+							'Value' => 'Show'
+						]
+					],
+					'item_data' => [
+						[
+							'itemid' => 'dependent',
+							'values' => 'Test encoded value',
+							'encoded_value' => 'VGVzdCBlbmNvZGVkIHZhbHVl',
+							'time' => strtotime('Now'),
+							'binary' => true
+						]
+					]
+				]
 			]
 		];
 	}
 
 	/**
-	 * @backup !history, !history_uint, !history_str
+	 * Get widget table data, including handling of HTML content in iframes.
+	 *
+	 * @param CWidgetElement $widget    widget element
+	 *
+	 * @return array
+	 */
+	protected function getWidgetTableData($widget) {
+		$widget->waitUntilReady();
+
+		// Return empty array if no data is present in the widget.
+		if ($widget->query('class:no-data-message')->one(false)->isVisible()) {
+			return [];
+		}
+
+		$table = $widget->getContent()->asTable()->waitUntilPresent();
+
+		$headers = $table->getHeadersText();
+		$data = [];
+
+		foreach ($table->getRows() as $row) {
+			$raw_row = [];
+
+			foreach ($headers as $i => $name) {
+				$column = $row->getColumn($i);
+				$iframe = $column->query('class:js-iframe')->one(false);
+
+				if ($iframe->isValid()) {
+					/**
+					 * The content is stored as encoded HTML inside the iframe's 'srcdoc' attribute.
+					 * 1. getAttribute: Retrieves the raw encoded string.
+					 * 2. htmlspecialchars_decode: Converts entities (like &lt;) back to tags (<).
+					 */
+					$value = htmlspecialchars_decode($iframe->getAttribute('srcdoc'));
+				}
+				else {
+					$value = $column->getText();
+				}
+
+				$raw_row[$name] = $value;
+			}
+
+			/**
+			 * Format row data based on layout (Horizontal or Vertical):
+			 * Vertical layout has fixed "Timestamp", "Name", and "Value" columns;
+			 * Horizontal layout uses item names as column headers (the "Value" key is absent).
+			 */
+			if (!array_key_exists('Value', $raw_row) && count($raw_row) > 0) {
+				$formatted_row = ['Timestamp' => CTestArrayHelper::get($raw_row, 'Timestamp', '')];
+
+				foreach ($raw_row as $key => $value) {
+					if ($key !== 'Timestamp' && $value !== '') {
+						$formatted_row['Name'] = $key;
+						$formatted_row['Value'] = $value;
+					}
+				}
+
+				$data[] = $formatted_row;
+			}
+			else {
+				$data[] = $raw_row;
+			}
+		}
+
+		return $data;
+	}
+
+	/**
+	 * @backup !history, !history_uint, !history_str, !history_bin
 	 *
 	 * @dataProvider getTableData
 	 */
 	public function testDashboardItemHistoryWidget_TableData($data) {
 		foreach ($data['item_data'] as $params) {
+			if ($params['itemid'] === 'dependent') {
+				$params['itemid'] = self::$depend_items[self::ITEM_BIN];
+			}
 			CDataHelper::addItemData($params['itemid'], $params['values'], $params['time']);
 		}
 
 		$this->page->login()->open('zabbix.php?action=dashboard.view&dashboardid='.self::$dashboard_data)->waitUntilReady();
 		$dashboard = CDashboardElement::find()->one();
 		$dashboard->waitUntilReady();
-		$this->assertTableData($data['initial_data']);
+		$widget = $dashboard->getWidget(self::DATA_WIDGET);
+
+		// Check initial data.
+		$this->assertEquals($data['initial_data'], $this->getWidgetTableData($widget));
+
+		// Check Show button and value in case of Binary data type.
+		foreach ($data['item_data'] as $params) {
+			if (array_key_exists('binary', $params)) {
+				$button = $widget->query('button:Show')->one();
+
+				// Wait until the button is ready to open the hintbox.
+				$button->waitUntilAttributesPresent('data-hintbox-preload')->waitUntilClassesNotPresent('is-loading');
+				$this->assertTrue($button->isClickable());
+				$button->click();
+
+				// Wait until the hintbox content is loaded.
+				$hint = $this->query('class:hintbox-static')->asOverlayDialog()->waitUntilVisible()->one();
+				$hint->query('id:hintbox-preloader')->waitUntilNotPresent();
+
+				// Check that binary data is displayed in the hintbox.
+				$this->assertEquals($params['encoded_value'], $button->getAttribute('data-hintbox-contents'));
+				$this->assertEquals($params['encoded_value'], $hint->getText());
+				$hint->close();
+			}
+		}
 
 		$default_values = [
 			'fields' => [
@@ -2660,24 +2805,38 @@ class testDashboardItemHistoryWidget extends testWidgets {
 			$this->widgetConfigurationChange($data['fields'], $dashboard,
 					CTestArrayHelper::get($data, 'edit_columns', [])
 			);
-			$this->assertTableData($data['result']);
+
+			$this->assertEquals($data['result'], $this->getWidgetTableData($widget));
+
+			if (CTestArrayHelper::get($data, 'screenshot')) {
+				// Find all the values ​​of the Timestamp column to hide them in the screenshot, since the values ​​are dynamic.
+				$timestamp_cells = $widget->query('xpath:.//tbody/tr/*[1]')->all()->asArray();
+				$this->assertScreenshotExcept($widget, $timestamp_cells, 'HTML encode check');
+			}
+
 			$this->widgetConfigurationChange($default_values['fields'], $dashboard, $default_values['columns']);
 		}
 
 		if (array_key_exists('host_select', $data)) {
 			$multiselect_field = $dashboard->getControls()->query('class:multiselect-control')->asMultiselect()->one();
 			$multiselect_field->fill($data['host_select']['without_data']);
-			$dashboard->waitUntilReady();
-			$this->assertTableData();
+			$widget->waitUntilReady();
+			$this->assertEquals([], $this->getWidgetTableData($widget));
+
+			// Check "No data found" widget text.
+			$this->assertEquals('No data found', $widget->getContent()->query('class:no-data-message')->one()->getText());
+
 			$multiselect_field->fill($data['host_select']['with_data']);
-			$dashboard->waitUntilReady();
-			$this->assertTableData($data['result']);
+			$widget->waitUntilReady();
+
+			$this->assertEquals($data['result'], $this->getWidgetTableData($widget));
+
 			$multiselect_field->clear();
-			$dashboard->waitUntilReady();
+			$widget->waitUntilReady();
 		}
 
 		if (array_key_exists('result', $data)) {
-			$this->assertTableData($data['initial_data']);
+			$this->assertEquals($data['initial_data'], $this->getWidgetTableData($widget));
 		}
 	}
 

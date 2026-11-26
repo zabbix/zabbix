@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -19,8 +19,6 @@ require_once __DIR__.'/../../../include/items.inc.php';
 require_once __DIR__.'/../../../include/classes/api/services/CItemGeneral.php';
 require_once __DIR__.'/../../../include/classes/api/services/CItemPrototype.php';
 require_once __DIR__.'/../behaviors/CMessageBehavior.php';
-
-use Facebook\WebDriver\WebDriverBy;
 
 /**
  * Test the creation of inheritance of new objects on a previously linked template.
@@ -866,9 +864,7 @@ class testFormItemPrototype extends CLegacyWebTest {
 
 			$this->assertTrue($form->isRequired('Script'));
 			$script_field = $form->getField('Script');
-			$this->assertEquals('script', $script_field->query('xpath:.//input[@type="text"]')->one()
-					->getAttribute('placeholder')
-			);
+			$this->assertEquals('script', $script_field->query('tag:span')->one()->getAttribute('data-placeholder'));
 
 			$script_dialog = $script_field->edit();
 			$this->assertEquals('JavaScript', $script_dialog->getTitle());
@@ -1172,11 +1168,11 @@ class testFormItemPrototype extends CLegacyWebTest {
 			[
 				[
 					'expected' => TEST_BAD,
-					'name' => 'Checksum of $1',
-					'key' => 'vfs.file.cksum[/sbin/shutdown,{#KEY}]',
+					'name' => 'Test form item duplicate',
+					'key' => 'item-prototype-reuse[{#KEY}]',
 					'error_msg' => 'Cannot add item prototype',
 					'errors' => [
-						'An item prototype with key "vfs.file.cksum[/sbin/shutdown,{#KEY}]" already exists on the host'
+						'An item prototype with key "item-prototype-reuse[{#KEY}]" already exists on the host'
 					]
 				]
 			],
@@ -2171,6 +2167,19 @@ class testFormItemPrototype extends CLegacyWebTest {
 						'Incorrect value for field "key": cannot be empty.'
 					]
 				]
+			],
+			// #77 Prototype with Binary type of information.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'type' => 'Dependent item',
+					'value_type' => 'Binary',
+					'master_item' => 'testFormItem',
+					'name' => 'Binary value type',
+					'key' => 'binary[{#ID}]',
+					'dbCheck' => true,
+					'formCheck' => true
+				]
 			]
 		];
 	}
@@ -2200,6 +2209,14 @@ class testFormItemPrototype extends CLegacyWebTest {
 		}
 		else {
 			$type = $this->zbxTestGetSelectedLabel('type');
+		}
+
+		if (isset($data['value_type'])) {
+			$form->getField('Type of information')->select($data['value_type']);
+		}
+
+		if (array_key_exists('master_item', $data)) {
+			$form->getField('Master item')->fill($data['master_item']);
 		}
 
 		if (isset($data['name'])) {
@@ -2365,7 +2382,7 @@ class testFormItemPrototype extends CLegacyWebTest {
 			$check_form = $dialog_check->asForm();
 			$this->assertEquals($itemName, $check_form->getField('Name')->getValue());
 			$this->assertEquals($keyName, $check_form->getField('Key')->getValue());
-			$this->zbxTestWaitUntilElementVisible(WebDriverBy::id('name'));
+			$this->query('id:name')->waitUntilVisible()->one();
 			$this->zbxTestAssertElementPresentXpath("//z-select[@id='type']//li[text()='$type']");
 
 			switch ($type) {

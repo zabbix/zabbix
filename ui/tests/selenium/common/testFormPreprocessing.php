@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -3921,8 +3921,8 @@ abstract class testFormPreprocessing extends CWebTest {
 						'type' => 'JavaScript',
 						'parameters' => [
 							[
-								'selector' => 'xpath:.//div[@class="multilineinput-control"]/input[@type="text"]',
-								'placeholder' => 'script'
+								'selector' => 'xpath:.//div[@class="multilineinput-control"]/span',
+								'data-placeholder' => 'script'
 							]
 						],
 						'on_fail_enabled' => false
@@ -4055,7 +4055,7 @@ abstract class testFormPreprocessing extends CWebTest {
 		// Hint is present only for Items and Item prototypes.
 		if (!$lld) {
 			$form->getLabel('Preprocessing steps')->query('xpath:./button[@data-hintbox]')->one()->waitUntilClickable()->click();
-			$hint = $this->query('xpath://div[@class="overlay-dialogue wordbreak"]')->one()->waitUntilReady();
+			$hint = $this->query('css:div.overlay-dialogue.wordbreak')->one()->waitUntilReady();
 			$this->assertEquals("Preprocessing is a transformation before saving the value to the database.".
 					" It is possible to define a sequence of preprocessing steps, and those are executed in the order they are set.".
 					"\n\nHowever, if \"Check for not supported value\" steps are configured, they are always placed and".
@@ -4101,7 +4101,7 @@ abstract class testFormPreprocessing extends CWebTest {
 					);
 					$field = $preprocessing_container->query($parameter['selector'])->waitUntilPresent()->one();
 
-					foreach (['maxlength', 'placeholder'] as $attribute) {
+					foreach (['maxlength', 'placeholder', 'data-placeholder'] as $attribute) {
 						if (array_key_exists($attribute, $parameter)) {
 							$this->assertEquals($parameter[$attribute], $field->getAttribute($attribute));
 						}

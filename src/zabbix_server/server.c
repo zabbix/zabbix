@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -152,27 +152,33 @@ static const char	*help_message[] = {
 	"",
 	"      Log level control targets:",
 	"        process-type              All processes of specified type",
-	"                                  (alerter, alert manager, availability manager, browser poller,",
-	"                                  configuration syncer, configuration syncer worker, connector manager,",
-	"                                  connector worker, discovery manager, escalator, ha manager, history poller,",
-	"                                  history syncer, housekeeper, http poller, icmp pinger, internal poller,",
-	"                                  ipmi manager, ipmi poller, java poller, odbc poller, poller, agent poller,",
-	"                                  http agent poller, snmp poller, preprocessing manager, proxy group manager",
-	"                                  proxy poller,self-monitoring, service manager, snmp trapper,",
-	"                                  task manager, timer, trapper, unreachable poller, vmware collector)",
+	"                                  (alerter, alert manager, alert syncer, availability manager,",
+	"                                  browser poller, configuration syncer, configuration syncer worker,",
+	"                                  connector manager, connector worker, discovery manager, escalator,",
+	"                                  ha manager, history poller, history syncer, housekeeper,",
+	"                                  http poller, http agent poller, icmp pinger, internal poller,",
+	"                                  ipmi manager, ipmi poller, java poller, lld manager, lld worker,",
+	"                                  odbc poller, poller, agent poller, preprocessing manager,",
+	"                                  preprocessing worker, proxy poller, proxy group manager, report manager,",
+	"                                  report writer, self-monitoring, service manager, snmp poller, snmp trapper,",
+	"                                  task manager, timer, trapper, trigger housekeeper, unreachable poller,",
+	"                                  vmware collector)",
 	"        process-type,N            Process type and number (e.g., poller,3)",
 	"        pid                       Process identifier",
 	"",
 	"      Profiling control targets:",
 	"        process-type              All processes of specified type",
-	"                                  (alerter, alert manager, availability manager, browser poller,",
-	"                                  configuration syncer, configuration syncer worker, connector manager,",
-	"                                  connector worker, discovery manager, escalator, ha manager, history poller,",
-	"                                  history syncer, housekeeper, http poller, icmp pinger, internal poller,",
-	"                                  ipmi manager, ipmi poller, java poller, odbc poller, poller, agent poller,",
-	"                                  http agent poller, snmp poller, preprocessing manager, proxy group manager",
-	"                                  proxy poller,self-monitoring, service manager, snmp trapper,",
-	"                                  task manager, timer, trapper, unreachable poller, vmware collector)",
+	"                                  (alerter, alert manager, alert syncer, availability manager,",
+	"                                  browser poller, configuration syncer, configuration syncer worker,",
+	"                                  connector manager, connector worker, discovery manager, escalator,",
+	"                                  ha manager, history poller, history syncer, housekeeper,",
+	"                                  http poller, http agent poller, icmp pinger, internal poller,",
+	"                                  ipmi manager, ipmi poller, java poller, lld manager, lld worker,",
+	"                                  odbc poller, poller, agent poller, preprocessing manager,",
+	"                                  proxy poller, proxy group manager, report manager,",
+	"                                  report writer, self-monitoring, service manager, snmp poller, snmp trapper,",
+	"                                  task manager, timer, trapper, trigger housekeeper, unreachable poller,",
+	"                                  vmware collector)",
 	"        process-type,N            Process type and number (e.g., history syncer,1)",
 	"        pid                       Process identifier",
 	"        scope                     Profiling scope",
@@ -1571,7 +1577,9 @@ static int	server_startup(zbx_socket_t *listen_sock, int *ha_stat, int *ha_failo
 							zbx_config_timeout, config_forks[ZBX_PROCESS_TYPE_DISCOVERER],
 							zbx_config_source_ip, &events_cbs, zbx_discovery_open_server,
 							zbx_discovery_close_server, zbx_discovery_find_host_server,
+							zbx_discovery_update_interface_server,
 							zbx_discovery_update_host_server,
+							zbx_discovery_update_hosts_server,
 							zbx_discovery_update_service_server,
 							zbx_discovery_update_service_down_server,
 							zbx_discovery_update_drule_server};
@@ -2463,6 +2471,8 @@ int	MAIN_ZABBIX_ENTRY(int flags)
 
 		if (ZBX_NODE_STATUS_UNKNOWN != ha_status && ha_status != ha_status_old)
 		{
+			int	server_started = ZBX_NODE_STATUS_UNKNOWN != ha_status_old ? SUCCEED : FAIL;
+
 			ha_status_old = ha_status;
 			zabbix_log(LOG_LEVEL_INFORMATION, "\"%s\" node switched to \"%s\" mode",
 					ZBX_NULL2EMPTY_STR(CONFIG_HA_NODE_NAME), zbx_ha_status_str(ha_status));
@@ -2491,7 +2501,8 @@ int	MAIN_ZABBIX_ENTRY(int flags)
 
 					break;
 				case ZBX_NODE_STATUS_STANDBY:
-					server_teardown(&rtc, &listen_sock);
+					if (SUCCEED == server_started)
+						server_teardown(&rtc, &listen_sock);
 					standby_warning_time = now;
 					break;
 				default:

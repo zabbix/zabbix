@@ -1,6 +1,6 @@
 <?php declare(strict_types = 0);
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -129,6 +129,10 @@ class CHtmlUrlValidatorTest extends TestCase {
 			["\x00\x20javascript:alert(1)\x1F\x20",						[],															false], // Invalid scheme. Leading and trailing C0 control and space characters are ignored by browsers.
 			["ja\tva\rsc\nript:alert(1)",								[],															false], // Invalid scheme. CR, LF and TAB characters are ignored by browsers.
 			['javascript:alert(]',										[],															false], // Invalid scheme.
+			['javascript:1/alert(document.domain)/1',					[],															false], // Invalid scheme.
+			['JaVaScRiPt:1/alert(1)/1',									[],															false], // Invalid scheme.
+			['javascript:0//%0aalert(document.domain)',					[],															false], // Invalid scheme.
+			["java\tsc\nr\ript:1/alert(document.domain)/1",				[],															false], // Invalid scheme.
 			['protocol://{$INVALID!MACRO}',								[],															false], // Invalid scheme. Also macro is not valid, but that's secondary.
 			['',														[],															false], // Cannot be empty.
 			['ftp://user@host:port',									[],															false], // Scheme is allowed, but "port" is not a valid number and url_parse() returns false.

@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -120,11 +120,12 @@ class testInheritanceDiscoveryRule extends CLegacyWebTest {
 		}
 
 		$this->zbxTestClickWait('add');
+		$this->page->waitUntilReady();
 		switch ($data['expected']) {
 			case TEST_GOOD:
+				$this->assertMessage(TEST_GOOD, 'Discovery rule created');
 				$this->zbxTestCheckTitle('Configuration of discovery rules');
 				$this->zbxTestCheckHeader('Discovery rules');
-				$this->zbxTestTextPresent('Discovery rule created');
 
 				$itemId = 0;
 
@@ -173,10 +174,10 @@ class testInheritanceDiscoveryRule extends CLegacyWebTest {
 				break;
 
 			case TEST_BAD:
+				$this->assertMessage(TEST_BAD, 'Cannot add discovery rule', $data['errors']);
 				$this->zbxTestCheckTitle('Configuration of discovery rules');
 				$this->zbxTestCheckHeader('Discovery rules');
 				$this->zbxTestTextPresent('Cannot add discovery rule');
-				$this->zbxTestTextPresent($data['errors']);
 				break;
 		}
 	}

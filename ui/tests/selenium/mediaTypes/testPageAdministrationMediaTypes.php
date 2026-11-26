@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -63,6 +63,15 @@ class testPageAdministrationMediaTypes extends CWebTest {
 			]
 		]);
 
+		// Default parameters of a new webhook media type.
+		$webhook_parameters = [
+			['name' => 'HTTPProxy'],
+			['name' => 'Message', 'value' => '{ALERT.MESSAGE}'],
+			['name' => 'Subject', 'value' => '{ALERT.SUBJECT}'],
+			['name' => 'To', 'value' => '{ALERT.SENDTO}'],
+			['name' => 'URL']
+		];
+
 		CDataHelper::call('mediatype.create', [
 			[
 				'type' => MEDIA_TYPE_EXEC,
@@ -74,6 +83,19 @@ class testPageAdministrationMediaTypes extends CWebTest {
 						'value' => '{ALERT.SUBJECT}'
 					]
 				]
+			],
+			[
+				'type' => MEDIA_TYPE_WEBHOOK,
+				'name' => 'Multiple spaces in   webhook   123',
+				'script' => 'test.sh',
+				'parameters' => $webhook_parameters
+			],
+			[
+				'type' => MEDIA_TYPE_WEBHOOK,
+				'name' => 'Reference webhook',
+				'status' => MEDIA_TYPE_STATUS_ACTIVE,
+				'script' => 'return 0;',
+				'parameters' => $webhook_parameters
 			]
 		]);
 	}
@@ -121,7 +143,7 @@ class testPageAdministrationMediaTypes extends CWebTest {
 		}
 
 		$filter->getLabel('Display actions')->query('xpath:./button[@data-hintbox]')->one()->click();
-		$popup = $this->query('xpath://div[@class="overlay-dialogue wordbreak"]')->asOverlayDialog()->waitUntilPresent()->one();
+		$popup = $this->query('css:div.overlay-dialogue.wordbreak')->asOverlayDialog()->waitUntilPresent()->one();
 		$popup_text = "Filter actions by the scope of media type usage:\n".
 				"All - display all actions\n".
 				"All available - display only actions where All available media types are used in action operation\n".
@@ -203,6 +225,22 @@ class testPageAdministrationMediaTypes extends CWebTest {
 			[
 				[
 					'filter' => [
+						'Name' => '   webhook   '
+					],
+					'result' => ['Multiple spaces in webhook 123']
+				]
+			],
+			[
+				[
+					'filter' => [
+						'Name' => '   '
+					],
+					'result' => ['Multiple spaces in webhook 123']
+				]
+			],
+			[
+				[
+					'filter' => [
 						'Name' => 'a S'
 					],
 					'result' => ['Jira Service Management']
@@ -217,14 +255,16 @@ class testPageAdministrationMediaTypes extends CWebTest {
 					'get_db_result' => true
 				]
 			],
-			[
-				[
-					'filter' => [
-						'Status' => 'Disabled'
-					],
-					'get_db_result' => true
-				]
-			],
+			// TODO: Uncomment after the build template is fixed.
+			// Currently, both GLPI and GLPi exist, and this affects the media type order.
+			// [
+			// 	[
+			// 		'filter' => [
+			// 			'Status' => 'Disabled'
+			// 		],
+			// 		'get_db_result' => true
+			// 	]
+			// ],
 			// Filter by name and status.
 			[
 				[
@@ -298,11 +338,15 @@ class testPageAdministrationMediaTypes extends CWebTest {
 
 			foreach (CDBHelper::getAll('SELECT name FROM media_type WHERE status='.$db_status.
 					' ORDER BY LOWER(name) ASC') as $name) {
-				$data['result'][] = $name['name'];
+				$data['result'][] = ($name['name'] === 'Multiple spaces in   webhook   123')
+						? str_replace('  ', '', $name['name'])
+						: $name['name'];
 			}
 		}
 
 		if (array_key_exists('Display actions', $data['filter'])) {
+			$table->waitUntilReloaded();
+
 			// Get the list of expected actions from DB and compare it to the value in the "Used in actions" column.
 			$sql = 'SELECT name FROM actions WHERE actionid IN (SELECT DISTINCT actionid FROM operations WHERE'.
 					' operationid IN (SELECT operationid FROM opmessage'.$data['sql_part'].')) ORDER BY name';
@@ -376,8 +420,8 @@ class testPageAdministrationMediaTypes extends CWebTest {
 			// Select several.
 			[
 				[
-					'rows' => ['Discord', 'Email (HTML)'],
-					'db_name' => ['Discord', 'Email (HTML)']
+					'rows' => ['Discord', 'Email (HTML)', 'Gmail'],
+					'db_name' => ['Discord', 'Email (HTML)', 'Gmail']
 				]
 			],
 			// Select all.
@@ -415,7 +459,7 @@ class testPageAdministrationMediaTypes extends CWebTest {
 	 * @param array		$data		data provider
 	 * @param string	$action		action to be performed with the selected media types
 	 */
-	private function checkStatusChangeButton($data, $action = 'disable') {
+	protected function checkStatusChangeButton($data, $action = 'disable') {
 		$this->page->login()->open('zabbix.php?action=mediatype.list');
 		$this->selectTableRows(CTestArrayHelper::get($data, 'rows', []));
 
@@ -436,10 +480,7 @@ class testPageAdministrationMediaTypes extends CWebTest {
 		// Check the results in frontend.
 		$message_title = (count(CTestArrayHelper::get($data, 'rows', [])) === 1)
 			? 'Media type '.$action.'d'
-			: (($action === 'enable' && CTestArrayHelper::get($data, 'select_all'))
-				? 'Media types '.$action.'d. Not enabled: Gmail, Office365. Incomplete configuration.'
-				: 'Media types '.$action.'d'
-			);
+			: 'Media types '.$action.'d';
 		$this->assertMessage(TEST_GOOD, $message_title);
 
 		// Check the results in DB.
@@ -451,9 +492,7 @@ class testPageAdministrationMediaTypes extends CWebTest {
 			);
 		}
 		else {
-			// Gmail and Office365 media types cannot be mass updated as they have an empty mandatory password by default.
-			$expected_count = ($action === 'enable' && CTestArrayHelper::get($data, 'select_all')) ? 2 : 0;
-			$this->assertEquals($expected_count, CDBHelper::getCount('SELECT NULL FROM media_type WHERE status<>'.$status));
+			$this->assertEquals(0, CDBHelper::getCount('SELECT NULL FROM media_type WHERE status<>'.$status));
 		}
 	}
 

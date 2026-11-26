@@ -1,6 +1,6 @@
 <?php
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -691,7 +691,7 @@ class CPage {
 	 * @throws Exception
 	 */
 	public function assertHeader($header) {
-		$text = $this->query('xpath://h1[@id="page-title-general"]')->one()->getText();
+		$text = $this->query('xpath://h1[@id="page-title-general"]')->waitUntilVisible(3)->one()->getText();
 
 		if ($text !== $header) {
 			throw new \Exception('Header of the page "'.$text.'" is not equal to "'.$header.'".');
@@ -718,5 +718,18 @@ class CPage {
 	 */
 	public function navigateBack() {
 		$this->driver->navigate()->back();
+	}
+
+	/**
+	 * Switch browser window by index number.
+	 *
+	 * @param int $window		array element index number.
+	 *
+	 * @return $this
+	 */
+	public function switchBrowserWindow($window) {
+		$this->driver->switchTo()->window($this->driver->getWindowHandles()[$window]);
+
+		return $this;
 	}
 }

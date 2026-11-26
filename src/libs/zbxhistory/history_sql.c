@@ -1,5 +1,5 @@
 /*
-** Copyright (C) 2001-2025 Zabbix SIA
+** Copyright (C) 2001-2026 Zabbix SIA
 **
 ** This program is free software: you can redistribute it and/or modify it under the terms of
 ** the GNU Affero General Public License as published by the Free Software Foundation, version 3.
@@ -436,7 +436,7 @@ static int	db_read_values_by_count(zbx_uint64_t itemid, int value_type, zbx_vect
 		{
 			clock_from = clock_to;
 
-			step = ARRSIZE(periods) - 1;
+			step = ARRSIZE(periods) - 2;
 		}
 
 		sql_offset = 0;
