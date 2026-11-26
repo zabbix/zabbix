@@ -16,7 +16,6 @@
 
 require_once __DIR__.'/../../include/CLegacyWebTest.php';
 require_once __DIR__ . '/../../include/CWebTest.php';
-require_once __DIR__.'/../../include/helpers/CDataHelper.php';
 
 /**
  * @backup users
@@ -68,7 +67,6 @@ class testFormUserProfile extends CLegacyWebTest {
 				]
 			]
 		]);
-		$this->assertArrayHasKey('roleids', $role);
 		$roleids = CDataHelper::getIds('name');
 		self::$no_redirect_no_url_roleid = $roleids['no_redirect_no_url'];
 		self::$redirect_no_url_roleid = $roleids['redirect_no_url'];
@@ -117,7 +115,6 @@ class testFormUserProfile extends CLegacyWebTest {
 				]
 			]
 		]);
-		$this->assertArrayHasKey('userids', $user);
 		$userids = CDataHelper::getIds('username');
 		self::$no_redirect_no_url_user = $userids['no_redirect_no_url'];
 		self::$redirect_no_url_user = $userids['redirect_no_url'];

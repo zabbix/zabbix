@@ -949,7 +949,7 @@ class testFormUserRoles extends CWebTest {
 		$form->getLabel('Enforce redirect after login')->query('xpath:./button[@data-hintbox]')->one()->click();
 		$popup = $this->query('xpath://div[contains(@class, "hintbox-static")]')->asOverlayDialog()->waitUntilPresent()->one();
 		$popup_text = "Enabled: Users are restricted to Redirect URL after login.\n".
-				'Disabled: Users can set personal URL (after login), Redirect URL after login is used as fallback.';
+			'Disabled: Users can set personal URL (after login), Redirect URL after login is used as fallback.';
 
 		$this->assertEquals($popup_text, $popup->getText());
 		$popup->close();

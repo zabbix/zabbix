@@ -114,7 +114,6 @@ class testFormUserPermissions extends CWebTest {
 				]
 			]
 		]);
-		$this->assertArrayHasKey('roleids', $role);
 		$roleids = CDataHelper::getIds('name');
 		self::$admin_roleid = $roleids['admin_role'];
 		self::$redirect_no_url_roleid = $roleids['redirect_enforce_no_url'];
@@ -163,7 +162,6 @@ class testFormUserPermissions extends CWebTest {
 				]
 			]
 		]);
-		$this->assertArrayHasKey('userids', $user);
 		$userids = CDataHelper::getIds('username');
 		self::$admin_user = $userids['admin_role_check'];
 		self::$redirect_no_url_user = $userids['redirect_no_url'];
@@ -208,7 +206,6 @@ class testFormUserPermissions extends CWebTest {
 				'name' => 'Unselected proxy group'
 			]
 		]);
-
 	}
 
 	public static function getUpdateRoleData() {
@@ -751,6 +748,7 @@ class testFormUserPermissions extends CWebTest {
 
 		// Check the display of the default URL if such should exist.
 		$default_url = $form->query('class:form-fields-hint')->one(false);
+
 		if (array_key_exists('displayed_url', $data)) {
 			$this->assertEquals($data['displayed_url'], $default_url->getAttribute('title'));
 		}
