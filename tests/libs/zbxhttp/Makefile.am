@@ -1,8 +1,12 @@
 include ../Makefile.include
 
 noinst_PROGRAMS = \
-	zbx_determine_charset \
+	zbx_determine_charset
+
+if HAVE_LIBCURL
+noinst_PROGRAMS += \
 	zbx_http_convert_to_utf8
+endif
 
 HTTP_LIBS = \
 	$(ANY_GROUPED_LIBS) \
@@ -28,6 +32,7 @@ endif
 
 zbx_determine_charset_CFLAGS = -I@top_srcdir@/tests $(CMOCKA_CFLAGS) $(YAML_CFLAGS)
 
+if HAVE_LIBCURL
 zbx_http_convert_to_utf8_SOURCES = \
 	zbx_http_convert_to_utf8.c \
 	../../zbxmocktest.h
@@ -47,3 +52,4 @@ endif
 endif
 
 zbx_http_convert_to_utf8_CFLAGS = -I@top_srcdir@/tests $(CMOCKA_CFLAGS) $(YAML_CFLAGS)
+endif
