@@ -722,7 +722,7 @@ zabbix_export:
                 - type: CHANGE_PER_SECOND
                 - type: JAVASCRIPT
                   parameters:
-                    - 'return value/{{#CPU.COUNT}.regsub("^([0-9]+)", "\1")}'
+                    - 'return value/{#CPU.COUNT}'
               master_item:
                 key: system.cpu.walk
               tags:
@@ -745,7 +745,7 @@ zabbix_export:
                 - type: CHANGE_PER_SECOND
                 - type: JAVASCRIPT
                   parameters:
-                    - 'return value/{{#CPU.COUNT}.regsub("^([0-9]+)", "\1")}'
+                    - 'return value/{#CPU.COUNT}'
               master_item:
                 key: system.cpu.walk
               tags:
@@ -768,7 +768,7 @@ zabbix_export:
                 - type: CHANGE_PER_SECOND
                 - type: JAVASCRIPT
                   parameters:
-                    - 'return value/{{#CPU.COUNT}.regsub("^([0-9]+)", "\1")}'
+                    - 'return value/{#CPU.COUNT}'
               master_item:
                 key: system.cpu.walk
               tags:
@@ -791,7 +791,7 @@ zabbix_export:
                 - type: CHANGE_PER_SECOND
                 - type: JAVASCRIPT
                   parameters:
-                    - 'return value/{{#CPU.COUNT}.regsub("^([0-9]+)", "\1")}'
+                    - 'return value/{#CPU.COUNT}'
               master_item:
                 key: system.cpu.walk
               tags:
@@ -814,7 +814,7 @@ zabbix_export:
                 - type: CHANGE_PER_SECOND
                 - type: JAVASCRIPT
                   parameters:
-                    - 'return value/{{#CPU.COUNT}.regsub("^([0-9]+)", "\1")}'
+                    - 'return value/{#CPU.COUNT}'
               master_item:
                 key: system.cpu.walk
               tags:
@@ -837,7 +837,7 @@ zabbix_export:
                 - type: CHANGE_PER_SECOND
                 - type: JAVASCRIPT
                   parameters:
-                    - 'return value/{{#CPU.COUNT}.regsub("^([0-9]+)", "\1")}'
+                    - 'return value/{#CPU.COUNT}'
               master_item:
                 key: system.cpu.walk
               tags:
@@ -860,7 +860,7 @@ zabbix_export:
                 - type: CHANGE_PER_SECOND
                 - type: JAVASCRIPT
                   parameters:
-                    - 'return value/{{#CPU.COUNT}.regsub("^([0-9]+)", "\1")}'
+                    - 'return value/{#CPU.COUNT}'
               master_item:
                 key: system.cpu.walk
               tags:
@@ -883,7 +883,7 @@ zabbix_export:
                 - type: CHANGE_PER_SECOND
                 - type: JAVASCRIPT
                   parameters:
-                    - 'return value/{{#CPU.COUNT}.regsub("^([0-9]+)", "\1")}'
+                    - 'return value/{#CPU.COUNT}'
               master_item:
                 key: system.cpu.walk
               tags:
@@ -906,7 +906,7 @@ zabbix_export:
                 - type: CHANGE_PER_SECOND
                 - type: JAVASCRIPT
                   parameters:
-                    - 'return value/{{#CPU.COUNT}.regsub("^([0-9]+)", "\1")}'
+                    - 'return value/{#CPU.COUNT}'
               master_item:
                 key: system.cpu.walk
               tags:
@@ -929,7 +929,7 @@ zabbix_export:
                 - type: CHANGE_PER_SECOND
                 - type: JAVASCRIPT
                   parameters:
-                    - 'return value/{{#CPU.COUNT}.regsub("^([0-9]+)", "\1")}'
+                    - 'return value/{#CPU.COUNT}'
               master_item:
                 key: system.cpu.walk
               tags:
@@ -1917,7 +1917,7 @@ zabbix_export:
                     - |
                       var data = JSON.parse(value),
                       	result = data.filter(function(obj) {
-                      		return obj["{\#SNMPINDEX}"] === "{{#SNMPINDEX}.regsub("^([^\"]*?)\\*(?:\"|$)", "\1")}";
+                      		return obj["{\#SNMPINDEX}"] === "{#SNMPINDEX}";
                       	})[0];
                       
                       return JSON.stringify(result);

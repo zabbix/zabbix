@@ -1272,7 +1272,7 @@ zabbix_export:
             - type: JAVASCRIPT
               parameters:
                 - |
-                  const ref = '{{$MYSQL.REPLICA.STATUS.MIN.VER}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
+                  const ref = '{$MYSQL.REPLICA.STATUS.MIN.VER}';
                   
                   if (!value || value.length === 0) {
                   	return "[]";

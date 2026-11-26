@@ -265,8 +265,8 @@ zabbix_export:
                   	request = new HttpRequest(tls.options),
                   	devices = [],
                   	error_msg = "",
-                  	url = "{{$SDWAN.API.URL}.regsub("^([^\"]*?)\\*(?:\"|$)", "\1")}",
-                  	http_proxy = "{{$SDWAN.HTTP_PROXY}.regsub("^([^\"]*?)\\*(?:\"|$)", "\1")}";
+                  	url = "{$SDWAN.API.URL}",
+                  	http_proxy = "{$SDWAN.HTTP_PROXY}";
                   
                   function getHttpData(url, token, cookie) {
                   	tls.checkURL(url);
@@ -759,7 +759,7 @@ zabbix_export:
         This template is used in low-level discovery and will be auto-assigned to host prototypes. Additional configuration is not required.
       vendor:
         name: Zabbix
-        version: 8.2-0
+        version: 8.2-1
       groups:
         - name: Templates/Applications
         - name: 'Templates/Network devices'

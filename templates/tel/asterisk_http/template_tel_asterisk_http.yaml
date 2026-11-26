@@ -137,8 +137,8 @@ zabbix_export:
                   
                   var Ami = {
                   	params: {
-                  		url: '{{$AMI.URL}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
-                  		trunk: '{{$AMI.TRUNK_REGEXP}.regsub("^([^']*?)\\*(?:'|$)", "\1")}'
+                  		url: '{$AMI.URL}',
+                  		trunk: '{$AMI.TRUNK_REGEXP}'
                   	},
                   	api_request: new HttpRequest(tls.options),
                   

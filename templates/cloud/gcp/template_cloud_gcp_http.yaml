@@ -1235,7 +1235,7 @@ zabbix_export:
                   
                   function getHttpData(url, token) {
                   	var request = new HttpRequest(tls.options),
-                  		proxy = '{{$GCP.PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
+                  		proxy = '{$GCP.PROXY}';
                   
                   	if (proxy !== '{' + '$GCP.PROXY}' && proxy !== '') {
                   		request.setProxy(proxy);
@@ -1273,7 +1273,7 @@ zabbix_export:
                   	return response;
                   }
                   
-                  var project = '{{$GCP.PROJECT.ID}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
+                  var project = '{$GCP.PROJECT.ID}';
                   
                   if (!project || project === '{' + '$GCP.PROJECT.ID}') {
                   	throw 'Error. Set the \{$GCP.PROJECT.ID\} macro value.';
@@ -1473,7 +1473,7 @@ zabbix_export:
                   
                   function getHttpData(url, token) {
                   	var request = new HttpRequest(tls.options),
-                  		proxy = '{{$GCP.PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
+                  		proxy = '{$GCP.PROXY}';
                   
                   	if (proxy !== '{' + '$GCP.PROXY}' && proxy !== '') {
                   		request.setProxy(proxy);
@@ -1511,7 +1511,7 @@ zabbix_export:
                   	return response;
                   }
                   
-                  var project = '{{$GCP.PROJECT.ID}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
+                  var project = '{$GCP.PROJECT.ID}';
                   
                   if (!project || project === '{' + '$GCP.PROJECT.ID}') {
                   	throw 'Error. Set the \{$GCP.PROJECT.ID\} macro value.';
@@ -1532,7 +1532,7 @@ zabbix_export:
                   				zone: keys[i].replace(/zones\//, ''),
                   				m_type: getField(inst, 'machineType').replace(/.*machineTypes\//g, ''),
                   				state: getField(inst, 'status'),
-                  				project_id: '{{$GCP.PROJECT.ID}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  				project_id: '{$GCP.PROJECT.ID}',
                   				ip: getField(inst, 'networkInterfaces.0.networkIP'),
                   				integrity: getFieldBool(inst, 'shieldedInstanceConfig.enableIntegrityMonitoring') ? inst.shieldedInstanceConfig.enableIntegrityMonitoring : false
                   			};
@@ -1644,7 +1644,7 @@ zabbix_export:
                   
                   function getHttpData(url, token) {
                   	var request = new HttpRequest(tls.options),
-                  		proxy = '{{$GCP.PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
+                  		proxy = '{$GCP.PROXY}';
                   	if (proxy !== '{' + '$GCP.PROXY}' && proxy !== '') {
                   		request.setProxy(proxy);
                   	};
@@ -1683,7 +1683,7 @@ zabbix_export:
                   		throw 'No quotas array in API response';
                   	}
                   };
-                  var project = checkMacro('{{$GCP.PROJECT.ID}.regsub("^([^']*?)\\*(?:'|$)", "\1")}'),
+                  var project = checkMacro('{$GCP.PROJECT.ID}'),
                   	qts_raw = getHttpData('https://www.googleapis.com/compute/v1/projects/' + project, token),
                   	qts_lst = getField(qts_raw, 'quotas').map(function (qt) {
                   		obj = {
@@ -1770,7 +1770,7 @@ zabbix_export:
                   
                   function getHttpData(url, token) {
                   	var request = new HttpRequest(tls.options),
-                  		proxy = '{{$GCP.PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
+                  		proxy = '{$GCP.PROXY}';
                   
                   	if (proxy !== '{' + '$GCP.PROXY}' && proxy !== '') {
                   		request.setProxy(proxy);
@@ -1808,7 +1808,7 @@ zabbix_export:
                   	return response;
                   }
                   
-                  var project = '{{$GCP.PROJECT.ID}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
+                  var project = '{$GCP.PROJECT.ID}';
                   
                   if (!project || project === '{' + '$GCP.PROJECT.ID}') {
                   	throw 'Error. Set the \{$GCP.PROJECT.ID\} macro value.';
@@ -2064,7 +2064,7 @@ zabbix_export:
                   
                   function getHttpData(url, token) {
                   	var request = new HttpRequest(tls.options),
-                  		proxy = '{{$GCP.PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
+                  		proxy = '{$GCP.PROXY}';
                   
                   	if (proxy !== '{' + '$GCP.PROXY}' && proxy !== '') {
                   		request.setProxy(proxy);
@@ -2102,14 +2102,14 @@ zabbix_export:
                   	return response;
                   }
                   
-                  var project = '{{$GCP.PROJECT.ID}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
+                  var project = '{$GCP.PROJECT.ID}';
                   
                   if (!project || project === '{' + '$GCP.PROJECT.ID}') {
                   	throw 'Error. Set the \{$GCP.PROJECT.ID\} macro value.';
                   }
                   
                   var services = [],
-                  	filter = '{{$GCP.RUN.LOCATION.FILTER}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
+                  	filter = '{$GCP.RUN.LOCATION.FILTER}';
                   
                   try {
                   	result = getHttpData('https://compute.googleapis.com/compute/v1/projects/' + encodeURIComponent(project) + '/regions?filter=' + encodeURIComponent(filter) + '&fields=items.name', token);
@@ -2222,7 +2222,7 @@ zabbix_export:
                   
                   function getHttpData(url, token) {
                   	var request = new HttpRequest(tls.options),
-                  		proxy = '{{$GCP.PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
+                  		proxy = '{$GCP.PROXY}';
                   
                   	if (proxy !== '{' + '$GCP.PROXY}' && proxy !== '') {
                   		request.setProxy(proxy);
@@ -2260,7 +2260,7 @@ zabbix_export:
                   	return response;
                   }
                   
-                  var project = '{{$GCP.PROJECT.ID}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
+                  var project = '{$GCP.PROJECT.ID}';
                   
                   if (!project || project === '{' + '$GCP.PROJECT.ID}') {
                   	throw 'Error. Set the \{$GCP.PROJECT.ID\} macro value.';
@@ -14187,19 +14187,19 @@ zabbix_export:
                   	proxy: null,
                   
                   	init: function () {
-                  		var table = '{{$GCP.COST.BIGQUERY.TABLE}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
-                  			job_project = '{{$GCP.BILLING.PROJECT.ID}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  		var table = '{$GCP.COST.BIGQUERY.TABLE}',
+                  			job_project = '{$GCP.BILLING.PROJECT.ID}',
                   			table_parts;
                   
                   		GcpCost.token = value;
-                  		GcpCost.proxy = '{{$GCP.PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
+                  		GcpCost.proxy = '{$GCP.PROXY}';
                   
                   		if (!GcpCost.token || GcpCost.token.length < 10) {
                   			throw 'Authorization token is not available. Check the gcp.cost.authorization item.';
                   		}
                   
                   		if (!table || table === '{' + '$GCP.COST.BIGQUERY.TABLE}') {
-                  			throw 'Required macro {$' + 'GCP.COST.BIGQUERY.TABLE} is not set.';
+                  			throw 'Required macro {$GCP.COST.BIGQUERY.TABLE} is not set.';
                   		}
                   
                   		table_parts = table.replace(/`/g, '').split('.');
@@ -14547,22 +14547,22 @@ zabbix_export:
                   	proxy: null,
                   
                   	init: function () {
-                  		var table = '{{$GCP.COST.BIGQUERY.TABLE}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
-                  			job_project = '{{$GCP.BILLING.PROJECT.ID}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
-                  			months_str = '{{$GCP.COST.BILLING.MONTH}.regsub("^([^']*?)\\*(?:'|$)", "\1")}',
+                  		var table = '{$GCP.COST.BIGQUERY.TABLE}',
+                  			job_project = '{$GCP.BILLING.PROJECT.ID}',
+                  			months_str = '{$GCP.COST.BILLING.MONTH}',
                   			table_parts,
                   			months,
                   			today;
                   
                   		GcpCost.token = value;
-                  		GcpCost.proxy = '{{$GCP.PROXY}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
+                  		GcpCost.proxy = '{$GCP.PROXY}';
                   
                   		if (!GcpCost.token || GcpCost.token.length < 10) {
                   			throw 'Authorization token is not available. Check the gcp.cost.authorization item.';
                   		}
                   
                   		if (!table || table === '{' + '$GCP.COST.BIGQUERY.TABLE}') {
-                  			throw 'Required macro {$' + 'GCP.COST.BIGQUERY.TABLE} is not set.';
+                  			throw 'Required macro {$GCP.COST.BIGQUERY.TABLE} is not set.';
                   		}
                   
                   		table_parts = table.replace(/`/g, '').split('.');
