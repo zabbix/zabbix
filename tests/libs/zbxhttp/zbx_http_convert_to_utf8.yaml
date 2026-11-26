@@ -3,10 +3,10 @@ test case: ISO-8859-1 body is converted
 in:
   content_type: 'text/plain; charset=ISO-8859-1'
   body:
-    - 'caf\xE9'
+    - 'car\xE9'
 out:
   body:
-    - 'café'
+    - 'caré'
 ---
 test case: ISO-8859-1 empty body is converted to empty body
 in:
