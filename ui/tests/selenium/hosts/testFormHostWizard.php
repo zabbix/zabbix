@@ -67,6 +67,7 @@ class testFormHostWizard extends CWebTest {
 	const SNMP_MAX_REPETITIONS_XPATH = 'xpath:.//label[@for="interfaces_0_details_max_repetitions"]/button';
 	const SNMP_RETRIES_XPATH = 'xpath:.//label[@for="interfaces_0_details_retries"]/button';
 	const DESCRIPTION_MARKDOWN_XPATH = 'xpath:.//div[@class="form-description markdown"]/';
+	const MACRO_SECTION_TWO_XPATH = 'xpath:.//section[2]//div[';
 
 	protected static $hosts_sql = 'SELECT hostid FROM hosts WHERE status IN (0, 1);';
 
@@ -2767,7 +2768,7 @@ class testFormHostWizard extends CWebTest {
 		$this->checkInterfaceInlineValidation($data, self::WIZARD_TEMPLATE_JMX);
 	}
 
-	public function getCancelPagePressenceData() {
+	public function getCancelPagePresenceData() {
 		return [
 			// #0 Welcome page.
 			[
@@ -2776,7 +2777,7 @@ class testFormHostWizard extends CWebTest {
 					'step' => 'welcome'
 				]
 			],
-			// #1 Tempate selection page.
+			// #1 Template selection page.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -2786,48 +2787,53 @@ class testFormHostWizard extends CWebTest {
 			// #2 Host creation page.
 			[
 				[
-					'step' => 'host'
+					'step' => 'host',
+					'name' => 'Create or select a host'
 				]
 			],
 			// #3 Interface page.
 			[
 				[
-					'step' => 'interface'
+					'step' => 'interface',
+					'name' => 'Add host interface'
 				]
 			],
 			// #4 Configure host page.
 			[
 				[
-					'step' => 'configure'
+					'step' => 'configure',
+					'name' => 'Configure host'
 				]
 			],
 			// #5 Macros page.
 			[
 				[
-					'step' => 'macros'
+					'step' => 'macros',
+					'name' => 'Configure host'
 				]
 			],
 			// #6 Success page.
 			[
 				[
-					'step' => 'success'
+					'step' => 'success',
+					'name' => 'Configure host'
 				]
 			]
 		];
 	}
 
 	/**
-	 * @dataProvider getCancelPagePressenceData
+	 * @dataProvider getCancelPagePresenceData
 	 */
 	public function testFormHostWizard_Cancel($data) {
-
 		if (CTestArrayHelper::get($data, 'expected') !== TEST_BAD) {
 			$old_hash = CDBHelper::getHash(self::$hosts_sql);
 		}
 
 		$page_layout = [
 			'tag:h1' => 'Cancel Host Wizard?',
-			'xpath:.//p' => 'Your progress will be discarded and you will exit the Host Wizard. Are you sure you want to cancel?'
+			'xpath:.//p' => 'Your progress will be discarded and you will exit the Host Wizard.'.
+				' Are you sure you want to cancel?'
 		];
 
 		$template = self::WIZARD_TEMPLATE;
@@ -2836,24 +2842,37 @@ class testFormHostWizard extends CWebTest {
 		if ($data['step'] === 'success') {
 			$template = self::WIZARD_TEMPLATE_EMPTY;
 		}
-		elseif ($data['step'] === 'success') {
-			$template = self::WIZARD_TEMPLATE_AGENT;
+		elseif ($data['step'] === 'interface') {
+			$template = self::WIZARD_TEMPLATE_SNMP;
 		}
 
-		// Open Host Wizard step after template is selected, and click cancel to see cancellation screen.
+		// Open the Host Wizard step and click Cancel to see the cancellation screen.
 		$dialog = $this->selectWizardStep($data['step'], $template);
-		$dialog->getFooter()->query('button:Cancel')->one()->waitUntilClickable()->click();
+		$footer = $dialog->getFooter();
+		$footer->query('button:Cancel')->one()->waitUntilClickable()->click();
 
 		/*
-		 * Check that Cancel page appears for correct steps. The cancel page shouldn't be displayed on case of welcome,
-		 * template and success steps. The Host Wizard dialog should be closed.
+		 * Check that Cancel page appears for correct steps. The cancel page shouldn't be displayed on welcome and
+		 * template steps - the Host Wizard dialog should be closed instead.
 		 */
 		if (CTestArrayHelper::get($data, 'expected') === TEST_BAD) {
 			$dialog->ensureNotPresent();
 		}
 		else {
-			$dialog_cancel = COverlayDialogElement::find()->waitUntilReady()->one();
-			$this->checkStepLayout($dialog_cancel, $page_layout, ['Yes' => true, 'No' => true]);
+			$this->checkStepLayout($dialog, $page_layout, ['Yes' => true, 'No' => true]);
+
+			// Check the No button first, and check that correct step is displayed.
+			$footer->query('button:No')->one()->click();
+			$this->assertEquals($data['name'], $dialog->query('class:progress-step-current')->waitUntilVisible()->one()
+					->getText()
+			);
+
+			// Click Cancel again.
+			$footer->query('button:Cancel')->one()->waitUntilClickable()->click();
+
+			// Confirm the cancellation and check that the Host Wizard is closed.
+			$footer->query('button:Yes')->one()->waitUntilClickable()->click();
+			$dialog->ensureNotPresent();
 
 			// Check that no new hosts appeared in the database.
 			$this->assertEquals($old_hash, CDBHelper::getHash(self::$hosts_sql));
@@ -2893,7 +2912,6 @@ class testFormHostWizard extends CWebTest {
 				'macro_type' => ZBX_MACRO_TYPE_TEXT,
 				'label' => 'Textbox',
 				'description' => 'Textbox macro',
-				'required' => null,
 				'type' => 'text'
 			],
 			[
@@ -2903,7 +2921,7 @@ class testFormHostWizard extends CWebTest {
 				'macro_type' => ZBX_MACRO_TYPE_TEXT,
 				'label' => 'Textbox - required',
 				'description' => 'Textbox macro required',
-				'required' => 'form-label-asterisk',
+				'required' => true,
 				'type' => 'text'
 			],
 			[
@@ -2913,7 +2931,7 @@ class testFormHostWizard extends CWebTest {
 				'macro_type' => ZBX_MACRO_TYPE_SECRET,
 				'label' => 'Secret macro',
 				'description' => 'Textbox secret macro required',
-				'required' => 'form-label-asterisk',
+				'required' => true,
 				'type' => 'secret'
 			],
 			[
@@ -2922,7 +2940,7 @@ class testFormHostWizard extends CWebTest {
 				'macro_type' => ZBX_MACRO_TYPE_VAULT,
 				'value' => 'test:test',
 				'label' => 'Vault macro',
-				'required' => 'form-label-asterisk',
+				'required' => true,
 				'description' => 'Vault required',
 				'type' => 'text'
 			],
@@ -2933,7 +2951,6 @@ class testFormHostWizard extends CWebTest {
 				'macro_type' => ZBX_MACRO_TYPE_TEXT,
 				'label' => 'Checkbox',
 				'description' => 'Checkbox macro',
-				'required' => null,
 				'type' => 'checkbox'
 			],
 			[
@@ -2945,7 +2962,6 @@ class testFormHostWizard extends CWebTest {
 				'title_0' => 'First option',
 				'title_1' => 'Second option',
 				'label' => 'List',
-				'required' => null,
 				'description' => 'List macro',
 				'type' => 'list'
 			],
@@ -2955,7 +2971,6 @@ class testFormHostWizard extends CWebTest {
 				'value' => '',
 				'macro_type' => ZBX_MACRO_TYPE_TEXT,
 				'label' => 'Regex',
-				'required' => null,
 				'description' => 'Macro with REGEX',
 				'type' => 'text'
 			],
@@ -2966,8 +2981,7 @@ class testFormHostWizard extends CWebTest {
 				'macro_type' => ZBX_MACRO_TYPE_SECRET,
 				'label' => 'Regex for secret macro',
 				'description' => 'Secret macro with REGEX',
-				'type' => 'secret',
-				'required' => null
+				'type' => 'secret'
 			]
 		];
 
@@ -2984,32 +2998,34 @@ class testFormHostWizard extends CWebTest {
 
 		// Check created macros and related layout.
 		foreach ($macros as $parameters) {
+			/*
+			 * For checking the label - div position index is used. In the host wizard form it is not same as the macro
+			 * index, and can be calculated as 2 x Macro index + 1.
+			 */
+			$label_index = 1 + 2 * $parameters['index'];
+
 			// Check labels, macro names, description.
-			$label_index = 1 + 2*$parameters['index'];
-			$this->assertEquals($parameters['label'],
-					$form->query('xpath:.//div/section[2]/div/div/div['.$label_index.']/label')->one()->getText()
-			);
+			$label = $form->query(self::MACRO_SECTION_TWO_XPATH.$label_index.']/label')->one();
+			$this->assertEquals($parameters['label'], $label->getText());
+
 			// Check the presence of required parameter.
-			$this->assertEquals($parameters['required'],
-					$form->query('xpath:.//div/section[2]/div/div/div['.$label_index.']/label')->one()
-					->getAttribute('class')
-			);
+			$this->assertEquals(CTestArrayHelper::get($parameters, 'required', false), $label->hasClass('form-label-asterisk'));
 
 			$this->assertEquals('Macro: '.$parameters['macro'],
-					$form->query('xpath:.//div/section[2]/div/div/div['.($label_index+1).']/div[1]')->one()->getText()
+					$form->query(self::MACRO_SECTION_TWO_XPATH.($label_index + 1).']/div[1]')->one()->getText()
 			);
 			$this->assertEquals($parameters['description'],
-					$form->query('xpath:.//div/section[2]/div/div/div['.($label_index+1).']/div[2]')->one()->getText()
+					$form->query(self::MACRO_SECTION_TWO_XPATH.($label_index + 1).']/div[2]')->one()->getText()
 			);
 
 			// Check values and titles for list macro and other macros.
 			if ($parameters['type'] === 'list') {
-				foreach ([0, 1] as $i) {
-					$this->assertEquals($parameters['value_'.$i],
-							$form->query('id:macros_'.$parameters['index'].'_value_'.$i)->one()->getValue()
+				foreach ([0, 1] as $index) {
+					$this->assertEquals($parameters['value_'.$index],
+							$form->query('id:macros_'.$parameters['index'].'_value_'.$index)->one()->getValue()
 					);
-					$this->assertEquals($parameters['title_'.$i],
-							$form->query('xpath:.//ul[@id="macros__value"]/li['.($i+1).']')->one()->getText()
+					$this->assertEquals($parameters['title_'.$index],
+							$form->query('xpath:.//ul[@id="macros__value"]/li['.($index + 1).']')->one()->getText()
 					);
 				}
 			}
@@ -3217,7 +3233,6 @@ class testFormHostWizard extends CWebTest {
 			// #8 Only mandatory macros filled.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'submit_form' => true,
 					'macros' => [
 						[
@@ -3238,7 +3253,6 @@ class testFormHostWizard extends CWebTest {
 			// #9 All values.
 			[
 				[
-					'expected' => TEST_GOOD,
 					'submit_form' => true,
 					'macros' => [
 						[
@@ -3258,7 +3272,7 @@ class testFormHostWizard extends CWebTest {
 			]
 			// The inline validation of the vault macros should be fixed in DEV-4309.
 			// TODO: uncomment the test case, check that it is working, when DEV-4309 if merged.
-			// #9 Invalid vault macro value.
+			// #10 Invalid vault macro value.
 //			[
 //				[
 //					'expected' => TEST_BAD,
@@ -3300,7 +3314,7 @@ class testFormHostWizard extends CWebTest {
 		}
 
 		// Check inline errors.
-		if ($data['expected'] === TEST_BAD) {
+		if (CTestArrayHelper::get($data, 'expected') === TEST_BAD) {
 			foreach ($data['inline_errors'] as $xpath => $error) {
 				$this->assertEquals($error, $form->query($xpath)->one()->getText());
 			}
@@ -3308,9 +3322,9 @@ class testFormHostWizard extends CWebTest {
 		}
 		// Check that in positive test case - next page is displayed.
 		else {
-			$this->assertEquals('Click Create to complete the setup.', COverlayDialogElement::find()->one()
-					->query('xpath:.//div/section[1]/div/div/p[1]')->one()->getText()
-			);
+			$paragraph = $dialog->query(self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]')->one();
+			$paragraph->waitUntilTextPresent('Click Create to complete the setup.');
+			$this->assertEquals('Click Create to complete the setup.', $paragraph->getText());
 		}
 	}
 
@@ -3319,8 +3333,8 @@ class testFormHostWizard extends CWebTest {
 			self::COMPLETED_STEP_XPATH.'[1]' => "Select a template:\n".self::WIZARD_TEMPLATE_EMPTY,
 			self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\nTEST (new)",
 			'class:progress-step-current' => 'Configure host',
-			'xpath:.//div/section[1]/div/div/h1' => 'Configure host',
-			'xpath:.//div/section[1]/div/div/p[1]' => 'Click Create to complete the setup.'
+			'tag:h1' => 'Configure host',
+			self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]' => 'Click Create to complete the setup.'
 		];
 
 		$dialog = $this->selectWizardStep('success', self::WIZARD_TEMPLATE_EMPTY);
@@ -3333,8 +3347,8 @@ class testFormHostWizard extends CWebTest {
 			self::COMPLETED_STEP_XPATH.'[1]' => "Select a template:\n".self::WIZARD_TEMPLATE_EMPTY,
 			self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\n".$host,
 			self::COMPLETED_STEP_XPATH.'[3]' => 'Configure host',
-			'xpath:.//div/section[1]/div/div/h1' => 'Configuration complete',
-			'xpath:.//div/section[1]/div/div/p[1]' => 'Click Finish to navigate to the Latest data section'.
+			'tag:h1' => 'Configuration complete',
+			self::FIRST_PARAGRAPH_SECTION_XPATH => 'Click Finish to navigate to the Latest data section'.
 				' and view the most recent data for your host ('.$host.').'
 		];
 
@@ -3343,14 +3357,14 @@ class testFormHostWizard extends CWebTest {
 
 		// Create the host and wait for the last step.
 		$footer->query('button:Create')->one()->click();
-		$dialog->query('xpath:.//h1[text()="Configuration complete"]')->waitUntilVisible();
+		$dialog->query('tag:h1')->one()->waitUntilTextPresent('Configuration complete');
 		$this->assertMessage(TEST_GOOD, 'Host added successfully');
 
 		// It is not possible to return or cancel after the host is created.
 		$this->checkStepLayout($dialog, $data, ['Cancel' => false, 'Back' => false, 'Finish' => true]);
 
 		// Check that no step is marked as current anymore.
-		$this->assertFalse($dialog->query('xpath:.//div[@class="progress-step progress-step-current"]')->exists());
+		$this->assertFalse($dialog->query('class:progress-step-current')->one(false)->isValid());
 
 		// Check that host is created and linked to the selected template.
 		$hostid = CDBHelper::getValue('SELECT hostid FROM hosts WHERE host='.zbx_dbstr($host));
@@ -3399,7 +3413,7 @@ class testFormHostWizard extends CWebTest {
 		}
 
 		// Move focus out of the last filled field to trigger the inline validation.
-		$dialog->query('tag:h1')->one()->click();
+		$this->page->removeFocus();
 
 		/*
 		 * Inline validation of an invalid value disables the Next button, so the form is submitted only
@@ -3418,22 +3432,19 @@ class testFormHostWizard extends CWebTest {
 			$this->assertInlineError($dialog->asForm(), $data['inline_errors']);
 
 			// Check that there are no other inline errors.
-			$this->assertEquals(count($data['inline_errors']), $dialog->query('xpath:.//span[@class="error"]')->all()
-					->count()
-			);
+			$this->assertEquals(count($data['inline_errors']), $dialog->query('xpath:.//span[@class="error"]')->all()->count());
 			$this->assertFalse($dialog->getFooter()->query('button:Next')->one()->isClickable());
 		}
 		// Check that in positive test case - next page is displayed.
 		else {
 			$current_step = $dialog->query('class:progress-step-current')->one();
-			$current_step->waitUntilTextNotPresent('Add host interface');
-			$this->assertEquals('Configure host', $current_step->getText());
+			$current_step->waitUntilTextPresent('Configure host');
 			$this->assertFalse($this->page->isAlertPresent());
 
 			// Return to the interface step and check that the entered values are displayed as plain text.
 			if (array_key_exists('check_back', $data)) {
 				$dialog->getFooter()->query('button:Back')->one()->click();
-				$dialog->query('class:progress-step-current')->one()->waitUntilTextPresent('Add host interface');
+				$current_step->waitUntilTextPresent('Add host interface');
 				$this->assertFalse($this->page->isAlertPresent());
 
 				foreach ($data['fields'] as $field => $value) {
@@ -3446,9 +3457,9 @@ class testFormHostWizard extends CWebTest {
 	/**
 	 * Check texts on the current Host Wizard step, footer buttons and close button.
 	 *
-	 * @param CElement $dialog     Host Wizard dialog
-	 * @param array    $texts      selector => expected text
-	 * @param array    $buttons    button label => true if button is clickable, false if hidden or disabled
+	 * @param COverlayDialogElement		$dialog		Host Wizard dialog
+	 * @param array						$texts      selector => expected text
+	 * @param array						$buttons	button label => true if button is clickable, false if hidden or disabled
 	 */
 	protected function checkStepLayout($dialog, $texts, $buttons = ['Cancel' => true, 'Back' => true, 'Next' => true]) {
 		foreach ($texts as $selector => $text) {
@@ -3465,11 +3476,11 @@ class testFormHostWizard extends CWebTest {
 	/**
 	 * Open Host Wizard, proceed to specific step and return COverlayDialog element.
 	 *
-	 * @param string $step    welcome, template, host, host_group, install_agent, interface, configure, macros, success
-	 * @param string $template    name of the template to select
-	 * @param string $host    name of the host
-	 * @param string $host_group    name of the host group
-	 * @param boolean $agent    true, if "Install Zabbix agent" step should be skipped (agent templates)
+	 * @param string	$step		welcome, template, host, host_group, install_agent, interface, configure, macros, success
+	 * @param string	$template	name of the template to select
+	 * @param string	$host		name of the host
+	 * @param string	$host_group	name of the host group
+	 * @param boolean	$agent		true, if "Install Zabbix agent" step should be skipped (agent templates)
 	 *
 	 * @return COverlayDialogElement
 	 */
@@ -3483,7 +3494,8 @@ class testFormHostWizard extends CWebTest {
 			return $dialog;
 		}
 
-		$dialog->getFooter()->query('button:Next')->one()->click();
+		$next_button = $dialog->getFooter()->query('button:Next')->one();
+		$next_button->click();
 
 		/*
 		 * Select the template and proceed to "Create or select a host" step.
@@ -3495,42 +3507,48 @@ class testFormHostWizard extends CWebTest {
 
 			// Search also matches template tags, so select the template card by its exact name.
 			$form->query('xpath:.//label[@title='.CXPathHelper::escapeQuotes($template).']')->one()->click();
-			$dialog->getFooter()->query('button:Next')->one()->click();
+			$next_button->click();
 		}
+
+		$current_step = $dialog->query('class:progress-step-current')->one();
 
 		// Fill only host name to check the host group field state for a new host.
 		if ($step === 'host_group') {
 			$form->query('xpath:.//div[@id="host"]/..')->asMultiselect()->one()->fill($host);
 
 			// Wait for progress step to be updated with the host name.
-			$dialog->query('xpath:..//div[@class="progress-step progress-step-current"]')
-				->one()->waitUntilTextPresent($host);
+			$current_step->waitUntilTextPresent($host);
 		}
 
 		if (in_array($step, ['install_agent', 'interface', 'configure', 'macros', 'success'])) {
 			$form->query('xpath:.//div[@id="host"]/..')->asMultiselect()->one()->fill($host);
 			$form->query('xpath:.//div[@id="groups_"]/..')->asMultiselect()->one()->fill($host_group);
-			$dialog->getFooter()->query('button:Next')->one()->click();
+			$next_button->click();
 
 			// Wait for step to change to stabilize the test.
-			$dialog->query('xpath:.//div[@class="progress-step progress-step-current"]')
-				->one()->waitUntilTextNotPresent('Create or select a host');
+			$current_step->waitUntilTextNotPresent('Create or select a host');
 		}
 
 		if ($agent === true) {
-			$dialog->getFooter()->query('button:Next')->one()->click();
+			$next_button->click();
 
 			// Wait for step to change to stabilize the test.
-			$dialog->query('xpath:.//div[@class="progress-step progress-step-current"]')
-				->one()->waitUntilTextNotPresent('Install Zabbix agent');
+			$current_step->waitUntilTextNotPresent('Install Zabbix agent');
 		}
 
 		if ($step === 'macros' || $step === 'success') {
-			$dialog->getFooter()->query('button:Next')->one()->click();
+			$next_button->click();
+
+			// Wait for the macros page to be displayed before proceeding.
+			$dialog->query('tag:h1')->one()->waitUntilTextPresent('Configure host(2/2)');
 		}
 
 		if ($step === 'success') {
-			$dialog->getFooter()->query('button:Next')->one()->click();
+			$next_button->click();
+
+			// Wait for the final configuration page to be displayed.
+			$dialog->query(self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]')->one()
+					->waitUntilTextPresent('Click Create to complete the setup.');
 		}
 
 		return $dialog;
