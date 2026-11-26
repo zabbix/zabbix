@@ -2486,6 +2486,8 @@ abstract class testFormMacros extends CLegacyWebTest {
 		$this->assertInlineError($form, $hashicorp['inline_error']);
 
 		COverlayDialogElement::find()->one()->close();
+		// Closing a form opened by direct URL redirects to the list page, wait for it before opening other page.
+		$this->page->waitUntilReady();
 
 		// Change Vault in settings to correct one.
 		$this->page->open('zabbix.php?action=miscconfig.edit')->waitUntilReady();
@@ -2597,7 +2599,7 @@ abstract class testFormMacros extends CLegacyWebTest {
 		$this->assertEquals($name, $name_column->query('tag:a')->one()->getText());
 
 		$this->assertEquals($key, (strpos($url, 'latest')
-				? $name_column->query('xpath://span[@class="green"]')->one()->getText()
+				? $name_column->query('xpath:.//div[contains(@class, "green")]')->one()->getText()
 				: $table->findRow('Name', $name)->getColumn('Key')->getText()
 		));
 	}

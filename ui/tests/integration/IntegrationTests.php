@@ -34,6 +34,7 @@ require_once dirname(__FILE__).'/testServiceRoles.php';
 require_once dirname(__FILE__).'/testMacros.php';
 require_once dirname(__FILE__).'/testExpressionTriggerMacros.php';
 require_once dirname(__FILE__).'/testAgentItems.php';
+require_once dirname(__FILE__).'/testVfsDevGet.php';
 require_once dirname(__FILE__).'/testVfsFsGet.php';
 require_once dirname(__FILE__).'/testScriptItems.php';
 require_once dirname(__FILE__).'/testItemRate.php';
@@ -54,6 +55,7 @@ require_once dirname(__FILE__).'/testAutoregistrationPSK.php';
 require_once dirname(__FILE__).'/testAutoregistrationHostMetaDataItem.php';
 require_once dirname(__FILE__).'/testHistoryGet.php';
 require_once dirname(__FILE__).'/testAutoregistrationProxyGroup.php';
+require_once dirname(__FILE__).'/testProxyGroupHostReassign.php';
 require_once dirname(__FILE__).'/testHistoryPush.php';
 require_once dirname(__FILE__).'/testWebScenarioDynamicVariables.php';
 require_once dirname(__FILE__).'/testItemTimeouts.php';
@@ -86,8 +88,10 @@ require_once dirname(__FILE__).'/testLLDTelemetrySyncAtScaleJsonPathTrigger.php'
 require_once dirname(__FILE__).'/testHousekeepingConfSync.php';
 require_once dirname(__FILE__).'/testBridgeAdapter.php';
 require_once dirname(__FILE__).'/testTelnetChecks.php';
+/*require_once dirname(__FILE__).'/testSnmpEngineIdCache.php';*/
 require_once dirname(__FILE__).'/testHashicorpVault.php';
 require_once dirname(__FILE__).'/testScheduledReports.php';
+require_once dirname(__FILE__).'/testInternalJavaItem.php';
 require_once dirname(__FILE__).'/testReportTest.php';
 /* require_once dirname(__FILE__).'/testTelemetryQueryItems.php'; */
 require_once dirname(__FILE__).'/testTelemetryQueryItemsWithProxyInput.php';
@@ -107,6 +111,7 @@ class IntegrationTests {
 		$suite->addTestSuite('testAutoregistrationPSK');
 		$suite->addTestSuite('testAutoregistrationHostMetaDataItem');
 		$suite->addTestSuite('testAutoregistrationProxyGroup');
+		$suite->addTestSuite('testProxyGroupHostReassign');
 		$suite->addTestSuite('testDataCollection');
 		$suite->addTestSuite('testEncryptionDataCollection');
 		$suite->addTestSuite('testBinaryAndJSONValueTypesDataCollection');
@@ -115,6 +120,7 @@ class IntegrationTests {
 		$suite->addTestSuite('testGoAgentDataCollection');
 		$suite->addTestSuite('testItemState');
 		$suite->addTestSuite('testVfsFsGet');
+		$suite->addTestSuite('testVfsDevGet');
 		$suite->addTestSuite('testValuemaps');
 		$suite->addTestSuite('testTriggerLinking');
 		$suite->addTestSuite('testTagInheritance');
@@ -164,8 +170,10 @@ class IntegrationTests {
 		$suite->addTestSuite('testWebScenarioDynamicVariables');
 		$suite->addTestSuite('testBridgeAdapter');
 		$suite->addTestSuite('testTelnetChecks');
+		/*$suite->addTestSuite('testSnmpEngineIdCache');*/
 		$suite->addTestSuite('testHashicorpVault');
 		$suite->addTestSuite('testScheduledReports');
+		$suite->addTestSuite('testInternalJavaItem');
 		$suite->addTestSuite('testReportTest');
 		$suite->addTestSuite('testTriggerCEP');
 		$suite->addTestSuite('testTriggerCEPRestart');
