@@ -59,6 +59,16 @@ class testFormHostWizard extends CWebTest {
 	const TEMPLATE_SUBCLASS_1 = 'Template subclass 1';
 	const TEMPLATE_SUBCLASS_2 = 'Template subclass 2';
 	const TEMPLATE_SPACES = 'Name   with  spaces';
+	const COMPLETED_STEP_XPATH = 'xpath:.//div[@class="progress-step progress-step-complete"]';
+	const FIRST_PARAGRAPH_XPATH = 'xpath:.//p[1]';
+	const SECOND_PARAGRAPH_XPATH = 'xpath:.//p[2]';
+	const FIRST_PARAGRAPH_SECTION_XPATH = 'xpath:.//div/section[1]//p';
+	const PROGRESS_STEP_XPATH = 'xpath:.//div[@class="progress-step"]';
+	const SNMP_MAX_REPETITIONS_XPATH = 'xpath:.//label[@for="interfaces_0_details_max_repetitions"]/button';
+	const SNMP_RETRIES_XPATH = 'xpath:.//label[@for="interfaces_0_details_retries"]/button';
+	const DESCRIPTION_MARKDOWN_XPATH = 'xpath:.//div[@class="form-description markdown"]/';
+
+	protected static $hosts_sql = 'SELECT hostid FROM hosts WHERE status IN (0, 1);';
 
 	public function prepareWizardTemplate() {
 		CDataHelper::call('template.create', [
@@ -460,9 +470,9 @@ class testFormHostWizard extends CWebTest {
 	public function testFormHostWizard_WelcomeLayout() {
 		$data = [
 			'tag:h1' => 'Welcome to the Host Wizard',
-			'xpath:.//p[1]' => 'The Host Wizard will help you set up your monitoring target'.
+			self::FIRST_PARAGRAPH_XPATH => 'The Host Wizard will help you set up your monitoring target'.
 				' (device, application, service, etc.) in Zabbix.',
-			'xpath:.//p[2]' => 'You can always access Host Wizard from Data collection > Hosts.',
+			self::SECOND_PARAGRAPH_XPATH => 'You can always access Host Wizard from Data collection > Hosts.',
 			'tag:label' => 'Do not show welcome screen'
 		];
 
@@ -476,10 +486,10 @@ class testFormHostWizard extends CWebTest {
 	public function testFormHostWizard_TemplateLayout() {
 		$data = [
 			'class:progress-step-current' => 'Select a template',
-			'xpath:.//div[@class="progress-step"]' => 'Create or select a host',
+			self::PROGRESS_STEP_XPATH => 'Create or select a host',
 			'class:progress-step-disabled' => 'A few more steps',
-			'xpath:.//div/section[1]//h1' => 'Select a template',
-			'xpath:.//div/section[1]//p' => 'A template is a set of predefined configurations (metrics to be'.
+			'tag:h1' => 'Select a template',
+			self::FIRST_PARAGRAPH_SECTION_XPATH => 'A template is a set of predefined configurations (metrics to be'.
 				' collected, conditions for generating alerts, etc.) designed for your monitoring target.',
 			'xpath:.//div[@class="form-fields-hint"]' => 'Type a keyword to search for templates.',
 			'class:form-fields-hint' => 'Type a keyword to search for templates.'
@@ -499,9 +509,7 @@ class testFormHostWizard extends CWebTest {
 		];
 
 		foreach ($attribute as $name => $value) {
-			$this->assertEquals($value, $dialog->query('xpath:.//input[@id="template_search_query"]')
-					->one()->getAttribute($name)
-			);
+			$this->assertEquals($value, $dialog->query('id:template_search_query')->one()->getAttribute($name));
 		}
 
 		// Check radio buttons.
@@ -824,7 +832,7 @@ class testFormHostWizard extends CWebTest {
 
 			/*
 			 * Check that only expected templates are displayed. Templates are sorted by name in the database,
-			 * and the order of names with special characters depends on the database collation.
+			 * and the order of names with special characters depends on the database.
 			 */
 			$this->assertEqualsCanonicalizing($data['templates'],
 					$form->query('class:radio-card-label')->all()->asText()
@@ -874,9 +882,9 @@ class testFormHostWizard extends CWebTest {
 			'class:progress-step-current' => $data['progress'],
 			'class:progress-step-disabled' => 'A few more steps',
 			'tag:h1' => 'Create or select a host',
-			'xpath:.//p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE.') must be'.
+			self::FIRST_PARAGRAPH_XPATH => 'The template you selected ('.self::WIZARD_TEMPLATE.') must be'.
 				' linked to a host - an entity in Zabbix that represents your monitoring target.',
-			'xpath:.//p[2]' => 'Hosts are organized into host groups for easier management and access control.',
+			self::SECOND_PARAGRAPH_XPATH => 'Hosts are organized into host groups for easier management and access control.',
 			'class:form-label-asterisk' => 'Host name',
 			'xpath:(.//label)[2]' => 'Host groups',
 			'xpath:(.//div[@class="form-fields-hint"])[1]' => 'Start typing or click Select to choose'.
@@ -1106,7 +1114,7 @@ class testFormHostWizard extends CWebTest {
 		}
 		else {
 			// Move focus out of the last filled field to trigger the inline validation.
-			$dialog->query('xpath:.//div/section[1]/div/div/h1')->one()->click();
+			$dialog->query('tag:h1')->one()->click();
 		}
 
 		// Check inline errors.
@@ -1119,7 +1127,7 @@ class testFormHostWizard extends CWebTest {
 		}
 		// Check that in positive test case - next page is displayed with the host name in the progress.
 		else {
-			$current_step = $dialog->query('xpath:..//div[@class="progress-step progress-step-current"]')->one();
+			$current_step = $dialog->query('class:progress-step-current')->one();
 			$current_step->waitUntilTextNotPresent('Create or select a host');
 			$this->assertEquals('Configure host', $current_step->getText());
 			$this->assertEquals("Create or select a host:\n".$data['host'].
@@ -1214,20 +1222,20 @@ class testFormHostWizard extends CWebTest {
 	 */
 	public function testFormHostWizard_InstallAgentLayout($data) {
 		$page_data = [
-			'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n".self::WIZARD_TEMPLATE_AGENT,
-			'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
+			self::COMPLETED_STEP_XPATH.'[1]' => "Select a template:\n".self::WIZARD_TEMPLATE_AGENT,
+			self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\nTEST (new)",
 			'class:progress-step-current' => 'Install Zabbix agent',
 			'tag:h1' => 'Install Zabbix agent',
-			'xpath:.//div/section[1]//p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_AGENT.')'.
+			self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_AGENT.')'.
 				' requires Zabbix agent to be installed and running on your monitoring target.',
-			'xpath:.//div/section[1]//p[2]' => 'Skip OS selection if you already have Zabbix agent installed.'
+			self::FIRST_PARAGRAPH_SECTION_XPATH.'[2]' => 'Skip OS selection if you already have Zabbix agent installed.'
 		];
 
 		$dialog = $this->selectWizardStep('install_agent', self::WIZARD_TEMPLATE_AGENT);
 		$this->checkStepLayout($dialog, $page_data);
 
 		$this->assertEquals(['Add host interface', 'Configure host'],
-				$dialog->query('xpath:.//div[@class="progress-step"]')->all()->asText()
+				$dialog->query(self::PROGRESS_STEP_XPATH)->all()->asText()
 		);
 
 		// Check server address field and its description.
@@ -1291,11 +1299,10 @@ class testFormHostWizard extends CWebTest {
 		);
 		$this->assertTrue($dialog->query('xpath:.//input[@name="monitoring_os" and @value="linux"]')->one()->isSelected());
 
-		$dialog->query('xpath:.//z-textarea-flexible[@id="agent_script_server_host"]/textarea')->one()
-				->fill('192.0.2.1:10051');
+		$dialog->query('xpath:.//z-textarea-flexible[@id="agent_script_server_host"]/textarea')->one()->fill('192.0.2.1:10051');
 
 		$dialog->query('xpath:.//label[text()='.CXPathHelper::escapeQuotes($data['os']).
-			' and .//input[@name="monitoring_os"]]'
+				' and .//input[@name="monitoring_os"]]'
 		)->one()->click();
 
 		// Distribution selection is displayed only for Windows.
@@ -1309,7 +1316,7 @@ class testFormHostWizard extends CWebTest {
 			$this->assertTrue($distribution->query('xpath:.//input[@value="windows-new"]')->one()->isSelected());
 
 			$distribution->query('xpath:.//label[text()='.CXPathHelper::escapeQuotes($data['distribution']).']')
-				->one()->click();
+					->one()->click();
 		}
 		else {
 			$this->assertFalse($distribution->isVisible());
@@ -1352,17 +1359,15 @@ class testFormHostWizard extends CWebTest {
 				[
 					'template' => self::WIZARD_TEMPLATE_SNMP,
 					'page_data' => [
-						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
-							.self::WIZARD_TEMPLATE_SNMP,
-						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
-							"\nTEST (new)",
+						self::COMPLETED_STEP_XPATH.'[1]' => "Select a template:\n".self::WIZARD_TEMPLATE_SNMP,
+						self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\nTEST (new)",
 						'class:progress-step-current' => 'Add host interface',
-						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//p[1]' => 'The template you selected ('.
+						self::PROGRESS_STEP_XPATH => 'Configure host',
+						self::FIRST_PARAGRAPH_XPATH => 'The template you selected ('.
 							self::WIZARD_TEMPLATE_SNMP.')'.
 							' requires the Simple Network Management Protocol (SNMP) interface to be added'.
 							' to the host (TEST).',
-						'xpath:.//p[2]' => 'Note: SNMP must be configured and enabled on your monitoring target.',
+						self::SECOND_PARAGRAPH_XPATH => 'Note: SNMP must be configured and enabled on your monitoring target.',
 						'class:column-full' => 'Enter the IP/DNS address, port, and authentication details of your'.
 							' SNMP-enabled monitoring target.'
 					],
@@ -1382,13 +1387,13 @@ class testFormHostWizard extends CWebTest {
 						'id:interfaces_0_details_max_repetitions' => [
 							'maxlength' => 255
 						],
-						'xpath:.//label[@for="interfaces_0_details_max_repetitions"]/button' => [
+						self::SNMP_MAX_REPETITIONS_XPATH => [
 							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
 						],
 						'id:interfaces_0_details_retries' => [
 							'maxlength' => 255
 						],
-						'xpath:.//label[@for="interfaces_0_details_retries"]/button' => [
+						self::SNMP_RETRIES_XPATH => [
 							'data-hintbox-html' => 'Maximum number of retries after a timeout for walk[]/get[] items.'.
 								' For walk[], retries are shared across the entire walk. 0 disables retries.'
 						]
@@ -1413,17 +1418,15 @@ class testFormHostWizard extends CWebTest {
 					'template' => self::WIZARD_TEMPLATE_SNMP,
 					'snmp_switch' => 'SNMPv1',
 					'page_data' => [
-						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
-							.self::WIZARD_TEMPLATE_SNMP,
-						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
-							"\nTEST (new)",
+						self::COMPLETED_STEP_XPATH.'[1]' => "Select a template:\n".self::WIZARD_TEMPLATE_SNMP,
+						self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\nTEST (new)",
 						'class:progress-step-current' => 'Add host interface',
-						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//p[1]' => 'The template you selected ('.
+						self::PROGRESS_STEP_XPATH => 'Configure host',
+						self::FIRST_PARAGRAPH_XPATH => 'The template you selected ('.
 							self::WIZARD_TEMPLATE_SNMP.')'.
 							' requires the Simple Network Management Protocol (SNMP) interface to be added'.
 							' to the host (TEST).',
-						'xpath:.//p[2]' => 'Note: SNMP must be configured and enabled on your monitoring target.',
+						self::SECOND_PARAGRAPH_XPATH => 'Note: SNMP must be configured and enabled on your monitoring target.',
 						'class:column-full' => 'Enter the IP/DNS address, port, and authentication details of your'.
 							' SNMP-enabled monitoring target.'
 					],
@@ -1443,13 +1446,13 @@ class testFormHostWizard extends CWebTest {
 						'id:interfaces_0_details_max_repetitions' => [
 							'maxlength' => 255
 						],
-						'xpath:.//label[@for="interfaces_0_details_max_repetitions"]/button' => [
+						self::SNMP_MAX_REPETITIONS_XPATH => [
 							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
 						],
 						'id:interfaces_0_details_retries' => [
 							'maxlength' => 255
 						],
-						'xpath:.//label[@for="interfaces_0_details_retries"]/button' => [
+						self::SNMP_RETRIES_XPATH => [
 							'data-hintbox-html' => 'Maximum number of retries after a timeout for walk[]/get[] items.'.
 								' For walk[], retries are shared across the entire walk. 0 disables retries.'
 						]
@@ -1461,7 +1464,7 @@ class testFormHostWizard extends CWebTest {
 						]
 					],
 					'dropdowns' => [
-						'xpath:.//z-select[@name="interfaces[0][details][version]"]' => [
+						'name:interfaces[0][details][version]' => [
 							'options' => ['SNMPv1', 'SNMPv2', 'SNMPv3'],
 							'value' => 'SNMPv1'
 						]
@@ -1474,17 +1477,15 @@ class testFormHostWizard extends CWebTest {
 					'template' => self::WIZARD_TEMPLATE_SNMP,
 					'snmp_switch' => 'SNMPv3',
 					'page_data' => [
-						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
-							.self::WIZARD_TEMPLATE_SNMP,
-						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
-							"\nTEST (new)",
+						self::COMPLETED_STEP_XPATH.'[1]' => "Select a template:\n".self::WIZARD_TEMPLATE_SNMP,
+						self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\nTEST (new)",
 						'class:progress-step-current' => 'Add host interface',
-						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//p[1]' => 'The template you selected ('.
+						self::PROGRESS_STEP_XPATH => 'Configure host',
+						self::FIRST_PARAGRAPH_XPATH => 'The template you selected ('.
 							self::WIZARD_TEMPLATE_SNMP.')'.
 							' requires the Simple Network Management Protocol (SNMP) interface to be added'.
 							' to the host (TEST).',
-						'xpath:.//p[2]' => 'Note: SNMP must be configured and enabled on your monitoring target.',
+						self::SECOND_PARAGRAPH_XPATH => 'Note: SNMP must be configured and enabled on your monitoring target.',
 						'class:column-full' => 'Enter the IP/DNS address, port, and authentication details of your'.
 							' SNMP-enabled monitoring target.'
 					],
@@ -1504,13 +1505,13 @@ class testFormHostWizard extends CWebTest {
 						'id:interfaces_0_details_max_repetitions' => [
 							'maxlength' => 255
 						],
-						'xpath:.//label[@for="interfaces_0_details_max_repetitions"]/button' => [
+						self::SNMP_MAX_REPETITIONS_XPATH => [
 							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
 						],
 						'id:interfaces_0_details_retries' => [
 							'maxlength' => 255
 						],
-						'xpath:.//label[@for="interfaces_0_details_retries"]/button' => [
+						self::SNMP_RETRIES_XPATH => [
 							'data-hintbox-html' => 'Maximum number of retries after a timeout for walk[]/get[] items.'.
 								' For walk[], retries are shared across the entire walk. 0 disables retries.'
 						],
@@ -1528,11 +1529,11 @@ class testFormHostWizard extends CWebTest {
 						]
 					],
 					'dropdowns' => [
-						'xpath:.//z-select[@name="interfaces[0][details][version]"]' => [
+						'name:interfaces[0][details][version]' => [
 							'options' => ['SNMPv1', 'SNMPv2', 'SNMPv3'],
 							'value' => 'SNMPv3'
 						],
-						'xpath:.//z-select[@name="interfaces[0][details][securitylevel]"]' => [
+						'name:interfaces[0][details][securitylevel]' => [
 							'options' => ['noAuthNoPriv', 'authNoPriv', 'authPriv'],
 							'value' => 'noAuthNoPriv'
 						]
@@ -1546,17 +1547,15 @@ class testFormHostWizard extends CWebTest {
 					'snmp_switch' => 'SNMPv3',
 					'security_switch' => 'authNoPriv',
 					'page_data' => [
-						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
-							.self::WIZARD_TEMPLATE_SNMP,
-						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
-							"\nTEST (new)",
+						self::COMPLETED_STEP_XPATH.'[1]' => "Select a template:\n".self::WIZARD_TEMPLATE_SNMP,
+						self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\nTEST (new)",
 						'class:progress-step-current' => 'Add host interface',
-						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//p[1]' => 'The template you selected ('.
+						self::PROGRESS_STEP_XPATH => 'Configure host',
+						self::FIRST_PARAGRAPH_XPATH => 'The template you selected ('.
 							self::WIZARD_TEMPLATE_SNMP.')'.
 							' requires the Simple Network Management Protocol (SNMP) interface to be added'.
 							' to the host (TEST).',
-						'xpath:.//p[2]' => 'Note: SNMP must be configured and enabled on your monitoring target.',
+						self::SECOND_PARAGRAPH_XPATH => 'Note: SNMP must be configured and enabled on your monitoring target.',
 						'class:column-full' => 'Enter the IP/DNS address, port, and authentication details of your'.
 							' SNMP-enabled monitoring target.'
 					],
@@ -1576,13 +1575,13 @@ class testFormHostWizard extends CWebTest {
 						'id:interfaces_0_details_max_repetitions' => [
 							'maxlength' => 255
 						],
-						'xpath:.//label[@for="interfaces_0_details_max_repetitions"]/button' => [
+						self::SNMP_MAX_REPETITIONS_XPATH => [
 							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
 						],
 						'id:interfaces_0_details_retries' => [
 							'maxlength' => 255
 						],
-						'xpath:.//label[@for="interfaces_0_details_retries"]/button' => [
+						self::SNMP_RETRIES_XPATH => [
 							'data-hintbox-html' => 'Maximum number of retries after a timeout for walk[]/get[] items.'.
 								' For walk[], retries are shared across the entire walk. 0 disables retries.'
 						],
@@ -1603,15 +1602,15 @@ class testFormHostWizard extends CWebTest {
 						]
 					],
 					'dropdowns' => [
-						'xpath:.//z-select[@name="interfaces[0][details][version]"]' => [
+						'name:interfaces[0][details][version]' => [
 							'options' => ['SNMPv1', 'SNMPv2', 'SNMPv3'],
 							'value' => 'SNMPv3'
 						],
-						'xpath:.//z-select[@name="interfaces[0][details][securitylevel]"]' => [
+						'name:interfaces[0][details][securitylevel]' => [
 							'options' => ['noAuthNoPriv', 'authNoPriv', 'authPriv'],
 							'value' => 'authNoPriv'
 						],
-						'xpath:.//z-select[@name="interfaces[0][details][authprotocol]"]' => [
+						'name:interfaces[0][details][authprotocol]' => [
 							'options' => ['MD5', 'SHA1', 'SHA224', 'SHA256', 'SHA384', 'SHA512'],
 							'value' => 'MD5'
 						]
@@ -1625,17 +1624,15 @@ class testFormHostWizard extends CWebTest {
 					'snmp_switch' => 'SNMPv3',
 					'security_switch' => 'authPriv',
 					'page_data' => [
-						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
-							.self::WIZARD_TEMPLATE_SNMP,
-						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
-							"\nTEST (new)",
+						self::COMPLETED_STEP_XPATH.'[1]' => "Select a template:\n".self::WIZARD_TEMPLATE_SNMP,
+						self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\nTEST (new)",
 						'class:progress-step-current' => 'Add host interface',
-						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//p[1]' => 'The template you selected ('.
+						self::PROGRESS_STEP_XPATH => 'Configure host',
+						self::FIRST_PARAGRAPH_XPATH => 'The template you selected ('.
 							self::WIZARD_TEMPLATE_SNMP.')'.
 							' requires the Simple Network Management Protocol (SNMP) interface to be added'.
 							' to the host (TEST).',
-						'xpath:.//p[2]' => 'Note: SNMP must be configured and enabled on your monitoring target.',
+						self::SECOND_PARAGRAPH_XPATH => 'Note: SNMP must be configured and enabled on your monitoring target.',
 						'class:column-full' => 'Enter the IP/DNS address, port, and authentication details of your'.
 							' SNMP-enabled monitoring target.'
 					],
@@ -1655,13 +1652,13 @@ class testFormHostWizard extends CWebTest {
 						'id:interfaces_0_details_max_repetitions' => [
 							'maxlength' => 255
 						],
-						'xpath:.//label[@for="interfaces_0_details_max_repetitions"]/button' => [
+						self::SNMP_MAX_REPETITIONS_XPATH => [
 							'data-hintbox-html' => 'Max repetition count is applicable to walk only.'
 						],
 						'id:interfaces_0_details_retries' => [
 							'maxlength' => 255
 						],
-						'xpath:.//label[@for="interfaces_0_details_retries"]/button' => [
+						self::SNMP_RETRIES_XPATH => [
 							'data-hintbox-html' => 'Maximum number of retries after a timeout for walk[]/get[] items.'.
 								' For walk[], retries are shared across the entire walk. 0 disables retries.'
 						],
@@ -1685,19 +1682,19 @@ class testFormHostWizard extends CWebTest {
 						]
 					],
 					'dropdowns' => [
-						'xpath:.//z-select[@name="interfaces[0][details][version]"]' => [
+						'name:interfaces[0][details][version]' => [
 							'options' => ['SNMPv1', 'SNMPv2', 'SNMPv3'],
 							'value' => 'SNMPv3'
 						],
-						'xpath:.//z-select[@name="interfaces[0][details][securitylevel]"]' => [
+						'name:interfaces[0][details][securitylevel]' => [
 							'options' => ['noAuthNoPriv', 'authNoPriv', 'authPriv'],
 							'value' => 'authPriv'
 						],
-						'xpath:.//z-select[@name="interfaces[0][details][authprotocol]"]' => [
+						'name:interfaces[0][details][authprotocol]' => [
 							'options' => ['MD5', 'SHA1', 'SHA224', 'SHA256', 'SHA384', 'SHA512'],
 							'value' => 'MD5'
 						],
-						'xpath:.//z-select[@name="interfaces[0][details][privprotocol]"]' => [
+						'name:interfaces[0][details][privprotocol]' => [
 							'options' => ['DES', 'AES128', 'AES192', 'AES256', 'AES192C', 'AES256C'],
 							'value' => 'DES'
 						]
@@ -1709,22 +1706,20 @@ class testFormHostWizard extends CWebTest {
 				[
 					'template' => self::WIZARD_TEMPLATE_IPMI,
 					'page_data' => [
-						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
-							.self::WIZARD_TEMPLATE_IPMI,
-						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
-							"\nTEST (new)",
+						self::COMPLETED_STEP_XPATH.'[1]' => "Select a template:\n".self::WIZARD_TEMPLATE_IPMI,
+						self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\nTEST (new)",
 						'class:progress-step-current' => 'Add host interface',
-						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//div/section[1]//p[1]' => 'The template you selected ('.
+						self::PROGRESS_STEP_XPATH => 'Configure host',
+						self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]' => 'The template you selected ('.
 							self::WIZARD_TEMPLATE_IPMI.')'.
 							' requires the Intelligent Platform Management Interface (IPMI) to be added'.
 							' to the host (TEST).',
-						'xpath:.//div/section[1]//p[2]' => 'Note: IPMI must be configured and enabled on your monitoring target.',
+						self::FIRST_PARAGRAPH_SECTION_XPATH.'[2]' => 'Note: IPMI must be configured and enabled on your monitoring target.',
 						'class:column-full' => 'Enter the IP/DNS address and port of your IPMI-enabled monitoring target.',
-						'xpath:.//div[@class="form-description markdown"]/h4' => 'Enable IPMI checks on Zabbix server',
-						'xpath:.//div[@class="form-description markdown"]/p[1]' => 'In the Zabbix server configuration'.
+						self::DESCRIPTION_MARKDOWN_XPATH.'h4' => 'Enable IPMI checks on Zabbix server',
+						self::DESCRIPTION_MARKDOWN_XPATH.'p[1]' => 'In the Zabbix server configuration'.
 							' file (zabbix_server.conf), set the StartIPMIPollers parameter to a non-zero value.',
-						'xpath:.//div[@class="form-description markdown"]/p[2]' => 'For more details, see IPMI checks'
+						self::DESCRIPTION_MARKDOWN_XPATH.'p[2]' => 'For more details, see IPMI checks'
 					],
 					'links' => [
 						'IPMI checks' => 'https://www.zabbix.com/documentation/8.2/en/'.
@@ -1747,11 +1742,11 @@ class testFormHostWizard extends CWebTest {
 						]
 					],
 					'dropdowns' => [
-						'xpath:.//z-select[@name="ipmi_authtype"]' => [
+						'name:ipmi_authtype' => [
 							'options' => ['Default', 'None', 'MD2', 'MD5', 'Straight', 'OEM', 'RMCP+'],
 							'value' => 'Default'
 						],
-						'xpath:.//z-select[@name="ipmi_privilege"]' => [
+						'name:ipmi_privilege' => [
 							'options' => ['Callback', 'User', 'Operator', 'Admin', 'OEM'],
 							'value' => 'User'
 						]
@@ -1763,23 +1758,21 @@ class testFormHostWizard extends CWebTest {
 				[
 					'template' => self::WIZARD_TEMPLATE_JMX,
 					'page_data' => [
-						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
-							.self::WIZARD_TEMPLATE_JMX,
-						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
-							"\nTEST (new)",
+						self::COMPLETED_STEP_XPATH.'[1]' => "Select a template:\n".self::WIZARD_TEMPLATE_JMX,
+						self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\nTEST (new)",
 						'class:progress-step-current' => 'Add host interface',
-						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//div/section[1]//p[1]' => 'The template you selected ('.
+						self::PROGRESS_STEP_XPATH => 'Configure host',
+						self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]' => 'The template you selected ('.
 							self::WIZARD_TEMPLATE_JMX.')'.
 							' requires the Java Management Extensions (JMX) interface to be added to the host (TEST).',
-						'xpath:.//div/section[1]//p[2]' => 'Note: JMX must be configured and enabled on your'.
+						self::FIRST_PARAGRAPH_SECTION_XPATH.'[2]' => 'Note: JMX must be configured and enabled on your'.
 							' monitoring target.',
 						'class:column-full' => 'Enter the IP/DNS address and port of your JMX-enabled monitoring target.',
-						'xpath:.//div[@class="form-description markdown"]/h4' => 'Enable remote JMX monitoring',
-						'xpath:.//div[@class="form-description markdown"]/p[1]' => '1. Install Java Gateway'.
+						self::DESCRIPTION_MARKDOWN_XPATH.'h4' => 'Enable remote JMX monitoring',
+						self::DESCRIPTION_MARKDOWN_XPATH.'p[1]' => '1. Install Java Gateway'.
 							' on the same machine running Zabbix server by following the instructions'.
 							' in Zabbix documentation',
-						'xpath:.//div[@class="form-description markdown"]/p[2]' => '2. Configure your Java application'.
+						self::DESCRIPTION_MARKDOWN_XPATH.'p[2]' => '2. Configure your Java application'.
 							' to support remote JMX monitoring. For example:',
 						'xpath:.//pre' => "JAVA_OPTS=\"".
 							"-Dcom.sun.management.jmxremote".
@@ -1789,7 +1782,7 @@ class testFormHostWizard extends CWebTest {
 							" \\\n-Dcom.sun.management.jmxremote.authenticate=false".
 							" \\\n-Dcom.sun.management.jmxremote.ssl=false".
 							" \\\n-Djava.rmi.server.hostname=<JMX address>\"",
-						'xpath:.//div[@class="form-description markdown"]/p[3]' => 'For more details, see'.
+						self::DESCRIPTION_MARKDOWN_XPATH.'p[3]' => 'For more details, see'.
 							' JMX monitoring'
 					],
 					'links' => [
@@ -1815,17 +1808,15 @@ class testFormHostWizard extends CWebTest {
 					'template' => self::WIZARD_TEMPLATE_AGENT,
 					'install_agent' => true,
 					'page_data' => [
-						'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n"
-							.self::WIZARD_TEMPLATE_AGENT,
-						'xpath:.//div[@class="progress-step progress-step-complete"][2]' => 'Create or select a host:'.
-							"\nTEST (new)",
-						'xpath:.//div[@class="progress-step progress-step-complete"][3]' => 'Install Zabbix agent',
+						self::COMPLETED_STEP_XPATH.'[1]' => "Select a template:\n".self::WIZARD_TEMPLATE_AGENT,
+						self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\nTEST (new)",
+						self::COMPLETED_STEP_XPATH.'[3]' => 'Install Zabbix agent',
 						'class:progress-step-current' => 'Add host interface',
-						'xpath:.//div[@class="progress-step"]' => 'Configure host',
-						'xpath:.//div/section[1]//p[1]' => 'The template you selected ('.
+						self::PROGRESS_STEP_XPATH => 'Configure host',
+						self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]' => 'The template you selected ('.
 							self::WIZARD_TEMPLATE_AGENT.')'.
 							' requires the Agent interface to be added to the host (TEST).',
-						'xpath:.//div/section[1]//p[2]' => 'Note: Agent must be configured and enabled on your'.
+						self::FIRST_PARAGRAPH_SECTION_XPATH.'[2]' => 'Note: Agent must be configured and enabled on your'.
 							' monitoring target.',
 						'class:column-full' => 'Enter the IP/DNS address and port of'.
 							' the Zabbix agent installed on your monitoring target.'
@@ -1856,7 +1847,7 @@ class testFormHostWizard extends CWebTest {
 
 		if (array_key_exists('snmp_switch', $data)) {
 			$dialog->query('xpath:.//z-select[@name="interfaces[0][details][version]"]')->one()
-				->asDropdown()->select($data['snmp_switch']
+					->asDropdown()->select($data['snmp_switch']
 			);
 
 			// Switch the security level.
@@ -1867,7 +1858,8 @@ class testFormHostWizard extends CWebTest {
 				$protocol = $dialog->query('xpath:.//z-select[@name="interfaces[0][details][authprotocol]"]')
 						->one()->asDropdown();
 				$this->assertEquals(['MD5', 'SHA1', 'SHA224', 'SHA256', 'SHA384', 'SHA512'],
-						$protocol->getOptions()->asText());
+						$protocol->getOptions()->asText()
+				);
 				$this->assertEquals('MD5', $protocol->getText());
 			}
 		}
@@ -2775,29 +2767,106 @@ class testFormHostWizard extends CWebTest {
 		$this->checkInterfaceInlineValidation($data, self::WIZARD_TEMPLATE_JMX);
 	}
 
-	public function testFormHostWizard_CancelLayout() {
-		$data = [
-			'xpath:.//div/section[1]/div/div/h1' => 'Cancel Host Wizard?',
-			'xpath:.//div/section[1]/div/div/p[1]' => 'Your progress will be discarded and you will exit the'.
-				' Host Wizard. Are you sure you want to cancel?'
+	public function getCancelPagePressenceData() {
+		return [
+			// #0 Welcome page.
+			[
+				[
+					'expected' => TEST_BAD,
+					'step' => 'welcome'
+				]
+			],
+			// #1 Tempate selection page.
+			[
+				[
+					'expected' => TEST_BAD,
+					'step' => 'template'
+				]
+			],
+			// #2 Host creation page.
+			[
+				[
+					'step' => 'host'
+				]
+			],
+			// #3 Interface page.
+			[
+				[
+					'step' => 'interface'
+				]
+			],
+			// #4 Configure host page.
+			[
+				[
+					'step' => 'configure'
+				]
+			],
+			// #5 Macros page.
+			[
+				[
+					'step' => 'macros'
+				]
+			],
+			// #6 Success page.
+			[
+				[
+					'step' => 'success'
+				]
+			]
+		];
+	}
+
+	/**
+	 * @dataProvider getCancelPagePressenceData
+	 */
+	public function testFormHostWizard_Cancel($data) {
+
+		if (CTestArrayHelper::get($data, 'expected') !== TEST_BAD) {
+			$old_hash = CDBHelper::getHash(self::$hosts_sql);
+		}
+
+		$page_layout = [
+			'tag:h1' => 'Cancel Host Wizard?',
+			'xpath:.//p' => 'Your progress will be discarded and you will exit the Host Wizard. Are you sure you want to cancel?'
 		];
 
+		$template = self::WIZARD_TEMPLATE;
+
+		// Non-default templates should be used for success and interface checks.
+		if ($data['step'] === 'success') {
+			$template = self::WIZARD_TEMPLATE_EMPTY;
+		}
+		elseif ($data['step'] === 'success') {
+			$template = self::WIZARD_TEMPLATE_AGENT;
+		}
+
 		// Open Host Wizard step after template is selected, and click cancel to see cancellation screen.
-		$dialog = $this->selectWizardStep('host');
+		$dialog = $this->selectWizardStep($data['step'], $template);
 		$dialog->getFooter()->query('button:Cancel')->one()->waitUntilClickable()->click();
 
-		$dialog_cancel = COverlayDialogElement::find()->waitUntilReady()->one();
-		$this->checkStepLayout($dialog_cancel, $data, ['Yes' => true, 'No' => true]);
+		/*
+		 * Check that Cancel page appears for correct steps. The cancel page shouldn't be displayed on case of welcome,
+		 * template and success steps. The Host Wizard dialog should be closed.
+		 */
+		if (CTestArrayHelper::get($data, 'expected') === TEST_BAD) {
+			$dialog->ensureNotPresent();
+		}
+		else {
+			$dialog_cancel = COverlayDialogElement::find()->waitUntilReady()->one();
+			$this->checkStepLayout($dialog_cancel, $page_layout, ['Yes' => true, 'No' => true]);
+
+			// Check that no new hosts appeared in the database.
+			$this->assertEquals($old_hash, CDBHelper::getHash(self::$hosts_sql));
+		}
 	}
 
 	public function testFormHostWizard_ConfigureHostLayout() {
 		$data = [
-			'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n".
-				self::WIZARD_TEMPLATE,
-			'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
-			'xpath:.//div[@class="progress-step progress-step-current"]' => 'Configure host',
-			'xpath:.//div/section[1]/div/div/h1' => 'Configure host(1/2)',
-			'xpath:.//div/section[1]/div/div/p[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE.')'.
+			self::COMPLETED_STEP_XPATH.'[1]' => "Select a template:\n".self::WIZARD_TEMPLATE,
+			self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\nTEST (new)",
+			'class:progress-step-current' => 'Configure host',
+			'tag:h1' => 'Configure host(1/2)',
+			self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE.')'.
 				' requires additional configuration.',
 			'xpath:.//div[@class="js-readme"]' => self::README_TEST
 		];
@@ -2808,13 +2877,11 @@ class testFormHostWizard extends CWebTest {
 
 	public function testFormHostWizard_ConfigureMacrosLayout() {
 		$data = [
-			'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n".
-				self::WIZARD_TEMPLATE,
-			'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
-			'xpath:.//div[@class="progress-step progress-step-current"]' => 'Configure host',
-			'xpath:.//div/section[1]/div/div/h1' => 'Configure host(2/2)',
-			'xpath:.//div/section[1]/div/div/p[1]' => 'To complete the setup, configure the following variables'.
-				' (host macros).'
+			self::COMPLETED_STEP_XPATH.'[1]' => "Select a template:\n".self::WIZARD_TEMPLATE,
+			self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\nTEST (new)",
+			'class:progress-step-current' => 'Configure host',
+			'tag:h1' => 'Configure host(2/2)',
+			self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]' => 'To complete the setup, configure the following variables (host macros).'
 		];
 
 		// Macros data for the test template.
@@ -3249,10 +3316,9 @@ class testFormHostWizard extends CWebTest {
 
 	public function testFormHostWizard_CreateLayout() {
 		$data = [
-			'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n".
-				self::WIZARD_TEMPLATE_EMPTY,
-			'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\nTEST (new)",
-			'xpath:.//div[@class="progress-step progress-step-current"]' => 'Configure host',
+			self::COMPLETED_STEP_XPATH.'[1]' => "Select a template:\n".self::WIZARD_TEMPLATE_EMPTY,
+			self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\nTEST (new)",
+			'class:progress-step-current' => 'Configure host',
 			'xpath:.//div/section[1]/div/div/h1' => 'Configure host',
 			'xpath:.//div/section[1]/div/div/p[1]' => 'Click Create to complete the setup.'
 		];
@@ -3264,10 +3330,9 @@ class testFormHostWizard extends CWebTest {
 	public function testFormHostWizard_CompleteLayout() {
 		$host = 'Host created by Host Wizard';
 		$data = [
-			'xpath:.//div[@class="progress-step progress-step-complete"][1]' => "Select a template:\n".
-				self::WIZARD_TEMPLATE_EMPTY,
-			'xpath:.//div[@class="progress-step progress-step-complete"][2]' => "Create or select a host:\n".$host,
-			'xpath:.//div[@class="progress-step progress-step-complete"][3]' => 'Configure host',
+			self::COMPLETED_STEP_XPATH.'[1]' => "Select a template:\n".self::WIZARD_TEMPLATE_EMPTY,
+			self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\n".$host,
+			self::COMPLETED_STEP_XPATH.'[3]' => 'Configure host',
 			'xpath:.//div/section[1]/div/div/h1' => 'Configuration complete',
 			'xpath:.//div/section[1]/div/div/p[1]' => 'Click Finish to navigate to the Latest data section'.
 				' and view the most recent data for your host ('.$host.').'
@@ -3285,7 +3350,7 @@ class testFormHostWizard extends CWebTest {
 		$this->checkStepLayout($dialog, $data, ['Cancel' => false, 'Back' => false, 'Finish' => true]);
 
 		// Check that no step is marked as current anymore.
-		$this->assertFalse($dialog->query('xpath:..//div[@class="progress-step progress-step-current"]')->exists());
+		$this->assertFalse($dialog->query('xpath:.//div[@class="progress-step progress-step-current"]')->exists());
 
 		// Check that host is created and linked to the selected template.
 		$hostid = CDBHelper::getValue('SELECT hostid FROM hosts WHERE host='.zbx_dbstr($host));
@@ -3448,7 +3513,7 @@ class testFormHostWizard extends CWebTest {
 			$dialog->getFooter()->query('button:Next')->one()->click();
 
 			// Wait for step to change to stabilize the test.
-			$dialog->query('xpath:..//div[@class="progress-step progress-step-current"]')
+			$dialog->query('xpath:.//div[@class="progress-step progress-step-current"]')
 				->one()->waitUntilTextNotPresent('Create or select a host');
 		}
 
@@ -3456,7 +3521,7 @@ class testFormHostWizard extends CWebTest {
 			$dialog->getFooter()->query('button:Next')->one()->click();
 
 			// Wait for step to change to stabilize the test.
-			$dialog->query('xpath:..//div[@class="progress-step progress-step-current"]')
+			$dialog->query('xpath:.//div[@class="progress-step progress-step-current"]')
 				->one()->waitUntilTextNotPresent('Install Zabbix agent');
 		}
 
