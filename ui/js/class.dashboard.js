@@ -1701,6 +1701,16 @@ class CDashboard {
 
 		form.querySelector('[name="type"]').addEventListener('change', () => this.reloadWidgetProperties());
 
+		form.addEventListener('change', e => {
+			const do_trim = e.target.matches(
+				'input[type="text"]:not([data-notrim="1"]), textarea:not([data-notrim="1"])'
+			);
+
+			if (do_trim) {
+				e.target.value = e.target.value.trim();
+			}
+		}, {capture: true});
+
 		for (const fieldset of
 				form.querySelectorAll(`fieldset.${ZBX_STYLE_COLLAPSIBLE}`)) {
 			new CFormFieldsetCollapsible(fieldset);
