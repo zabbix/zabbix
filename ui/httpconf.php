@@ -78,7 +78,7 @@ $fields = [
 	'ssl_key_file'		=> [T_ZBX_STR, O_OPT, null, null,				'isset({add}) || isset({update})'],
 	'ssl_key_password'	=> [T_ZBX_STR, O_OPT, P_NO_TRIM, null,			'isset({add}) || isset({update})'],
 	'context'			=> [T_ZBX_STR, O_MAND, P_SYS,	IN('"host", "template"'),	null],
-	'tags'				=> [T_ZBX_STR, O_OPT, P_ONLY_TD_ARRAY|P_NO_TRIM,	null,	null],
+	'tags'				=> [T_ZBX_STR, O_OPT, P_ONLY_TD_ARRAY,	null,				null],
 	'show_inherited_tags' => [T_ZBX_INT, O_OPT, null,	IN([0,1]),					null],
 	// filter
 	'filter_set' =>			[T_ZBX_STR, O_OPT, P_SYS,	null,		null],
@@ -147,8 +147,6 @@ elseif (hasRequest('hostid')) {
 
 $tags = getRequest('tags', []);
 foreach ($tags as $key => $tag) {
-	$tag['tag'] = trim($tag['tag']);
-
 	if ($tag['tag'] === '' && $tag['value'] === '') {
 		unset($tags[$key]);
 	}
