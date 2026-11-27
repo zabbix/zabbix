@@ -13,6 +13,8 @@
 **/
 
 #include "dbupgrade.h"
+
+#include "zbxdb.h"
 #include "zbxdbschema.h"
 
 /*
@@ -23,12 +25,23 @@
 
 static int	DBpatch_8010000(void)
 {
+	if (0 == (DBget_program_type() & ZBX_PROGRAM_TYPE_SERVER))
+		return SUCCEED;
+
+	if (ZBX_DB_OK > zbx_db_execute("delete from role_rule where name='ui.administration.data_source'"))
+		return FAIL;
+
+	return SUCCEED;
+}
+
+static int	DBpatch_8010001(void)
+{
 	const zbx_db_field_t	field = {"name", "", NULL, NULL, 128, ZBX_TYPE_CHAR, ZBX_NOTNULL, 0};
 
 	return DBmodify_field_type("usrgrp", &field, NULL);
 }
 
-static int	DBpatch_8010001(void)
+static int	DBpatch_8010002(void)
 {
 	const zbx_db_field_t	field = {"name", "", NULL, NULL, 128, ZBX_TYPE_CHAR, ZBX_NOTNULL, 0};
 
@@ -43,6 +56,7 @@ DBPATCH_START(8010)
 
 DBPATCH_ADD(8010000, 0, 1)
 DBPATCH_ADD(8010001, 0, 1)
+DBPATCH_ADD(8010002, 0, 1)
 
 DBPATCH_END()
 
