@@ -67,7 +67,7 @@ class testFormHostWizard extends CWebTest {
 	const SNMP_MAX_REPETITIONS_XPATH = 'xpath:.//label[@for="interfaces_0_details_max_repetitions"]/button';
 	const SNMP_RETRIES_XPATH = 'xpath:.//label[@for="interfaces_0_details_retries"]/button';
 	const DESCRIPTION_MARKDOWN_XPATH = 'xpath:.//div[@class="form-description markdown"]/';
-	const MACRO_SECTION_TWO_XPATH = 'xpath:.//section[2]//div[';
+	const MACRO_SECTION_TWO_XPATH = 'xpath:.//section[2]//div';
 
 	protected static $hosts_sql = 'SELECT hostid FROM hosts WHERE status IN (0, 1);';
 
@@ -2788,35 +2788,35 @@ class testFormHostWizard extends CWebTest {
 			[
 				[
 					'step' => 'host',
-					'name' => 'Create or select a host'
+					'heading' => 'Create or select a host'
 				]
 			],
 			// #3 Interface page.
 			[
 				[
 					'step' => 'interface',
-					'name' => 'Add host interface'
+					'heading' => 'Add host interface'
 				]
 			],
 			// #4 Configure host page.
 			[
 				[
 					'step' => 'configure',
-					'name' => 'Configure host'
+					'heading' => 'Configure host(1/2)'
 				]
 			],
 			// #5 Macros page.
 			[
 				[
 					'step' => 'macros',
-					'name' => 'Configure host'
+					'heading' => 'Configure host(2/2)'
 				]
 			],
-			// #6 Success page.
+			// #6 Submit page with the Create button.
 			[
 				[
-					'step' => 'success',
-					'name' => 'Configure host'
+					'step' => 'submit',
+					'heading' => 'Configure host'
 				]
 			]
 		];
@@ -2838,8 +2838,8 @@ class testFormHostWizard extends CWebTest {
 
 		$template = self::WIZARD_TEMPLATE;
 
-		// Non-default templates should be used for success and interface checks.
-		if ($data['step'] === 'success') {
+		// Non-default templates should be used for submit and interface checks.
+		if ($data['step'] === 'submit') {
 			$template = self::WIZARD_TEMPLATE_EMPTY;
 		}
 		elseif ($data['step'] === 'interface') {
@@ -2861,11 +2861,10 @@ class testFormHostWizard extends CWebTest {
 		else {
 			$this->checkStepLayout($dialog, $page_layout, ['Yes' => true, 'No' => true]);
 
-			// Check the No button first, and check that correct step is displayed.
+			// Check the No button first, and check that the same step is displayed again.
 			$footer->query('button:No')->one()->click();
-			$this->assertEquals($data['name'], $dialog->query('class:progress-step-current')->waitUntilVisible()->one()
-					->getText()
-			);
+			$heading = $dialog->query('tag:h1')->one()->waitUntilTextPresent($data['heading']);
+			$this->assertEquals($data['heading'], $heading->getText());
 
 			// Click Cancel again.
 			$footer->query('button:Cancel')->one()->waitUntilClickable()->click();
@@ -3005,17 +3004,17 @@ class testFormHostWizard extends CWebTest {
 			$label_index = 1 + 2 * $parameters['index'];
 
 			// Check labels, macro names, description.
-			$label = $form->query(self::MACRO_SECTION_TWO_XPATH.$label_index.']/label')->one();
+			$label = $form->query(self::MACRO_SECTION_TWO_XPATH.'['.$label_index.']/label')->one();
 			$this->assertEquals($parameters['label'], $label->getText());
 
 			// Check the presence of required parameter.
 			$this->assertEquals(CTestArrayHelper::get($parameters, 'required', false), $label->hasClass('form-label-asterisk'));
 
 			$this->assertEquals('Macro: '.$parameters['macro'],
-					$form->query(self::MACRO_SECTION_TWO_XPATH.($label_index + 1).']/div[1]')->one()->getText()
+					$form->query(self::MACRO_SECTION_TWO_XPATH.'['.($label_index + 1).']/div[1]')->one()->getText()
 			);
 			$this->assertEquals($parameters['description'],
-					$form->query(self::MACRO_SECTION_TWO_XPATH.($label_index + 1).']/div[2]')->one()->getText()
+					$form->query(self::MACRO_SECTION_TWO_XPATH.'['.($label_index + 1).']/div[2]')->one()->getText()
 			);
 
 			// Check values and titles for list macro and other macros.
@@ -3054,8 +3053,8 @@ class testFormHostWizard extends CWebTest {
 					'expected' => TEST_BAD,
 					'submit_form' => true,
 					'inline_errors' => [
-						'xpath:.//div/section[2]/div/div/div[3]/span' => 'This field cannot be empty.',
-						'xpath:.//div/section[2]/div/div/div[5]/span' => 'This field cannot be empty.'
+						self::MACRO_SECTION_TWO_XPATH.'[3]/span' => 'This field cannot be empty.',
+						self::MACRO_SECTION_TWO_XPATH.'[5]/span' => 'This field cannot be empty.'
 					]
 				]
 			],
@@ -3071,7 +3070,7 @@ class testFormHostWizard extends CWebTest {
 						]
 					],
 					'inline_errors' => [
-						'xpath:.//div/section[2]/div/div/div[3]/span' => 'This field cannot be empty.'
+						self::MACRO_SECTION_TWO_XPATH.'[3]/span' => 'This field cannot be empty.'
 					]
 				]
 			],
@@ -3099,8 +3098,8 @@ class testFormHostWizard extends CWebTest {
 						]
 					],
 					'inline_errors' => [
-						'xpath:.//div/section[2]/div/div/div[3]/span' => 'This field cannot be empty.',
-						'xpath:.//div/section[2]/div/div/div[5]/span' => 'This field cannot be empty.'
+						self::MACRO_SECTION_TWO_XPATH.'[3]/span' => 'This field cannot be empty.',
+						self::MACRO_SECTION_TWO_XPATH.'[5]/span' => 'This field cannot be empty.'
 					]
 				]
 			],
@@ -3116,7 +3115,7 @@ class testFormHostWizard extends CWebTest {
 						]
 					],
 					'inline_errors' => [
-						'xpath:.//div/section[2]/div/div/div[5]/span' => 'This field cannot be empty.'
+						self::MACRO_SECTION_TWO_XPATH.'[5]/span' => 'This field cannot be empty.'
 					]
 				]
 			],
@@ -3139,7 +3138,7 @@ class testFormHostWizard extends CWebTest {
 						]
 					],
 					'inline_errors' => [
-						'xpath:.//div/section[2]/div/div/div[7]/span' => 'This field cannot be empty.'
+						self::MACRO_SECTION_TWO_XPATH.'[7]/span' => 'This field cannot be empty.'
 					]
 				]
 			],
@@ -3163,7 +3162,7 @@ class testFormHostWizard extends CWebTest {
 						]
 					],
 					'inline_errors' => [
-						'xpath:.//div/section[2]/div/div/div[13]/span' => 'This value does not match pattern.'
+						self::MACRO_SECTION_TWO_XPATH.'[13]/span' => 'This value does not match pattern.'
 					]
 				]
 			],
@@ -3187,7 +3186,7 @@ class testFormHostWizard extends CWebTest {
 						]
 					],
 					'inline_errors' => [
-						'xpath:.//div/section[2]/div/div/div[15]/span' => 'This value does not match pattern.'
+						self::MACRO_SECTION_TWO_XPATH.'[15]/span' => 'This value does not match pattern.'
 					]
 				]
 			],
@@ -3222,11 +3221,11 @@ class testFormHostWizard extends CWebTest {
 						]
 					],
 					'inline_errors' => [
-						'xpath:.//div/section[2]/div/div/div[3]/span' => 'This field cannot be empty.',
-						'xpath:.//div/section[2]/div/div/div[5]/span' => 'This field cannot be empty.',
-						'xpath:.//div/section[2]/div/div/div[7]/span' => 'This field cannot be empty.',
-						'xpath:.//div/section[2]/div/div/div[13]/span' => 'This value does not match pattern.',
-						'xpath:.//div/section[2]/div/div/div[15]/span' => 'This value does not match pattern.'
+						self::MACRO_SECTION_TWO_XPATH.'[3]/span' => 'This field cannot be empty.',
+						self::MACRO_SECTION_TWO_XPATH.'[5]/span' => 'This field cannot be empty.',
+						self::MACRO_SECTION_TWO_XPATH.'[7]/span' => 'This field cannot be empty.',
+						self::MACRO_SECTION_TWO_XPATH.'[13]/span' => 'This value does not match pattern.',
+						self::MACRO_SECTION_TWO_XPATH.'[15]/span' => 'This value does not match pattern.'
 					]
 				]
 			],
@@ -3284,7 +3283,7 @@ class testFormHostWizard extends CWebTest {
 //						]
 //					],
 //					'inline_errors' => [
-//						'xpath:.//div/section[2]/div/div/div[7]/span' => 'Value: Incorrect syntax near "test".'
+//						self::MACRO_SECTION_TWO_XPATH.'[7]/span' => 'Value: Incorrect syntax near "test".'
 //					]
 //				]
 //			]
@@ -3337,7 +3336,7 @@ class testFormHostWizard extends CWebTest {
 			self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]' => 'Click Create to complete the setup.'
 		];
 
-		$dialog = $this->selectWizardStep('success', self::WIZARD_TEMPLATE_EMPTY);
+		$dialog = $this->selectWizardStep('submit', self::WIZARD_TEMPLATE_EMPTY);
 		$this->checkStepLayout($dialog, $data, ['Cancel' => true, 'Back' => true, 'Create' => true]);
 	}
 
@@ -3352,7 +3351,7 @@ class testFormHostWizard extends CWebTest {
 				' and view the most recent data for your host ('.$host.').'
 		];
 
-		$dialog = $this->selectWizardStep('success', self::WIZARD_TEMPLATE_EMPTY, $host, 'Zabbix servers');
+		$dialog = $this->selectWizardStep('submit', self::WIZARD_TEMPLATE_EMPTY, $host, 'Zabbix servers');
 		$footer = $dialog->getFooter();
 
 		// Create the host and wait for the last step.
@@ -3476,7 +3475,7 @@ class testFormHostWizard extends CWebTest {
 	/**
 	 * Open Host Wizard, proceed to specific step and return COverlayDialog element.
 	 *
-	 * @param string	$step		welcome, template, host, host_group, install_agent, interface, configure, macros, success
+	 * @param string	$step		welcome, template, host, host_group, install_agent, interface, configure, macros, submit
 	 * @param string	$template	name of the template to select
 	 * @param string	$host		name of the host
 	 * @param string	$host_group	name of the host group
@@ -3520,7 +3519,7 @@ class testFormHostWizard extends CWebTest {
 			$current_step->waitUntilTextPresent($host);
 		}
 
-		if (in_array($step, ['install_agent', 'interface', 'configure', 'macros', 'success'])) {
+		if (in_array($step, ['install_agent', 'interface', 'configure', 'macros', 'submit'])) {
 			$form->query('xpath:.//div[@id="host"]/..')->asMultiselect()->one()->fill($host);
 			$form->query('xpath:.//div[@id="groups_"]/..')->asMultiselect()->one()->fill($host_group);
 			$next_button->click();
@@ -3536,14 +3535,14 @@ class testFormHostWizard extends CWebTest {
 			$current_step->waitUntilTextNotPresent('Install Zabbix agent');
 		}
 
-		if ($step === 'macros' || $step === 'success') {
+		if ($step === 'macros' || $step === 'submit') {
 			$next_button->click();
 
 			// Wait for the macros page to be displayed before proceeding.
 			$dialog->query('tag:h1')->one()->waitUntilTextPresent('Configure host(2/2)');
 		}
 
-		if ($step === 'success') {
+		if ($step === 'submit') {
 			$next_button->click();
 
 			// Wait for the final configuration page to be displayed.
