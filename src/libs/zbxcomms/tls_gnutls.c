@@ -801,6 +801,39 @@ static int	zbx_verify_issuer_subject(const zbx_tls_context_t *tls_ctx, const cha
 
 /******************************************************************************
  *                                                                            *
+ * Purpose: verify that TLS connection was established with authentication   *
+ *          method which was requested (certificate or PSK)                   *
+ *                                                                            *
+ * Parameters:                                                                *
+ *     tls_ctx     - [IN] TLS context                                         *
+ *     tls_connect - [IN] requested connection type: ZBX_TCP_SEC_TLS_CERT or  *
+ *                        ZBX_TCP_SEC_TLS_PSK                                 *
+ *     error       - [OUT] dynamically allocated memory with error message    *
+ *                                                                            *
+ * Return value:                                                              *
+ *     SUCCEED - verification successful                                      *
+ *     FAIL - invalid type of connection                                      *
+ *                                                                            *
+ ******************************************************************************/
+static int	zbx_verify_auth_type(const zbx_tls_context_t *tls_ctx, unsigned int tls_connect, char **error)
+{
+	gnutls_credentials_type_t	creds, creds_requested;
+
+	creds_requested = (ZBX_TCP_SEC_TLS_CERT == tls_connect ? GNUTLS_CRD_CERTIFICATE : GNUTLS_CRD_PSK);
+
+	if (creds_requested == (creds = gnutls_auth_get_type(tls_ctx->ctx)))
+		return SUCCEED;
+
+	*error = zbx_dsprintf(*error, "TLS connection with %s was requested but connection was established with %s",
+			GNUTLS_CRD_CERTIFICATE == creds_requested ? "certificate" : "PSK",
+			GNUTLS_CRD_CERTIFICATE == creds ? "certificate" :
+			(GNUTLS_CRD_PSK == creds ? "PSK" : "unexpected credentials type"));
+
+	return FAIL;
+}
+
+/******************************************************************************
+ *                                                                            *
  * Purpose: initialize TLS library, log library version                       *
  *                                                                            *
  * Comments:                                                                  *
@@ -1449,6 +1482,12 @@ int	zbx_tls_connect(zbx_socket_t *s, unsigned int tls_connect, const char *tls_a
 				goto out;
 			}
 		}
+	}
+
+	if (SUCCEED != zbx_verify_auth_type(s->tls_ctx, tls_connect, error))
+	{
+		zbx_tls_close(s);
+		goto out1;
 	}
 
 	if (ZBX_TCP_SEC_TLS_CERT == tls_connect)

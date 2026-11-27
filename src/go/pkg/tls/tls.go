@@ -1141,6 +1141,21 @@ func (c *tlsConn) verifyIssuerSubject(cfg *Config) (err error) {
 	return
 }
 
+// verifyAuthType checks that TLS connection was established with authentication method which was requested
+func (c *tlsConn) verifyAuthType(cfg *Config) error {
+	log.Tracef("Calling C function \"tls_has_peer_certificate()\"")
+	hasCert := C.tls_has_peer_certificate((*C.tls_t)(c.tls)) == 1
+
+	switch {
+	case cfg.Connect == ConnPSK && hasCert:
+		return errors.New("TLS connection with PSK was requested but peer authenticated with certificate")
+	case cfg.Connect == ConnCert && !hasCert:
+		return errors.New("TLS connection with certificate was requested but peer did not present certificate")
+	default:
+		return nil
+	}
+}
+
 func (c *tlsConn) String() (desc string) {
 	var cDesc *C.char
 	log.Tracef("Calling C function \"tls_description()\"")
@@ -1271,6 +1286,16 @@ func NewClient(nc net.Conn, cfg *Config, timeout time.Duration, shiftDeadline bo
 	if err = c.checkConnection(); err != nil {
 		c.conn.Close()
 		return
+	}
+
+	err = c.verifyAuthType(cfg)
+	if err != nil {
+		closeErr := c.Close()
+		if closeErr != nil {
+			log.Debugf("failed to close client: %s", closeErr)
+		}
+
+		return nil, err
 	}
 
 	if cfg.Connect == ConnCert {

@@ -753,6 +753,48 @@ static int	zbx_verify_issuer_subject(const zbx_tls_context_t *tls_ctx, const cha
 
 /******************************************************************************
  *                                                                            *
+ * Purpose: verify that TLS connection was established with authentication   *
+ *          method which was requested (certificate or PSK)                   *
+ *                                                                            *
+ * Parameters:                                                                *
+ *     tls_ctx     - [IN] TLS context                                         *
+ *     tls_connect - [IN] requested connection type: ZBX_TCP_SEC_TLS_CERT or  *
+ *                        ZBX_TCP_SEC_TLS_PSK                                 *
+ *     error       - [OUT] dynamically allocated memory with error message    *
+ *                                                                            *
+ * Return value:                                                              *
+ *     SUCCEED - verification successful                                      *
+ *     FAIL - invalid type of connection                                      *
+ *                                                                            *
+ ******************************************************************************/
+static int	zbx_verify_auth_type(const zbx_tls_context_t *tls_ctx, unsigned int tls_connect, char **error)
+{
+	X509	*cert;
+	int	ret = SUCCEED;
+
+	cert = SSL_get_peer_certificate(tls_ctx->ctx);
+
+	if (ZBX_TCP_SEC_TLS_PSK == tls_connect && NULL != cert)
+	{
+		*error = zbx_strdup(*error, "TLS connection with PSK was requested but peer authenticated with"
+				" certificate");
+		ret = FAIL;
+	}
+	else if (ZBX_TCP_SEC_TLS_CERT == tls_connect && NULL == cert)
+	{
+		*error = zbx_strdup(*error, "TLS connection with certificate was requested but peer did not present"
+				" certificate");
+		ret = FAIL;
+	}
+
+	if (NULL != cert)
+		X509_free(cert);
+
+	return ret;
+}
+
+/******************************************************************************
+ *                                                                            *
  * Purpose: initialize TLS library, log library version                       *
  *                                                                            *
  * Comments:                                                                  *
@@ -1769,6 +1811,12 @@ int	zbx_tls_connect(zbx_socket_t *s, unsigned int tls_connect, const char *tls_a
 
 		if (FAIL == openssl_get_error(s->tls_ctx->ctx, res, "SSL_connect", &error_alloc, &error_offset, error))
 			goto out;
+	}
+
+	if (SUCCEED != zbx_verify_auth_type(s->tls_ctx, tls_connect, error))
+	{
+		zbx_tls_close(s);
+		goto out1;
 	}
 
 	if (ZBX_TCP_SEC_TLS_CERT == tls_connect)
