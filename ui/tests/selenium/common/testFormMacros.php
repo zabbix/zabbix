@@ -2487,6 +2487,11 @@ abstract class testFormMacros extends CLegacyWebTest {
 
 		COverlayDialogElement::find()->one()->close();
 
+		// Closing the host prototype form opened by direct URL redirects to the list, wait for it to open.
+		if ($source === 'host-prototype') {
+			$this->page->assertHeader('Host prototypes');
+		}
+
 		// Change Vault in settings to correct one.
 		$this->page->open('zabbix.php?action=miscconfig.edit')->waitUntilReady();
 		$setting_form->fill(['Vault provider' => 'HashiCorp Vault'])->submit();
@@ -2597,7 +2602,7 @@ abstract class testFormMacros extends CLegacyWebTest {
 		$this->assertEquals($name, $name_column->query('tag:a')->one()->getText());
 
 		$this->assertEquals($key, (strpos($url, 'latest')
-				? $name_column->query('xpath://span[@class="green"]')->one()->getText()
+				? $name_column->query('xpath:.//div[contains(@class, "green")]')->one()->getText()
 				: $table->findRow('Name', $name)->getColumn('Key')->getText()
 		));
 	}

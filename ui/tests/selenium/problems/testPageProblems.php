@@ -516,7 +516,7 @@ class testPageProblems extends CWebTest {
 					[
 						'row' => 'Two trigger expressions',
 						'column' => 'Problem',
-						'locator' => 'class:overflow-ellipsis'
+						'locator' => 'xpath:.//div[contains(@class, "wordbreak")]'
 					],
 					[
 						'row' => 'Filled opdata with macros',
@@ -536,7 +536,7 @@ class testPageProblems extends CWebTest {
 					[
 						'row' => 'Two trigger expressions',
 						'column' => 'Problem',
-						'locator' => 'class:overflow-ellipsis'
+						'locator' => 'xpath:.//div[contains(@class, "wordbreak")]'
 					],
 					[
 						'row' => 'Filled opdata with macros',
@@ -2262,9 +2262,11 @@ class testPageProblems extends CWebTest {
 	public function testPageProblems_OperationalData($data) {
 		$this->page->login()->open(self::URL.'&sort=clock&sortorder=ASC');
 		$form = CFilterElement::find()->one()->getForm();
-
+		$table = $this->query('id:datatable-problems')->asDatatable()->one();
+		$headers = $table->getHeaders();
 		$form->fill($data['filter'])->submit();
-		$this->query('id:datatable-problems')->asDatatable()->one()->waitUntilReady();
+		$headers->waitUntilStalled();
+		$table->waitUntilReady()->invalidate();
 
 		// Set operational data in Problem column.
 		if (array_key_exists('header_settings', $data)) {
@@ -2310,8 +2312,8 @@ class testPageProblems extends CWebTest {
 		// Check data in popup.
 		foreach ($data['popup rows'] as $i => $popup_row) {
 			$metric_in_column = CTestArrayHelper::get($popup_row, 'truncated', $popup_row['metric']);
-			$opdata_column->query('link', $metric_in_column)->waitUntilClickable()->one()->click();
-			$popup = $this->query('css:.overlay-dialogue.wordbreak')->asOverlayDialog()->one()->waitUntilVisible();
+			$opdata_column->query('link', $metric_in_column)->waitUntilClickable()->one()->scrollIntoView(50)->click();
+			$popup = $this->query('css:.overlay-dialogue.wordbreak')->waitUntilVisible()->asOverlayDialog()->one();
 			$popup_table = $popup->asTable();
 
 			// Check expected popup rows number.

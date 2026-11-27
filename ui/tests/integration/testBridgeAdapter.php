@@ -156,7 +156,7 @@ class testBridgeAdapter extends CIntegrationTest {
 			return [
 				self::COMPONENT_SERVER => [
 					'DebugLevel' => 4,
-					'LogFileSize' => 20,
+					'LogFileSize' => 0,
 					'BridgeAdapterURL' => 'http://'.self::ADAPTER_HOST.':'.self::getAdapterPort().'/rpc'
 				]
 			];
@@ -168,7 +168,7 @@ class testBridgeAdapter extends CIntegrationTest {
 		return [
 			self::COMPONENT_SERVER => [
 				'DebugLevel' => 4,
-				'LogFileSize' => 20,
+				'LogFileSize' => 0,
 				'TLSCAFile' => $base_dir.'zabbix_ca_file.crt',
 				'TLSCertFile' => $base_dir.'zabbix_server.crt',
 				'TLSKeyFile' => $base_dir.'zabbix_server.key',
@@ -2217,7 +2217,7 @@ class testBridgeAdapter extends CIntegrationTest {
 		return [
 			self::COMPONENT_SERVER => [
 				'DebugLevel' => 4,
-				'LogFileSize' => 20,
+				'LogFileSize' => 0,
 				'BridgeAdapterURL' => 'http://'.self::ADAPTER_HOST.':'.$closed_port.'/rpc',
 				'TLSCAFile' => null,
 				'TLSCertFile' => null,
@@ -2356,7 +2356,7 @@ class testBridgeAdapter extends CIntegrationTest {
 		return [
 			self::COMPONENT_SERVER => [
 				'DebugLevel' => 4,
-				'LogFileSize' => 20,
+				'LogFileSize' => 0,
 				'BridgeAdapterURL' => 'http://'.self::ADAPTER_HOST.':'.self::getAdapterPort().'/rpc',
 				'TLSCAFile' => null,
 				'TLSCertFile' => null,
@@ -2520,7 +2520,22 @@ class testBridgeAdapter extends CIntegrationTest {
 			'SELECT NULL FROM dpop_jti_cache WHERE jti='.zbx_dbstr(self::HOUSEKEEPER_TEST_JTI)
 		));
 
-		$this->executeHousekeeper(self::COMPONENT_SERVER);
+		// housekeeper may not be subscribed to runtime control commands yet right after server startup
+		for ($attempt = 1;; $attempt++) {
+			$this->executeHousekeeper(self::COMPONENT_SERVER);
+
+			try {
+				self::waitForLogLineToBePresent(self::COMPONENT_SERVER, 'forced execution of the housekeeper', true,
+					3, 3
+				);
+				break;
+			}
+			catch (Exception $e) {
+				if ($attempt >= 5) {
+					throw $e;
+				}
+			}
+		}
 
 		self::waitForLogLineToBePresent(self::COMPONENT_SERVER, 'End of housekeeping_dpop_jti_cache()', true,
 			30, 1
