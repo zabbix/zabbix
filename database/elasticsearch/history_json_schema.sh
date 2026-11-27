@@ -3,43 +3,6 @@
 DIR="$(dirname "$0")"
 . "$DIR/elasticsearch.sh"
 
-# parses value into value_parsed, the value is stored in value_raw instead when it is not a JSON object,
-# because the flattened field type rejects scalars and arrays
-es_put "_ingest/pipeline/${ES_INDEX_PREFIX}json-parse" << EOF
-{
-	"processors": [
-		{
-			"json": {
-				"field": "value",
-				"target_field": "value_parsed",
-				"ignore_failure": true
-			}
-		},
-		{
-			"remove": {
-				"if": "ctx.value_parsed != null && !(ctx.value_parsed instanceof Map)",
-				"field": "value_parsed"
-			}
-		},
-		{
-			"set": {
-				"if": "ctx.value_parsed == null",
-				"field": "value_raw",
-				"value": "{{{ value }}}"
-			}
-		}
-	],
-	"on_failure": [
-		{
-			"set": {
-				"field": "value_raw",
-				"value": "{{{ value }}}"
-			}
-		}
-	]
-}
-EOF
-
 # settings and mappings shared by the json index and the daily json-YYYY-MM-DD indexes, longer values than
 # ignore_above are not indexed, otherwise Lucene would reject the document if a value exceeds its term length limit
 # of 32766 bytes, 8191 characters take at most 32764 bytes in UTF-8
@@ -76,6 +39,43 @@ es_put "_component_template/${ES_INDEX_PREFIX}json" << EOF
 			}
 		}
 	}
+}
+EOF
+
+# parses value into value_parsed, the value is stored in value_raw instead when it is not a JSON object,
+# because the flattened field type rejects scalars and arrays
+es_put "_ingest/pipeline/${ES_INDEX_PREFIX}json-parse" << EOF
+{
+	"processors": [
+		{
+			"json": {
+				"field": "value",
+				"target_field": "value_parsed",
+				"ignore_failure": true
+			}
+		},
+		{
+			"remove": {
+				"if": "ctx.value_parsed != null && !(ctx.value_parsed instanceof Map)",
+				"field": "value_parsed"
+			}
+		},
+		{
+			"set": {
+				"if": "ctx.value_parsed == null",
+				"field": "value_raw",
+				"value": "{{{ value }}}"
+			}
+		}
+	],
+	"on_failure": [
+		{
+			"set": {
+				"field": "value_raw",
+				"value": "{{{ value }}}"
+			}
+		}
+	]
 }
 EOF
 

@@ -227,40 +227,6 @@ PUT _ingest/pipeline/zabbix_text-pipeline
 	]
 }
 
-PUT _ingest/pipeline/zabbix_json-parse
-{
-	"processors": [
-		{
-			"json": {
-				"field": "value",
-				"target_field": "value_parsed",
-				"ignore_failure": true
-			}
-		},
-		{
-			"remove": {
-				"if": "ctx.value_parsed != null && !(ctx.value_parsed instanceof Map)",
-				"field": "value_parsed"
-			}
-		},
-		{
-			"set": {
-				"if": "ctx.value_parsed == null",
-				"field": "value_raw",
-				"value": "{{{ value }}}"
-			}
-		}
-	],
-	"on_failure": [
-		{
-			"set": {
-				"field": "value_raw",
-				"value": "{{{ value }}}"
-			}
-		}
-	]
-}
-
 PUT _component_template/zabbix_json
 {
 	"template": {
@@ -294,6 +260,40 @@ PUT _component_template/zabbix_json
 			}
 		}
 	}
+}
+
+PUT _ingest/pipeline/zabbix_json-parse
+{
+	"processors": [
+		{
+			"json": {
+				"field": "value",
+				"target_field": "value_parsed",
+				"ignore_failure": true
+			}
+		},
+		{
+			"remove": {
+				"if": "ctx.value_parsed != null && !(ctx.value_parsed instanceof Map)",
+				"field": "value_parsed"
+			}
+		},
+		{
+			"set": {
+				"if": "ctx.value_parsed == null",
+				"field": "value_raw",
+				"value": "{{{ value }}}"
+			}
+		}
+	],
+	"on_failure": [
+		{
+			"set": {
+				"field": "value_raw",
+				"value": "{{{ value }}}"
+			}
+		}
+	]
 }
 
 PUT _index_template/zabbix_json
