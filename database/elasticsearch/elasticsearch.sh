@@ -31,35 +31,21 @@ if [ $# -eq 0 ]; then
 	display_help
 fi
 
-# option values cannot start with '-', otherwise a missing value would silently consume the next option,
-# Elasticsearch names cannot start with '-' either
-es_check_option_value()
-{
-	if [ $# -lt 2 ] || [[ $2 == -* ]]; then
-		echo "Option $1 requires a value"
-		exit 1
-	fi
-}
-
 while [ $# -gt 0 ]; do
 	case $1 in
 	-s|--server)
-		es_check_option_value "$@"
 		shift
 		ES_URL=$1
 		;;
 	-d|--db)
-		es_check_option_value "$@"
 		shift
 		ES_DB=$1
 		;;
 	-S|--shards)
-		es_check_option_value "$@"
 		shift
 		ES_SHARDS=$1
 		;;
 	-r|--replicas)
-		es_check_option_value "$@"
 		shift
 		ES_REPLICAS=$1
 		;;
