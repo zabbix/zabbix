@@ -51,6 +51,7 @@ class testFormHostWizard extends CWebTest {
 	const MACRO_REGEX = '{$REGEX}';
 	const MACRO_REGEX_SECRET = '{$REGEX_SECRET}';
 	const EXISTING_HOST = 'Existing host for Host Wizard';
+	const HOST_LINKED_TEMPLATES = 'Host with linked templates for Host Wizard';
 	const XSS_1 = '\'><img src=x onerror=alert(1)>';
 	const XSS_2 = '<script>alert(\'xss\');</script>';
 	const XSS_3 = '\'&apos;&quot;&gt;><s>\x3cs\x3e&lt;s&gt;test';
@@ -58,7 +59,6 @@ class testFormHostWizard extends CWebTest {
 	const TEMPLATE_CLASS = 'Host Wizard';
 	const TEMPLATE_SUBCLASS_1 = 'Template subclass 1';
 	const TEMPLATE_SUBCLASS_2 = 'Template subclass 2';
-	const TEMPLATE_SPACES = 'Name   with  spaces';
 	const COMPLETED_STEP_XPATH = 'xpath:.//div[@class="progress-step progress-step-complete"]';
 	const FIRST_PARAGRAPH_XPATH = 'xpath:.//p[1]';
 	const SECOND_PARAGRAPH_XPATH = 'xpath:.//p[2]';
@@ -69,7 +69,15 @@ class testFormHostWizard extends CWebTest {
 	const DESCRIPTION_MARKDOWN_XPATH = 'xpath:.//div[@class="form-description markdown"]/';
 	const MACRO_SECTION_TWO_XPATH = 'xpath:.//section[2]//div';
 
-	protected static $hosts_sql = 'SELECT hostid FROM hosts WHERE status IN (0, 1);';
+	protected static $hosts_sql = 'SELECT hostid FROM hosts WHERE status IN ('.HOST_STATUS_MONITORED.', '.
+			HOST_STATUS_NOT_MONITORED.')';
+
+	/**
+	 * Host IDs of the existing hosts, by host name.
+	 *
+	 * @var array
+	 */
+	protected static $hostids;
 
 	public function prepareWizardTemplate() {
 		CDataHelper::call('template.create', [
@@ -79,7 +87,7 @@ class testFormHostWizard extends CWebTest {
 				'readme' => self::README_TEST,
 				'groups' => [
 					[
-						'groupid' => 1
+						'groupid' => 1 // Templates.
 					]
 				],
 				'tags' => [
@@ -93,14 +101,14 @@ class testFormHostWizard extends CWebTest {
 						'macro' => '{$NOT_USED}',
 						'value' => '',
 						'config' => [
-							'type' => 0 // Not used in Host Wizard.
+							'type' => ZBX_WIZARD_FIELD_NOCONF // Not used in Host Wizard.
 						]
 					],
 					[
 						'macro' => self::MACRO_TEXTBOX,
 						'value' => '',
 						'config' => [
-							'type' => 1, // Textbox.
+							'type' => ZBX_WIZARD_FIELD_TEXT,
 							'priority' => 1,
 							'label' => 'Textbox',
 							'description' => 'Textbox macro'
@@ -110,11 +118,11 @@ class testFormHostWizard extends CWebTest {
 						'macro' => self::MACRO_TEXTBOX_REQUIRED,
 						'value' => '',
 						'config' => [
-							'type' => 1, // Textbox.
+							'type' => ZBX_WIZARD_FIELD_TEXT,
 							'priority' => 2,
 							'label' => 'Textbox - required',
 							'description' => 'Textbox macro required',
-							'required' => 1
+							'required' => ZBX_WIZARD_FIELD_REQUIRED
 						]
 					],
 					[
@@ -122,18 +130,18 @@ class testFormHostWizard extends CWebTest {
 						'value' => '',
 						'type' => ZBX_MACRO_TYPE_SECRET,
 						'config' => [
-							'type' => 1, // Textbox.
+							'type' => ZBX_WIZARD_FIELD_TEXT,
 							'priority' => 3,
 							'label' => 'Secret macro',
 							'description' => 'Textbox secret macro required',
-							'required' => 1
+							'required' => ZBX_WIZARD_FIELD_REQUIRED
 						]
 					],
 					[
 						'macro' => self::MACRO_LIST,
 						'value' => '',
 						'config' => [
-							'type' => 2, // List.
+							'type' => ZBX_WIZARD_FIELD_LIST,
 							'priority' => 11,
 							'label' => 'List',
 							'description' => 'List macro',
@@ -153,7 +161,7 @@ class testFormHostWizard extends CWebTest {
 						'macro' => self::MACRO_CHECKBOX,
 						'value' => '',
 						'config' => [
-							'type' => 3, // Checkbox.
+							'type' => ZBX_WIZARD_FIELD_CHECKBOX,
 							'priority' => 10,
 							'label' => 'Checkbox',
 							'description' => 'Checkbox macro',
@@ -170,10 +178,10 @@ class testFormHostWizard extends CWebTest {
 						'type' => ZBX_MACRO_TYPE_VAULT,
 						'value' => 'test:test',
 						'config' => [
-							'type' => 1, // Textbox.
+							'type' => ZBX_WIZARD_FIELD_TEXT,
 							'priority' => 4,
 							'label' => 'Vault macro',
-							'required' => 1,
+							'required' => ZBX_WIZARD_FIELD_REQUIRED,
 							'description' => 'Vault required'
 						]
 					],
@@ -181,7 +189,7 @@ class testFormHostWizard extends CWebTest {
 						'macro' => self::MACRO_REGEX,
 						'value' => '',
 						'config' => [
-							'type' => 1, // Textbox.
+							'type' => ZBX_WIZARD_FIELD_TEXT,
 							'priority' => 12,
 							'label' => 'Regex',
 							'description' => 'Macro with ***REGEX***',
@@ -193,7 +201,7 @@ class testFormHostWizard extends CWebTest {
 						'value' => '',
 						'type' => ZBX_MACRO_TYPE_SECRET,
 						'config' => [
-							'type' => 1, // Textbox.
+							'type' => ZBX_WIZARD_FIELD_TEXT,
 							'priority' => 13,
 							'label' => 'Regex for secret macro',
 							'description' => 'Secret macro with REGEX',
@@ -209,7 +217,7 @@ class testFormHostWizard extends CWebTest {
 				'description' => 'Template description for Host Wizard',
 				'groups' => [
 					[
-						'groupid' => 1
+						'groupid' => 1 // Templates.
 					]
 				],
 				'tags' => [
@@ -236,7 +244,7 @@ class testFormHostWizard extends CWebTest {
 				'wizard_ready' => ZBX_WIZARD_READY,
 				'groups' => [
 					[
-						'groupid' => 1
+						'groupid' => 1 // Templates.
 					]
 				],
 				'tags' => [
@@ -252,7 +260,7 @@ class testFormHostWizard extends CWebTest {
 				'readme' => self::README_TEST,
 				'groups' => [
 					[
-						'groupid' => 1
+						'groupid' => 1 // Templates.
 					]
 				],
 				'tags' => [
@@ -268,7 +276,7 @@ class testFormHostWizard extends CWebTest {
 				'readme' => self::README_TEST,
 				'groups' => [
 					[
-						'groupid' => 1
+						'groupid' => 1 // Templates.
 					]
 				],
 				'tags' => [
@@ -284,7 +292,7 @@ class testFormHostWizard extends CWebTest {
 				'readme' => self::README_TEST,
 				'groups' => [
 					[
-						'groupid' => 1
+						'groupid' => 1 // Templates.
 					]
 				],
 				'tags' => [
@@ -300,7 +308,7 @@ class testFormHostWizard extends CWebTest {
 				'readme' => self::README_TEST,
 				'groups' => [
 					[
-						'groupid' => 1
+						'groupid' => 1 // Templates.
 					]
 				],
 				'macros' => [
@@ -308,7 +316,7 @@ class testFormHostWizard extends CWebTest {
 						'macro' => self::MACRO_TEXTBOX,
 						'value' => '',
 						'config' => [
-							'type' => 1, // Textbox.
+							'type' => ZBX_WIZARD_FIELD_TEXT,
 							'label' => 'Textbox',
 							'description' => 'Textbox macro'
 						]
@@ -327,7 +335,7 @@ class testFormHostWizard extends CWebTest {
 				'wizard_ready' => ZBX_WIZARD_READY,
 				'groups' => [
 					[
-						'groupid' => 1
+						'groupid' => 1 // Templates.
 					]
 				],
 				'tags' => [
@@ -343,7 +351,7 @@ class testFormHostWizard extends CWebTest {
 				'wizard_ready' => ZBX_WIZARD_READY,
 				'groups' => [
 					[
-						'groupid' => 1
+						'groupid' => 1 // Templates.
 					]
 				],
 				'tags' => [
@@ -363,7 +371,7 @@ class testFormHostWizard extends CWebTest {
 				'wizard_ready' => ZBX_WIZARD_READY,
 				'groups' => [
 					[
-						'groupid' => 1
+						'groupid' => 1 // Templates.
 					]
 				],
 				'tags' => [
@@ -383,22 +391,7 @@ class testFormHostWizard extends CWebTest {
 				'wizard_ready' => ZBX_WIZARD_READY,
 				'groups' => [
 					[
-						'groupid' => 1
-					]
-				],
-				'tags' => [
-					[
-						'tag' => 'class',
-						'value' => self::TEMPLATE_CLASS
-					]
-				]
-			],
-			[
-				'host' => self::TEMPLATE_SPACES,
-				'wizard_ready' => ZBX_WIZARD_READY,
-				'groups' => [
-					[
-						'groupid' => 1
+						'groupid' => 1 // Templates.
 					]
 				],
 				'tags' => [
@@ -410,17 +403,6 @@ class testFormHostWizard extends CWebTest {
 			]
 		]);
 		$templateids = CDataHelper::getIds('host');
-
-		CDataHelper::call('host.create', [
-			[
-				'host' => self::EXISTING_HOST,
-				'groups' => [
-					[
-						'groupid' => 4 // Zabbix servers.
-					]
-				]
-			]
-		]);
 
 		CDataHelper::call('item.create', [
 			[
@@ -434,7 +416,7 @@ class testFormHostWizard extends CWebTest {
 			[
 				'hostid' => $templateids[self::WIZARD_TEMPLATE_ACTIVE_AGENT],
 				'name' => 'agent',
-				'key_' => 'agent.ping',
+				'key_' => 'agent.hostname',
 				'type' => ITEM_TYPE_ZABBIX_ACTIVE,
 				'value_type' => ITEM_VALUE_TYPE_STR,
 				'delay' => '5s'
@@ -466,6 +448,48 @@ class testFormHostWizard extends CWebTest {
 				'delay' => '5s'
 			]
 		]);
+
+		// Existing hosts for linked template filter and host group selection tests.
+		CDataHelper::call('host.create', [
+			[
+				'host' => self::EXISTING_HOST,
+				'groups' => [
+					[
+						'groupid' => 4 // Zabbix servers.
+					]
+				]
+			],
+			[
+				'host' => self::HOST_LINKED_TEMPLATES,
+				'groups' => [
+					[
+						'groupid' => 4 // Zabbix servers.
+					]
+				],
+				'interfaces' => [
+					[
+						'type' => INTERFACE_TYPE_AGENT,
+						'main' => INTERFACE_PRIMARY,
+						'useip' => INTERFACE_USE_IP,
+						'ip' => '127.0.0.1',
+						'dns' => '',
+						'port' => '10050'
+					]
+				],
+				'templates' => [
+					[
+						'templateid' => $templateids[self::WIZARD_TEMPLATE_AGENT]
+					],
+					[
+						'templateid' => $templateids[self::WIZARD_TEMPLATE_ACTIVE_AGENT]
+					],
+					[
+						'templateid' => $templateids[self::WIZARD_TEMPLATE_EMPTY]
+					]
+				]
+			]
+		]);
+		self::$hostids = CDataHelper::getIds('host');
 	}
 
 	public function testFormHostWizard_WelcomeLayout() {
@@ -524,6 +548,9 @@ class testFormHostWizard extends CWebTest {
 			$this->assertEquals($values, $radio_button->getLabels()->asText());
 			$this->assertEquals($values[0], $radio_button->getSelected());
 		}
+
+		// "Show templates" filter is displayed only for an existing host with linked templates.
+		$this->assertFalse($dialog->query('id:show_templates')->one()->isVisible());
 
 		// Check hintboxes.
 		$hintboxes = [
@@ -624,6 +651,22 @@ class testFormHostWizard extends CWebTest {
 			$this->assertNotEquals($expanded, $section->hasClass('collapsed'));
 			$this->assertEquals($expanded, $card_list->isDisplayed());
 		}
+
+		// Check "Show templates" filter for existing hosts without and with linked templates.
+		foreach ([self::EXISTING_HOST => false, self::HOST_LINKED_TEMPLATES => true] as $host => $visible) {
+			$dialog = $this->selectWizardStep('template', self::WIZARD_TEMPLATE, 'TEST', 'TEST', false,
+					self::$hostids[$host]
+			);
+			$show_templates = $dialog->query('id:show_templates')->one()->asSegmentedRadio();
+			$this->assertEquals($visible, $show_templates->isVisible());
+
+			if ($visible) {
+				$this->assertEquals(['All', 'Linked', 'Not linked'], $show_templates->getLabels()->asText());
+
+				// Linked templates are displayed by default.
+				$this->assertEquals('Linked', $show_templates->getSelected());
+			}
+		}
 	}
 
 	public function getTemplateFilterData() {
@@ -640,8 +683,6 @@ class testFormHostWizard extends CWebTest {
 						self::XSS_1,
 						self::WIZARD_TEMPLATE_IPMI,
 						self::WIZARD_TEMPLATE_JMX,
-						// Multiple spaces in the template name are collapsed on display.
-						'Name with spaces',
 						self::XSS_2,
 						self::WIZARD_TEMPLATE_SNMP,
 						self::SPECIAL_CHAR,
@@ -660,7 +701,6 @@ class testFormHostWizard extends CWebTest {
 						self::WIZARD_TEMPLATE_EMPTY,
 						self::WIZARD_TEMPLATE,
 						self::XSS_1,
-						'Name with spaces',
 						self::XSS_2,
 						self::SPECIAL_CHAR,
 						self::WIZARD_TEMPLATE_ACTIVE_AGENT
@@ -673,9 +713,7 @@ class testFormHostWizard extends CWebTest {
 					'search' => 'Wizard',
 					'data_collection' => 'Agent-based',
 					'agent_mode' => 'Active',
-					'templates' => [
-						self::WIZARD_TEMPLATE_ACTIVE_AGENT
-					]
+					'templates' => [self::WIZARD_TEMPLATE_ACTIVE_AGENT]
 				]
 			],
 			// #3 Passive agent templates.
@@ -684,9 +722,7 @@ class testFormHostWizard extends CWebTest {
 					'search' => 'Wizard',
 					'data_collection' => 'Agent-based',
 					'agent_mode' => 'Passive',
-					'templates' => [
-						self::WIZARD_TEMPLATE_AGENT
-					]
+					'templates' => [self::WIZARD_TEMPLATE_AGENT]
 				]
 			],
 			// #4 Agentless templates.
@@ -701,7 +737,6 @@ class testFormHostWizard extends CWebTest {
 						self::XSS_1,
 						self::WIZARD_TEMPLATE_IPMI,
 						self::WIZARD_TEMPLATE_JMX,
-						'Name with spaces',
 						self::XSS_2,
 						self::WIZARD_TEMPLATE_SNMP,
 						self::SPECIAL_CHAR
@@ -713,9 +748,7 @@ class testFormHostWizard extends CWebTest {
 				[
 					'search' => 'Wizard',
 					'subclass' => [self::TEMPLATE_SUBCLASS_1],
-					'templates' => [
-						self::XSS_2
-					]
+					'templates' => [self::XSS_2]
 				]
 			],
 			// #6 Filter with second subclass.
@@ -723,9 +756,7 @@ class testFormHostWizard extends CWebTest {
 				[
 					'search' => 'Wizard',
 					'subclass' => [self::TEMPLATE_SUBCLASS_2],
-					'templates' => [
-						self::XSS_3
-					]
+					'templates' => [self::XSS_3]
 				]
 			],
 			// #7 Both subclasses selected.
@@ -733,47 +764,35 @@ class testFormHostWizard extends CWebTest {
 				[
 					'search' => 'Wizard',
 					'subclass' => [self::TEMPLATE_SUBCLASS_1, self::TEMPLATE_SUBCLASS_2],
-					'templates' => [
-						self::XSS_3,
-						self::XSS_2
-					]
+					'templates' => [self::XSS_3, self::XSS_2]
 				]
 			],
 			// #8 Search XSS_1, template with the same value in the tag is found as well.
 			[
 				[
 					'search' => self::XSS_1,
-					'templates' => [
-						self::WIZARD_TEMPLATE_AGENT,
-						self::XSS_1
-					]
+					'templates' => [self::WIZARD_TEMPLATE_AGENT, self::XSS_1]
 				]
 			],
 			// #9 Search XSS_2.
 			[
 				[
 					'search' => self::XSS_2,
-					'templates' => [
-						self::XSS_2
-					]
+					'templates' => [self::XSS_2]
 				]
 			],
 			// #10 Search XSS_3.
 			[
 				[
 					'search' => self::XSS_3,
-					'templates' => [
-						self::XSS_3
-					]
+					'templates' => [self::XSS_3]
 				]
 			],
 			// #11 Search special characters, WebDriver is not able to type 4-byte characters.
 			[
 				[
 					'search' => 'ĀāĒ',
-					'templates' => [
-						self::SPECIAL_CHAR
-					]
+					'templates' => [self::SPECIAL_CHAR]
 				]
 			],
 			// #12 Search of non existing template.
@@ -781,6 +800,106 @@ class testFormHostWizard extends CWebTest {
 				[
 					'search' => 'Non-existing',
 					'templates' => []
+				]
+			],
+			// #13 Search by space and letter combination.
+			[
+				[
+					'search' => 'I W',
+					'templates' => [self::WIZARD_TEMPLATE_IPMI]
+				]
+			],
+			// #14 Existing host with linked templates, only linked templates are displayed by default.
+			[
+				[
+					'host' => self::HOST_LINKED_TEMPLATES,
+					'search' => 'Wizard',
+					'templates' => [self::WIZARD_TEMPLATE_AGENT, self::WIZARD_TEMPLATE_EMPTY, self::WIZARD_TEMPLATE_ACTIVE_AGENT]
+				]
+			],
+			// #15 Not linked templates.
+			[
+				[
+					'host' => self::HOST_LINKED_TEMPLATES,
+					'search' => 'Wizard',
+					'show_templates' => 'Not linked',
+					'templates' => [
+						self::XSS_3,
+						self::WIZARD_TEMPLATE,
+						self::XSS_1,
+						self::WIZARD_TEMPLATE_IPMI,
+						self::WIZARD_TEMPLATE_JMX,
+						self::XSS_2,
+						self::WIZARD_TEMPLATE_SNMP,
+						self::SPECIAL_CHAR
+					]
+				]
+			],
+			// #16 All templates.
+			[
+				[
+					'host' => self::HOST_LINKED_TEMPLATES,
+					'search' => 'Wizard',
+					'show_templates' => 'All',
+					'templates' => [
+						self::WIZARD_TEMPLATE_AGENT,
+						self::XSS_3,
+						self::WIZARD_TEMPLATE_EMPTY,
+						self::WIZARD_TEMPLATE,
+						self::XSS_1,
+						self::WIZARD_TEMPLATE_IPMI,
+						self::WIZARD_TEMPLATE_JMX,
+						self::XSS_2,
+						self::WIZARD_TEMPLATE_SNMP,
+						self::SPECIAL_CHAR,
+						self::WIZARD_TEMPLATE_ACTIVE_AGENT
+					]
+				]
+			],
+			// #17 Linked agentless templates, template without items matches any data collection.
+			[
+				[
+					'host' => self::HOST_LINKED_TEMPLATES,
+					'search' => 'Wizard',
+					'data_collection' => 'Agentless',
+					'show_templates' => 'Linked',
+					'templates' => [self::WIZARD_TEMPLATE_EMPTY]
+				]
+			],
+			// #18 Not linked agent-based templates.
+			[
+				[
+					'host' => self::HOST_LINKED_TEMPLATES,
+					'search' => 'Wizard',
+					'data_collection' => 'Agent-based',
+					'show_templates' => 'Not linked',
+					'templates' => [
+						self::XSS_3,
+						self::WIZARD_TEMPLATE,
+						self::XSS_1,
+						self::XSS_2,
+						self::SPECIAL_CHAR
+					]
+				]
+			],
+			// #19 Search for a not linked template with "Linked" filter.
+			[
+				[
+					'host' => self::HOST_LINKED_TEMPLATES,
+					'search' => self::WIZARD_TEMPLATE_SNMP,
+					'show_templates' => 'Linked',
+					'templates' => []
+				]
+			],
+			// #20 Linked passive agent templates.
+			[
+				[
+					'host' => self::HOST_LINKED_TEMPLATES,
+					'search' => 'Wizard',
+					'data_collection' => 'Agent-based',
+					'agent_mode' => 'Passive',
+					'show_templates' => 'Linked',
+					'templates' => [self::WIZARD_TEMPLATE_AGENT]
 				]
 			]
 		];
@@ -790,13 +909,19 @@ class testFormHostWizard extends CWebTest {
 	 * @dataProvider getTemplateFilterData
 	 */
 	public function testFormHostWizard_TemplateFilter($data) {
-		// Open template selection page in Host Wizard.
-		$dialog = $this->selectWizardStep('template');
+		// Open template selection page in Host Wizard, from the existing host if specified.
+		$hostid = array_key_exists('host', $data) ? self::$hostids[$data['host']] : null;
+		$dialog = $this->selectWizardStep('template', self::WIZARD_TEMPLATE, 'TEST', 'TEST', false, $hostid);
 		$form = $dialog->asForm();
 
 		$form->getField('id:template_search_query')->fill($data['search']);
 		$data_collection = $dialog->query('id:data_collection')->one()->asSegmentedRadio();
 		$agent_mode = $dialog->query('id:agent_mode')->one()->asSegmentedRadio();
+
+		// Filter by linked templates, available only for an existing host with linked templates.
+		if (array_key_exists('show_templates', $data)) {
+			$dialog->query('id:show_templates')->one()->asSegmentedRadio()->select($data['show_templates']);
+		}
 
 		// Check that correct templates are displayed based on radio buttons.
 		if (array_key_exists('data_collection', $data)) {
@@ -3480,13 +3605,21 @@ class testFormHostWizard extends CWebTest {
 	 * @param string	$host		name of the host
 	 * @param string	$host_group	name of the host group
 	 * @param boolean	$agent		true, if "Install Zabbix agent" step should be skipped (agent templates)
+	 * @param string	$hostid		ID of the existing host to open Host Wizard for
 	 *
 	 * @return COverlayDialogElement
 	 */
 	protected function selectWizardStep($step, $template = self::WIZARD_TEMPLATE, $host = 'TEST', $host_group = 'TEST',
-			$agent = false) {
-		$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
-		$this->query('button:Host Wizard')->one()->click();
+			$agent = false, $hostid = null) {
+		// Host Wizard for an existing host is opened from the host context menu, the same URL is used here.
+		if ($hostid !== null) {
+			$this->page->login()->open('zabbix.php?action=popup&popup=host.wizard.edit&hostid='.$hostid)->waitUntilReady();
+		}
+		else {
+			$this->page->login()->open('zabbix.php?action=host.list')->waitUntilReady();
+			$this->query('button:Host Wizard')->one()->click();
+		}
+
 		$dialog = COverlayDialogElement::find()->waitUntilReady()->one();
 
 		if ($step === 'welcome') {
