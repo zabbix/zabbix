@@ -31,21 +31,35 @@ if [ $# -eq 0 ]; then
 	display_help
 fi
 
+# option values cannot start with '-', otherwise a missing value would silently consume the next option,
+# Elasticsearch names cannot start with '-' either
+es_check_option_value()
+{
+	if [ $# -lt 2 ] || [[ $2 == -* ]]; then
+		echo "Option $1 requires a value"
+		exit 1
+	fi
+}
+
 while [ $# -gt 0 ]; do
 	case $1 in
 	-s|--server)
+		es_check_option_value "$@"
 		shift
 		ES_URL=$1
 		;;
 	-d|--db)
+		es_check_option_value "$@"
 		shift
 		ES_DB=$1
 		;;
 	-S|--shards)
+		es_check_option_value "$@"
 		shift
 		ES_SHARDS=$1
 		;;
 	-r|--replicas)
+		es_check_option_value "$@"
 		shift
 		ES_REPLICAS=$1
 		;;
@@ -92,15 +106,36 @@ ES_INDEX_PREFIX=$ES_DB
 
 ES_CURL_OPTS=( -H 'Content-Type: application/json' )
 
+# sends the request and exits on failure, curl exits with 0 on HTTP errors, so the status code is checked
+# explicitly instead of using --fail-with-body that is not supported by older curl versions
 es_put()
 {
+	local response status
+
 	if [ -n "$ES_DRY_RUN" ]; then
 		echo "PUT $1"
 		cat
 		echo
-	else
-		curl "${ES_CURL_OPTS[@]}" -w '\n' -X PUT "$ES_URL/$1" --data-binary @-
+		return
 	fi
+
+	if ! response=$(curl -sS "${ES_CURL_OPTS[@]}" -w '\n%{http_code}' -X PUT "$ES_URL/$1" --data-binary @-); then
+		echo "Failed to send request PUT $ES_URL/$1" >&2
+		exit 1
+	fi
+
+	status=${response##*$'\n'}
+	echo "PUT $ES_URL/$1"
+	echo "${response%$'\n'*}"
+
+	case $status in
+	2??)
+		;;
+	*)
+		echo "Request PUT $ES_URL/$1 failed with HTTP status $status" >&2
+		exit 1
+		;;
+	esac
 }
 
 # creates $1-pipeline storing values sent to <index> in daily <index>-YYYY-MM-DD indexes, the server sends
