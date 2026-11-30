@@ -2487,6 +2487,11 @@ abstract class testFormMacros extends CLegacyWebTest {
 
 		COverlayDialogElement::find()->one()->close();
 
+		// Closing the host prototype form opened by direct URL redirects to the list, wait for it to open.
+		if ($source === 'host-prototype') {
+			$this->page->assertHeader('Host prototypes');
+		}
+
 		// Change Vault in settings to correct one.
 		$this->page->open('zabbix.php?action=miscconfig.edit')->waitUntilReady();
 		$setting_form->fill(['Vault provider' => 'HashiCorp Vault'])->submit();
