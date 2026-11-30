@@ -37,7 +37,7 @@ zabbix_export:
         4. Set the password of the user that you created in step 1 in the `Password` host wizard configuration field.
       vendor:
         name: Zabbix
-        version: 8.2-0
+        version: 8.2-1
       groups:
         - name: 'Templates/Server hardware'
       items:
@@ -1227,28 +1227,36 @@ zabbix_export:
                 4 - "Hotspare", the drive is marked to be automatically rebuilt and used as a replacement for a failed drive;
                 5 - "InACriticalArray", the array that this drive is a part of is degraded;
                 6 - "InAFailedArray	", the array that this drive is a part of is failed;
+                7 - "Warning", the drive's generic health state requires attention (`StatusIndicator` is not exposed by the drive's firmware);
+                8 - "Critical", the drive's generic health state requires immediate attention (`StatusIndicator` is not exposed by the drive's firmware);
                 10 - "Unknown", the drive status is unknown.
               valuemap:
                 name: 'Drive status'
               preprocessing:
-                - type: JSONPATH
-                  parameters:
-                    - $.StatusIndicator
-                  error_handler: CUSTOM_VALUE
-                  error_handler_params: Unknown
                 - type: JAVASCRIPT
                   parameters:
                     - |
-                      const idx = [
-                      	'OK',
-                      	'Fail',
-                      	'Rebuild',
-                      	'PredictiveFailureAnalysis',
-                      	'Hotspare',
-                      	'InACriticalArray',
-                      	'InAFailedArray'
-                      ].indexOf(value);
-                      return idx !== -1 ? idx : 10;
+                      var drive = JSON.parse(value),
+                      	status = 'Unknown',
+                      	idx = {
+                      		OK: 0,
+                      		Fail: 1,
+                      		Rebuild: 2,
+                      		PredictiveFailureAnalysis: 3,
+                      		Hotspare: 4,
+                      		InACriticalArray: 5,
+                      		InAFailedArray: 6,
+                      		Warning: 7,
+                      		Critical: 8
+                      	};
+                      
+                      if (typeof drive.StatusIndicator === 'string' && drive.StatusIndicator !== '') {
+                      	status = drive.StatusIndicator;
+                      } else if (typeof drive.Status === 'object' && drive.Status !== null && typeof drive.Status.Health === 'string') {
+                      	status = drive.Status.Health;
+                      }
+                      
+                      return typeof idx[status] === 'undefined' ? 10 : idx[status];
                 - type: DISCARD_UNCHANGED_HEARTBEAT
                   parameters:
                     - 1h
@@ -2779,6 +2787,10 @@ zabbix_export:
               newvalue: InACriticalArray
             - value: '6'
               newvalue: InAFailedArray
+            - value: '7'
+              newvalue: Warning
+            - value: '8'
+              newvalue: Critical
             - value: '10'
               newvalue: Unknown
         - uuid: 30627d058a064666b08c0bbdacd75fe3
