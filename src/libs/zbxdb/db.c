@@ -824,9 +824,30 @@ int	zbx_db_connect_basic(const zbx_config_dbhigh_t *cfg)
 	if (ZBX_DB_FAIL == ret || ZBX_DB_DOWN == ret)
 		goto out;
 
-	/* disable "nonstandard use of \' in a string literal" warning */
-	if (ZBX_DBVERSION_UNDEFINED != ZBX_PG_SVERSION && 190000 > ZBX_PG_SVERSION)
+	/* beginning in PostgreSQL 19, this parameter is always on */
+	result = zbx_db_select_basic("show standard_conforming_strings");
+
+	if ((zbx_db_result_t)ZBX_DB_DOWN == result || NULL == result)
 	{
+		ret = (NULL == result) ? ZBX_DB_FAIL : ZBX_DB_DOWN;
+		goto out;
+	}
+
+	if (NULL != (row = zbx_db_fetch_basic(result)))
+		ZBX_PG_ESCAPE_BACKSLASH = (0 == strcmp(row[0], "off"));
+	else
+	{
+		THIS_SHOULD_NEVER_HAPPEN_MSG("cannot read standard_conforming_strings parameter");
+		ret = ZBX_DB_FAIL;
+	}
+	zbx_db_free_result(result);
+
+	if (ZBX_DB_FAIL == ret)
+		goto out;
+
+	if (1 == ZBX_PG_ESCAPE_BACKSLASH)
+	{
+		/* disable "nonstandard use of \' in a string literal" warning */
 		if (0 < (ret = zbx_db_execute_basic("set escape_string_warning to off")))
 			ret = ZBX_DB_OK;
 
@@ -840,24 +861,6 @@ int	zbx_db_connect_basic(const zbx_config_dbhigh_t *cfg)
 
 	if (ZBX_DB_OK != ret)
 		goto out;
-
-	if (190000 > ZBX_PG_SVERSION)
-	{
-		result = zbx_db_select_basic("show standard_conforming_strings");
-
-		if ((zbx_db_result_t)ZBX_DB_DOWN == result || NULL == result)
-		{
-			ret = (NULL == result) ? ZBX_DB_FAIL : ZBX_DB_DOWN;
-			goto out;
-		}
-
-		if (NULL != (row = zbx_db_fetch_basic(result)))
-			ZBX_PG_ESCAPE_BACKSLASH = (0 == strcmp(row[0], "off"));
-
-		zbx_db_free_result(result);
-	}
-	else
-		ZBX_PG_ESCAPE_BACKSLASH = 0;
 
 	result = zbx_db_select_basic("show default_transaction_read_only");
 
