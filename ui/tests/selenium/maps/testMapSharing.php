@@ -919,9 +919,7 @@ class testMapSharing extends CWebTest {
 				[
 					'username' => self::USER_PERMISSIONS_2,
 					'expected' => $both_groups,
-					'editable' => [self::MAP_GROUPS_WRITE, self::MAP_USERS_WRITE, self::MAP_LINK_TRIGGER,
-						self::MAP_LINK_ITEM
-					]
+					'editable' => [self::MAP_GROUPS_WRITE, self::MAP_USERS_WRITE, self::MAP_LINK_TRIGGER,self::MAP_LINK_ITEM]
 				]
 			],
 			// #3 Write permissions to one host group.
@@ -937,9 +935,7 @@ class testMapSharing extends CWebTest {
 				[
 					'username' => self::USER_PERMISSIONS_4,
 					'expected' => $both_groups,
-					'editable' => [self::MAP_GROUPS_WRITE, self::MAP_USERS_WRITE, self::MAP_LINK_TRIGGER,
-						self::MAP_LINK_ITEM
-					]
+					'editable' => [self::MAP_GROUPS_WRITE, self::MAP_USERS_WRITE, self::MAP_LINK_TRIGGER, self::MAP_LINK_ITEM]
 				]
 			],
 			/*
@@ -964,11 +960,7 @@ class testMapSharing extends CWebTest {
 					// Map without image and with only second host group elements is not readable.
 					'hidden' => [self::MAP_PRIVATE_NO_IMAGE],
 					// All elements are readable, map sharing is not needed.
-					'editable' => [
-						self::MAP_PUBLIC_ONE_GROUP,
-						self::MAP_PUBLIC_ONE_GROUP_WRITE,
-						self::MAP_PUBLIC_NO_IMAGE
-					]
+					'editable' => [self::MAP_PUBLIC_ONE_GROUP, self::MAP_PUBLIC_ONE_GROUP_WRITE, self::MAP_PUBLIC_NO_IMAGE]
 				]
 			]
 		];
@@ -1053,8 +1045,8 @@ class testMapSharing extends CWebTest {
 	 */
 	public function getMapViewData() {
 		$first_group = [self::HOST_1, self::HOST_3, self::TRIGGER_1, self::HOST_GROUP_1, self::MAP_PUBLIC_ONE_GROUP];
-		$both_groups = [self::HOST_1, self::HOST_2, self::HOST_3, self::TRIGGER_1, self::TRIGGER_2,
-			self::HOST_GROUP_1, self::HOST_GROUP_2, self::MAP_PUBLIC_ONE_GROUP
+		$both_groups = [self::HOST_1, self::HOST_2, self::HOST_3, self::TRIGGER_1, self::TRIGGER_2, self::HOST_GROUP_1,
+			self::HOST_GROUP_2, self::MAP_PUBLIC_ONE_GROUP
 		];
 
 		return [
@@ -1253,8 +1245,7 @@ class testMapSharing extends CWebTest {
 				'url' => 'zabbix.php?action=map.view&sysmapid='.self::$sysmapids[$data['map']],
 				'selector' => 'id:flickerfreescreen_mapimg',
 				'error' => 'Access denied',
-				'details' => 'You are logged in as "'.$data['username'].
-						'". You have no permissions to access this page.'
+				'details' => 'You are logged in as "'.$data['username'].'". You have no permissions to access this page.'
 			],
 			'edit' => [
 				'url' => 'sysmap.php?sysmapid='.self::$sysmapids[$data['map']],
