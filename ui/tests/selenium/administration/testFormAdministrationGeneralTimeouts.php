@@ -1979,7 +1979,7 @@ class testFormAdministrationGeneralTimeouts extends testFormAdministrationGenera
 					]
 				]
 			],
-			// #126 Update all available timeouts with miliseconds.
+			// #126 Update all available timeouts with milliseconds.
 			[
 				[
 					'expected' => TEST_BAD,

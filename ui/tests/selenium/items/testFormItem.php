@@ -2111,7 +2111,7 @@ class testFormItem extends CLegacyWebTest {
 					'formCheck' => true
 				]
 			],
-			// #82 Timedelay in miliseconds.
+			// #82 Timedelay in milliseconds.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -2147,7 +2147,7 @@ class testFormItem extends CLegacyWebTest {
 					]
 				]
 			],
-			// #85 History in miliseconds.
+			// #85 History in milliseconds.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -2183,7 +2183,7 @@ class testFormItem extends CLegacyWebTest {
 					]
 				]
 			],
-			// #88 Trends in miliseconds.
+			// #88 Trends in milliseconds.
 			[
 				[
 					'expected' => TEST_BAD,
