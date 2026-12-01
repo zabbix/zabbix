@@ -30,44 +30,55 @@ require_once dirname(__FILE__).'/../include/CIntegrationTest.php';
  * another host while the host linked to the template is away - otherwise the proxy would compare all the records
  * after the restart and the changelog would not be involved.
  *
+ * Active proxy gets its configuration from the server on its own, passive proxy gets it pushed by the server and
+ * syncs it in the configuration syncer while the trapper waits - both are tested.
+ *
  * @required-components server, proxy
  * @onAfter clearData
  */
 class testProxyTemplateMacroCleanup extends CIntegrationTest {
 
-	const PROXY_NAME = 'Template macro cleanup proxy';
-	const HOSTNAME = 'tmpl_macro_cleanup_host';
-	const ANCHOR_HOSTNAME = 'tmpl_macro_cleanup_anchor';
+	const ACTIVE = 'active';
+	const PASSIVE = 'passive';
+	const PROXY_NAMES = [
+		self::ACTIVE => 'Template macro cleanup active proxy',
+		self::PASSIVE => 'Template macro cleanup passive proxy'
+	];
+	const HOSTNAMES = [
+		self::ACTIVE => 'tmpl_macro_cleanup_active',
+		self::PASSIVE => 'tmpl_macro_cleanup_passive'
+	];
+	const ANCHOR_HOSTNAMES = [
+		self::ACTIVE => 'tmpl_macro_cleanup_active_anchor',
+		self::PASSIVE => 'tmpl_macro_cleanup_passive_anchor'
+	];
 	const TEMPLATE_NAME = 'Template macro cleanup template';
 	const TEMPLATE_MACRO = '{$TMPL_CLEANUP_VALUE}';
 	const TEMPLATE_MACRO_VALUE = '42';
 	const ITEM_KEY = 'system.run[echo {$TMPL_CLEANUP_VALUE}]';
 	const ITEM_KEY_RESOLVED = 'system.run[echo 42]';
 	const CLEANUP_LOG_PATTERN = '/End of proxyconfig_remove_unused_templates\(\) removed:(\d+)/';
+	// logged by passive proxy trapper after the configuration syncer has synced the pushed configuration
+	const PASSIVE_SYNC_LOG_LINE = 'End of zbx_recv_proxyconfig()';
 
-	private static $proxyid;
 	private static $templateid;
-	private static $hostid;
-	private static $anchor_hostid;
+	private static $proxyids = [];
+	private static $hostids = [];
+	private static $anchor_hostids = [];
 
 	/**
-	 * Component configuration provider.
+	 * Component configuration provider for the active proxy test.
 	 *
 	 * @return array
 	 */
-	public function configurationProvider() {
+	public function activeProxyConfigurationProvider() {
 		return [
-			self::COMPONENT_SERVER => [
-				'DebugLevel' => 3,
-				'LogFileSize' => 0,
-				// configuration cache is synced only by the test
-				'CacheUpdateFrequency' => 3600
-			],
+			self::COMPONENT_SERVER => self::getServerConfiguration(),
 			self::COMPONENT_PROXY => [
 				'ProxyMode' => PROXY_OPERATING_MODE_ACTIVE,
 				'DebugLevel' => 3,
 				'LogFileSize' => 0,
-				'Hostname' => self::PROXY_NAME,
+				'Hostname' => self::PROXY_NAMES[self::ACTIVE],
 				'Server' => '127.0.0.1:'.self::getConfigurationValue(self::COMPONENT_SERVER, 'ListenPort'),
 				// configuration is synced only by the test, so the template removal and its return are applied
 				// to the configuration cache by the same sync
@@ -77,16 +88,43 @@ class testProxyTemplateMacroCleanup extends CIntegrationTest {
 	}
 
 	/**
+	 * Component configuration provider for the passive proxy test.
+	 *
+	 * @return array
+	 */
+	public function passiveProxyConfigurationProvider() {
+		return [
+			self::COMPONENT_SERVER => self::getServerConfiguration(),
+			self::COMPONENT_PROXY => [
+				'ProxyMode' => PROXY_OPERATING_MODE_PASSIVE,
+				'DebugLevel' => 3,
+				'LogFileSize' => 0,
+				'Hostname' => self::PROXY_NAMES[self::PASSIVE],
+				'Server' => '127.0.0.1'
+			]
+		];
+	}
+
+	/**
+	 * Server configuration common for both tests.
+	 *
+	 * @return array
+	 */
+	private static function getServerConfiguration() {
+		return [
+			'DebugLevel' => 3,
+			'LogFileSize' => 0,
+			// configuration cache is synced only by the test
+			'CacheUpdateFrequency' => 3600,
+			// configuration is pushed to passive proxy only by the test
+			'ProxyConfigFrequency' => 3600
+		];
+	}
+
+	/**
 	 * @inheritdoc
 	 */
 	public function prepareData() {
-		$response = $this->call('proxy.create', [
-			'name' => self::PROXY_NAME,
-			'operating_mode' => PROXY_OPERATING_MODE_ACTIVE
-		]);
-		$this->assertArrayHasKey('proxyids', $response['result']);
-		self::$proxyid = $response['result']['proxyids'][0];
-
 		$response = $this->call('templategroup.get', [
 			'filter' => ['name' => 'Templates']
 		]);
@@ -112,26 +150,6 @@ class testProxyTemplateMacroCleanup extends CIntegrationTest {
 		]);
 		$this->assertArrayHasKey('itemids', $response['result']);
 
-		$response = $this->call('host.create', [
-			'host' => self::HOSTNAME,
-			'groups' => [['groupid' => 4]],
-			'templates' => [['templateid' => self::$templateid]],
-			'monitored_by' => ZBX_MONITORED_BY_PROXY,
-			'proxyid' => self::$proxyid
-		]);
-		$this->assertArrayHasKey('hostids', $response['result']);
-		self::$hostid = $response['result']['hostids'][0];
-
-		// keeps the proxy configuration cache using the changelog after the proxy restart
-		$response = $this->call('host.create', [
-			'host' => self::ANCHOR_HOSTNAME,
-			'groups' => [['groupid' => 4]],
-			'monitored_by' => ZBX_MONITORED_BY_PROXY,
-			'proxyid' => self::$proxyid
-		]);
-		$this->assertArrayHasKey('hostids', $response['result']);
-		self::$anchor_hostid = $response['result']['hostids'][0];
-
 		return true;
 	}
 
@@ -140,27 +158,36 @@ class testProxyTemplateMacroCleanup extends CIntegrationTest {
 			CAPIHelper::authorize(PHPUNIT_LOGIN_NAME, PHPUNIT_LOGIN_PWD);
 		}
 
-		$hostids = [];
-		foreach ([self::$hostid, self::$anchor_hostid] as $hostid) {
-			if ($hostid !== null) {
-				$hostids[] = $hostid;
-			}
-		}
+		$hostids = array_merge(array_values(self::$hostids), array_values(self::$anchor_hostids));
 		if (count($hostids) > 0) {
 			CAPIHelper::call('host.delete', $hostids);
 		}
-		self::$hostid = null;
-		self::$anchor_hostid = null;
+		self::$hostids = [];
+		self::$anchor_hostids = [];
 
 		if (self::$templateid !== null) {
 			CAPIHelper::call('template.delete', [self::$templateid]);
 			self::$templateid = null;
 		}
 
-		if (self::$proxyid !== null) {
-			CAPIHelper::call('proxy.delete', [self::$proxyid]);
-			self::$proxyid = null;
+		if (count(self::$proxyids) > 0) {
+			CAPIHelper::call('proxy.delete', array_values(self::$proxyids));
 		}
+		self::$proxyids = [];
+	}
+
+	/**
+	 * @configurationDataProvider activeProxyConfigurationProvider
+	 */
+	public function testProxyTemplateMacroCleanup_activeProxy() {
+		$this->checkTemplateReturnsInSameSync(self::ACTIVE);
+	}
+
+	/**
+	 * @configurationDataProvider passiveProxyConfigurationProvider
+	 */
+	public function testProxyTemplateMacroCleanup_passiveProxy() {
+		$this->checkTemplateReturnsInSameSync(self::PASSIVE);
 	}
 
 	/**
@@ -173,45 +200,150 @@ class testProxyTemplateMacroCleanup extends CIntegrationTest {
 	 *   4) host is moved back to the proxy, the next proxy sync gets the template removal and its return together;
 	 *   5) proxy must serve the active check with the template macro resolved.
 	 *
-	 * @configurationDataProvider configurationProvider
+	 * @param string $mode  self::ACTIVE or self::PASSIVE
 	 */
-	public function testProxyTemplateMacroCleanup_templateReturnsInSameSync() {
-		// 1) host is monitored by the proxy, the template macro is resolved
-		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
-		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_PROXY);
+	private function checkTemplateReturnsInSameSync($mode) {
+		$this->createProxyHosts($mode);
 
-		$this->waitForProxyActiveCheck(true, 'Proxy does not serve the template item with the template macro'.
+		// 1) host is monitored by the proxy, the template macro is resolved
+		$this->increaseProxyLogLevel($mode);
+		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
+		$this->syncProxy($mode);
+
+		$this->waitForProxyActiveCheck($mode, true, 'Proxy does not serve the template item with the template macro'.
 				' resolved');
 
 		// 2) host leaves the proxy, the template stays in the proxy database unused
-		$this->setHostMonitoredBy(ZBX_MONITORED_BY_SERVER);
+		$this->setHostMonitoredBy($mode, ZBX_MONITORED_BY_SERVER);
 
-		$this->waitForProxyActiveCheck(false, 'Host moved to the server is still monitored by the proxy');
+		$this->waitForProxyActiveCheck($mode, false, 'Host moved to the server is still monitored by the proxy');
 
 		// 3) the template cleanup follows the first sync after the proxy start, the template removal is applied to
 		// the configuration cache only by the next sync, so no proxy sync may happen before the host comes back
 		self::stopComponent(self::COMPONENT_PROXY);
 		$this->startComponent(self::COMPONENT_PROXY);
-
-		// template cleanup is logged on debug level only
-		$this->executeRuntimeControlCommand(self::COMPONENT_PROXY, 'log_level_increase=configuration syncer');
+		$this->increaseProxyLogLevel($mode);
 
 		$offset = filesize(self::getLogPath(self::COMPONENT_PROXY));
-		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_PROXY);
+		$this->syncProxy($mode);
 		$this->waitForTemplateCleanup($offset);
 
 		// 4) host comes back, the same proxy sync gets the template removal and the template again
-		$this->setHostMonitoredBy(ZBX_MONITORED_BY_PROXY);
+		$this->setHostMonitoredBy($mode, ZBX_MONITORED_BY_PROXY);
 
 		// 5) the template macro must still be resolved
-		$this->waitForProxyActiveCheck(true, 'Proxy does not resolve the template macro after the template it'.
+		$this->waitForProxyActiveCheck($mode, true, 'Proxy does not resolve the template macro after the template it'.
 				' removed as unused came back in the same configuration sync');
 
 		// the configuration cache must not lose the template macro on the following syncs either
-		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_PROXY);
+		$this->syncProxy($mode);
 
-		$this->waitForProxyActiveCheck(true, 'Proxy does not resolve the template macro after reloading the'.
-				' configuration cache');
+		$this->waitForProxyActiveCheck($mode, true, 'Proxy does not resolve the template macro after the next'.
+				' configuration sync');
+	}
+
+	/**
+	 * Create the proxy, the host linked to the template and the anchor host monitored by the proxy.
+	 *
+	 * @param string $mode  self::ACTIVE or self::PASSIVE
+	 */
+	private function createProxyHosts($mode) {
+		$proxy = [
+			'name' => self::PROXY_NAMES[$mode]
+		];
+
+		if ($mode === self::PASSIVE) {
+			$proxy['operating_mode'] = PROXY_OPERATING_MODE_PASSIVE;
+			$proxy['address'] = '127.0.0.1';
+			$proxy['port'] = self::getConfigurationValue(self::COMPONENT_PROXY, 'ListenPort');
+		}
+		else {
+			$proxy['operating_mode'] = PROXY_OPERATING_MODE_ACTIVE;
+		}
+
+		$response = $this->call('proxy.create', $proxy);
+		$this->assertArrayHasKey('proxyids', $response['result']);
+		self::$proxyids[$mode] = $response['result']['proxyids'][0];
+
+		$response = $this->call('host.create', [
+			'host' => self::HOSTNAMES[$mode],
+			'groups' => [['groupid' => 4]],
+			'templates' => [['templateid' => self::$templateid]],
+			'monitored_by' => ZBX_MONITORED_BY_PROXY,
+			'proxyid' => self::$proxyids[$mode]
+		]);
+		$this->assertArrayHasKey('hostids', $response['result']);
+		self::$hostids[$mode] = $response['result']['hostids'][0];
+
+		// keeps the proxy configuration cache using the changelog after the proxy restart
+		$response = $this->call('host.create', [
+			'host' => self::ANCHOR_HOSTNAMES[$mode],
+			'groups' => [['groupid' => 4]],
+			'monitored_by' => ZBX_MONITORED_BY_PROXY,
+			'proxyid' => self::$proxyids[$mode]
+		]);
+		$this->assertArrayHasKey('hostids', $response['result']);
+		self::$anchor_hostids[$mode] = $response['result']['hostids'][0];
+	}
+
+	/**
+	 * Increase log level of the proxy processes the test waits for, it is reset by the proxy restart.
+	 *
+	 * @param string $mode  self::ACTIVE or self::PASSIVE
+	 */
+	private function increaseProxyLogLevel($mode) {
+		// template cleanup is logged on debug level only
+		$this->executeRuntimeControlCommand(self::COMPONENT_PROXY, 'log_level_increase=configuration syncer');
+
+		if ($mode === self::PASSIVE) {
+			$this->executeRuntimeControlCommand(self::COMPONENT_PROXY, 'log_level_increase=trapper');
+		}
+	}
+
+	/**
+	 * Sync the proxy configuration with the server configuration cache and wait until the proxy syncs its
+	 * configuration cache.
+	 *
+	 * @param string $mode  self::ACTIVE or self::PASSIVE
+	 */
+	private function syncProxy($mode) {
+		if ($mode === self::ACTIVE) {
+			$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_PROXY);
+
+			return;
+		}
+
+		// server pushes configuration only to passive proxy of known compatible version
+		$this->callUntilDataIsPresent('proxy.get', [
+			'output' => ['proxyid', 'compatibility'],
+			'proxyids' => [self::$proxyids[self::PASSIVE]]
+		], 30, 1, function ($response) {
+			return ($response['result'][0]['compatibility'] == ZBX_PROXY_VERSION_CURRENT)
+				? true
+				: 'Server does not know the passive proxy version yet: '.json_encode($response['result']);
+		});
+
+		// a push that fails, for example right after the proxy restart, is not retried by the server before the
+		// next regular push - push again, the trapper finishes only after the configuration syncer has synced the
+		// pushed configuration
+		$error = null;
+
+		for ($attempt = 0; $attempt < 3; $attempt++) {
+			self::skipLog(self::COMPONENT_PROXY);
+			$this->executeRuntimeControlCommand(self::COMPONENT_SERVER,
+					'proxy_config_cache_reload='.self::PROXY_NAMES[self::PASSIVE]);
+
+			try {
+				$this->waitForLogLineToBePresent(self::COMPONENT_PROXY, self::PASSIVE_SYNC_LOG_LINE, true, 15);
+
+				return;
+			}
+			catch (Exception $e) {
+				$error = $e->getMessage();
+			}
+		}
+
+		$this->fail('Server did not push configuration to the passive proxy: '.$error);
 	}
 
 	/**
@@ -242,36 +374,38 @@ class testProxyTemplateMacroCleanup extends CIntegrationTest {
 	/**
 	 * Move the host between the proxy and the server and sync the server and the proxy.
 	 *
-	 * @param int $monitored_by  ZBX_MONITORED_BY_PROXY or ZBX_MONITORED_BY_SERVER
+	 * @param string $mode          self::ACTIVE or self::PASSIVE
+	 * @param int    $monitored_by  ZBX_MONITORED_BY_PROXY or ZBX_MONITORED_BY_SERVER
 	 */
-	private function setHostMonitoredBy($monitored_by) {
+	private function setHostMonitoredBy($mode, $monitored_by) {
 		$host = [
-			'hostid' => self::$hostid,
+			'hostid' => self::$hostids[$mode],
 			'monitored_by' => $monitored_by
 		];
 
 		if ($monitored_by == ZBX_MONITORED_BY_PROXY) {
-			$host['proxyid'] = self::$proxyid;
+			$host['proxyid'] = self::$proxyids[$mode];
 		}
 
 		$response = $this->call('host.update', $host);
 		$this->assertArrayHasKey('hostids', $response['result']);
 
 		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
-		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_PROXY);
+		$this->syncProxy($mode);
 	}
 
 	/**
 	 * Wait until the proxy starts or stops serving the template item of the host with the template macro resolved.
 	 *
+	 * @param string $mode      self::ACTIVE or self::PASSIVE
 	 * @param bool   $expected  true to wait for the resolved item to be served, false to wait for no item at all
 	 * @param string $message   failure message
 	 */
-	private function waitForProxyActiveCheck($expected, $message) {
+	private function waitForProxyActiveCheck($mode, $expected, $message) {
 		$keys = [];
 
 		for ($i = 0; $i < 15; $i++) {
-			$checks = $this->getClient(self::COMPONENT_PROXY)->getActiveChecks(self::HOSTNAME);
+			$checks = $this->getClient(self::COMPONENT_PROXY)->getActiveChecks(self::HOSTNAMES[$mode]);
 			$keys = is_array($checks) ? array_column($checks, 'key') : [];
 
 			if ($expected ? in_array(self::ITEM_KEY_RESOLVED, $keys) : count($keys) == 0) {
