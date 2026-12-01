@@ -1850,7 +1850,7 @@ class CHistoryManager {
 
 		foreach ($this->value_type_config as $value_type => $config) {
 			if ($config['provider'] === ZBX_HISTORY_SOURCE_ELASTIC && in_array($value_type, $value_types)) {
-				$endpoints[$value_type] = $config['url'].'/'.$value_type_index[$value_type].'/'.$action;
+				$endpoints[$value_type] = $config['url'].'/'.$config['db'].$value_type_index[$value_type].'/'.$action;
 			}
 		}
 
