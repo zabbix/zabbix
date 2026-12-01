@@ -816,7 +816,17 @@ class testMapSharing extends CWebTest {
 
 		self::$sysmapids = CDataHelper::getIds('name') + [self::MAP_PUBLIC_ONE_GROUP => $submapid];
 
-		// Get the ID of each created map element. They will be used in map view tests.
+		/*
+		 * Element IDs are assigned on map creation, so they are requested from API. In map view the elements can be
+		 * identified only by selementid, while data provider uses element names.
+		 */
+		$maps = CDataHelper::call('map.get', [
+			'output' => ['name'],
+			'sysmapids' => array_values(self::$sysmapids),
+			'selectSelements' => ['selementid', 'elementtype', 'elements']
+		]);
+
+		// Element names by element type and ID of the host, host group, trigger or submap.
 		$names = [
 			SYSMAP_ELEMENT_TYPE_HOST => array_flip(self::$hostids),
 			SYSMAP_ELEMENT_TYPE_HOST_GROUP => array_flip(self::$hostgroupids),
@@ -824,13 +834,10 @@ class testMapSharing extends CWebTest {
 			SYSMAP_ELEMENT_TYPE_MAP => array_flip(self::$sysmapids)
 		];
 
-		$maps = CDataHelper::call('map.get', [
-			'output' => ['name'],
-			'sysmapids' => array_values(self::$sysmapids),
-			'selectSelements' => ['selementid', 'elementtype', 'elements']
-		]);
-
-		// Transform map elements to the form [map name => [element name => selementid]].
+		/*
+		 * Transform map elements to the form [map name => [element name => selementid]]. Images have no name, so
+		 * their IDs are collected separately.
+		 */
 		foreach ($maps as $map) {
 			self::$selementids[$map['name']] = [];
 			self::$image_selementids[$map['name']] = [];
