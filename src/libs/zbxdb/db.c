@@ -851,17 +851,10 @@ int	zbx_db_connect(char *host, char *user, char *password, char *dbname, char *d
 
 	if (NULL != (row = zbx_db_fetch(result)))
 		ZBX_PG_ESCAPE_BACKSLASH = (0 == strcmp(row[0], "off"));
-	else
-	{
-		THIS_SHOULD_NEVER_HAPPEN;
-		ret = ZBX_DB_FAIL;
-	}
+
 	DBfree_result(result);
 
-	if (ZBX_DB_FAIL == ret)
-		goto out;
-
-	if (1 == ZBX_PG_ESCAPE_BACKSLASH)
+	if (0 != ZBX_PG_ESCAPE_BACKSLASH)
 	{
 		/* disable "nonstandard use of \' in a string literal" warning */
 		if (0 < (ret = zbx_db_execute("set escape_string_warning to off")))
