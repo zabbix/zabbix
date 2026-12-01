@@ -647,9 +647,7 @@ class testFormHostWizard extends CWebTest {
 
 		// Check "Show templates" filter for existing hosts without and with linked templates.
 		foreach ([self::EXISTING_HOST => false, self::HOST_LINKED_TEMPLATES => true] as $host => $visible) {
-			$dialog = $this->selectWizardStep('template', self::WIZARD_TEMPLATE, 'TEST', 'TEST', false,
-					self::$hostids[$host]
-			);
+			$dialog = $this->selectWizardStep('template', self::WIZARD_TEMPLATE, 'TEST', 'TEST', false, self::$hostids[$host]);
 			$show_templates = $dialog->query('id:show_templates')->one()->asSegmentedRadio();
 			$this->assertEquals($visible, $show_templates->isVisible());
 
