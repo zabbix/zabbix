@@ -58,6 +58,8 @@ class testProxyTemplateMacroCleanup extends CIntegrationTest {
 	const ITEM_KEY = 'system.run[echo {$TMPL_CLEANUP_VALUE}]';
 	const ITEM_KEY_RESOLVED = 'system.run[echo 42]';
 	const CLEANUP_LOG_PATTERN = '/End of proxyconfig_remove_unused_templates\(\) removed:(\d+)/';
+	// active proxy logs the start of a forced configuration cache reload, but not its end
+	const ACTIVE_SYNC_LOG_PATTERN = '/forced reloading of the configuration cache.*End of process_configuration_sync\(\)/s';
 	// logged by passive proxy trapper after the configuration syncer has synced the pushed configuration
 	const PASSIVE_SYNC_LOG_LINE = 'End of zbx_recv_proxyconfig()';
 
@@ -76,7 +78,8 @@ class testProxyTemplateMacroCleanup extends CIntegrationTest {
 			self::COMPONENT_SERVER => self::getServerConfiguration(),
 			self::COMPONENT_PROXY => [
 				'ProxyMode' => PROXY_OPERATING_MODE_ACTIVE,
-				'DebugLevel' => 3,
+				// template cleanup is logged on debug level only, active proxy syncs and cleans up right after start
+				'DebugLevel' => 4,
 				'LogFileSize' => 0,
 				'Hostname' => self::PROXY_NAMES[self::ACTIVE],
 				'Server' => '127.0.0.1:'.self::getConfigurationValue(self::COMPONENT_SERVER, 'ListenPort'),
@@ -97,7 +100,8 @@ class testProxyTemplateMacroCleanup extends CIntegrationTest {
 			self::COMPONENT_SERVER => self::getServerConfiguration(),
 			self::COMPONENT_PROXY => [
 				'ProxyMode' => PROXY_OPERATING_MODE_PASSIVE,
-				'DebugLevel' => 3,
+				// template cleanup and the end of the configuration push are logged on debug level only
+				'DebugLevel' => 4,
 				'LogFileSize' => 0,
 				'Hostname' => self::PROXY_NAMES[self::PASSIVE],
 				'Server' => '127.0.0.1'
@@ -206,7 +210,6 @@ class testProxyTemplateMacroCleanup extends CIntegrationTest {
 		$this->createProxyHosts($mode);
 
 		// 1) host is monitored by the proxy, the template macro is resolved
-		$this->increaseProxyLogLevel($mode);
 		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
 		$this->syncProxy($mode);
 
@@ -218,15 +221,17 @@ class testProxyTemplateMacroCleanup extends CIntegrationTest {
 
 		$this->waitForProxyActiveCheck($mode, false, 'Host moved to the server is still monitored by the proxy');
 
-		// 3) the template cleanup follows the first sync after the proxy start, the template removal is applied to
-		// the configuration cache only by the next sync, so no proxy sync may happen before the host comes back
+		// 3) the template cleanup follows the first sync after the proxy start - active proxy syncs right after start,
+		// passive proxy syncs the first push; no other proxy sync may happen before the host comes back, so that
+		// without the fix the template removal and its return would be applied to the configuration cache together
 		self::stopComponent(self::COMPONENT_PROXY);
 		$this->startComponent(self::COMPONENT_PROXY);
-		$this->increaseProxyLogLevel($mode);
 
-		$offset = filesize(self::getLogPath(self::COMPONENT_PROXY));
-		$this->syncProxy($mode);
-		$this->waitForTemplateCleanup($offset);
+		if ($mode === self::PASSIVE) {
+			$this->syncProxy($mode);
+		}
+
+		$this->waitForTemplateCleanup();
 
 		// 4) host comes back, the same proxy sync gets the template removal and the template again
 		$this->setHostMonitoredBy($mode, ZBX_MONITORED_BY_PROXY);
@@ -287,20 +292,6 @@ class testProxyTemplateMacroCleanup extends CIntegrationTest {
 	}
 
 	/**
-	 * Increase log level of the proxy processes the test waits for, it is reset by the proxy restart.
-	 *
-	 * @param string $mode  self::ACTIVE or self::PASSIVE
-	 */
-	private function increaseProxyLogLevel($mode) {
-		// template cleanup is logged on debug level only
-		$this->executeRuntimeControlCommand(self::COMPONENT_PROXY, 'log_level_increase=configuration syncer');
-
-		if ($mode === self::PASSIVE) {
-			$this->executeRuntimeControlCommand(self::COMPONENT_PROXY, 'log_level_increase=trapper');
-		}
-	}
-
-	/**
 	 * Sync the proxy configuration with the server configuration cache and wait until the proxy syncs its
 	 * configuration cache.
 	 *
@@ -308,7 +299,13 @@ class testProxyTemplateMacroCleanup extends CIntegrationTest {
 	 */
 	private function syncProxy($mode) {
 		if ($mode === self::ACTIVE) {
-			$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_PROXY);
+			$log_path = self::getLogPath(self::COMPONENT_PROXY);
+			clearstatcache(true, $log_path);
+			$offset = filesize($log_path);
+
+			$this->reloadConfigurationCache(self::COMPONENT_PROXY, 0);
+			$this->waitForProxyLogMatch($offset, self::ACTIVE_SYNC_LOG_PATTERN,
+					'Proxy did not finish the forced configuration cache reload');
 
 			return;
 		}
@@ -347,28 +344,40 @@ class testProxyTemplateMacroCleanup extends CIntegrationTest {
 	}
 
 	/**
-	 * Wait until the proxy logs the template cleanup and check that it removed the unused template.
-	 *
-	 * @param int $offset  proxy log offset to look for the template cleanup from
+	 * Wait until the proxy logs the template cleanup after its first sync since start and check that it removed the
+	 * unused template. The proxy log is cleared on start, so it holds only the cleanup of the current proxy run.
 	 */
-	private function waitForTemplateCleanup($offset) {
+	private function waitForTemplateCleanup() {
+		$matches = $this->waitForProxyLogMatch(0, self::CLEANUP_LOG_PATTERN,
+				'Proxy did not run the template cleanup after its first sync since start');
+
+		$this->assertGreaterThan(0, (int) end($matches[1]), 'Proxy template cleanup did not remove the unused template');
+	}
+
+	/**
+	 * Wait until the proxy log matches the pattern.
+	 *
+	 * @param int    $offset   proxy log offset to match from
+	 * @param string $pattern  regular expression
+	 * @param string $message  failure message
+	 *
+	 * @return array  matches as returned by preg_match_all()
+	 */
+	private function waitForProxyLogMatch($offset, $pattern, $message) {
 		$log_path = self::getLogPath(self::COMPONENT_PROXY);
-		$removed = [];
+		$matches = [];
 
-		for ($i = 0; $i < 10; $i++) {
+		for ($i = 0; $i < 15; $i++) {
 			$content = file_get_contents($log_path, false, null, $offset);
-			preg_match_all(self::CLEANUP_LOG_PATTERN, $content === false ? '' : $content, $matches);
-			$removed = $matches[1];
 
-			if (count($removed) != 0) {
-				break;
+			if ($content !== false && preg_match_all($pattern, $content, $matches) != 0) {
+				return $matches;
 			}
 
 			sleep(1);
 		}
 
-		$this->assertNotEmpty($removed, 'Proxy did not run the template cleanup after its first sync since start');
-		$this->assertGreaterThan(0, (int) end($removed), 'Proxy template cleanup did not remove the unused template');
+		$this->fail($message);
 	}
 
 	/**
