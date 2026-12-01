@@ -78,6 +78,8 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 	// template item key as resolved by the proxy, possible only if the host template and its macro reached it
 	const TEMPLATE_ITEM_KEY_RESOLVED = 'system.run[echo 42]';
 	const FAILOVER_DELAY = 10;
+	// PG_STATE_CHECK_INTERVAL - how often proxy group manager picks up proxy relocations
+	const PGM_UPDATE_INTERVAL = 5;
 	const USERNAME = 'pg_reassign_admin';
 	const PASSWORD = 'zabbix_pg_reassign';
 
@@ -911,11 +913,7 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 	 */
 	public function testProxyGroupHostReassign_renameHostRedirect() {
 		// 1) put proxy 2 to group 1, so a proxy that does not monitor the host holds its host_proxy row
-		$response = $this->call('proxy.update', [
-			'proxyid' => self::$proxyid2,
-			'proxy_groupid' => self::$proxy_groupid1
-		]);
-		$this->assertArrayHasKey('proxyids', $response['result']);
+		$this->moveProxy2ToGroup(self::$proxy_groupid1);
 
 		$response = $this->call('host.create', [
 			'host' => self::REDIRECT_HOSTNAME,
@@ -1081,11 +1079,7 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 		$components = [self::COMPONENT_SERVER, self::COMPONENT_PROXY, self::COMPONENT_PROXY_HANODE1];
 
 		// both proxies in group 1, one host on each
-		$response = $this->call('proxy.update', [
-			'proxyid' => self::$proxyid2,
-			'proxy_groupid' => self::$proxy_groupid1
-		]);
-		$this->assertArrayHasKey('proxyids', $response['result']);
+		$this->moveProxy2ToGroup(self::$proxy_groupid1);
 
 		$hostids = [
 			'a' => $this->createGroup1Host(self::MAPPING_HOSTNAME_1),
@@ -1235,11 +1229,7 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 		$components = [self::COMPONENT_SERVER, self::COMPONENT_PROXY, self::COMPONENT_PROXY_HANODE1];
 
 		// both proxies in group 1, one host on each
-		$response = $this->call('proxy.update', [
-			'proxyid' => self::$proxyid2,
-			'proxy_groupid' => self::$proxy_groupid1
-		]);
-		$this->assertArrayHasKey('proxyids', $response['result']);
+		$this->moveProxy2ToGroup(self::$proxy_groupid1);
 
 		$hostids = [
 			'a' => $this->createGroup1Host(self::PENDING_HOSTNAME_1),
@@ -1400,11 +1390,7 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 	 */
 	public function testProxyGroupHostReassign_failoverRedirect() {
 		// 1) both proxies in group 1, the host is assigned to one of them
-		$response = $this->call('proxy.update', [
-			'proxyid' => self::$proxyid2,
-			'proxy_groupid' => self::$proxy_groupid1
-		]);
-		$this->assertArrayHasKey('proxyids', $response['result']);
+		$this->moveProxy2ToGroup(self::$proxy_groupid1);
 
 		$response = $this->call('host.create', [
 			'host' => self::FAILOVER_HOSTNAME,
@@ -1479,11 +1465,7 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 	 */
 	public function testProxyGroupHostReassign_failbackTemplateMacros() {
 		// 1) both proxies in group 1, the host is linked to the macro template through the outer template
-		$response = $this->call('proxy.update', [
-			'proxyid' => self::$proxyid2,
-			'proxy_groupid' => self::$proxy_groupid1
-		]);
-		$this->assertArrayHasKey('proxyids', $response['result']);
+		$this->moveProxy2ToGroup(self::$proxy_groupid1);
 
 		$response = $this->call('templategroup.get', [
 			'filter' => ['name' => 'Templates']
@@ -1570,11 +1552,7 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 	 */
 	public function testProxyGroupHostReassign_reenterGroupRedirect() {
 		// 1) both proxies in group 1, the host is assigned to one of them
-		$response = $this->call('proxy.update', [
-			'proxyid' => self::$proxyid2,
-			'proxy_groupid' => self::$proxy_groupid1
-		]);
-		$this->assertArrayHasKey('proxyids', $response['result']);
+		$this->moveProxy2ToGroup(self::$proxy_groupid1);
 
 		$response = $this->call('host.create', [
 			'host' => self::REENTER_HOSTNAME,
@@ -1704,6 +1682,26 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 	}
 
 	/**
+	 * Move proxy 2 to the proxy group and wait until proxy group manager knows about it.
+	 *
+	 * Proxy group manager gets hosts added to a group right after the server configuration sync and assigns them
+	 * within a second, while it picks up proxy relocations only on its periodic update. Hosts created right after
+	 * moving the proxy could be assigned without it, all to the other proxy of the group.
+	 *
+	 * @param string $proxy_groupid
+	 */
+	private function moveProxy2ToGroup($proxy_groupid) {
+		$response = $this->call('proxy.update', [
+			'proxyid' => self::$proxyid2,
+			'proxy_groupid' => $proxy_groupid
+		]);
+		$this->assertArrayHasKey('proxyids', $response['result']);
+
+		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
+		sleep(self::PGM_UPDATE_INTERVAL + 1);
+	}
+
+	/**
 	 * Get proxy ID by proxy component.
 	 *
 	 * @param string $component
@@ -1725,11 +1723,7 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 		$components = [self::COMPONENT_SERVER, self::COMPONENT_PROXY, self::COMPONENT_PROXY_HANODE1];
 
 		// both proxies in group 1, so each proxy holds the host_proxy rows of hosts monitored by the other one
-		$response = $this->call('proxy.update', [
-			'proxyid' => self::$proxyid2,
-			'proxy_groupid' => self::$proxy_groupid1
-		]);
-		$this->assertArrayHasKey('proxyids', $response['result']);
+		$this->moveProxy2ToGroup(self::$proxy_groupid1);
 
 		// host B is created first, so it gets lower ids and tends to be processed before host A
 		$hostids = [];
