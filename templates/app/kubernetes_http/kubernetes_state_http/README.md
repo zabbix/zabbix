@@ -3,6 +3,8 @@
 
 ## Overview
 
+**Status: Deprecated**
+
 The template to monitor Kubernetes state.
 It works without external scripts and uses the script item to make HTTP requests to the Kubernetes API.
 
@@ -28,7 +30,7 @@ This template has been tested on:
 
 ## Setup
 
-Install the [Zabbix Helm Chart](https://git.zabbix.com/projects/ZT/repos/kubernetes-helm/browse?at=refs%2Fheads%2Fmaster) in your Kubernetes cluster.
+Install the [Zabbix Helm Chart](https://git.zabbix.com/projects/ZT/repos/kubernetes-helm/browse?at=refs%2Fheads%2Frelease/8.0) in your Kubernetes cluster.
 Internal service metrics are collected from kube-state-metrics endpoint.
 
 Template needs to use authorization via API token.
