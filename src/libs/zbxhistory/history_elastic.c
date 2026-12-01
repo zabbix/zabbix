@@ -1663,7 +1663,7 @@ static int	history_elastic_get_info(void *data, zbx_history_provider_info_t *inf
 	if (SUCCEED != history_elastic_conn_init(&conn, d, NULL, "application/json", NULL, error))
 		goto out;
 
-	if (FAIL == history_elastic_query(d, mhandle, &conn, ELASTIC_RETRIES_OFF))
+	if (FAIL == history_elastic_query(d, mhandle, &conn, ELASTIC_RETRIES_OFF) || SUCCEED != conn.status)
 	{
 		*error = zbx_strdup(NULL, "Cannot perform Elasticsearch query");
 		goto out;
