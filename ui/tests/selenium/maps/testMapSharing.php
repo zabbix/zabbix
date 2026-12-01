@@ -133,14 +133,14 @@ class testMapSharing extends CWebTest {
 				'name' => self::ITEM_1,
 				'type' => ITEM_TYPE_TRAPPER,
 				'key_' => 'mapsharing1',
-				'value_type' => 0,
+				'value_type' => ITEM_VALUE_TYPE_FLOAT,
 				'hostid' => self::$hostids[self::HOST_1]
 			],
 			[
 				'name' => self::ITEM_2,
 				'type' => ITEM_TYPE_TRAPPER,
 				'key_' => 'mapsharing2',
-				'value_type' => 0,
+				'value_type' => ITEM_VALUE_TYPE_FLOAT,
 				'hostid' => self::$hostids[self::HOST_2]
 			]
 		]);
@@ -919,7 +919,7 @@ class testMapSharing extends CWebTest {
 				[
 					'username' => self::USER_PERMISSIONS_2,
 					'expected' => $both_groups,
-					'editable' => [self::MAP_GROUPS_WRITE, self::MAP_USERS_WRITE, self::MAP_LINK_TRIGGER,self::MAP_LINK_ITEM]
+					'editable' => [self::MAP_GROUPS_WRITE, self::MAP_USERS_WRITE, self::MAP_LINK_TRIGGER, self::MAP_LINK_ITEM]
 				]
 			],
 			// #3 Write permissions to one host group.
