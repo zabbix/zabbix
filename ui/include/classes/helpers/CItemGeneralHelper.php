@@ -415,7 +415,7 @@ JAVASCRIPT;
 				],
 				'params_0' => [
 					['db item_preproc.params', 'required', 'not_empty', 'allow_macro',
-						'use' => [CRegexValidator::class, []],
+						'use' => [CRegexValidator::class],
 						'when' => ['type', 'in' => [ZBX_PREPROC_REGSUB]]
 					],
 					['db item_preproc.params', 'required', 'not_empty',
@@ -461,7 +461,7 @@ JAVASCRIPT;
 						]
 					],
 					['db item_preproc.params', 'required', 'not_empty', 'allow_macro',
-						'use' => [CRegexValidator::class, []],
+						'use' => [CRegexValidator::class],
 						'when' => ['type', 'in' => [ZBX_PREPROC_VALIDATE_REGEX]]
 					],
 					['db item_preproc.params', 'required', 'not_empty', 'allow_macro', 'use' => [
@@ -520,7 +520,7 @@ JAVASCRIPT;
 					'when' => ['type', 'in' => [ZBX_PREPROC_VALIDATE_NOT_SUPPORTED]]
 				],
 				'params_1_not_supported' => ['db item_preproc.params', 'required', 'not_empty', 'allow_macro',
-					'use' => [CRegexValidator::class, []],
+					'use' => [CRegexValidator::class],
 					'when' => [
 						['type', 'in' => [ZBX_PREPROC_VALIDATE_NOT_SUPPORTED]],
 						['params_0_not_supported', 'in' => [ZBX_PREPROC_MATCH_ERROR_REGEX, ZBX_PREPROC_MATCH_ERROR_NOT_REGEX]]

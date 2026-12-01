@@ -44,7 +44,7 @@ class CControllerSlaUpdate extends CController {
 					'day' => ['integer', 'required', 'in' => range(0, 6)],
 					'enabled' => ['boolean'],
 					'period' => ['string', 'not_empty',
-						'use' => [CTimeRangesValidator::class, []],
+						'use' => [CTimeRangesValidator::class],
 						'when' => ['enabled', 'in' => [1]]
 					]
 				],

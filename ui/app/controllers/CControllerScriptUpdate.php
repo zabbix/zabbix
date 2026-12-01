@@ -173,7 +173,7 @@ class CControllerScriptUpdate extends CController {
 				]
 			],
 			'manualinput_validator' => ['db scripts.manualinput_validator', 'required', 'not_empty',
-				'use' => [CRegexValidator::class, []],
+				'use' => [CRegexValidator::class],
 				'when' => [
 					['scope', 'in' => [ZBX_SCRIPT_SCOPE_HOST, ZBX_SCRIPT_SCOPE_EVENT]],
 					['manualinput', 'in' => [ZBX_SCRIPT_MANUALINPUT_ENABLED]],

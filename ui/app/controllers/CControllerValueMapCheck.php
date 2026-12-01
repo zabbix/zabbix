@@ -52,7 +52,7 @@ class CControllerValueMapCheck extends CController {
 							'when' => ['type', 'in' => [VALUEMAP_MAPPING_TYPE_IN_RANGE]],
 							'messages' => ['use' => _('Invalid range.')]
 						],
-						['db valuemap_mapping.value', 'use' => [CRegexValidator::class, []],
+						['db valuemap_mapping.value', 'use' => [CRegexValidator::class],
 							'when' => ['type', 'in' => [VALUEMAP_MAPPING_TYPE_REGEXP]]
 						]
 					],
