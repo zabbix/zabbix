@@ -1,2 +1,1 @@
 .......P.. [ZBX-28424] fixed proxy not resolving template user macros until restart after hosts linked to the template were moved away from the proxy and back (vso)
-
