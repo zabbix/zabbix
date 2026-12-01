@@ -395,8 +395,8 @@ Refer to the vendor documentation.
 
 |Name|Description|Expression|Severity|Dependencies and additional info|
 |----|-----------|----------|--------|--------------------------------|
-|F5 Big-IP: Pool {#POOL.NAME} is not available in some capacity: {ITEM.VALUE1}||`count(/F5 Big-IP by SNMP/bigip.pool.available[{#POOL.NAME}],120m,"ne","1")>20`|Average|**Depends on**:<br><ul><li>F5 Big-IP: Pool {#POOL.NAME} is not enabled in some capacity: {ITEM.VALUE1}</li></ul>|
-|F5 Big-IP: Pool {#POOL.NAME} is not enabled in some capacity: {ITEM.VALUE1}||`count(/F5 Big-IP by SNMP/bigip.pool.enabled[{#POOL.NAME}],120m,"ne","1")>4`|Average||
+|F5 Big-IP: Pool {#POOL.NAME} is not available in some capacity: {ITEM.VALUE1}||`last(/F5 Big-IP by SNMP/bigip.pool.available[{#POOL.NAME}])<>1`|Average|**Depends on**:<br><ul><li>F5 Big-IP: Pool {#POOL.NAME} is not enabled in some capacity: {ITEM.VALUE1}</li></ul>|
+|F5 Big-IP: Pool {#POOL.NAME} is not enabled in some capacity: {ITEM.VALUE1}||`last(/F5 Big-IP by SNMP/bigip.pool.enabled[{#POOL.NAME}])<>1`|Average||
 
 ## Feedback
 
