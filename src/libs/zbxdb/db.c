@@ -835,17 +835,10 @@ int	zbx_db_connect_basic(const zbx_config_dbhigh_t *cfg)
 
 	if (NULL != (row = zbx_db_fetch_basic(result)))
 		ZBX_PG_ESCAPE_BACKSLASH = (0 == strcmp(row[0], "off"));
-	else
-	{
-		THIS_SHOULD_NEVER_HAPPEN_MSG("cannot read standard_conforming_strings parameter");
-		ret = ZBX_DB_FAIL;
-	}
+
 	zbx_db_free_result(result);
 
-	if (ZBX_DB_FAIL == ret)
-		goto out;
-
-	if (1 == ZBX_PG_ESCAPE_BACKSLASH)
+	if (0 != ZBX_PG_ESCAPE_BACKSLASH)
 	{
 		/* disable "nonstandard use of \' in a string literal" warning */
 		if (0 < (ret = zbx_db_execute_basic("set escape_string_warning to off")))
