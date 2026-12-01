@@ -9,6 +9,15 @@
 	</condition>
 	<property name="with.encryption" value="--with-openssl"/>
 
+	<!-- Initialize sanitizer build profile based on the SANITIZER variable: none (default), memory, or thread -->
+	<condition property="config.site" value="share/config.site.d/clang-debug-sanitize-memory">
+		<equals arg1="${SANITIZER}" arg2="memory"/>
+	</condition>
+	<condition property="config.site" value="share/config.site.d/clang-debug-sanitize-thread">
+		<equals arg1="${SANITIZER}" arg2="thread"/>
+	</condition>
+	<property name="config.site" value="share/config.site.d/clang-debug"/>
+
 	<target name="init-common">
 		<condition property="phpunit_filter" value=" --filter='${PHPUNIT_FILTER}'" else="">
 			<and>
@@ -226,7 +235,7 @@
 
 		<!-- Binaries for integration tests -->
 		<exec executable="./configure" failonerror="on">
-			<arg line="CONFIG_SITE='share/config.site.d/clang-debug-sanitize'"/>
+			<arg line="CONFIG_SITE='${config.site}'"/>
 			<arg line="--quiet"/>
 			<arg line="--enable-server"/>
 			<arg line="--enable-proxy"/>
@@ -234,12 +243,12 @@
 			<arg line="--with-postgresql"/>
 			<arg line="--prefix=${basedir}"/>
 			<arg line="--with-libcurl"/>
-			<arg line="--with-stacksize=512"/>
 			<arg line="--with-ares"/>
 			<arg line="${with.encryption}"/>
 			<arg line="--with-ares"/>
 			<arg line="--with-net-snmp"/>
 			<arg line="--with-ssh2"/>
+			<arg line="--with-openipmi"/>
 			<arg line="--enable-java"/>
 			<arg line="--with-apm"/>
 		</exec>
@@ -436,17 +445,9 @@
 		<echo file="ui/conf/zabbix.conf.php" append="true">$HISTORY_PROVIDERS[] = [${line.separator}</echo>
 		<echo file="ui/conf/zabbix.conf.php" append="true">     'types' =&gt; ['dbl', 'str', 'log', 'uint', 'text', 'json'],${line.separator}</echo>
 		<echo file="ui/conf/zabbix.conf.php" append="true">     'provider' =&gt; 'elasticsearch',${line.separator}</echo>
-		<echo file="ui/conf/zabbix.conf.php" append="true">     'url' =&gt; '${hp_elasticsearch_url}'${line.separator}</echo>
+		<echo file="ui/conf/zabbix.conf.php" append="true">     'url' =&gt; '${hp_elasticsearch_url}',${line.separator}</echo>
+		<echo file="ui/conf/zabbix.conf.php" append="true">     'db' =&gt; '${dbname}_'${line.separator}</echo>
 		<echo file="ui/conf/zabbix.conf.php" append="true">];${line.separator}</echo>
-	</target>
-
-	<target name="apply-hp-elasticsearch-patches" if="hp-elasticsearch">
-		<exec executable="git" failonerror="on">
-			<arg line="apply"/>
-			<arg line="ui/tests/integration/patches/elasticsearch.patch"/>
-		</exec>
-		<replace file="ui/include/classes/api/managers/CHistoryManager.php" token="{DBNAME}" value="${dbname}"/>
-		<replace file="src/libs/zbxhistory/history_elastic.c" token="{DBNAME}" value="${dbname}"/>
 	</target>
 
 	<target name="drop-db-hp-elasticsearch" if="hp-elasticsearch">
@@ -471,204 +472,24 @@
 			<arg line="${drop-db-args} ${hp_elasticsearch_url}/${dbname}_json"/>
 		</exec>
 		<exec executable="curl" failonerror="on">
-			<arg line="${drop-db-args} ${hp_elasticsearch_url}/_ingest/pipeline/${dbname}_json"/>
+			<arg line="${drop-db-args} ${hp_elasticsearch_url}/_ingest/pipeline/${dbname}_json-pipeline"/>
+		</exec>
+		<exec executable="curl" failonerror="on">
+			<arg line="${drop-db-args} ${hp_elasticsearch_url}/_ingest/pipeline/${dbname}_json-parse"/>
+		</exec>
+		<!-- daily indexes created with date_index, deleted by name because wildcard deletion is disabled by default -->
+		<exec executable="sh" failonerror="on">
+			<arg value="-c"/>
+			<arg value="curl --silent '${hp_elasticsearch_url}/_cat/indices/${dbname}_dbl-*,${dbname}_str-*,${dbname}_log-*,${dbname}_uint-*,${dbname}_text-*,${dbname}_json-*?h=index' | xargs -r -I{} curl ${drop-db-args} '${hp_elasticsearch_url}/{}'"/>
 		</exec>
 	</target>
 
 	<target name="create-db-hp-elasticsearch" depends="drop-db-hp-elasticsearch" if="hp-elasticsearch">
-		<property name="create-db-args" value="--silent --request PUT --header 'Content-Type: application/json'"/>
-		<property name="index-dbl"><![CDATA[
-{
-   "settings": {
-      "index": {
-         "number_of_replicas": 0,
-         "number_of_shards": 1
-      }
-   },
-   "mappings": {
-      "properties": {
-         "itemid": {
-            "type": "long"
-         },
-         "clock": {
-            "format": "epoch_second",
-            "type": "date"
-         },
-         "value": {
-            "type": "double"
-         }
-      }
-   }
-}
-		]]></property>
-		<property name="index-str"><![CDATA[
-{
-   "settings": {
-      "index": {
-         "number_of_replicas": 0,
-         "number_of_shards": 1
-      }
-   },
-   "mappings": {
-      "properties": {
-         "itemid": {
-            "type": "long"
-         },
-         "clock": {
-            "format": "epoch_second",
-            "type": "date"
-         },
-         "value": {
-            "fields": {
-               "analyzed": {
-                  "index": true,
-                  "type": "text",
-                  "analyzer": "standard"
-               }
-            },
-            "index": false,
-            "type": "text"
-         }
-      }
-   }
-}
-		]]></property>
-		<property name="index-log"><![CDATA[
-{
-   "settings": {
-      "index": {
-         "number_of_replicas": 0,
-         "number_of_shards": 1
-      }
-   },
-   "mappings": {
-      "properties": {
-         "itemid": {
-            "type": "long"
-         },
-         "clock": {
-            "format": "epoch_second",
-            "type": "date"
-         },
-         "value": {
-            "fields": {
-               "analyzed": {
-                  "index": true,
-                  "type": "text",
-                  "analyzer": "standard"
-               }
-            },
-            "index": false,
-            "type": "text"
-         }
-      }
-   }
-}
-		]]></property>
-		<property name="index-uint"><![CDATA[
-{
-   "settings": {
-      "index": {
-         "number_of_replicas": 0,
-         "number_of_shards": 1
-      }
-   },
-   "mappings": {
-      "properties": {
-         "itemid": {
-            "type": "long"
-         },
-         "clock": {
-            "format": "epoch_second",
-            "type": "date"
-         },
-         "value": {
-            "type": "long"
-         }
-      }
-   }
-}
-		]]></property>
-		<property name="index-text" value="${index-str}"/>
-		<property name="index-json"><![CDATA[
-{
-   "settings": {
-      "number_of_replicas": 0,
-      "number_of_shards": 1
-   },
-   "mappings": {
-      "dynamic": false,
-      "properties": {
-         "itemid": {
-            "type": "long"
-         },
-         "clock": {
-            "type": "date",
-            "format": "epoch_second"
-         },
-         "ns": {
-            "type": "long"
-         },
-         "value_parsed": {
-            "type": "flattened"
-         },
-         "value_raw": {
-            "type": "keyword",
-            "ignore_above": 1000000
-         }
-      }
-   }
-}
-		]]></property>
-		<property name="pipeline-json"><![CDATA[
-{
-   "processors": [
-      {
-         "json": {
-            "field": "value",
-            "target_field": "value_parsed",
-            "ignore_failure": true
-         }
-      },
-      {
-         "set": {
-            "if": "ctx.value_parsed == null",
-            "field": "value_raw",
-            "value": "{{{ value }}}"
-         }
-      }
-   ],
-   "on_failure": [
-      {
-         "set": {
-            "field": "value_raw",
-            "value": "{{{ value }}}"
-         }
-      }
-   ]
-}
-		]]></property>
-
-		<exec executable="curl" failonerror="on">
-			<arg line="${create-db-args} ${hp_elasticsearch_url}/${dbname}_dbl --data '${index-dbl}'"/>
-		</exec>
-		<exec executable="curl" failonerror="on">
-			<arg line="${create-db-args} ${hp_elasticsearch_url}/${dbname}_str --data '${index-str}'"/>
-		</exec>
-		<exec executable="curl" failonerror="on">
-			<arg line="${create-db-args} ${hp_elasticsearch_url}/${dbname}_log --data '${index-log}'"/>
-		</exec>
-		<exec executable="curl" failonerror="on">
-			<arg line="${create-db-args} ${hp_elasticsearch_url}/${dbname}_uint --data '${index-uint}'"/>
-		</exec>
-		<exec executable="curl" failonerror="on">
-			<arg line="${create-db-args} ${hp_elasticsearch_url}/${dbname}_text --data '${index-text}'"/>
-		</exec>
-		<exec executable="curl" failonerror="on">
-			<arg line="${create-db-args} ${hp_elasticsearch_url}/${dbname}_json --data '${index-json}'"/>
-		</exec>
-		<exec executable="curl" failonerror="on">
-			<arg line="${create-db-args} ${hp_elasticsearch_url}/_ingest/pipeline/${dbname}_json --data '${pipeline-json}'"/>
+		<exec executable="./history_all.sh" dir="database/elasticsearch" failonerror="on">
+			<arg line="--server ${hp_elasticsearch_url}"/>
+			<arg line="--db ${dbname}_"/>
+			<arg line="--shards 1"/>
+			<arg line="--replicas 0"/>
 		</exec>
 	</target>
 
@@ -783,7 +604,7 @@
 	<target name="create-frontend-nosql-configs" depends="create-frontend-hp-elasticsearch-configs,create-frontend-hp-clickhouse-configs,create-frontend-tp-clickhouse-configs"/>
 	<target name="create-db-nosql" depends="create-db-hp-elasticsearch,create-db-hp-clickhouse,create-db-tp-clickhouse"/>
 
-	<target name="init-integration-postgresql" depends="create-configs,create-hashicorp-configs,create-frontend-nosql-configs,init-integration,make-binary-agent-3.0,apply-hp-elasticsearch-patches,make-binaries-postgresql,create-db-postgresql,create-db-nosql,init-proxy-postgresql">
+	<target name="init-integration-postgresql" depends="create-configs,create-hashicorp-configs,create-frontend-nosql-configs,init-integration,make-binary-agent-3.0,make-binaries-postgresql,create-db-postgresql,create-db-nosql,init-proxy-postgresql">
 		<exec executable="psql" input="ui/tests/integration/data/data_test.sql" failonerror="on">
 			<env key="PGPASSWORD" value="${dbpassword}"/>
 			<arg line="-q"/>
@@ -796,7 +617,7 @@
 		</exec>
 	</target>
 
-	<target name="init-integration-tsdb" depends="create-configs,create-hashicorp-configs,create-frontend-nosql-configs,init-integration,make-binary-agent-3.0,apply-hp-elasticsearch-patches,make-binaries-postgresql,create-db-tsdb,create-db-nosql,init-proxy-postgresql"/>
+	<target name="init-integration-tsdb" depends="create-configs,create-hashicorp-configs,create-frontend-nosql-configs,init-integration,make-binary-agent-3.0,make-binaries-postgresql,create-db-tsdb,create-db-nosql,init-proxy-postgresql"/>
 
 	<target name="init-dast-postgresql" depends="create-frontend-configs,make-dbschema,create-db-postgresql"/>
 
@@ -807,7 +628,7 @@
 
 		<!-- Binaries for integration tests -->
 		<exec executable="./configure" failonerror="on">
-			<arg line="CONFIG_SITE='share/config.site.d/clang-debug-sanitize'"/>
+			<arg line="CONFIG_SITE='${config.site}'"/>
 			<arg line="--quiet"/>
 			<arg line="--enable-server"/>
 			<arg line="--enable-proxy"/>
@@ -815,11 +636,11 @@
 			<arg line="--with-mysql"/>
 			<arg line="--prefix=${basedir}"/>
 			<arg line="--with-libcurl"/>
-			<arg line="--with-stacksize=512"/>
 			<arg line="--with-ares"/>
 			<arg line="${with.encryption}"/>
 			<arg line="--with-net-snmp"/>
 			<arg line="--with-ssh2"/>
+			<arg line="--with-openipmi"/>
 			<arg line="--enable-java"/>
 			<arg line="--with-apm"/>
 		</exec>
@@ -967,7 +788,7 @@
 		</exec>
 	</target>
 
-	<target name="init-integration-mysql" depends="create-configs,create-hashicorp-configs,create-frontend-nosql-configs,init-integration,make-binary-agent-3.0,apply-hp-elasticsearch-patches,make-binaries-mysql,create-db-mysql,create-db-nosql,init-proxy-mysql">
+	<target name="init-integration-mysql" depends="create-configs,create-hashicorp-configs,create-frontend-nosql-configs,init-integration,make-binary-agent-3.0,make-binaries-mysql,create-db-mysql,create-db-nosql,init-proxy-mysql">
 		<exec executable="mysql" input="ui/tests/integration/data/data_test.sql" failonerror="on">
 			<env key="MYSQL_PWD" value="${dbpassword}"/>
 			<arg line="--host=${dbhost}"/>

@@ -114,7 +114,7 @@ class testPageTemplates extends CLegacyWebTest {
 		$this->assertEquals('Template', $modal->getTitle());
 		$modal->query('button:Update')->WaitUntilClickable()->one()->click();
 		$this->assertMessage(TEST_GOOD, 'Template updated');
-		$this->assertTrue($this->query('link', $name)->one()->isClickable());
+		$this->assertTrue($this->query('link', $name)->waitUntilClickable()->one()->isClickable());
 
 		$this->assertEquals($oldHashTemplate, CDBHelper::getHash($sqlTemplate));
 		$this->assertEquals($oldHashHosts, CDBHelper::getHash($sqlHosts));
@@ -504,6 +504,8 @@ class testPageTemplates extends CLegacyWebTest {
 			$this->assertMessage(TEST_GOOD, ($template_count > 1) ? 'Templates deleted' : 'Template deleted');
 			CMessageElement::find()->one()->close();
 			$table_rows_count = $table_rows_count - $template_count;
+			$table->invalidate();
+			$table->waitUntilRowsCount($table_rows_count);
 			$this->assertDatatableStats($table_rows_count);
 			$this->assertSelectedCount(0);
 		}
