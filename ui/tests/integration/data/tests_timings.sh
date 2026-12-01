@@ -61,6 +61,7 @@ declare -A BASELINE_TIMES=(
   [testTriggerState]=21
   [testGoAgentDataCollection]=20
   [testUserMacrosInItemNames]=20
+  [testProxyTemplateMacroCleanup]=20
   [testConnectorExport]=18
   [testBrowserMonitoring]=17
   [testAutoregistrationHostMetaDataItem]=16
