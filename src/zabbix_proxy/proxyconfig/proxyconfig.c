@@ -40,7 +40,7 @@
 #include "zbxresolver.h"
 #endif
 
-static void	proxyconfig_remove_unused_templates(zbx_dbconn_t *db)
+static int	proxyconfig_remove_unused_templates(zbx_dbconn_t *db)
 {
 	zbx_vector_uint64_t	hostids, templateids;
 	zbx_hashset_t		templates;
@@ -112,6 +112,8 @@ fail:
 	zbx_vector_uint64_destroy(&hostids);
 
 	zabbix_log(LOG_LEVEL_DEBUG, "End of %s() removed:%d", __func__, removed_num);
+
+	return removed_num;
 }
 
 static void	proxyconfig_dc_sync(zbx_dbconn_pool_t *dbpool, zbx_synced_new_config_t *synced,
@@ -131,11 +133,14 @@ static void	proxyconfig_dc_sync(zbx_dbconn_pool_t *dbpool, zbx_synced_new_config
 
 	if (SEC_PER_HOUR < sec - *last_template_cleanup_sec)
 	{
-		proxyconfig_remove_unused_templates(db);
+		if (0 != proxyconfig_remove_unused_templates(db))
+		{
+			/* consume delete changelog entries to allow new inserts later for same ids */
+			zbx_dc_sync_configuration(db, ZBX_DBSYNC_UPDATE, *synced, &deleted_itemids, args->config_vault,
+					args->config_proxyconfig_frequency);
+		}
+
 		*last_template_cleanup_sec = sec;
-		/* consume delete changelog entries to allow new inserts later for same ids */
-		zbx_dc_sync_configuration(db, ZBX_DBSYNC_UPDATE, *synced, &deleted_itemids, args->config_vault,
-				args->config_proxyconfig_frequency);
 	}
 
 	zbx_dbconn_pool_release_connection(dbpool, db);
