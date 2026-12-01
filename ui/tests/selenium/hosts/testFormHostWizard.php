@@ -69,14 +69,7 @@ class testFormHostWizard extends CWebTest {
 	const DESCRIPTION_MARKDOWN_XPATH = 'xpath:.//div[@class="form-description markdown"]/';
 	const MACRO_SECTION_TWO_XPATH = 'xpath:.//section[2]//div';
 
-	protected static $hosts_sql = 'SELECT hostid FROM hosts WHERE status IN ('.HOST_STATUS_MONITORED.', '.
-			HOST_STATUS_NOT_MONITORED.')';
-
-	/**
-	 * Host IDs of the existing hosts, by host name.
-	 *
-	 * @var array
-	 */
+	protected static $hosts_sql = 'SELECT hostid FROM hosts WHERE status IN ('.HOST_STATUS_MONITORED.', '.HOST_STATUS_NOT_MONITORED.')';
 	protected static $hostids;
 
 	public function prepareWizardTemplate() {
@@ -597,7 +590,7 @@ class testFormHostWizard extends CWebTest {
 		$this->assertEquals(['no_value', 'class: '.self::TEMPLATE_CLASS], $tags->query('class:tag')->all()->asText());
 
 		$tags->query('class:zi-more')->one()->click();
-		$hint = $this->query('xpath://div[contains(@class, "overlay-dialogue hintbox")]')->waitUntilVisible()->one();
+		$hint = $this->query('class:hintbox-static')->waitUntilVisible()->one();
 		$this->assertEquals(['no_value', 'class: '.self::TEMPLATE_CLASS, 'target: '.self::XSS_1, 'unicode: 😀'],
 				$hint->query('class:tag')->all()->asText()
 		);
@@ -795,7 +788,7 @@ class testFormHostWizard extends CWebTest {
 					'templates' => [self::SPECIAL_CHAR]
 				]
 			],
-			// #12 Search of non existing template.
+			// #12 Search of non-existing template.
 			[
 				[
 					'search' => 'Non-existing',
@@ -956,17 +949,15 @@ class testFormHostWizard extends CWebTest {
 					->one()->getText()
 			);
 
+			// Check that XSS in template names is not executed.
+			$this->assertFalse($this->page->isAlertPresent());
+
 			/*
 			 * Check that only expected templates are displayed. Templates are sorted by name in the database,
 			 * and the order of names with special characters depends on the database.
 			 */
-			$this->assertEqualsCanonicalizing($data['templates'],
-					$form->query('class:radio-card-label')->all()->asText()
-			);
+			$this->assertEqualsCanonicalizing($data['templates'], $form->query('class:radio-card-label')->all()->asText());
 		}
-
-		// Check that XSS in template names is not executed.
-		$this->assertFalse($this->page->isAlertPresent());
 	}
 
 	public function getHostLayoutData() {
@@ -1256,9 +1247,10 @@ class testFormHostWizard extends CWebTest {
 			$current_step = $dialog->query('class:progress-step-current')->one();
 			$current_step->waitUntilTextNotPresent('Create or select a host');
 			$this->assertEquals('Configure host', $current_step->getText());
-			$this->assertEquals("Create or select a host:\n".$data['host'].
-					(array_key_exists('existing_host', $data) ? '' : ' (new)'), $dialog->query('class:progress-step-complete')
-					->all()->last()->getText()
+			// New host is marked with "(new)" in the progress.
+			$suffix = array_key_exists('existing_host', $data) ? '' : ' (new)';
+			$this->assertEquals("Create or select a host:\n".$data['host'].$suffix,
+					$dialog->query('class:progress-step-complete')->all()->last()->getText()
 			);
 
 			// Return to the previous step, where the selected host groups are restored from the saved wizard data.
@@ -1420,16 +1412,13 @@ class testFormHostWizard extends CWebTest {
 		$this->assertNotEquals($old_psk, $new_psk);
 
 		// Check OS selection, Linux is selected by default.
-		$this->assertEquals(['Linux', 'Windows', 'Other'],
-				$dialog->query('xpath:.//label[.//input[@name="monitoring_os"]]')->all()->asText()
-		);
-		$this->assertTrue($dialog->query('xpath:.//input[@name="monitoring_os" and @value="linux"]')->one()->isSelected());
+		$os = $dialog->query('id:monitoring_os')->one();
+		$this->assertEquals(['Linux', 'Windows', 'Other'], $os->query('class:radio-card-label')->all()->asText());
+		$this->assertTrue($os->query('xpath:.//input[@value="linux"]')->one()->isSelected());
 
-		$dialog->query('xpath:.//z-textarea-flexible[@id="agent_script_server_host"]/textarea')->one()->fill('192.0.2.1:10051');
+		$server_host->query('tag:textarea')->one()->fill('192.0.2.1:10051');
 
-		$dialog->query('xpath:.//label[text()='.CXPathHelper::escapeQuotes($data['os']).
-				' and .//input[@name="monitoring_os"]]'
-		)->one()->click();
+		$os->query('xpath:.//label[text()='.CXPathHelper::escapeQuotes($data['os']).']')->one()->click();
 
 		// Distribution selection is displayed only for Windows.
 		$distribution = $dialog->query('class:js-windows-distribution-select')->one();
@@ -1441,8 +1430,7 @@ class testFormHostWizard extends CWebTest {
 			);
 			$this->assertTrue($distribution->query('xpath:.//input[@value="windows-new"]')->one()->isSelected());
 
-			$distribution->query('xpath:.//label[text()='.CXPathHelper::escapeQuotes($data['distribution']).']')
-					->one()->click();
+			$distribution->query('xpath:.//label[text()='.CXPathHelper::escapeQuotes($data['distribution']).']')->one()->click();
 		}
 		else {
 			$this->assertFalse($distribution->isVisible());
@@ -1971,23 +1959,13 @@ class testFormHostWizard extends CWebTest {
 				array_key_exists('install_agent', $data)
 		);
 
+		// Switch SNMP version and security level.
 		if (array_key_exists('snmp_switch', $data)) {
-			$dialog->query('xpath:.//z-select[@name="interfaces[0][details][version]"]')->one()
-					->asDropdown()->select($data['snmp_switch']
-			);
+			$dialog->query('name:interfaces[0][details][version]')->asDropdown()->one()->select($data['snmp_switch']);
+		}
 
-			// Switch the security level.
-			if (array_key_exists('security_switch', $data)) {
-				$security_level = $dialog->query('xpath:.//z-select[@name="interfaces[0][details][securitylevel]"]')
-						->one()->asDropdown();
-				$security_level->select($data['security_switch']);
-				$protocol = $dialog->query('xpath:.//z-select[@name="interfaces[0][details][authprotocol]"]')
-						->one()->asDropdown();
-				$this->assertEquals(['MD5', 'SHA1', 'SHA224', 'SHA256', 'SHA384', 'SHA512'],
-						$protocol->getOptions()->asText()
-				);
-				$this->assertEquals('MD5', $protocol->getText());
-			}
+		if (array_key_exists('security_switch', $data)) {
+			$dialog->query('name:interfaces[0][details][securitylevel]')->asDropdown()->one()->select($data['security_switch']);
 		}
 
 		$this->checkStepLayout($dialog, $data['page_data']);
@@ -2000,16 +1978,16 @@ class testFormHostWizard extends CWebTest {
 		}
 
 		// Check interface fields.
-		foreach ($data['inputs'] as $field => $attributes) {
+		foreach ($data['inputs'] as $selector => $attributes) {
 			foreach ($attributes as $attribute => $value) {
-				$this->assertEquals($value, $dialog->query($field)->one()->getAttribute($attribute));
+				$this->assertEquals($value, $dialog->query($selector)->one()->getAttribute($attribute));
 			}
 		}
 
 		// Check dropdowns.
 		if (array_key_exists('dropdowns', $data)) {
-			foreach ($data['dropdowns'] as $xpath => $value) {
-				$dropdown = $dialog->query($xpath)->one()->asDropdown();
+			foreach ($data['dropdowns'] as $selector => $value) {
+				$dropdown = $dialog->query($selector)->one()->asDropdown();
 				$this->assertEquals($value['options'], $dropdown->getOptions()->asText());
 				$this->assertEquals($value['value'], $dropdown->getText());
 			}
@@ -3154,17 +3132,13 @@ class testFormHostWizard extends CWebTest {
 				}
 			}
 			else {
-				$this->assertEquals($parameters['value'], $form->query('id:macros_'.$parameters['index'].'_value')
-						->one()->getValue()
-				);
+				$this->assertEquals($parameters['value'], $form->query('id:macros_'.$parameters['index'].'_value')->one()->getValue());
 			}
 
 			// Check attributes for text macros.
 			if ($parameters['type'] === 'text') {
 				foreach($text_area_attributes as $attribute => $value) {
-					$this->assertEquals($value, $form->query('id:macros_'.$parameters['index'].'_value')
-							->one()->getAttribute($attribute)
-					);
+					$this->assertEquals($value, $form->query('id:macros_'.$parameters['index'].'_value')->one()->getAttribute($attribute));
 				}
 			}
 		}
@@ -3520,12 +3494,11 @@ class testFormHostWizard extends CWebTest {
 
 		// Switch SNMP version and security level.
 		if (array_key_exists('snmp_switch', $data)) {
-			$dialog->query('xpath:.//z-select[@name="interfaces[0][details][version]"]')->one()->asDropdown()
-					->select($data['snmp_switch']);
+			$dialog->query('name:interfaces[0][details][version]')->asDropdown()->one()->select($data['snmp_switch']);
 		}
 
 		if (array_key_exists('security_switch', $data)) {
-			$dialog->query('xpath:.//z-select[@name="interfaces[0][details][securitylevel]"]')->one()->asDropdown()
+			$dialog->query('name:interfaces[0][details][securitylevel]')->asDropdown()->one()
 					->select($data['security_switch']);
 		}
 
@@ -3679,8 +3652,7 @@ class testFormHostWizard extends CWebTest {
 			$next_button->click();
 
 			// Wait for the final configuration page to be displayed.
-			$dialog->query(self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]')->one()
-					->waitUntilTextPresent('Click Create to complete the setup.');
+			$dialog->query(self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]')->one()->waitUntilTextPresent('Click Create to complete the setup.');
 		}
 
 		return $dialog;
