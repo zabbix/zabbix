@@ -679,17 +679,10 @@ static int	dbconn_open(zbx_dbconn_t *db)
 
 	if (NULL != (row = zbx_db_fetch(result)))
 		ZBX_PG_ESCAPE_BACKSLASH = (0 == strcmp(row[0], "off"));
-	else
-	{
-		THIS_SHOULD_NEVER_HAPPEN_MSG("cannot read standard_conforming_strings parameter");
-		ret = ZBX_DB_FAIL;
-	}
+
 	zbx_db_free_result(result);
 
-	if (ZBX_DB_FAIL == ret)
-		goto out;
-
-	if (1 == ZBX_PG_ESCAPE_BACKSLASH)
+	if (0 != ZBX_PG_ESCAPE_BACKSLASH)
 	{
 		/* disable "nonstandard use of \' in a string literal" warning */
 		if (0 < (ret = dbconn_execute(db, "set escape_string_warning to off")))
