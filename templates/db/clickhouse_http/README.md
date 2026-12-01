@@ -23,7 +23,7 @@ This template has been tested on:
 1. Create a user to monitor the service. For example, you could create a file `/etc/clickhouse-server/users.d/zabbix.xml` with the following content:
 
 ```
-<yandex>
+<clickhouse>
   <users>
     <zabbix>
       <password>zabbix_pass</password>
@@ -35,7 +35,7 @@ This template has been tested on:
       </allow_databases>
     </zabbix>
   </users>
-</yandex>
+</clickhouse>
 ```
 
 2. Set the hostname or IP address of the ClickHouse HTTP endpoint in the `{$CLICKHOUSE.HOST}` macro. You can also change the port in the `{$CLICKHOUSE.PORT}` macro and scheme in the `{$CLICKHOUSE.SCHEME}` macro if necessary.
