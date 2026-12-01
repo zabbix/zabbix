@@ -1160,11 +1160,11 @@ class testMapSharing extends CWebTest {
 		$selementids = self::$selementids[$data['map']];
 		$image_ids = self::$image_selementids[$data['map']];
 		$this->page->userLogin($data['username'], self::USER_PASSWORD)->open('zabbix.php?action=map.view&sysmapid='.$sysmapid)
-			->waitUntilReady();
+				->waitUntilReady();
 
 		// All map elements are displayed, also not readable ones.
 		$images = $this->query('xpath://div[@id="flickerfreescreen_mapimg"]//*[name()="image"]')
-			->waitUntilCount(count($selementids) + count($image_ids))->all();
+				->waitUntilCount(count($selementids) + count($image_ids))->all();
 
 		/*
 		 * Take screenshot to check, that correct elements are greyed out. Screenshots are taken for 3 cases: when
@@ -1176,7 +1176,7 @@ class testMapSharing extends CWebTest {
 
 		// Unavailable elements have 'unavailable=1' parameter in the icon link.
 		$unavailable = $this->query('xpath://div[@id="flickerfreescreen_mapimg"]//*[name()="image"]'.
-			'[contains(@*[local-name()="href"], "unavailable=1")]')->all()->count();
+				'[contains(@*[local-name()="href"], "unavailable=1")]')->all()->count();
 
 		// Element names by selementid, to compare clickable elements with the names in data provider.
 		$names = array_flip($selementids);
