@@ -2110,6 +2110,114 @@ class testFormItem extends CLegacyWebTest {
 					'dbCheck' => true,
 					'formCheck' => true
 				]
+			],
+			// #82 Timedelay in miliseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'name' => 'Item delay',
+					'key' => 'item-delay-test',
+					'delay' => '1000ms',
+					'inline_errors' => [
+						'Update interval' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #83 Timedelay in microseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'name' => 'Item delay',
+					'key' => 'item-delay-test',
+					'delay' => '1000000us',
+					'inline_errors' => [
+						'Update interval' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #84 Timedelay in nanoseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'name' => 'Item delay',
+					'key' => 'item-delay-test',
+					'delay' => '1000000000ns',
+					'inline_errors' => [
+						'Update interval' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #85 History in miliseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'name' => 'Item history',
+					'key' => 'item-history-test',
+					'history' => '3600000ms',
+					'inline_errors' => [
+						'id:history' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #86 History in microseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'name' => 'Item history',
+					'key' => 'item-history-test',
+					'history' => '3600000000us',
+					'inline_errors' => [
+						'id:history' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #87 History in nanoseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'name' => 'Item history',
+					'key' => 'item-history-test',
+					'history' => '3600000000000ns',
+					'inline_errors' => [
+						'id:history' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #88 Trends in miliseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'name' => 'Item trends',
+					'key' => 'item-trends-test',
+					'trends' => '86400000ms',
+					'inline_errors' => [
+						'id:trends' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #89 Trends in microseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'name' => 'Item trends',
+					'key' => 'item-trends-test',
+					'trends' => '86400000000us',
+					'inline_errors' => [
+						'id:trends' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #90 Trends in nanoseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'name' => 'Item trends',
+					'key' => 'item-trends-test',
+					'trends' => '86400000000000ns',
+					'inline_errors' => [
+						'id:trends' => 'A time unit is expected.'
+					]
+				]
 			]
 		];
 	}
