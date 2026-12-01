@@ -1,6 +1,11 @@
 noinst_PROGRAMS = \
 	zbx_determine_charset
 
+if HAVE_LIBCURL
+noinst_PROGRAMS += \
+	zbx_http_convert_to_utf8
+endif
+
 JSON_LIBS = \
 	$(top_srcdir)/tests/libzbxmocktest.a \
 	$(top_srcdir)/tests/libzbxmockdata.a \
@@ -38,3 +43,24 @@ endif
 endif
 
 zbx_determine_charset_CFLAGS = -I@top_srcdir@/tests
+
+if HAVE_LIBCURL
+zbx_http_convert_to_utf8_SOURCES = \
+	zbx_http_convert_to_utf8.c \
+	../../zbxmocktest.h
+
+zbx_http_convert_to_utf8_LDADD = $(JSON_LIBS)
+zbx_http_convert_to_utf8_LDFLAGS = -Wl,--wrap=zbx_determine_charset
+
+if SERVER
+zbx_http_convert_to_utf8_LDADD += @SERVER_LIBS@
+zbx_http_convert_to_utf8_LDFLAGS += @SERVER_LDFLAGS@
+else
+if PROXY
+zbx_http_convert_to_utf8_LDADD += @PROXY_LIBS@
+zbx_http_convert_to_utf8_LDFLAGS += @PROXY_LDFLAGS@
+endif
+endif
+
+zbx_http_convert_to_utf8_CFLAGS = -I@top_srcdir@/tests
+endif
