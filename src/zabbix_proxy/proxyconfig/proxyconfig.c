@@ -421,7 +421,8 @@ void	*zbx_proxyconfig_thread(void *args)
 			{
 				zbx_supervisor_update_activity("%s [loading configuration]", unit_args->name);
 
-				proxyconfig_dc_sync(dbpool, &synced, proxyconfig_args_in, sec, &last_template_cleanup_sec);
+				proxyconfig_dc_sync(dbpool, &synced, proxyconfig_args_in, sec,
+						&last_template_cleanup_sec);
 
 				proxyconfig_update_vault_macros(proxyconfig_args_in, &vault_ret);
 
