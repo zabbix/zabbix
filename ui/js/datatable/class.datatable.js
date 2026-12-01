@@ -2316,11 +2316,14 @@ class CDataTable {
 	}
 
 	#getDuplicateColumnName(name) {
-		const duplicate_count = this.#columns
-			.filter(column => column.getName().replace(/\s*\(\d+\)$/g, '') === name)
-			.length;
+		const existing_names = new Set(this.#columns.map(column => column.getName()));
+		let index = 1;
 
-		return `${name} (${duplicate_count})`;
+		while (existing_names.has(`${name} (${index})`)) {
+			index++;
+		}
+
+		return `${name} (${index})`;
 	}
 
 	#measureHeaderMinWidth(column) {
