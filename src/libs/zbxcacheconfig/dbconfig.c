@@ -210,6 +210,11 @@ zbx_dc_config_t	*get_dc_config(void)
 	return config;
 }
 
+unsigned char	dc_get_program_type(void)
+{
+	return get_program_type_cb();
+}
+
 void	set_dc_config(zbx_dc_config_t *in)
 {
 	config = in;
@@ -2240,9 +2245,12 @@ void	zbx_dc_sync_kvs_paths(const struct zbx_json_parse *jp_kvs_paths, const zbx_
 		else if (FAIL == zbx_vault_kvs_get(dc_kvs_path->path, &kvs, config_vault, config_source_ip,
 				config_ssl_ca_location, config_ssl_cert_location, config_ssl_key_location, &error))
 		{
-			zabbix_log(LOG_LEVEL_WARNING, "cannot get secrets for path \"%s\": %s", dc_kvs_path->path,
-					error);
-			zbx_free(error);
+			if (NULL != error)
+			{
+				zabbix_log(LOG_LEVEL_WARNING, "cannot get secrets for path \"%s\": %s",
+						dc_kvs_path->path, error);
+				zbx_free(error);
+			}
 			continue;
 		}
 

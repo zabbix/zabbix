@@ -15,12 +15,40 @@
 #include "hashicorp.h"
 #include "zbxcommon.h"
 
+#include "zbxcurl.h"
 #include "zbxkvs.h"
 #include "zbxjson.h"
 #include "zbxtime.h"
 #include "zbxhttp.h"
 #include "zbxstr.h"
 #include "zbxnum.h"
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose: converts secret path to canonical form                            *
+ *                                                                            *
+ * Parameters: path - [IN] secret path                                        *
+ *                                                                            *
+ * Return value: allocated normalized path                                    *
+ *                                                                            *
+ ******************************************************************************/
+char	*zbx_hashicorp_path_normalize(const char *path)
+{
+#ifdef HAVE_LIBCURL
+	char	*tmp, *out;
+
+	tmp = zbx_dsprintf(NULL, "/%s", path);
+	out = zbx_url_path_normalize(tmp);
+	zbx_free(tmp);
+
+	if ('/' == *out)
+		memmove(out, out + 1, strlen(out));
+
+	return out;
+#else
+	return zbx_strdup(NULL, path);
+#endif
+}
 
 int	zbx_hashicorp_kvs_get(const char *vault_url, const char *prefix, const char *token, const char *ssl_cert_file,
 		const char *ssl_key_file, const char *config_source_ip, const char *config_ssl_ca_location,

@@ -152,6 +152,7 @@ tests/libs/zbxcomms/zbx_tcp_check_allowed_peers_ipv4
 tests/libs/zbxcommshigh/zbx_tcp_recv_ext
 tests/libs/zbxcommshigh/zbx_tcp_recv_ext_zlib
 tests/libs/zbxcommshigh/zbx_tcp_recv_raw_ext
+tests/libs/zbxcurl/zbx_url_path_normalize
 tests/libs/zbxdbcache/dc_check_maintenance_period
 tests/libs/zbxdbcache/dc_expand_user_macros_in_func_params
 tests/libs/zbxdbcache/dc_function_calculate_nextcheck
@@ -278,6 +279,9 @@ tests/libs/zbxtrends/zbx_baseline_get_data
 tests/libs/zbxtrends/zbx_trends_parse_range
 tests/libs/zbxvariant/zbx_variant_compare
 tests/libs/zbxvariant/zbx_variant_to_value_type
+tests/libs/zbxvault/zbx_cyberark_dbcred_check
+tests/libs/zbxvault/zbx_vault_dbcred_path_match
+tests/libs/zbxvault/zbx_vault_path_normalize
 tests/libs/zbxxml/zbx_json_to_xml
 tests/libs/zbxxml/zbx_xml_to_json
 tests/zabbix_server/lld/zbx_lld_hgsets_test

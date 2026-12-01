@@ -1073,6 +1073,7 @@ typedef struct
 zbx_dc_config_t;
 
 zbx_dc_config_t	*get_dc_config(void);
+unsigned char	dc_get_program_type(void);
 
 /* for cmocka */
 void	set_dc_config(zbx_dc_config_t *in);

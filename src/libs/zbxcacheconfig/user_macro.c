@@ -456,6 +456,43 @@ static void	um_macro_kv_remove(zbx_um_macro_t *macro, zbx_dc_macro_kv_t *mkv)
 
 /*********************************************************************************
  *                                                                               *
+ * Purpose: split vault macro location into path and key                         *
+ *                                                                               *
+ * Parameters: location     - [IN] vault macro value in <path>:<key> format      *
+ *             program_type - [IN]                                               *
+ *             path         - [OUT] secret path                                  *
+ *             key          - [OUT] secret key                                   *
+ *                                                                               *
+ * Return value: SUCCEED - location was parsed                                   *
+ *               FAIL    - missing separator                                     *
+ *                                                                               *
+ *********************************************************************************/
+static int	um_macro_parse_vault_location(const char *location, unsigned char program_type, char **path,
+		char **key)
+{
+	char	*path_raw;
+
+	zbx_strsplit_last(location, ':', &path_raw, key);
+
+	if (NULL == *key)
+	{
+		zbx_free(path_raw);
+		return FAIL;
+	}
+
+	if (0 != (program_type & ZBX_PROGRAM_TYPE_SERVER))
+	{
+		*path = zbx_vault_path_normalize(path_raw);
+		zbx_free(path_raw);
+	}
+	else
+		*path = path_raw;
+
+	return SUCCEED;
+}
+
+/*********************************************************************************
+ *                                                                               *
  * Purpose: register vault macro in key value storage                            *
  *                                                                               *
  *********************************************************************************/
@@ -472,28 +509,20 @@ static void	um_macro_register_kvs(zbx_um_macro_t *macro, const char *location,
 				&(get_dc_config())->hmacro_kv);
 	zbx_dc_macro_kv_t	*mkv;
 
-	zbx_strsplit_last(location, ':', &path, &key);
-
-	if (NULL == key)
+	if (SUCCEED != um_macro_parse_vault_location(location, program_type, &path, &key))
 	{
 		zabbix_log(LOG_LEVEL_WARNING, "cannot parse host \"" ZBX_FS_UI64 "\" macro \"" ZBX_FS_UI64 "\""
 				" Vault location \"%s\": missing separator \":\"",
 				macro->hostid, macro->macroid, location);
-		goto out;
+		return;
 	}
 
-	if (0 != (program_type & ZBX_PROGRAM_TYPE_SERVER) && NULL != config_vault->db_path &&
-			0 == strcasecmp(config_vault->db_path, path) &&
-			(0 == strcasecmp(key, ZBX_PROTO_TAG_PASSWORD)
-					|| 0 == strcasecmp(key, ZBX_PROTO_TAG_USERNAME)))
+	if (0 != (program_type & ZBX_PROGRAM_TYPE_SERVER) &&
+			SUCCEED == zbx_vault_dbcred_path_match(config_vault, path, key))
 	{
 		zabbix_log(LOG_LEVEL_WARNING, "cannot parse host \"" ZBX_FS_UI64 "\" macro \"" ZBX_FS_UI64 "\""
 				" Vault location \"%s\": database credentials should not be used with Vault macros",
 				macro->hostid, macro->macroid, location);
-
-		zbx_free(path);
-		zbx_free(key);
-
 		goto out;
 	}
 
@@ -595,7 +624,8 @@ int	um_macro_check_vault_location(const zbx_um_macro_t *macro, const char *locat
 	if (NULL == (mkv = zbx_hashset_search(macro_kv, &macro->macroid)))
 		return FAIL;
 
-	zbx_strsplit_first(location, ':', &path, &key);
+	if (SUCCEED != um_macro_parse_vault_location(location, dc_get_program_type(), &path, &key))
+		return FAIL;
 
 	kvs_path_local.path = path;
 	if (FAIL == (i = zbx_vector_ptr_search(&config->kvs_paths, &kvs_path_local, dc_compare_kvs_path)))

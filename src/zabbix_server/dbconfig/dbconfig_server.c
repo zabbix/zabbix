@@ -25,6 +25,7 @@
 #include "zbx_rtc_constants.h"
 #include "zbxcachevalue.h"
 #include "zbxtypes.h"
+#include "zbxvault.h"
 
 /******************************************************************************
  *                                                                            *
@@ -171,6 +172,7 @@ ZBX_THREAD_ENTRY(dbconfig_thread, args)
 				dbconfig_args_in->config_confsyncer_frequency);
 	}
 stop:
+	zbx_vault_destroy();
 	zbx_ipc_async_socket_close(&rtc);
 	zbx_db_close();
 

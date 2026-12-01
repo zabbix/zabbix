@@ -1536,6 +1536,7 @@ ZBX_THREAD_ENTRY(zbx_trapper_thread, args)
 		}
 	}
 out:
+	zbx_vault_destroy();
 	zbx_ipc_async_socket_close(&rtc);
 	zbx_db_close();
 
