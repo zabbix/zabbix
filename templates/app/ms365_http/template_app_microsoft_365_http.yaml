@@ -8,9 +8,10 @@ zabbix_export:
       template: 'Microsoft 365 reports by HTTP'
       name: 'Microsoft 365 reports by HTTP'
       description: |
-        This template is designed to monitor Microsoft 365 reports by HTTP. It works without any external scripts and uses script items.
+        This template monitors Microsoft 365 by HTTP: service health and usage reports for Teams, Outlook, OneDrive, SharePoint, Microsoft 365 apps, and Copilot. It works without any external scripts and uses script items.
         The template uses endpoints in the Microsoft Graph API to gather daily metrics from weekly reports.
         The template is meant to be used as a long-term trend monitoring tool.
+        The template tracks Copilot adoption: enabled vs. active users in Copilot Chat, Word, Excel, PowerPoint, Outlook, Teams, OneNote, and Loop, as well as the last Copilot activity date per user.
         
         Setup:
           1. Register the app with Microsoft Entra ID.
@@ -27,9 +28,10 @@ zabbix_export:
       readme: |
         ## Overview
         
-        - This template is designed to monitor Microsoft 365 by HTTP. It works without any external scripts and uses script items.
+        - This template monitors Microsoft 365 by HTTP: service health and usage reports for Teams, Outlook, OneDrive, SharePoint, Microsoft 365 apps, and Copilot. It works without any external scripts and uses script items.
         - The template uses endpoints in the Microsoft Graph API to gather daily metrics from weekly reports.
         - The template is meant to be used as a long-term trend monitoring tool.
+        - The template tracks Copilot adoption: enabled vs. active users in Copilot Chat, Word, Excel, PowerPoint, Outlook, Teams, OneNote, and Loop, as well as the last Copilot activity date per user.
         
         ## Setup
         
@@ -41,7 +43,7 @@ zabbix_export:
         4. Configure the host wizard configuration fields: `Application ID`, `Password`, `Tenant ID`.
       vendor:
         name: Zabbix
-        version: 8.2-0
+        version: 8.2-1
       groups:
         - name: Templates/Applications
       items:

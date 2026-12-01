@@ -11,7 +11,9 @@ zabbix_export:
       template: 'GitHub organization by HTTP'
       name: 'GitHub organization by HTTP'
       description: |
-        This template is designed for the effortless deployment of GitHub organization monitoring by Zabbix via GitHub REST API and doesn't require any external scripts.
+        This template monitors a GitHub organization by HTTP using the GitHub REST API: repositories, repository security settings, and, optionally, GitHub Copilot seats and usage. It doesn't require any external scripts.
+        
+        The template tracks GitHub Copilot adoption: active vs. inactive seats, engaged users per IDE and model, and code acceptance rates per language. To enable Copilot monitoring, set the `{$GITHUB.COPILOT.USED}` macro to `1`.
         
         For more details about GitHub REST API, refer to the official documentation:
         https://docs.github.com/en/rest?apiVersion=2022-11-28
@@ -32,7 +34,7 @@ zabbix_export:
         Note that authenticated users must have admin access to the repository and the "repo" scope must be set to get information about self-hosted runners:
         https://docs.github.com/en/rest/actions/self-hosted-runners?apiVersion=2022-11-28#list-self-hosted-runners-for-a-repository
         
-        In order gather "security" and "analysis" metrics for a repository the authenticated user must have admin permissions for the repository or be an owner or security manager for the organization that owns the repository:
+        In order to gather "security" and "analysis" metrics for a repository the authenticated user must have admin permissions for the repository or be an owner or security manager for the organization that owns the repository:
         https://docs.github.com/en/rest/repos/repos?apiVersion=2022-11-28#list-organization-repositories
         
         Fine-grained personal access token
@@ -74,7 +76,9 @@ zabbix_export:
       readme: |
         ## Overview
         
-        This template is designed for the effortless deployment of GitHub organization monitoring by Zabbix via GitHub REST API and doesn't require any external scripts.
+        This template monitors a GitHub organization by HTTP using the GitHub REST API: repositories, repository security settings, and, optionally, GitHub Copilot seats and usage. It doesn't require any external scripts.
+        
+        The template tracks GitHub Copilot adoption: active vs. inactive seats, engaged users per IDE and model, and code acceptance rates per language. To enable Copilot monitoring, select the `Copilot monitoring` host wizard configuration checkbox.
         
         For more details about GitHub REST API, refer to the [official documentation](https://docs.github.com/en/rest?apiVersion=2022-11-28).
         
@@ -135,7 +139,7 @@ zabbix_export:
         Note: Update intervals and timeouts for script items can be changed individually via `Data update interval` and `API timeout` host wizard configuration fields with context. Depending on the organization being monitored, it can be adjusted if needed (if you are exceeding rate limits, you can increase update intervals for some script items to stay within per hour request limits). But be aware that it may also affect the triggers (check whether the item is used in triggers and adjust thresholds and/or evaluation periods if needed).
       vendor:
         name: Zabbix
-        version: 8.2-0
+        version: 8.2-1
       groups:
         - name: Templates/Applications
       items:
