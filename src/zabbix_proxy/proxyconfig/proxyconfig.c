@@ -30,8 +30,11 @@
 #include "zbxstr.h"
 #include "zbxalgo.h"
 
+static void	proxyconfig_remove_unused_templates(void);
+
 static void	process_configuration_sync(size_t *data_size, zbx_synced_new_config_t *synced,
-		const zbx_thread_info_t *thread_info, zbx_thread_proxyconfig_args *args)
+		const zbx_thread_info_t *thread_info, zbx_thread_proxyconfig_args *args, double sec,
+		double *last_template_cleanup_sec)
 {
 	zbx_socket_t			sock;
 	struct	zbx_json_parse		jp, jp_kvs_paths = {0};
@@ -125,6 +128,16 @@ static void	process_configuration_sync(size_t *data_size, zbx_synced_new_config_
 		zbx_dc_sync_configuration(ZBX_DBSYNC_UPDATE, *synced, NULL, args->config_vault,
 				args->config_proxyconfig_frequency);
 		*synced = ZBX_SYNCED_NEW_CONFIG_YES;
+
+		if (SEC_PER_HOUR < sec - *last_template_cleanup_sec)
+		{
+			proxyconfig_remove_unused_templates();
+
+			/* consume delete changelog entries to allow new inserts later for same ids */
+			zbx_dc_sync_configuration(ZBX_DBSYNC_UPDATE, *synced, NULL, args->config_vault,
+					args->config_proxyconfig_frequency);
+			*last_template_cleanup_sec = sec;
+		}
 
 		if (SUCCEED == zbx_json_brackets_by_name(&jp, ZBX_PROTO_TAG_MACRO_SECRETS, &jp_kvs_paths))
 		{
@@ -315,14 +328,18 @@ ZBX_THREAD_ENTRY(proxyconfig_thread, args)
 				synced = ZBX_SYNCED_NEW_CONFIG_YES;
 				zbx_dc_update_interfaces_availability();
 
-				zbx_rtc_notify_finished_sync(proxyconfig_args_in->config_timeout,
-					ZBX_RTC_CONFIG_SYNC_NOTIFY, get_process_type_string(process_type), &rtc);
-
 				if (SEC_PER_HOUR < sec - last_template_cleanup_sec)
 				{
 					proxyconfig_remove_unused_templates();
 					last_template_cleanup_sec = sec;
+					/* consume delete changelog entries to allow new inserts later for same ids */
+					zbx_dc_sync_configuration(ZBX_DBSYNC_UPDATE, synced, NULL,
+							proxyconfig_args_in->config_vault,
+							proxyconfig_args_in->config_proxyconfig_frequency);
 				}
+
+				zbx_rtc_notify_finished_sync(proxyconfig_args_in->config_timeout,
+					ZBX_RTC_CONFIG_SYNC_NOTIFY, get_process_type_string(process_type), &rtc);
 
 				zbx_setproctitle("%s [synced config in " ZBX_FS_DBL " sec]",
 						get_process_type_string(process_type), zbx_time() - sec);
@@ -337,19 +354,14 @@ ZBX_THREAD_ENTRY(proxyconfig_thread, args)
 
 		zbx_setproctitle("%s [loading configuration]", get_process_type_string(process_type));
 
-		process_configuration_sync(&data_size, &synced, info, proxyconfig_args_in);
+		process_configuration_sync(&data_size, &synced, info, proxyconfig_args_in, sec,
+				&last_template_cleanup_sec);
 
 		interval = zbx_time() - sec;
 
 		zbx_setproctitle("%s [synced config " ZBX_FS_SIZE_T " bytes in " ZBX_FS_DBL " sec, idle %d sec]",
 				get_process_type_string(process_type), (zbx_fs_size_t)data_size, interval,
 				proxyconfig_args_in->config_proxyconfig_frequency);
-
-		if (SEC_PER_HOUR < sec - last_template_cleanup_sec)
-		{
-			proxyconfig_remove_unused_templates();
-			last_template_cleanup_sec = sec;
-		}
 
 		sleeptime = proxyconfig_args_in->config_proxyconfig_frequency;
 	}
