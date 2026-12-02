@@ -3,9 +3,10 @@
 
 ## Overview
 
-- This template is designed to monitor Microsoft 365 by HTTP. It works without any external scripts and uses script items.
+- This template monitors Microsoft 365 by HTTP: service health and usage reports for Teams, Outlook, OneDrive, SharePoint, Microsoft 365 apps, and Copilot. It works without any external scripts and uses script items.
 - The template uses endpoints in the Microsoft Graph API to gather daily metrics from weekly reports.
 - The template is meant to be used as a long-term trend monitoring tool.
+- The template tracks Copilot adoption: enabled vs. active users in Copilot Chat, Word, Excel, PowerPoint, Outlook, Teams, OneNote, and Loop, as well as the last Copilot activity date per user.
 
 ## Requirements
 

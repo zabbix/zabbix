@@ -691,10 +691,15 @@ class CIntegrationTest extends CAPITest {
 
 		if (isset($HISTORY_PROVIDERS)) {
 			foreach ($HISTORY_PROVIDERS as $provider) {
+				// Test Elasticsearch with daily indexes unless configured otherwise.
+				if ($provider['provider'] === ZBX_HISTORY_SOURCE_ELASTIC) {
+					$provider += ['date_index' => 1];
+				}
+
 				$provider_str = $provider['provider'].';'.
 					'value_types="'.implode(',', $provider['types']).'",'.
 					'url='.$provider['url'];
-				foreach (['username', 'password', 'db'] as $key) {
+				foreach (['username', 'password', 'db', 'date_index'] as $key) {
 					if (array_key_exists($key, $provider)) {
 						$provider_str .= ','.$key.'='.$provider[$key];
 					}
