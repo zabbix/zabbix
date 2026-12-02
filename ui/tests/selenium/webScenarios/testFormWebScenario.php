@@ -822,6 +822,39 @@ class testFormWebScenario extends CWebTest {
 					],
 					'trim' => true
 				]
+			],
+			// #26 Update interval with unaccepted suffix in milliseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'scenario_fields' => [
+						'Name' => 'Update interval with unaccepted suffix in milliseconds',
+						'Update interval' => '1000ms'
+					],
+					'error_details' => 'Invalid parameter "/1/delay": a time unit is expected.'
+				]
+			],
+			// #27 Update interval with unaccepted suffix in microseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'scenario_fields' => [
+						'Name' => 'Update interval with unaccepted suffix in microseconds',
+						'Update interval' => '1000000us'
+					],
+					'error_details' => 'Invalid parameter "/1/delay": a time unit is expected.'
+				]
+			],
+			// #28 Update interval with unaccepted suffix in nanoseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'scenario_fields' => [
+						'Name' => 'Update interval with unaccepted suffix in nanoseconds',
+						'Update interval' => '1000000000ns'
+					],
+					'error_details' => 'Invalid parameter "/1/delay": a time unit is expected.'
+				]
 			]
 		];
 	}

@@ -2111,110 +2111,62 @@ class testFormItem extends CLegacyWebTest {
 					'formCheck' => true
 				]
 			],
-			// #82 Timedelay in milliseconds.
+			// #82 Set time intervals in milliseconds.
 			[
 				[
 					'expected' => TEST_BAD,
 					'name' => 'Item delay',
 					'key' => 'item-delay-test',
 					'delay' => '1000ms',
+					'flexPeriod' => [
+						['flexDelay' => '50000ms', 'flexTime' => '1,09:00-18:00']
+					],
+					'history' => '3600000ms',
+					'trends' => '86400000ms',
 					'inline_errors' => [
-						'Update interval' => 'A time unit is expected.'
+						'Update interval' => 'A time unit is expected.',
+						'id:delay_flex_0_delay' => 'Interval: Invalid interval.',
+						'id:history' => 'A time unit is expected.',
+						'id:trends' => 'A time unit is expected.'
 					]
 				]
 			],
-			// #83 Timedelay in microseconds.
+			// #83 Set time intervals in microseconds.
 			[
 				[
 					'expected' => TEST_BAD,
 					'name' => 'Item delay',
 					'key' => 'item-delay-test',
 					'delay' => '1000000us',
+					'flexPeriod' => [
+						['flexDelay' => '50000000us', 'flexTime' => '1,09:00-18:00']
+					],
+					'history' => '3600000000us',
+					'trends' => '86400000000us',
 					'inline_errors' => [
-						'Update interval' => 'A time unit is expected.'
+						'Update interval' => 'A time unit is expected.',
+						'id:delay_flex_0_delay' => 'Interval: Invalid interval.',
+						'id:history' => 'A time unit is expected.',
+						'id:trends' => 'A time unit is expected.'
 					]
 				]
 			],
-			// #84 Timedelay in nanoseconds.
+			// #84 Set time intervals in nanoseconds.
 			[
 				[
 					'expected' => TEST_BAD,
 					'name' => 'Item delay',
 					'key' => 'item-delay-test',
 					'delay' => '1000000000ns',
-					'inline_errors' => [
-						'Update interval' => 'A time unit is expected.'
-					]
-				]
-			],
-			// #85 History in milliseconds.
-			[
-				[
-					'expected' => TEST_BAD,
-					'name' => 'Item history',
-					'key' => 'item-history-test',
-					'history' => '3600000ms',
-					'inline_errors' => [
-						'id:history' => 'A time unit is expected.'
-					]
-				]
-			],
-			// #86 History in microseconds.
-			[
-				[
-					'expected' => TEST_BAD,
-					'name' => 'Item history',
-					'key' => 'item-history-test',
-					'history' => '3600000000us',
-					'inline_errors' => [
-						'id:history' => 'A time unit is expected.'
-					]
-				]
-			],
-			// #87 History in nanoseconds.
-			[
-				[
-					'expected' => TEST_BAD,
-					'name' => 'Item history',
-					'key' => 'item-history-test',
+					'flexPeriod' => [
+						['flexDelay' => '50000000000ns', 'flexTime' => '1,09:00-18:00']
+					],
 					'history' => '3600000000000ns',
-					'inline_errors' => [
-						'id:history' => 'A time unit is expected.'
-					]
-				]
-			],
-			// #88 Trends in milliseconds.
-			[
-				[
-					'expected' => TEST_BAD,
-					'name' => 'Item trends',
-					'key' => 'item-trends-test',
-					'trends' => '86400000ms',
-					'inline_errors' => [
-						'id:trends' => 'A time unit is expected.'
-					]
-				]
-			],
-			// #89 Trends in microseconds.
-			[
-				[
-					'expected' => TEST_BAD,
-					'name' => 'Item trends',
-					'key' => 'item-trends-test',
-					'trends' => '86400000000us',
-					'inline_errors' => [
-						'id:trends' => 'A time unit is expected.'
-					]
-				]
-			],
-			// #90 Trends in nanoseconds.
-			[
-				[
-					'expected' => TEST_BAD,
-					'name' => 'Item trends',
-					'key' => 'item-trends-test',
 					'trends' => '86400000000000ns',
 					'inline_errors' => [
+						'Update interval' => 'A time unit is expected.',
+						'id:delay_flex_0_delay' => 'Interval: Invalid interval.',
+						'id:history' => 'A time unit is expected.',
 						'id:trends' => 'A time unit is expected.'
 					]
 				]

@@ -935,6 +935,63 @@ class testFormUser extends CWebTest {
 					],
 					'role' => 'User role'
 				]
+			],
+			// #32 Milliseconds in value of the 'Default maintenance period' and 'Refresh' field.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Username' => 'Negative_Test_ms',
+						'Groups' => 'Zabbix administrators',
+						'Password' => 'test5678',
+						'Password (once again)' => 'test5678',
+						'Default maintenance period' => '300000ms',
+						'Refresh' => '30000ms'
+					],
+					'role' => 'Super admin role',
+					'inline_errors' => [
+						'Default maintenance period' => 'A time unit is expected.',
+						'Refresh' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #33 Microseconds in value of the 'Default maintenance period' and 'Refresh' field.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Username' => 'Negative_Test_ms',
+						'Groups' => 'Zabbix administrators',
+						'Password' => 'test5678',
+						'Password (once again)' => 'test5678',
+						'Default maintenance period' => '300000000us',
+						'Refresh' => '30000000us'
+					],
+					'role' => 'Super admin role',
+					'inline_errors' => [
+						'Default maintenance period' => 'A time unit is expected.',
+						'Refresh' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #34 Nanoseconds in value of the 'Default maintenance period' and 'Refresh' field.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Username' => 'Negative_Test_ms',
+						'Groups' => 'Zabbix administrators',
+						'Password' => 'test5678',
+						'Password (once again)' => 'test5678',
+						'Default maintenance period' => '300000000000ns',
+						'Refresh' => '30000000000ns'
+					],
+					'role' => 'Super admin role',
+					'inline_errors' => [
+						'Default maintenance period' => 'A time unit is expected.',
+						'Refresh' => 'A time unit is expected.'
+					]
+				]
 			]
 		];
 	}
@@ -1485,6 +1542,48 @@ class testFormUser extends CWebTest {
 					],
 					'check_form' => true,
 					'check_user' => true
+				]
+			],
+			// #32 'Autologout' with a milliseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [],
+					'auto_logout' => [
+						'checked' => true,
+						'value' => '90000ms'
+					],
+					'inline_errors' => [
+						'Auto-logout' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #33 'Autologout' with a microseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [],
+					'auto_logout' => [
+						'checked' => true,
+						'value' => '90000000us'
+					],
+					'inline_errors' => [
+						'Auto-logout' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #34 'Autologout' with a nanoseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [],
+					'auto_logout' => [
+						'checked' => true,
+						'value' => '90000000000ns'
+					],
+					'inline_errors' => [
+						'Auto-logout' => 'A time unit is expected.'
+					]
 				]
 			]
 		];

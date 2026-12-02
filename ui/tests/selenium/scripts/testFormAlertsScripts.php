@@ -1535,6 +1535,48 @@ class testFormAlertsScripts extends CWebTest {
 						'Input validation rule' => ' \b[1-9]\b '
 					]
 				]
+			],
+			// #72
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Name' => 'Timeout test milliseconds',
+						'Script' => 'java script',
+						'Timeout' => '1000ms'
+					],
+					'inline_errors' => [
+						'Timeout' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #73
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Name' => 'Timeout test microseconds',
+						'Script' => 'java script',
+						'Timeout' => '1000000us'
+					],
+					'inline_errors' => [
+						'Timeout' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #74
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Name' => 'Timeout test nanoseconds',
+						'Script' => 'java script',
+						'Timeout' => '1000000000ns'
+					],
+					'inline_errors' => [
+						'Timeout' => 'A time unit is expected.'
+					]
+				]
 			]
 		];
 	}

@@ -785,6 +785,174 @@ class testFormLowLevelDiscoveryOverrides extends CWebTest {
 					],
 					'screenshot' => true
 				]
+			],
+			// #21.
+			[
+				[
+					'expected' => TEST_BAD,
+					'overrides' => [
+						[
+							'fields' => [
+								'Name' => 'Override with empty delay'
+							],
+							'Operations' => [
+								[
+									'fields' => [
+										'Object' => 'Item prototype'
+									],
+									'Update interval' => [
+										'Delay' => '1000ms'
+									]
+								]
+							],
+							'error' => 'Incorrect value for field "Update interval": invalid delay.'
+						]
+					]
+				]
+			],
+			// #22.
+			[
+				[
+					'expected' => TEST_BAD,
+					'overrides' => [
+						[
+							'fields' => [
+								'Name' => 'Override with empty delay'
+							],
+							'Operations' => [
+								[
+									'fields' => [
+										'Object' => 'Item prototype'
+									],
+									'Update interval' => [
+										'Delay' => '1000000us'
+									]
+								]
+							],
+							'error' => 'Incorrect value for field "Update interval": invalid delay.'
+						]
+					]
+				]
+			],
+			// #23.
+			[
+				[
+					'expected' => TEST_BAD,
+					'overrides' => [
+						[
+							'fields' => [
+								'Name' => 'Override with empty delay'
+							],
+							'Operations' => [
+								[
+									'fields' => [
+										'Object' => 'Item prototype'
+									],
+									'Update interval' => [
+										'Delay' => '1000000000ns'
+									]
+								]
+							],
+							'error' => 'Incorrect value for field "Update interval": invalid delay.'
+						]
+					]
+				]
+			],
+			// #24.
+			[
+				[
+					'expected' => TEST_BAD,
+					'overrides' => [
+						[
+							'fields' => [
+								'Name' => 'Override with empty interval'
+							],
+							'Operations' => [
+								[
+									'fields' => [
+										'Object' => 'Item prototype'
+									],
+									'Update interval' => [
+										'Delay' => '50m',
+										'Custom intervals' => [
+											[
+												'action' => USER_ACTION_ADD,
+												'type' => 'Flexible',
+												'delay' => '1000ms',
+												'period' => '1-5,01:01-13:05'
+											]
+										]
+									]
+								]
+							],
+							'error' => 'Invalid interval "1000ms".'
+						]
+					]
+				]
+			],
+			// #25.
+			[
+				[
+					'expected' => TEST_BAD,
+					'overrides' => [
+						[
+							'fields' => [
+								'Name' => 'Override with empty interval'
+							],
+							'Operations' => [
+								[
+									'fields' => [
+										'Object' => 'Item prototype'
+									],
+									'Update interval' => [
+										'Delay' => '50m',
+										'Custom intervals' => [
+											[
+												'action' => USER_ACTION_ADD,
+												'type' => 'Flexible',
+												'delay' => '1000000us',
+												'period' => '1-5,01:01-13:05'
+											]
+										]
+									]
+								]
+							],
+							'error' => 'Invalid interval "1000000us".'
+						]
+					]
+				]
+			],
+			// #26.
+			[
+				[
+					'expected' => TEST_BAD,
+					'overrides' => [
+						[
+							'fields' => [
+								'Name' => 'Override with empty interval'
+							],
+							'Operations' => [
+								[
+									'fields' => [
+										'Object' => 'Item prototype'
+									],
+									'Update interval' => [
+										'Delay' => '50m',
+										'Custom intervals' => [
+											[
+												'action' => USER_ACTION_ADD,
+												'type' => 'Flexible',
+												'delay' => '1000000000ns',
+												'period' => '1-5,01:01-13:05'
+											]
+										]
+									]
+								]
+							],
+							'error' => 'Invalid interval "1000000000ns".'
+						]
+					]
+				]
 			]
 		];
 	}
