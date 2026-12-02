@@ -2211,7 +2211,7 @@ class testLowLevelDiscovery extends CWebTest {
 						'id:enabled_lifetime' => 'A time unit is expected.'
 					]
 				]
-			],
+			]
 		];
 	}
 
