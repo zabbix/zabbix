@@ -69,7 +69,8 @@ class testFormHostWizard extends CWebTest {
 	const DESCRIPTION_MARKDOWN_XPATH = 'xpath:.//div[@class="form-description markdown"]/';
 	const MACRO_SECTION_TWO_XPATH = 'xpath:.//section[2]//div';
 
-	protected static $hosts_sql = 'SELECT hostid FROM hosts WHERE status IN ('.HOST_STATUS_MONITORED.', '.HOST_STATUS_NOT_MONITORED.')';
+	protected static $hosts_sql = 'SELECT hostid FROM hosts WHERE status IN ('.HOST_STATUS_MONITORED.', '.
+		HOST_STATUS_NOT_MONITORED.')';
 	protected static $hostids;
 
 	public function prepareWizardTemplate() {
@@ -559,8 +560,7 @@ class testFormHostWizard extends CWebTest {
 		];
 
 		foreach ($hintboxes as $label => $text) {
-			$hintbox_element = $form->query('xpath:.//label[text()='.CXPathHelper::escapeQuotes($label).']//button')
-					->one();
+			$hintbox_element = $form->query('xpath:.//label[text()='.CXPathHelper::escapeQuotes($label).']//button')->one();
 			$this->assertEquals($text, $hintbox_element->getAttribute('data-hintbox-html'));
 			$this->assertTrue($hintbox_element->isClickable());
 		}
@@ -914,14 +914,11 @@ class testFormHostWizard extends CWebTest {
 			$dialog->query('id:show_templates')->one()->asSegmentedRadio()->select($data['show_templates']);
 		}
 
-		// Check that correct templates are displayed based on radio buttons.
-		if (array_key_exists('data_collection', $data)) {
-			$data_collection->select($data['data_collection']);
-		}
-
-		// Agent mode is enabled only for agent-based data collection.
-		if (array_key_exists('agent_mode', $data)) {
-			$agent_mode->select($data['agent_mode']);
+		// Set corresponding data collection and Agent mode (is enabled only for agent-based data collection).
+		foreach (['data_collection', 'agent_mode'] as $radio_button) {
+			if (array_key_exists($radio_button, $data)) {
+				$dialog->query('id', $radio_button)->one()->asSegmentedRadio()->select($data[$radio_button]);
+			}
 		}
 
 		// Subclass filter buttons are displayed only if templates of the class have more than one subclass.
@@ -1279,10 +1276,9 @@ class testFormHostWizard extends CWebTest {
 					'readme_title' => 'Set up Zabbix agent on your monitoring target by executing the following script'.
 						' [bash under root]:',
 					'scripts' => [
-						'$(command -v curl || echo $(command -v wget) -O -)'.
-							' https://cdn.zabbix.com/scripts/install-zabbix.sh'.
-							' | bash -s -- --version 8.2 --server-host \'192.0.2.1:10051\' --hostname \'TEST\''.
-							' --psk-identity \'TEST PSK\' --psk {PSK}'
+						'$(command -v curl || echo $(command -v wget) -O -) https://cdn.zabbix.com/scripts/install-zabbix.sh'.
+							' | bash -s -- --version '.ZABBIX_EXPORT_VERSION.' --server-host \'192.0.2.1:10051\''.
+							'--hostname \'TEST\' --psk-identity \'TEST PSK\' --psk {PSK}'
 					]
 				]
 			],
@@ -1294,9 +1290,8 @@ class testFormHostWizard extends CWebTest {
 					'readme_title' => 'Set up Zabbix agent on your monitoring target by executing the following'.
 						' PowerShell script [with administrator permissions]:',
 					'scripts' => [
-						'Invoke-WebRequest -Uri https://cdn.zabbix.com/scripts/install-zabbix.ps1'.
-							' -OutFile install-zabbix.ps1',
-						'powershell -executionpolicy bypass .\install-zabbix.ps1 -zabbixVersion 8.2'.
+						'Invoke-WebRequest -Uri https://cdn.zabbix.com/scripts/install-zabbix.ps1 -OutFile install-zabbix.ps1',
+						'powershell -executionpolicy bypass .\install-zabbix.ps1 -zabbixVersion '.ZABBIX_EXPORT_VERSION.
 							' -serverHost \'192.0.2.1:10051\' -hostName \'TEST\' -pskIdentity \'TEST` PSK\' -psk {PSK}'
 					]
 				]
@@ -1310,7 +1305,8 @@ class testFormHostWizard extends CWebTest {
 						' installation instructions below.',
 					'paragraphs' => array_merge($instructions, ['Open installation instructions']),
 					'links' => [
-						'https://www.zabbix.com/documentation/8.2/en/manual/installation/install_from_packages/win_msi'
+						'https://www.zabbix.com/documentation/'.ZABBIX_EXPORT_VERSION.
+							'/en/manual/installation/install_from_packages/win_msi'
 					]
 				]
 			],
@@ -1325,8 +1321,10 @@ class testFormHostWizard extends CWebTest {
 						'Open installation instructions (Other OS)'
 					]),
 					'links' => [
-						'https://www.zabbix.com/documentation/8.2/en/manual/installation/install_from_packages/mac_pkg',
-						'https://www.zabbix.com/documentation/8.2/en/manual/installation/install_from_packages'
+						'https://www.zabbix.com/documentation/'.ZABBIX_EXPORT_VERSION.
+							'/en/manual/installation/install_from_packages/mac_pkg',
+						'https://www.zabbix.com/documentation/'.ZABBIX_EXPORT_VERSION.
+							'/en/manual/installation/install_from_packages'
 					]
 				]
 			]
@@ -1390,7 +1388,7 @@ class testFormHostWizard extends CWebTest {
 			$this->assertTrue($dialog->query('xpath:.//label[text()='.CXPathHelper::escapeQuotes($label).']')->one()->isVisible());
 		}
 
-		foreach ([[$psk_identity, 128], [$psk, 512]] as [$field, $maxlength]) {
+		foreach ([$psk_identity => 128, $psk => 512] as $field => $maxlength) {
 			$this->assertEquals($maxlength, $field->getAttribute('maxlength'));
 			$this->assertEquals('true', $field->getAttribute('aria-required'));
 		}
@@ -1475,10 +1473,8 @@ class testFormHostWizard extends CWebTest {
 						self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\nTEST (new)",
 						'class:progress-step-current' => 'Add host interface',
 						self::PROGRESS_STEP_XPATH => 'Configure host',
-						self::FIRST_PARAGRAPH_XPATH => 'The template you selected ('.
-							self::WIZARD_TEMPLATE_SNMP.')'.
-							' requires the Simple Network Management Protocol (SNMP) interface to be added'.
-							' to the host (TEST).',
+						self::FIRST_PARAGRAPH_XPATH => 'The template you selected ('.self::WIZARD_TEMPLATE_SNMP.')'.
+							' requires the Simple Network Management Protocol (SNMP) interface to be added to the host (TEST).',
 						self::SECOND_PARAGRAPH_XPATH => 'Note: SNMP must be configured and enabled on your monitoring target.',
 						'class:column-full' => 'Enter the IP/DNS address, port, and authentication details of your'.
 							' SNMP-enabled monitoring target.'
@@ -1534,8 +1530,7 @@ class testFormHostWizard extends CWebTest {
 						self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\nTEST (new)",
 						'class:progress-step-current' => 'Add host interface',
 						self::PROGRESS_STEP_XPATH => 'Configure host',
-						self::FIRST_PARAGRAPH_XPATH => 'The template you selected ('.
-							self::WIZARD_TEMPLATE_SNMP.')'.
+						self::FIRST_PARAGRAPH_XPATH => 'The template you selected ('.self::WIZARD_TEMPLATE_SNMP.')'.
 							' requires the Simple Network Management Protocol (SNMP) interface to be added'.
 							' to the host (TEST).',
 						self::SECOND_PARAGRAPH_XPATH => 'Note: SNMP must be configured and enabled on your monitoring target.',
@@ -1593,10 +1588,8 @@ class testFormHostWizard extends CWebTest {
 						self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\nTEST (new)",
 						'class:progress-step-current' => 'Add host interface',
 						self::PROGRESS_STEP_XPATH => 'Configure host',
-						self::FIRST_PARAGRAPH_XPATH => 'The template you selected ('.
-							self::WIZARD_TEMPLATE_SNMP.')'.
-							' requires the Simple Network Management Protocol (SNMP) interface to be added'.
-							' to the host (TEST).',
+						self::FIRST_PARAGRAPH_XPATH => 'The template you selected ('.self::WIZARD_TEMPLATE_SNMP.')'.
+							' requires the Simple Network Management Protocol (SNMP) interface to be added to the host (TEST).',
 						self::SECOND_PARAGRAPH_XPATH => 'Note: SNMP must be configured and enabled on your monitoring target.',
 						'class:column-full' => 'Enter the IP/DNS address, port, and authentication details of your'.
 							' SNMP-enabled monitoring target.'
@@ -1663,10 +1656,8 @@ class testFormHostWizard extends CWebTest {
 						self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\nTEST (new)",
 						'class:progress-step-current' => 'Add host interface',
 						self::PROGRESS_STEP_XPATH => 'Configure host',
-						self::FIRST_PARAGRAPH_XPATH => 'The template you selected ('.
-							self::WIZARD_TEMPLATE_SNMP.')'.
-							' requires the Simple Network Management Protocol (SNMP) interface to be added'.
-							' to the host (TEST).',
+						self::FIRST_PARAGRAPH_XPATH => 'The template you selected ('.self::WIZARD_TEMPLATE_SNMP.')'.
+							' requires the Simple Network Management Protocol (SNMP) interface to be added to the host (TEST).',
 						self::SECOND_PARAGRAPH_XPATH => 'Note: SNMP must be configured and enabled on your monitoring target.',
 						'class:column-full' => 'Enter the IP/DNS address, port, and authentication details of your'.
 							' SNMP-enabled monitoring target.'
@@ -1740,10 +1731,8 @@ class testFormHostWizard extends CWebTest {
 						self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\nTEST (new)",
 						'class:progress-step-current' => 'Add host interface',
 						self::PROGRESS_STEP_XPATH => 'Configure host',
-						self::FIRST_PARAGRAPH_XPATH => 'The template you selected ('.
-							self::WIZARD_TEMPLATE_SNMP.')'.
-							' requires the Simple Network Management Protocol (SNMP) interface to be added'.
-							' to the host (TEST).',
+						self::FIRST_PARAGRAPH_XPATH => 'The template you selected ('.self::WIZARD_TEMPLATE_SNMP.')'.
+							' requires the Simple Network Management Protocol (SNMP) interface to be added to the host (TEST).',
 						self::SECOND_PARAGRAPH_XPATH => 'Note: SNMP must be configured and enabled on your monitoring target.',
 						'class:column-full' => 'Enter the IP/DNS address, port, and authentication details of your'.
 							' SNMP-enabled monitoring target.'
@@ -1822,10 +1811,8 @@ class testFormHostWizard extends CWebTest {
 						self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\nTEST (new)",
 						'class:progress-step-current' => 'Add host interface',
 						self::PROGRESS_STEP_XPATH => 'Configure host',
-						self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]' => 'The template you selected ('.
-							self::WIZARD_TEMPLATE_IPMI.')'.
-							' requires the Intelligent Platform Management Interface (IPMI) to be added'.
-							' to the host (TEST).',
+						self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_IPMI.')'.
+							' requires the Intelligent Platform Management Interface (IPMI) to be added to the host (TEST).',
 						self::FIRST_PARAGRAPH_SECTION_XPATH.'[2]' => 'Note: IPMI must be configured and enabled on your monitoring target.',
 						'class:column-full' => 'Enter the IP/DNS address and port of your IPMI-enabled monitoring target.',
 						self::DESCRIPTION_MARKDOWN_XPATH.'h4' => 'Enable IPMI checks on Zabbix server',
@@ -1834,8 +1821,8 @@ class testFormHostWizard extends CWebTest {
 						self::DESCRIPTION_MARKDOWN_XPATH.'p[2]' => 'For more details, see IPMI checks'
 					],
 					'links' => [
-						'IPMI checks' => 'https://www.zabbix.com/documentation/8.2/en/'.
-							'manual/config/items/itemtypes/ipmi'
+						'IPMI checks' => 'https://www.zabbix.com/documentation/'.ZABBIX_EXPORT_VERSION.
+							'/en/manual/config/items/itemtypes/ipmi'
 					],
 					'inputs' => [
 						'id:interfaces_0_address' => [
@@ -1874,18 +1861,16 @@ class testFormHostWizard extends CWebTest {
 						self::COMPLETED_STEP_XPATH.'[2]' => "Create or select a host:\nTEST (new)",
 						'class:progress-step-current' => 'Add host interface',
 						self::PROGRESS_STEP_XPATH => 'Configure host',
-						self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]' => 'The template you selected ('.
-							self::WIZARD_TEMPLATE_JMX.')'.
+						self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_JMX.')'.
 							' requires the Java Management Extensions (JMX) interface to be added to the host (TEST).',
 						self::FIRST_PARAGRAPH_SECTION_XPATH.'[2]' => 'Note: JMX must be configured and enabled on your'.
 							' monitoring target.',
 						'class:column-full' => 'Enter the IP/DNS address and port of your JMX-enabled monitoring target.',
 						self::DESCRIPTION_MARKDOWN_XPATH.'h4' => 'Enable remote JMX monitoring',
-						self::DESCRIPTION_MARKDOWN_XPATH.'p[1]' => '1. Install Java Gateway'.
-							' on the same machine running Zabbix server by following the instructions'.
-							' in Zabbix documentation',
-						self::DESCRIPTION_MARKDOWN_XPATH.'p[2]' => '2. Configure your Java application'.
-							' to support remote JMX monitoring. For example:',
+						self::DESCRIPTION_MARKDOWN_XPATH.'p[1]' => '1. Install Java Gateway on the same machine running'.
+							' Zabbix server by following the instructions in Zabbix documentation',
+						self::DESCRIPTION_MARKDOWN_XPATH.'p[2]' => '2. Configure your Java application to support remote'.
+							' JMX monitoring. For example:',
 						'xpath:.//pre' => "JAVA_OPTS=\"".
 							"-Dcom.sun.management.jmxremote".
 							" \\\n-Dcom.sun.management.jmxremote.local.only=false".
@@ -1894,13 +1879,13 @@ class testFormHostWizard extends CWebTest {
 							" \\\n-Dcom.sun.management.jmxremote.authenticate=false".
 							" \\\n-Dcom.sun.management.jmxremote.ssl=false".
 							" \\\n-Djava.rmi.server.hostname=<JMX address>\"",
-						self::DESCRIPTION_MARKDOWN_XPATH.'p[3]' => 'For more details, see'.
-							' JMX monitoring'
+						self::DESCRIPTION_MARKDOWN_XPATH.'p[3]' => 'For more details, see JMX monitoring'
 					],
 					'links' => [
-						'Zabbix documentation' => 'https://www.zabbix.com/documentation/8.2/en/'.
-							'manual/config/items/itemtypes/jmx_monitoring',
-						'JMX monitoring' => 'https://www.zabbix.com/documentation/8.2/en/manual/concepts/java'
+						'Zabbix documentation' => 'https://www.zabbix.com/documentation/'.ZABBIX_EXPORT_VERSION.
+							'/en/manual/config/items/itemtypes/jmx_monitoring',
+						'JMX monitoring' => 'https://www.zabbix.com/documentation/'.ZABBIX_EXPORT_VERSION.
+							'/en/manual/concepts/java'
 					],
 					'inputs' => [
 						'id:interfaces_0_address' => [
@@ -1925,13 +1910,12 @@ class testFormHostWizard extends CWebTest {
 						self::COMPLETED_STEP_XPATH.'[3]' => 'Install Zabbix agent',
 						'class:progress-step-current' => 'Add host interface',
 						self::PROGRESS_STEP_XPATH => 'Configure host',
-						self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]' => 'The template you selected ('.
-							self::WIZARD_TEMPLATE_AGENT.')'.
+						self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE_AGENT.')'.
 							' requires the Agent interface to be added to the host (TEST).',
 						self::FIRST_PARAGRAPH_SECTION_XPATH.'[2]' => 'Note: Agent must be configured and enabled on your'.
 							' monitoring target.',
-						'class:column-full' => 'Enter the IP/DNS address and port of'.
-							' the Zabbix agent installed on your monitoring target.'
+						'class:column-full' => 'Enter the IP/DNS address and port of the Zabbix agent installed on your'.
+							' monitoring target.'
 					],
 					'inputs' => [
 						'id:interfaces_0_address' => [
@@ -2927,7 +2911,7 @@ class testFormHostWizard extends CWebTest {
 	 * @dataProvider getCancelPagePresenceData
 	 */
 	public function testFormHostWizard_Cancel($data) {
-		if (CTestArrayHelper::get($data, 'expected') !== TEST_BAD) {
+		if (CTestArrayHelper::get($data, 'expected', TEST_GOOD) === TEST_GOOD) {
 			$old_hash = CDBHelper::getHash(self::$hosts_sql);
 		}
 
@@ -2987,7 +2971,7 @@ class testFormHostWizard extends CWebTest {
 			'tag:h1' => 'Configure host(1/2)',
 			self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]' => 'The template you selected ('.self::WIZARD_TEMPLATE.')'.
 				' requires additional configuration.',
-			'xpath:.//div[@class="js-readme"]' => self::README_TEST
+			'class:js-readme' => self::README_TEST
 		];
 
 		$dialog = $this->selectWizardStep('configure');
@@ -3130,13 +3114,17 @@ class testFormHostWizard extends CWebTest {
 				}
 			}
 			else {
-				$this->assertEquals($parameters['value'], $form->query('id:macros_'.$parameters['index'].'_value')->one()->getValue());
+				$this->assertEquals($parameters['value'], $form->query('id:macros_'.$parameters['index'].'_value')->one()
+						->getValue()
+				);
 			}
 
 			// Check attributes for text macros.
 			if ($parameters['type'] === 'text') {
 				foreach($text_area_attributes as $attribute => $value) {
-					$this->assertEquals($value, $form->query('id:macros_'.$parameters['index'].'_value')->one()->getAttribute($attribute));
+					$this->assertEquals($value, $form->query('id:macros_'.$parameters['index'].'_value')->one()
+							->getAttribute($attribute)
+					);
 				}
 			}
 		}
@@ -3463,11 +3451,9 @@ class testFormHostWizard extends CWebTest {
 		$this->assertFalse($dialog->query('class:progress-step-current')->one(false)->isValid());
 
 		// Check that host is created and linked to the selected template.
-		$hostid = CDBHelper::getValue('SELECT hostid FROM hosts WHERE host='.zbx_dbstr($host));
-		$this->assertEquals(1, CDBHelper::getCount('SELECT NULL FROM hosts_templates ht'.
-				' JOIN hosts t ON t.hostid=ht.templateid'.
-				' WHERE ht.hostid='.zbx_dbstr($hostid).
-					' AND t.host='.zbx_dbstr(self::WIZARD_TEMPLATE_EMPTY)
+		$this->assertEquals(1, CDBHelper::getCount('SELECT NULL FROM hosts_templates'.
+				' WHERE hostid IN (SELECT hostid FROM hosts WHERE host='.zbx_dbstr($host).')'.
+				' AND templateid IN (SELECT hostid FROM hosts where host='.zbx_dbstr(self::WIZARD_TEMPLATE_EMPTY).')'
 		));
 
 		// Check that Latest data page is opened and filtered by the created host.
@@ -3496,8 +3482,7 @@ class testFormHostWizard extends CWebTest {
 		}
 
 		if (array_key_exists('security_switch', $data)) {
-			$dialog->query('name:interfaces[0][details][securitylevel]')->asDropdown()->one()
-					->select($data['security_switch']);
+			$dialog->query('name:interfaces[0][details][securitylevel]')->asDropdown()->one()->select($data['security_switch']);
 		}
 
 		// Fill the interface fields.
@@ -3650,7 +3635,8 @@ class testFormHostWizard extends CWebTest {
 			$next_button->click();
 
 			// Wait for the final configuration page to be displayed.
-			$dialog->query(self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]')->one()->waitUntilTextPresent('Click Create to complete the setup.');
+			$dialog->query(self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]')->one()
+					->waitUntilTextPresent('Click Create to complete the setup.');
 		}
 
 		return $dialog;

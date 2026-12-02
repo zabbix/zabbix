@@ -1613,7 +1613,6 @@ class testDocumentationLinks extends CWebTest {
 				]
 			],
 			// #156 Event correlation list view.
-
 			[
 				[
 					'url' => 'zabbix.php?action=ceprule.list',
@@ -1640,7 +1639,6 @@ class testDocumentationLinks extends CWebTest {
 					'doc_link' => '/en/manual/events/event_correlation/global'
 				]
 			],
-
 			// #159 Create complex event processing form view.
 			[
 				[
@@ -1725,7 +1723,6 @@ class testDocumentationLinks extends CWebTest {
 					'doc_link' => '/en/manual/web_interface/frontend_sections/administration/general#images'
 				]
 			],
-
 			// #170 Administration -> General -> Images -> Create image view.
 			[
 				[
