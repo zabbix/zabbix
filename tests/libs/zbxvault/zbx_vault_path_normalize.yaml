@@ -390,4 +390,140 @@ in:
   path: 'AppID=a%20b&Query=Safe=../x;Object=y/./z//#?'
 out:
   path: 'AppID=a%20b&Query=Safe=../x;Object=y/./z//#?'
+---
+test case: 'HashiCorp: prefix with trailing slash, leading slash is removed'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data/'
+  path: '/zabbix'
+out:
+  path: 'zabbix'
+---
+test case: 'HashiCorp: prefix with trailing slash, repeated leading slashes are removed'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data/'
+  path: '//zabbix'
+out:
+  path: 'zabbix'
+---
+test case: 'HashiCorp: prefix without trailing slash, leading slash is kept'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data'
+  path: '/zabbix'
+out:
+  path: '/zabbix'
+---
+test case: 'HashiCorp: prefix without trailing slash, repeated leading slashes are merged'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data'
+  path: '//zabbix/'
+out:
+  path: '/zabbix'
+---
+test case: 'HashiCorp: prefix without trailing slash, parent directory cannot remove leading slash'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data'
+  path: '/../zabbix'
+out:
+  path: '/zabbix'
+---
+test case: 'HashiCorp: prefix without trailing slash, path without leading slash'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data'
+  path: 'zabbix'
+out:
+  path: 'zabbix'
+---
+test case: 'HashiCorp: VaultDBPath is normalized'
+in:
+  vault: HashiCorp
+  db_path: 'secret/./x/..//zabbix/'
+out:
+  db_path: 'secret/zabbix'
+---
+test case: 'HashiCorp: VaultDBPath with prefix is normalized'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data'
+  db_path: '//zabbix'
+out:
+  db_path: '/zabbix'
+---
+test case: 'HashiCorp: VaultDBPath is empty'
+in:
+  vault: HashiCorp
+  db_path: ''
+out:
+  init: FAIL
+---
+test case: 'HashiCorp: VaultDBPath is empty after normalization'
+in:
+  vault: HashiCorp
+  db_path: '/./'
+out:
+  init: FAIL
+---
+test case: 'HashiCorp: VaultDBPath contains only query'
+in:
+  vault: HashiCorp
+  db_path: '?version=1'
+out:
+  init: FAIL
+---
+test case: 'HashiCorp: VaultDBPath without separator'
+in:
+  vault: HashiCorp
+  db_path: 'zabbix'
+out:
+  init: FAIL
+---
+test case: 'HashiCorp: VaultDBPath without separator after normalization'
+in:
+  vault: HashiCorp
+  db_path: 'secret/../zabbix'
+out:
+  init: FAIL
+---
+test case: 'HashiCorp: VaultDBPath separator only in query'
+in:
+  vault: HashiCorp
+  db_path: 'zabbix?x=a/b'
+out:
+  init: FAIL
+---
+test case: 'HashiCorp: VaultDBPath without separator is valid with prefix'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data/'
+  db_path: 'zabbix'
+out:
+  db_path: 'zabbix'
+---
+test case: 'HashiCorp: VaultDBPath is empty with prefix'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data/'
+  db_path: '..'
+out:
+  init: FAIL
+---
+test case: 'HashiCorp: VaultDBPath with prefix without trailing slash is empty'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data'
+  db_path: '/'
+out:
+  init: FAIL
+---
+test case: 'CyberArk: VaultDBPath is not validated'
+in:
+  vault: CyberArk
+  db_path: 'AppID=zabbix&Query=Safe=db;Object=zabbix'
+out:
+  db_path: 'AppID=zabbix&Query=Safe=db;Object=zabbix'
 ...

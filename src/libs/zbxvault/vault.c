@@ -31,7 +31,8 @@ typedef	void (*zbx_vault_kvs_renew_cb_t)(const char *vault_url, const char *toke
 		const char *ssl_key_file, const char *config_source_ip, const char *config_ssl_ca_location,
 		const char *config_ssl_cert_location, const char *config_ssl_key_location, long timeout);
 
-typedef	char *(*zbx_vault_path_normalize_cb_t)(const char *path);
+typedef	char *(*zbx_vault_path_normalize_cb_t)(const char *prefix, const char *path);
+typedef	int (*zbx_vault_path_validate_cb_t)(const char *prefix, const char *path, char **error);
 typedef	void (*zbx_vault_dbcred_set_cb_t)(zbx_kvs_t *kvs);
 typedef	int (*zbx_vault_dbcred_check_cb_t)(zbx_kvs_t *kvs, char **error);
 typedef	void (*zbx_vault_dbcred_clear_cb_t)(void);
@@ -39,15 +40,17 @@ typedef	void (*zbx_vault_dbcred_clear_cb_t)(void);
 static zbx_vault_kvs_get_cb_t		zbx_vault_kvs_get_cb;
 static zbx_vault_kvs_renew_cb_t		zbx_vault_kvs_renew_cb;
 static zbx_vault_path_normalize_cb_t	zbx_vault_path_normalize_cb;
+static zbx_vault_path_validate_cb_t	zbx_vault_path_validate_cb;
 static zbx_vault_dbcred_set_cb_t	zbx_vault_dbcred_set_cb;
 static zbx_vault_dbcred_check_cb_t	zbx_vault_dbcred_check_cb;
 static zbx_vault_dbcred_clear_cb_t	zbx_vault_dbcred_clear_cb;
 static const char			*zbx_vault_dbuser_key, *zbx_vault_dbpassword_key;
+static const char			*zbx_vault_prefix;
 static ZBX_THREAD_LOCAL zbx_hashset_t	dbcred_errpaths;
 
 /******************************************************************************
  *                                                                            *
- * Purpose: initializes vault and normalizes VaultDBPath                      *
+ * Purpose: initializes vault, normalizes and validates VaultDBPath           *
  *                                                                            *
  * Parameters: config_vault - [IN/OUT]                                        *
  *             error        - [OUT] error message                             *
@@ -78,6 +81,7 @@ int	zbx_vault_init(zbx_config_vault_t *config_vault, char **error)
 		zbx_vault_kvs_get_cb = zbx_hashicorp_kvs_get;
 		zbx_vault_kvs_renew_cb = zbx_hashicorp_renew_token;
 		zbx_vault_path_normalize_cb = zbx_hashicorp_path_normalize;
+		zbx_vault_path_validate_cb = zbx_hashicorp_path_validate;
 		zbx_vault_dbuser_key = ZBX_HASHICORP_DBUSER_KEY;
 		zbx_vault_dbpassword_key = ZBX_HASHICORP_DBPASSWORD_KEY;
 	}
@@ -104,11 +108,24 @@ int	zbx_vault_init(zbx_config_vault_t *config_vault, char **error)
 		return FAIL;
 	}
 
+	zbx_vault_prefix = config_vault->prefix;
+
 	if (NULL != config_vault->db_path)
 	{
-		char	*db_path;
+		char	*db_path, *err = NULL;
 
 		db_path = zbx_vault_path_normalize(config_vault->db_path);
+
+		if (NULL != zbx_vault_path_validate_cb &&
+				SUCCEED != zbx_vault_path_validate_cb(zbx_vault_prefix, db_path, &err))
+		{
+			*error = zbx_dsprintf(*error, "invalid \"VaultDBPath\" configuration parameter \"%s\": %s",
+					config_vault->db_path, err);
+			zbx_free(err);
+			zbx_free(db_path);
+			return FAIL;
+		}
+
 		zbx_free(config_vault->db_path);
 		config_vault->db_path = db_path;
 	}
@@ -149,7 +166,7 @@ char	*zbx_vault_path_normalize(const char *path)
 	if (NULL == zbx_vault_path_normalize_cb)
 		return zbx_strdup(NULL, path);
 
-	return zbx_vault_path_normalize_cb(path);
+	return zbx_vault_path_normalize_cb(zbx_vault_prefix, path);
 }
 
 /******************************************************************************

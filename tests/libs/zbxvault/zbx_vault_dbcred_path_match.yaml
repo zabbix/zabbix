@@ -395,4 +395,34 @@ in:
   key: password
 out:
   return: SUCCEED
+---
+test case: 'HashiCorp: prefix with trailing slash, leading slash in path'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data/'
+  db_path: 'zabbix'
+  path: '/zabbix'
+  key: password
+out:
+  return: SUCCEED
+---
+test case: 'HashiCorp: prefix without trailing slash, repeated leading slashes in path'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data'
+  db_path: '/zabbix'
+  path: '//zabbix'
+  key: password
+out:
+  return: SUCCEED
+---
+test case: 'HashiCorp: prefix without trailing slash, path without leading slash is other secret'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data'
+  db_path: '/zabbix'
+  path: 'zabbix'
+  key: password
+out:
+  return: FAIL
 ...

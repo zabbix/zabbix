@@ -27,27 +27,69 @@
  *                                                                            *
  * Purpose: converts secret path to canonical form                            *
  *                                                                            *
- * Parameters: path - [IN] secret path                                        *
+ * Parameters: prefix - [IN] vault prefix (optional)                          *
+ *             path   - [IN] secret path                                      *
  *                                                                            *
  * Return value: allocated normalized path                                    *
  *                                                                            *
  ******************************************************************************/
-char	*zbx_hashicorp_path_normalize(const char *path)
+char	*zbx_hashicorp_path_normalize(const char *prefix, const char *path)
 {
 #ifdef HAVE_LIBCURL
 	char	*tmp, *out;
+	size_t	prefix_len;
 
 	tmp = zbx_dsprintf(NULL, "/%s", path);
 	out = zbx_url_path_normalize(tmp);
 	zbx_free(tmp);
+
+	if (NULL != prefix && 0 != (prefix_len = strlen(prefix)) && '/' != prefix[prefix_len - 1] &&
+			'/' == *path)
+	{
+		return out;
+	}
 
 	if ('/' == *out)
 		memmove(out, out + 1, strlen(out));
 
 	return out;
 #else
+	ZBX_UNUSED(prefix);
+
 	return zbx_strdup(NULL, path);
 #endif
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose: checks if normalized secret path can be used in vault requests    *
+ *                                                                            *
+ * Parameters: prefix - [IN] vault prefix (optional)                          *
+ *             path   - [IN] normalized secret path                           *
+ *             error  - [OUT] error message                                   *
+ *                                                                            *
+ * Return value: SUCCEED - path is valid                                      *
+ *               FAIL    - otherwise                                          *
+ *                                                                            *
+ ******************************************************************************/
+int	zbx_hashicorp_path_validate(const char *prefix, const char *path, char **error)
+{
+	size_t	len = strcspn(path, "?#");
+
+	if (0 == len || (1 == len && '/' == *path))
+	{
+		*error = zbx_strdup(*error, "empty path");
+		return FAIL;
+	}
+
+	/* without prefix the first path segment is used as mount point */
+	if ((NULL == prefix || '\0' == *prefix) && NULL == memchr(path, '/', len))
+	{
+		*error = zbx_strdup(*error, "cannot find separator \"/\" in path");
+		return FAIL;
+	}
+
+	return SUCCEED;
 }
 
 int	zbx_hashicorp_kvs_get(const char *vault_url, const char *prefix, const char *token, const char *ssl_cert_file,
