@@ -1,0 +1,349 @@
+---
+test case: plain path
+in:
+  url: '/v1/secret/data/zabbix'
+out:
+  url: '/v1/secret/data/zabbix'
+---
+test case: empty
+in:
+  url: ''
+out:
+  url: ''
+---
+test case: root
+in:
+  url: '/'
+out:
+  url: '/'
+---
+test case: relative path
+in:
+  url: 'secret/./zabbix'
+out:
+  url: 'secret/zabbix'
+---
+test case: relative path starting with dot-dot
+in:
+  url: '../zabbix'
+out:
+  url: 'zabbix'
+---
+test case: current directory segment
+in:
+  url: '/v1/secret/data/./zabbix'
+out:
+  url: '/v1/secret/data/zabbix'
+---
+test case: parent directory segment
+in:
+  url: '/v1/secret/data/x/../zabbix'
+out:
+  url: '/v1/secret/data/zabbix'
+---
+test case: parent directory segments above root
+in:
+  url: '/../../v1/zabbix'
+out:
+  url: '/v1/zabbix'
+---
+test case: trailing parent directory segment
+in:
+  url: '/v1/secret/zabbix/..'
+out:
+  url: '/v1/secret'
+---
+test case: dots that are not dot segments
+in:
+  url: '/v1/.../a..b/.c'
+out:
+  url: '/v1/.../a..b/.c'
+---
+test case: repeated slashes
+in:
+  url: '/v1//secret///data/zabbix'
+out:
+  url: '/v1/secret/data/zabbix'
+---
+test case: trailing slash
+in:
+  url: '/v1/secret/zabbix/'
+out:
+  url: '/v1/secret/zabbix'
+---
+test case: repeated trailing slashes
+in:
+  url: '/v1/secret/zabbix//'
+out:
+  url: '/v1/secret/zabbix'
+---
+test case: encoded character
+in:
+  url: '/v1/secret/data/%7aabbix'
+out:
+  url: '/v1/secret/data/zabbix'
+---
+test case: encoded slash
+in:
+  url: '/v1/secret%2Fdata%2fzabbix'
+out:
+  url: '/v1/secret/data/zabbix'
+---
+test case: encoded current directory segment
+in:
+  url: '/v1/secret/data/%2e/zabbix'
+out:
+  url: '/v1/secret/data/zabbix'
+---
+test case: encoded parent directory segment
+in:
+  url: '/v1/secret/data/x/%2E%2e/zabbix'
+out:
+  url: '/v1/secret/data/zabbix'
+---
+test case: segment with encoded slash is removed by parent directory segment as a whole
+in:
+  url: '/v1/secret/data/foo%2Fbar/../zabbix'
+out:
+  url: '/v1/secret/data/zabbix'
+---
+test case: encoded parent directory segment removes only part of segment with encoded slash
+in:
+  url: '/v1/secret/data/foo%2Fbar/%2E%2E/zabbix'
+out:
+  url: '/v1/secret/data/foo/zabbix'
+---
+test case: double encoded parent directory segment is decoded once and encoded back
+in:
+  url: '/v1/secret/data/x/%252e%252E/zabbix'
+out:
+  url: '/v1/secret/data/x/%252e%252E/zabbix'
+---
+test case: triple encoded parent directory segment is decoded once and encoded back
+in:
+  url: '/v1/secret/data/x/%25252e%25252e/zabbix'
+out:
+  url: '/v1/secret/data/x/%25252e%25252e/zabbix'
+---
+test case: double encoded character is decoded once and encoded back
+in:
+  url: '/v1/secret/data/%257aabbix'
+out:
+  url: '/v1/secret/data/%257aabbix'
+---
+test case: encoded percent sign is decoded once and encoded back
+in:
+  url: '/v1/secret/%2525'
+out:
+  url: '/v1/secret/%2525'
+---
+test case: invalid percent-encoding is encoded
+in:
+  url: '/v1/secret/%zz'
+out:
+  url: '/v1/secret/%25zz'
+---
+test case: incomplete percent-encoding is encoded
+in:
+  url: '/v1/secret/zabbix%'
+out:
+  url: '/v1/secret/zabbix%25'
+---
+test case: encoded null character truncates path
+in:
+  url: '/v1/secret/zabbix%00x'
+out:
+  url: '/v1/secret/zabbix'
+---
+test case: encoded null character truncates following segments
+in:
+  url: '/v1/secret/%00/zabbix'
+out:
+  url: '/v1/secret'
+---
+test case: encoded question mark is part of path
+in:
+  url: '/v1/secret/x%3F/../zabbix'
+out:
+  url: '/v1/secret/zabbix'
+---
+test case: encoded dot and question mark is a regular segment
+in:
+  url: '/v1/secret/zabbix/x/.%3F/../..'
+out:
+  url: '/v1/secret/zabbix'
+---
+test case: fragment is kept
+in:
+  url: '/v1/secret/zabbix#fragment'
+out:
+  url: '/v1/secret/zabbix#fragment'
+---
+test case: fragment with query is kept
+in:
+  url: '/v1/secret/zabbix#a?b=c'
+out:
+  url: '/v1/secret/zabbix#a?b=c'
+---
+test case: query is kept
+in:
+  url: '/v1/secret/zabbix?version=1'
+out:
+  url: '/v1/secret/zabbix?version=1'
+---
+test case: empty query is kept
+in:
+  url: '/v1/secret/zabbix?'
+out:
+  url: '/v1/secret/zabbix?'
+---
+test case: query with fragment is kept
+in:
+  url: '/api?a=1#b=2'
+out:
+  url: '/api?a=1#b=2'
+---
+test case: dot segments in query are kept
+in:
+  url: '/api/./x?a=../b'
+out:
+  url: '/api/x?a=../b'
+---
+test case: path normalization with query
+in:
+  url: '/v1//secret/./x/../data/?a=1'
+out:
+  url: '/v1/secret/data?a=1'
+---
+test case: CyberArk query is kept
+in:
+  url: '/AIMWebService/api/Accounts?Query=Safe=db;Object=zabbix_db&AppID=zabbix'
+out:
+  url: '/AIMWebService/api/Accounts?Query=Safe=db;Object=zabbix_db&AppID=zabbix'
+---
+test case: literal dot segments are removed before decoding
+in:
+  url: '/v1/secret/data/%2e%2e/../zabbix'
+out:
+  url: '/v1/secret/data/zabbix'
+---
+test case: literal parent directory segment removes encoded parent directory segment
+in:
+  url: '/v1/secret/data/zabbix/%2e%2e/..'
+out:
+  url: '/v1/secret/data/zabbix'
+---
+test case: encoded current directory segment followed by literal parent directory segment
+in:
+  url: '/v1/secret/data/zabbix/x/%2e/..'
+out:
+  url: '/v1/secret/data/zabbix/x'
+---
+test case: encoded slashes form parent directory segment after decoding
+in:
+  url: '/v1/secret/data/x%2F..%2Fzabbix'
+out:
+  url: '/v1/secret/data/zabbix'
+---
+test case: encoded slashes and dots form parent directory segment after decoding
+in:
+  url: '/v1/secret/data/x%2F%2E%2E%2Fzabbix'
+out:
+  url: '/v1/secret/data/zabbix'
+---
+test case: literal parent directory segment removes empty segment before decoding
+in:
+  url: '/v1/secret/data/zabbix/x//..'
+out:
+  url: '/v1/secret/data/zabbix/x'
+---
+test case: repeated slashes are merged before removing decoded dot segments
+in:
+  url: '/v1/secret/data/zabbix/x/%2F%2e%2e'
+out:
+  url: '/v1/secret/data/zabbix'
+---
+test case: encoded null character as whole segment
+in:
+  url: '/v1/secret/%00'
+out:
+  url: '/v1/secret'
+---
+test case: encoded null character after percent sign
+in:
+  url: '/v1/secret/%%00'
+out:
+  url: '/v1/secret/%25'
+---
+test case: lowercase percent-encoding of reserved character is uppercased
+in:
+  url: '/v1/secret/a%3ab'
+out:
+  url: '/v1/secret/a%3Ab'
+---
+test case: encoded unreserved characters are decoded
+in:
+  url: '/v1/secret/%41%2D%5F%7E%2E'
+out:
+  url: '/v1/secret/A-_~.'
+---
+test case: reserved characters are encoded
+in:
+  url: "/v1/secret/a:b@c+d!e$f&g'h(i)j*k,l;m=n"
+out:
+  url: '/v1/secret/a%3Ab%40c%2Bd%21e%24f%26g%27h%28i%29j%2Ak%2Cl%3Bm%3Dn'
+---
+test case: space is encoded
+in:
+  url: '/v1/secret/a b%20c'
+out:
+  url: '/v1/secret/a%20b%20c'
+---
+test case: multibyte characters are encoded
+in:
+  url: '/v1/secret/данные'
+out:
+  url: '/v1/secret/%D0%B4%D0%B0%D0%BD%D0%BD%D1%8B%D0%B5'
+---
+test case: encoded multibyte characters are encoded in uppercase
+in:
+  url: '/v1/secret/%d0%b4'
+out:
+  url: '/v1/secret/%D0%B4'
+---
+test case: encoded question mark and number sign are kept encoded
+in:
+  url: '/v1/secret/a%3Fb%23c'
+out:
+  url: '/v1/secret/a%3Fb%23c'
+---
+test case: plus sign is not decoded as space
+in:
+  url: '/v1/secret/a+b'
+out:
+  url: '/v1/secret/a%2Bb'
+---
+test case: query and fragment are not decoded
+in:
+  url: '/v1/secret/zabbix?a=%2F..%2F&b=%00#%2e%2e'
+out:
+  url: '/v1/secret/zabbix?a=%2F..%2F&b=%00#%2e%2e'
+---
+test case: encoded question mark does not start query
+in:
+  url: '/v1/secret/x%3F/../zabbix?version=1'
+out:
+  url: '/v1/secret/zabbix?version=1'
+---
+test case: root with query
+in:
+  url: '/?a'
+out:
+  url: '/?a'
+---
+test case: only query
+in:
+  url: '?a=1'
+out:
+  url: '?a=1'
+...

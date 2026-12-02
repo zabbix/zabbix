@@ -1427,6 +1427,7 @@ static void	zbx_on_exit(int ret, void *on_exit_args)
 
 	zbx_config_tls_free(zbx_config_tls);
 	zbx_db_config_free(zbx_db_config);
+	zbx_vault_destroy();
 	zbx_deinit_library_export();
 
 	zbx_exit(EXIT_SUCCESS);
@@ -2696,7 +2697,12 @@ int	MAIN_ZABBIX_ENTRY(int flags)
 			zbx_exit(EXIT_FAILURE);
 		}
 
-		zbx_vault_init(zbx_config_vault.name);
+		if (SUCCEED != zbx_vault_init(&zbx_config_vault, &error))
+		{
+			zabbix_log(LOG_LEVEL_CRIT, "cannot initialize vault: %s", error);
+			zbx_free(error);
+			zbx_exit(EXIT_FAILURE);
+		}
 
 		zbx_vault_renew_token(&zbx_config_vault, zbx_config_source_ip, config_ssl_ca_location,
 				config_ssl_cert_location, config_ssl_key_location, ZBX_VAULT_RENEW_TOKEN_NORMAL,

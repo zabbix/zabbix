@@ -23,4 +23,8 @@ int	zbx_vault_get_kvs_cyberark(const char *vault_url, const char *prefix, const 
 		const char *config_ssl_key_location, const char *path, long timeout, zbx_kvs_t *kvs,
 		int *vault_ret, char **error);
 
+void	zbx_cyberark_dbcred_add(zbx_kvs_t *kvs);
+int	zbx_cyberark_dbcred_check(zbx_kvs_t *kvs, char **error);
+void	zbx_cyberark_dbcred_clear(void);
+
 #endif

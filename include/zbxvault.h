@@ -39,7 +39,8 @@ int	zbx_vault_is_configured(const zbx_config_vault_t *conf);
 int	zbx_vault_validate_config(const zbx_config_vault_t *config_vault, const char *dbuser,
 		const char *dbpassword, char **error);
 
-void	zbx_vault_init(const char *vault_name);
+int	zbx_vault_init(zbx_config_vault_t *config_vault, char **error);
+char	*zbx_vault_path_normalize(const char *path);
 
 int	zbx_vault_get_kvs(const char *path, zbx_kvs_t *kvs, const zbx_config_vault_t *config_vault,
 		const char *config_source_ip, const char *config_ssl_ca_location,
@@ -56,6 +57,9 @@ int	zbx_vault_apm_db_credentials_get(const zbx_config_vault_t *config_vault, cha
 void	zbx_vault_renew_token(const zbx_config_vault_t *config_vault, const char *config_source_ip,
 		const char *config_ssl_ca_location, const char *config_ssl_cert_location,
 		const char *config_ssl_key_location, int force, char **token);
+
+int	zbx_vault_dbcred_path_match(const zbx_config_vault_t *config_vault, const char *path, const char *key);
+void	zbx_vault_destroy(void);
 
 int	zbx_vault_token_from_env_get(char **token, char **error);
 
