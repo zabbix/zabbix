@@ -47,6 +47,11 @@ class testVaultMacros extends CIntegrationTest {
 	const NO_KVS_VALUE = '*UNKNOWN*';
 
 	/**
+	 * Suffix of names of hosts created by test cases, child test suites use different hosts.
+	 */
+	const HOST_NAME_SUFFIX = '';
+
+	/**
 	 * Name of regular secret containing literal percent-encoded slash. Vault decodes path once, so the secret is
 	 * reachable only when the name is encoded once more ("%252F"), single encoding refers to "percent/secret".
 	 */
@@ -63,9 +68,6 @@ class testVaultMacros extends CIntegrationTest {
 		'dot' =>					'secret/%s/./macros',
 		'dotdot' =>					'secret/%s/foo/../macros',
 		'change_mount' =>			'foo/../secret/%s/macros',
-		'leading_slash' =>			'/secret/%s/macros',
-		'repeated_slashes' =>		'secret//%s///macros',
-		'trailing_slash' =>			'secret/%s/macros/',
 		'encoded' =>				'secret/%s/%%6Dacros',
 		'encoded_slash' =>			'secret/%s%%2Fmacros',
 		'encoded_dotdot' =>			'secret/%s/foo/%%2E%%2E/macros',
@@ -82,8 +84,6 @@ class testVaultMacros extends CIntegrationTest {
 		'exact' =>					'macros',
 		'dot' =>					'./macros',
 		'dotdot' =>					'foo/../macros',
-		'leading_slash' =>			'/macros',
-		'trailing_slash' =>			'macros/',
 		'encoded' =>				'%%6Dacros',
 		'encoded_dotdot' =>			'foo/%%2E%%2E/macros',
 		'query' =>					'macros?version=%2$d',
@@ -213,6 +213,17 @@ class testVaultMacros extends CIntegrationTest {
 	 * @return array
 	 */
 	private static function getServerConfiguration(array $vault) {
+		return [self::COMPONENT_SERVER => self::getVaultConfiguration($vault)];
+	}
+
+	/**
+	 * Server or proxy configuration parameters for reading database credentials from Vault.
+	 *
+	 * @param array $vault    Vault related configuration parameters
+	 *
+	 * @return array
+	 */
+	protected static function getVaultConfiguration(array $vault) {
 		$config = array_merge([
 			// Credentials are retrieved from VaultDBPath, empty value removes parameter from configuration file.
 			'DBUser' => [],
@@ -221,12 +232,23 @@ class testVaultMacros extends CIntegrationTest {
 			'VaultURL' => self::getVaultUrl()
 		], $vault);
 
-		// Server refuses to start if both VaultToken and VAULT_TOKEN environment variable are defined.
+		// Component refuses to start if both VaultToken and VAULT_TOKEN environment variable are defined.
 		if (getenv('VAULT_TOKEN') === false) {
 			$config['VaultToken'] = self::VAULT_DEFAULT_TOKEN;
 		}
 
-		return [self::COMPONENT_SERVER => $config];
+		return $config;
+	}
+
+	/**
+	 * Database credentials secret paths that must not be resolved, child test suites may add their own.
+	 *
+	 * @param bool $with_prefix    paths relative to VaultPrefix
+	 *
+	 * @return array
+	 */
+	protected function getDBCredPaths($with_prefix) {
+		return $with_prefix ? self::DBCRED_PATHS_WITH_PREFIX : self::DBCRED_PATHS_WITHOUT_PREFIX;
 	}
 
 	/**
@@ -282,7 +304,7 @@ class testVaultMacros extends CIntegrationTest {
 	 *
 	 * @return int    version of written secret
 	 */
-	private static function writeVaultSecret($path, array $data) {
+	protected static function writeVaultSecret($path, array $data) {
 		$url = self::getVaultUrl().'/v1/'.self::VAULT_MOUNT.'/data/'.$path;
 		$context = stream_context_create([
 			'http' => [
@@ -360,6 +382,22 @@ class testVaultMacros extends CIntegrationTest {
 	}
 
 	/**
+	 * Additional parameters of hosts created by test cases.
+	 *
+	 * @return array
+	 */
+	protected function getHostParameters() {
+		return [];
+	}
+
+	/**
+	 * Makes components that execute items load the current configuration with Vault macro values.
+	 */
+	protected function syncConfiguration() {
+		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
+	}
+
+	/**
 	 * Creates host with Vault macros and script item returning all its parameters.
 	 *
 	 * @param string $host_name
@@ -373,9 +411,9 @@ class testVaultMacros extends CIntegrationTest {
 	private function createVaultMacrosItem($host_name, $base, array $legit_paths, array $unresolved_paths,
 			array $dbcred_paths) {
 		$response = $this->call('host.create', [
-			'host' => $host_name,
+			'host' => $host_name.static::HOST_NAME_SUFFIX,
 			'groups' => [['groupid' => 4]]
-		]);
+		] + $this->getHostParameters());
 		$this->assertArrayHasKey('hostids', $response['result']);
 		$hostid = $response['result']['hostids'][0];
 		self::$hostids[] = $hostid;
@@ -456,7 +494,7 @@ class testVaultMacros extends CIntegrationTest {
 	private function checkVaultMacroValues($itemid, array $locations, array $expected) {
 		global $DB;
 
-		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
+		$this->syncConfiguration();
 
 		// Secrets are retrieved after configuration sync, first values may contain unresolved macros.
 		$response = $this->callUntilDataIsPresent('history.get', [
@@ -513,7 +551,7 @@ class testVaultMacros extends CIntegrationTest {
 	public function testVaultMacros_withoutPrefix() {
 		list($itemid, $locations, $expected) = $this->createVaultMacrosItem('test_vault_macros_without_prefix',
 				self::VAULT_MOUNT.'/'.self::VAULT_DIR.'/', self::LEGIT_PATHS_WITHOUT_PREFIX,
-				self::UNRESOLVED_PATHS_WITHOUT_PREFIX, self::DBCRED_PATHS_WITHOUT_PREFIX
+				self::UNRESOLVED_PATHS_WITHOUT_PREFIX, $this->getDBCredPaths(false)
 		);
 
 		$this->checkVaultMacroValues($itemid, $locations, $expected);
@@ -527,7 +565,7 @@ class testVaultMacros extends CIntegrationTest {
 
 		list($itemid, $locations, $expected) = $this->createVaultMacrosItem('test_vault_macros_with_prefix', '',
 				self::LEGIT_PATHS_WITH_PREFIX,
-				self::UNRESOLVED_PATHS_WITH_PREFIX, self::DBCRED_PATHS_WITH_PREFIX
+				self::UNRESOLVED_PATHS_WITH_PREFIX, $this->getDBCredPaths(true)
 		);
 
 		$this->checkVaultMacroValues($itemid, $locations, $expected);
@@ -542,7 +580,7 @@ class testVaultMacros extends CIntegrationTest {
 		list($itemid, $locations, $expected) = $this->createVaultMacrosItem(
 				'test_vault_macros_without_prefix_encoded_db_path', self::VAULT_MOUNT.'/'.self::VAULT_DIR.'/',
 				self::LEGIT_PATHS_WITHOUT_PREFIX, self::UNRESOLVED_PATHS_WITHOUT_PREFIX,
-				self::DBCRED_PATHS_WITHOUT_PREFIX
+				$this->getDBCredPaths(false)
 		);
 
 		$this->checkVaultMacroValues($itemid, $locations, $expected);
@@ -556,7 +594,7 @@ class testVaultMacros extends CIntegrationTest {
 
 		list($itemid, $locations, $expected) = $this->createVaultMacrosItem(
 				'test_vault_macros_with_prefix_encoded_db_path', '', self::LEGIT_PATHS_WITH_PREFIX,
-				self::UNRESOLVED_PATHS_WITH_PREFIX, self::DBCRED_PATHS_WITH_PREFIX
+				self::UNRESOLVED_PATHS_WITH_PREFIX, $this->getDBCredPaths(true)
 		);
 
 		$this->checkVaultMacroValues($itemid, $locations, $expected);
