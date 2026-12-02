@@ -407,29 +407,29 @@ in:
 out:
   path: 'zabbix'
 ---
-test case: 'HashiCorp: prefix without trailing slash, leading slash is kept'
+test case: 'HashiCorp: prefix without trailing slash, leading slash is removed'
 in:
   vault: HashiCorp
   prefix: '/v1/secret/data'
   path: '/zabbix'
 out:
-  path: '/zabbix'
+  path: 'zabbix'
 ---
-test case: 'HashiCorp: prefix without trailing slash, repeated leading slashes are merged'
+test case: 'HashiCorp: prefix without trailing slash, repeated leading slashes are removed'
 in:
   vault: HashiCorp
   prefix: '/v1/secret/data'
   path: '//zabbix/'
 out:
-  path: '/zabbix'
+  path: 'zabbix'
 ---
-test case: 'HashiCorp: prefix without trailing slash, parent directory cannot remove leading slash'
+test case: 'HashiCorp: prefix without trailing slash, parent directory segment cannot go above prefix'
 in:
   vault: HashiCorp
   prefix: '/v1/secret/data'
   path: '/../zabbix'
 out:
-  path: '/zabbix'
+  path: 'zabbix'
 ---
 test case: 'HashiCorp: prefix without trailing slash, path without leading slash'
 in:
@@ -452,7 +452,7 @@ in:
   prefix: '/v1/secret/data'
   db_path: '//zabbix'
 out:
-  db_path: '/zabbix'
+  db_path: 'zabbix'
 ---
 test case: 'HashiCorp: VaultDBPath is empty'
 in:

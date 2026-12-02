@@ -416,7 +416,7 @@ in:
 out:
   return: SUCCEED
 ---
-test case: 'HashiCorp: prefix without trailing slash, path without leading slash is other secret'
+test case: 'HashiCorp: prefix without trailing slash, path without leading slash is same secret'
 in:
   vault: HashiCorp
   prefix: '/v1/secret/data'
@@ -424,5 +424,5 @@ in:
   path: 'zabbix'
   key: password
 out:
-  return: FAIL
+  return: SUCCEED
 ...

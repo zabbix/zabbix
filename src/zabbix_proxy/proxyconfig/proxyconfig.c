@@ -29,7 +29,6 @@
 #include "zbx_host_constants.h"
 #include "zbxstr.h"
 #include "zbxalgo.h"
-#include "zbxvault.h"
 
 static void	process_configuration_sync(size_t *data_size, zbx_synced_new_config_t *synced,
 		const zbx_thread_info_t *thread_info, zbx_thread_proxyconfig_args *args)
@@ -355,7 +354,6 @@ ZBX_THREAD_ENTRY(proxyconfig_thread, args)
 		sleeptime = proxyconfig_args_in->config_proxyconfig_frequency;
 	}
 stop:
-	zbx_vault_destroy();
 	zbx_ipc_async_socket_close(&rtc);
 
 	zbx_setproctitle("%s #%d [terminated]", get_process_type_string(process_type), process_num);

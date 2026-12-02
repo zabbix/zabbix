@@ -27,35 +27,25 @@
  *                                                                            *
  * Purpose: converts secret path to canonical form                            *
  *                                                                            *
- * Parameters: prefix - [IN] vault prefix (optional)                          *
- *             path   - [IN] secret path                                      *
+ * Parameters: path - [IN] secret path                                        *
  *                                                                            *
- * Return value: allocated normalized path                                    *
+ * Return value: allocated normalized path without leading slash              *
  *                                                                            *
  ******************************************************************************/
-char	*zbx_hashicorp_path_normalize(const char *prefix, const char *path)
+char	*zbx_hashicorp_path_normalize(const char *path)
 {
 #ifdef HAVE_LIBCURL
 	char	*tmp, *out;
-	size_t	prefix_len;
 
 	tmp = zbx_dsprintf(NULL, "/%s", path);
 	out = zbx_url_path_normalize(tmp);
 	zbx_free(tmp);
-
-	if (NULL != prefix && 0 != (prefix_len = strlen(prefix)) && '/' != prefix[prefix_len - 1] &&
-			'/' == *path)
-	{
-		return out;
-	}
 
 	if ('/' == *out)
 		memmove(out, out + 1, strlen(out));
 
 	return out;
 #else
-	ZBX_UNUSED(prefix);
-
 	return zbx_strdup(NULL, path);
 #endif
 }
@@ -76,7 +66,7 @@ int	zbx_hashicorp_path_validate(const char *prefix, const char *path, char **err
 {
 	size_t	len = strcspn(path, "?#");
 
-	if (0 == len || (1 == len && '/' == *path))
+	if (0 == len)
 	{
 		*error = zbx_strdup(*error, "empty path");
 		return FAIL;
@@ -140,7 +130,11 @@ int	zbx_hashicorp_kvs_get(const char *vault_url, const char *prefix, const char 
 		zbx_free(left);
 	}
 	else
-		url = zbx_dsprintf(NULL, "%s%s%s", vault_url, prefix, path);
+	{
+		const char	*separator = '/' == prefix[strlen(prefix) - 1] ? "" : "/";
+
+		url = zbx_dsprintf(NULL, "%s%s%s%s", vault_url, prefix, separator, path);
+	}
 
 	zbx_snprintf(header, sizeof(header), "X-Vault-Token: %s", token);
 

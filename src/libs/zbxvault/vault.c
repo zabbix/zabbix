@@ -18,7 +18,6 @@
 
 #include "zbxkvs.h"
 #include "zbxstr.h"
-#include "zbxalgo.h"
 
 #define ZBX_VAULT_TIMEOUT	SEC_PER_MIN
 
@@ -31,7 +30,7 @@ typedef	void (*zbx_vault_kvs_renew_cb_t)(const char *vault_url, const char *toke
 		const char *ssl_key_file, const char *config_source_ip, const char *config_ssl_ca_location,
 		const char *config_ssl_cert_location, const char *config_ssl_key_location, long timeout);
 
-typedef	char *(*zbx_vault_path_normalize_cb_t)(const char *prefix, const char *path);
+typedef	char *(*zbx_vault_path_normalize_cb_t)(const char *path);
 typedef	int (*zbx_vault_path_validate_cb_t)(const char *prefix, const char *path, char **error);
 typedef	void (*zbx_vault_dbcred_set_cb_t)(zbx_kvs_t *kvs);
 typedef	int (*zbx_vault_dbcred_check_cb_t)(zbx_kvs_t *kvs, char **error);
@@ -46,7 +45,6 @@ static zbx_vault_dbcred_check_cb_t	zbx_vault_dbcred_check_cb;
 static zbx_vault_dbcred_clear_cb_t	zbx_vault_dbcred_clear_cb;
 static const char			*zbx_vault_dbuser_key, *zbx_vault_dbpassword_key;
 static const char			*zbx_vault_prefix;
-static ZBX_THREAD_LOCAL zbx_hashset_t	dbcred_errpaths;
 
 /******************************************************************************
  *                                                                            *
@@ -166,36 +164,7 @@ char	*zbx_vault_path_normalize(const char *path)
 	if (NULL == zbx_vault_path_normalize_cb)
 		return zbx_strdup(NULL, path);
 
-	return zbx_vault_path_normalize_cb(zbx_vault_prefix, path);
-}
-
-/******************************************************************************
- *                                                                            *
- * Purpose: checks if database credentials were already reported for path     *
- *                                                                            *
- * Parameters: path - [IN] secret path                                        *
- *                                                                            *
- * Return value: SUCCEED - path was already reported                          *
- *               FAIL    - path is reported for the first time                *
- *                                                                            *
- ******************************************************************************/
-static int	vault_dbcred_error_reported(const char *path)
-{
-	char	*path_dup;
-
-	if (NULL == dbcred_errpaths.slots)
-	{
-		zbx_hashset_create(&dbcred_errpaths, 1, ZBX_DEFAULT_STRING_PTR_HASH_FUNC,
-				ZBX_DEFAULT_STR_COMPARE_FUNC);
-	}
-
-	if (NULL != zbx_hashset_search(&dbcred_errpaths, &path))
-		return SUCCEED;
-
-	path_dup = zbx_strdup(NULL, path);
-	zbx_hashset_insert(&dbcred_errpaths, &path_dup, sizeof(path_dup));
-
-	return FAIL;
+	return zbx_vault_path_normalize_cb(path);
 }
 
 /******************************************************************************
@@ -212,8 +181,7 @@ static int	vault_dbcred_error_reported(const char *path)
  *             error                    - [OUT] error message                 *
  *                                                                            *
  * Return value: SUCCEED - secrets were retrieved                             *
- *               FAIL    - otherwise, error is not set if the failure was     *
- *                         already reported                                   *
+ *               FAIL    - otherwise                                          *
  *                                                                            *
  ******************************************************************************/
 int	zbx_vault_kvs_get(const char *path, zbx_kvs_t *kvs, const zbx_config_vault_t *config_vault,
@@ -231,10 +199,6 @@ int	zbx_vault_kvs_get(const char *path, zbx_kvs_t *kvs, const zbx_config_vault_t
 	if (NULL != zbx_vault_dbcred_check_cb && SUCCEED != zbx_vault_dbcred_check_cb(kvs, error))
 	{
 		zbx_kvs_clear(kvs);
-
-		if (SUCCEED == vault_dbcred_error_reported(path))
-			zbx_free(*error);
-
 		return FAIL;
 	}
 
@@ -355,25 +319,13 @@ int	zbx_vault_dbcred_path_match(const zbx_config_vault_t *config_vault, const ch
 
 /******************************************************************************
  *                                                                            *
- * Purpose: frees resources allocated by vault in current process             *
+ * Purpose: frees resources allocated by vault                                *
  *                                                                            *
  ******************************************************************************/
 void	zbx_vault_destroy(void)
 {
-	zbx_hashset_iter_t	iter;
-	char			**path;
-
 	if (NULL != zbx_vault_dbcred_clear_cb)
 		zbx_vault_dbcred_clear_cb();
-
-	if (NULL == dbcred_errpaths.slots)
-		return;
-
-	zbx_hashset_iter_reset(&dbcred_errpaths, &iter);
-	while (NULL != (path = (char **)zbx_hashset_iter_next(&iter)))
-		zbx_free(*path);
-
-	zbx_hashset_destroy(&dbcred_errpaths);
 }
 
 int	zbx_vault_token_from_env_get(char **token, char **error)

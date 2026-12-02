@@ -101,12 +101,8 @@ static void	get_macro_secrets(const zbx_vector_keys_path_ptr_t *keys_paths, stru
 		if (FAIL == zbx_vault_kvs_get(keys_path->vault_path, &kvs, config_vault, config_source_ip,
 				config_ssl_ca_location, config_ssl_cert_location, config_ssl_key_location, &error))
 		{
-			if (NULL != error)
-			{
-				zabbix_log(LOG_LEVEL_WARNING, "cannot get secrets for path \"%s\": %s",
-						keys_path->path, error);
-				zbx_free(error);
-			}
+			zabbix_log(LOG_LEVEL_WARNING, "cannot get secrets for path \"%s\": %s", keys_path->path, error);
+			zbx_free(error);
 			continue;
 		}
 

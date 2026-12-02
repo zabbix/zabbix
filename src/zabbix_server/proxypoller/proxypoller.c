@@ -36,7 +36,6 @@
 #include "zbxcacheconfig.h"
 #include "zbxipcservice.h"
 #include "zbxjson.h"
-#include "zbxvault.h"
 
 static zbx_get_program_type_f		zbx_get_program_type_cb = NULL;
 
@@ -760,7 +759,6 @@ ZBX_THREAD_ENTRY(proxypoller_thread, args)
 		}
 	}
 
-	zbx_vault_destroy();
 	zbx_ipc_async_socket_close(&rtc);
 	zbx_db_close();
 

@@ -278,6 +278,16 @@ class testVaultMacros extends CIntegrationTest {
 	}
 
 	/**
+	 * Slash is added between VaultPrefix and secret path.
+	 */
+	public function withPrefixWithoutTrailingSlashConfigurationProvider() {
+		return self::getServerConfiguration([
+			'VaultPrefix' => '/v1/'.self::VAULT_MOUNT.'/data/'.self::VAULT_DIR,
+			'VaultDBPath' => 'database'
+		]);
+	}
+
+	/**
 	 * Database credentials path is percent-encoded, macros referring to it in plain or other forms must still be
 	 * recognized.
 	 */
@@ -565,6 +575,21 @@ class testVaultMacros extends CIntegrationTest {
 
 		list($itemid, $locations, $expected) = $this->createVaultMacrosItem('test_vault_macros_with_prefix', '',
 				self::LEGIT_PATHS_WITH_PREFIX,
+				self::UNRESOLVED_PATHS_WITH_PREFIX, $this->getDBCredPaths(true)
+		);
+
+		$this->checkVaultMacroValues($itemid, $locations, $expected);
+	}
+
+	/**
+	 * VaultPrefix without trailing slash, leading slash of the path must not change the requested secret.
+	 */
+	public function testVaultMacros_withPrefixWithoutTrailingSlash() {
+		$this->restartServer($this->withPrefixWithoutTrailingSlashConfigurationProvider());
+
+		list($itemid, $locations, $expected) = $this->createVaultMacrosItem(
+				'test_vault_macros_with_prefix_without_trailing_slash', '',
+				self::LEGIT_PATHS_WITH_PREFIX + ['leading_encoded_slash' => '%%2Fmacros'],
 				self::UNRESOLVED_PATHS_WITH_PREFIX, $this->getDBCredPaths(true)
 		);
 
