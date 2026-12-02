@@ -20,9 +20,107 @@ require_once __DIR__ . '/../../include/CWebTest.php';
 /**
  * @backup users
  *
+ * @onBefore prepareUserData
  * @onBefore prepareMediaTypeData
  */
 class testFormUserProfile extends CLegacyWebTest {
+
+	protected static $no_redirect_no_url_roleid;
+	protected static $redirect_no_url_roleid;
+	protected static $redirect_with_url_roleid;
+	protected static $no_redirect_with_url_roleid;
+
+	protected static $no_redirect_no_url_user;
+	protected static $redirect_no_url_user;
+	protected static $redirect_with_url_user;
+	protected static $no_redirect_with_url_user;
+
+	/**
+	 * Function used to create roles.
+	 */
+	public function prepareUserData() {
+		$role = CDataHelper::call('role.create', [
+			[
+				'name' => 'no_redirect_no_url',
+				'type' => 2
+			],
+			[
+				'name' => 'redirect_no_url',
+				'type' => 2,
+				'rules' => [
+					'profile.redirect.enforce' => '1'
+				]
+			],
+			[
+				'name' => 'redirect_with_url',
+				'type' => 2,
+				'rules' => [
+					'profile.redirect.enforce' => '1',
+					'profile.redirect.url' => 'zabbix.php?action=report.status'
+				]
+			],
+			[
+				'name' => 'no_redirect_with_url',
+				'type' => 2,
+				'rules' => [
+					'profile.redirect.url' => 'zabbix.php?action=report.status'
+				]
+			]
+		]);
+		$roleids = CDataHelper::getIds('name');
+		self::$no_redirect_no_url_roleid = $roleids['no_redirect_no_url'];
+		self::$redirect_no_url_roleid = $roleids['redirect_no_url'];
+		self::$redirect_with_url_roleid = $roleids['redirect_with_url'];
+		self::$no_redirect_with_url_roleid = $roleids['no_redirect_with_url'];
+
+		$user = CDataHelper::call('user.create', [
+			[
+				'username' => 'no_redirect_no_url',
+				'passwd' => 'test5678',
+				'roleid' => self::$no_redirect_no_url_roleid,
+				'usrgrps' => [
+					[
+						'usrgrpid' => '7'
+					]
+				]
+			],
+			[
+				'username' => 'redirect_no_url',
+				'passwd' => 'test5678',
+				'roleid' => self::$redirect_no_url_roleid,
+				'usrgrps' => [
+					[
+						'usrgrpid' => '7'
+					]
+				]
+			],
+			[
+				'username' => 'redirect_with_url',
+				'passwd' => 'test5678',
+				'roleid' => self::$redirect_with_url_roleid,
+				'usrgrps' => [
+					[
+						'usrgrpid' => '7'
+					]
+				]
+			],
+			[
+				'username' => 'no_redirect_with_url',
+				'passwd' => 'test5678',
+				'roleid' => self::$no_redirect_with_url_roleid,
+				'usrgrps' => [
+					[
+						'usrgrpid' => '7'
+					]
+				]
+			]
+		]);
+		$userids = CDataHelper::getIds('username');
+		self::$no_redirect_no_url_user = $userids['no_redirect_no_url'];
+		self::$redirect_no_url_user = $userids['redirect_no_url'];
+		self::$redirect_with_url_user = $userids['redirect_with_url'];
+		self::$no_redirect_with_url_user = $userids['no_redirect_with_url'];
+	}
 
 	/**
 	 * Attach MessageBehavior to the test.
@@ -658,5 +756,81 @@ class testFormUserProfile extends CLegacyWebTest {
 		$this->assertInlineError($form, ['Message timeout' => 'Value must be between 30s and 86400s (1d).']);
 		$form->submit();
 		$form->checkValue($trigger_severity);
+	}
+
+	public static function redirectURL() {
+		return [
+			// #0 No redirect URL, no enforce.
+			[
+				[
+					'username' => 'no_redirect_no_url',
+					'password' => 'test5678',
+					'URL_on_login' => 'zabbix.php?action=dashboard.view',
+					'URL_field_enabled' => true
+				]
+			],
+			// #1 No redirect URL, enforce.
+			[
+				[
+					'username' => 'redirect_no_url',
+					'password' => 'test5678',
+					'URL_on_login' => 'zabbix.php?action=dashboard.view'
+				]
+			],
+			// #2 Redirect URL, enforce.
+			[
+				[
+					'username' => 'redirect_with_url',
+					'password' => 'test5678',
+					'URL_on_login' => 'zabbix.php?action=report.status',
+					'default_hint' => true
+				]
+			],
+			// #3 Redirect URL, no enforce.
+			[
+				[
+					'username' => 'no_redirect_with_url',
+					'password' => 'test5678',
+					'URL_on_login' => 'zabbix.php?action=report.status',
+					'URL_field_enabled' => true,
+					'default_hint' => true,
+					'new_URL' => 'zabbix.php?action=host.list'
+				]
+			]
+		];
+	}
+
+	/**
+	 * @dataProvider redirectURL
+	 */
+	public function testFormUserProfile_RedirectURL($data) {
+		$this->page->userLogin($data['username'], $data['password']);
+		$this->assertStringContainsString($data['URL_on_login'], $this->page->getCurrentUrl());
+
+		$this->page->open('zabbix.php?action=userprofile.edit')->waitUntilReady();
+		$form = $this->query('name:userprofile_form')->asForm()->waitUntilVisible()->one();
+
+		// Check if URL field is in correct state.
+		$this->assertEquals(CTestArrayHelper::get($data, 'URL_field_enabled', false),
+				$form->getField('URL (after login)')->isEnabled()
+		);
+
+		// Check if Default URL appears as a hint under URL field.
+		$default = $form->query('class:form-fields-hint')->one(false);
+		if (array_key_exists('default_hint', $data)) {
+			$this->assertEquals('Default: '.$data['URL_on_login'], $default->getText());
+		}
+		else {
+			$this->assertFalse($default->isValid());
+		}
+
+		// Set a new redirect URL and assert that it takes precedence over user role URL.
+		if (array_key_exists('new_URL', $data)) {
+			$form->getField('URL (after login)')->fill($data['new_URL']);
+			$form->submit();
+			$this->page->logout();
+			$this->page->userLogin($data['username'], $data['password']);
+			$this->assertStringContainsString($data['new_URL'], $this->page->getCurrentUrl());
+		}
 	}
 }

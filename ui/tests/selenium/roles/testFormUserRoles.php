@@ -851,6 +851,59 @@ class testFormUserRoles extends CWebTest {
 					'override_service_access' => 'None',
 					'message_header' => 'User role created'
 				]
+			],
+			// #42 Redirect URL empty.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'fields' => [
+						'Name' => 'Redirect URL empty',
+						'User type' => 'User',
+						'Redirect URL after login' => ''
+					],
+					'message_header' => 'User role created'
+				]
+			],
+			// #43 Redirect URL not relative to frontend.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Name' => 'Redirect URL not relative to frontend',
+						'User type' => 'User',
+						'Enforce redirect after login' => true,
+						'Redirect URL after login' => 'aaa'
+					],
+					'inline_errors' => [
+						'id:profile-redirect-url' => 'A relative URL to the frontend is expected.'
+					]
+				]
+			],
+			// #44 Redirect URL contains invalid action.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Name' => 'Redirect URL contains invalid action',
+						'User type' => 'User',
+						'Redirect URL after login' => 'zabbix.php?action=invalid.action'
+					],
+					'inline_errors' => [
+						'id:profile-redirect-url' => 'Invalid action in the frontend URL.'
+					]
+				]
+			],
+			// #45 Redirect URL valid.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'fields' => [
+						'Name' => 'Redirect URL host list',
+						'User type' => 'User',
+						'Redirect URL after login' => 'zabbix.php?action=host.list'
+					],
+					'message_header' => 'User role created'
+				]
 			]
 		];
 	}
@@ -890,6 +943,17 @@ class testFormUserRoles extends CWebTest {
 		$this->page->refresh()->waitUntilReady();
 		$this->assertEquals(4, $form->query('button', ['Update', 'Clone', 'Delete', 'Cancel'])->all()
 				->filter(new CElementFilter(CElementFilter::CLICKABLE))->count());
+
+		// Check enforce redirect after login.
+		$this->assertFalse($form->query('id:profile-redirect-enforce')->asCheckbox()->one()->isChecked());
+		$form->getLabel('Enforce redirect after login')->query('xpath:./button[@data-hintbox]')->one()->click();
+		$popup = $this->query('xpath://div[contains(@class, "hintbox-static")]')->asOverlayDialog()->waitUntilPresent()->one();
+		$popup_text = "Enabled: Users are restricted to Redirect URL after login.\n".
+			'Disabled: Users can set personal URL (after login), Redirect URL after login is used as fallback.';
+
+		$this->assertEquals($popup_text, $popup->getText());
+		$popup->close();
+		$this->assertEquals(2048, $form->getField('Redirect URL after login')->getAttribute('maxlength'));
 
 		// New role check with screenshots.
 		$this->page->open('zabbix.php?action=userrole.edit')->waitUntilReady();
