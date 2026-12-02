@@ -232,6 +232,7 @@ Overlay.prototype.load = function(action, options) {
 	this.xhr = jQuery.ajax({
 		url: url.getUrl(),
 		type: 'post',
+		jsonp: false,
 		dataType: 'json',
 		data: options
 	});
