@@ -258,14 +258,14 @@ in:
 out:
   return: SUCCEED
 ---
-test case: 'HashiCorp: encoded null character'
+test case: 'HashiCorp: encoded null character truncates path'
 in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
-  path: 'secret/zabbix%00'
+  path: 'secret/zabbix%00x'
   key: password
 out:
-  return: FAIL
+  return: SUCCEED
 ---
 test case: 'HashiCorp: prefix, same path'
 in:

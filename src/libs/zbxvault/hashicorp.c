@@ -82,7 +82,6 @@ int	zbx_hashicorp_path_validate(const char *prefix, const char *path, char **err
 		return FAIL;
 	}
 
-	/* without prefix the first path segment is used as mount point */
 	if ((NULL == prefix || '\0' == *prefix) && NULL == memchr(path, '/', len))
 	{
 		*error = zbx_strdup(*error, "cannot find separator \"/\" in path");

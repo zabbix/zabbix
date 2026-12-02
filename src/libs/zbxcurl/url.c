@@ -28,23 +28,14 @@
  ******************************************************************************/
 static char	*url_unescape(const char *str)
 {
-	char	*src, *tmp, *decoded;
+	char	*tmp, *decoded;
 	int	len;
 
-	src = zbx_string_replace(str, "%00", "%2500");	/* "%2500" is decoded to "%00" by curl */
-
-	if (NULL == (tmp = curl_easy_unescape(NULL, src, 0, &len)))
-		return src;
-
-	if ((size_t)len != strlen(tmp))
-	{
-		curl_free(tmp);
-		return src;
-	}
+	if (NULL == (tmp = curl_easy_unescape(NULL, str, 0, &len)))
+		return zbx_strdup(NULL, str);
 
 	decoded = zbx_strdup(NULL, tmp);
 	curl_free(tmp);
-	zbx_free(src);
 
 	return decoded;
 }

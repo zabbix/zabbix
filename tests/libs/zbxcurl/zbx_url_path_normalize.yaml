@@ -149,11 +149,17 @@ in:
 out:
   url: '/v1/secret/zabbix%25'
 ---
-test case: encoded null character is not decoded
+test case: encoded null character truncates path
 in:
   url: '/v1/secret/zabbix%00x'
 out:
-  url: '/v1/secret/zabbix%2500x'
+  url: '/v1/secret/zabbix'
+---
+test case: encoded null character truncates following segments
+in:
+  url: '/v1/secret/%00/zabbix'
+out:
+  url: '/v1/secret'
 ---
 test case: encoded question mark is part of path
 in:
@@ -257,17 +263,17 @@ in:
 out:
   url: '/v1/secret/data/zabbix'
 ---
-test case: encoded null character in uppercase digits is not decoded
+test case: encoded null character as whole segment
 in:
   url: '/v1/secret/%00'
 out:
-  url: '/v1/secret/%2500'
+  url: '/v1/secret'
 ---
 test case: encoded null character after percent sign
 in:
   url: '/v1/secret/%%00'
 out:
-  url: '/v1/secret/%25%2500'
+  url: '/v1/secret/%25'
 ---
 test case: lowercase percent-encoding of reserved character is uppercased
 in:

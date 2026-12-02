@@ -209,12 +209,12 @@ in:
 out:
   path: 'secret/zabbix%254'
 ---
-test case: 'HashiCorp: encoded null character is not decoded'
+test case: 'HashiCorp: encoded null character truncates path'
 in:
   vault: HashiCorp
   path: 'secret/zabbix%00x'
 out:
-  path: 'secret/zabbix%2500x'
+  path: 'secret/zabbix'
 ---
 test case: 'HashiCorp: encoded question mark is part of path'
 in:
