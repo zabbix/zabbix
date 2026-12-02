@@ -1278,7 +1278,7 @@ class testFormHostWizard extends CWebTest {
 					'scripts' => [
 						'$(command -v curl || echo $(command -v wget) -O -) https://cdn.zabbix.com/scripts/install-zabbix.sh'.
 							' | bash -s -- --version '.ZABBIX_EXPORT_VERSION.' --server-host \'192.0.2.1:10051\''.
-							'--hostname \'TEST\' --psk-identity \'TEST PSK\' --psk {PSK}'
+							' --hostname \'TEST\' --psk-identity \'TEST PSK\' --psk {PSK}'
 					]
 				]
 			],
@@ -1388,7 +1388,7 @@ class testFormHostWizard extends CWebTest {
 			$this->assertTrue($dialog->query('xpath:.//label[text()='.CXPathHelper::escapeQuotes($label).']')->one()->isVisible());
 		}
 
-		foreach ([$psk_identity => 128, $psk => 512] as $field => $maxlength) {
+		foreach ([[$psk_identity, 128], [$psk, 512]] as [$field, $maxlength]) {
 			$this->assertEquals($maxlength, $field->getAttribute('maxlength'));
 			$this->assertEquals('true', $field->getAttribute('aria-required'));
 		}
