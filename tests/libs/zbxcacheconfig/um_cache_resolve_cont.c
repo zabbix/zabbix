@@ -180,7 +180,7 @@ static void	mock_read_steps(zbx_vector_mock_step_t *steps, zbx_mock_handle_t hst
 
 		zbx_config_wlock_set_locked();
 		config->um_cache = step->cache = um_cache_sync(config->um_cache, 0, &gmacros, &hmacros, &htmpls,
-				&config_vault, &um_cache_dup_sec, &um_cache_dup_size);
+				&um_cache_dup_sec, &um_cache_dup_size);
 
 		zbx_config_wlock_set_unlocked();
 

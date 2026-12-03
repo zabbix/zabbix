@@ -50,7 +50,6 @@ static zbx_vault_dbcred_add_cb_t	zbx_vault_dbcred_add_cb = NULL;
 static zbx_vault_dbcred_check_cb_t	zbx_vault_dbcred_check_cb = NULL;
 static zbx_vault_dbcred_clear_cb_t	zbx_vault_dbcred_clear_cb = NULL;
 static const char			*zbx_vault_dbuser_key = NULL, *zbx_vault_dbpassword_key = NULL;
-static const char			*zbx_vault_prefix = NULL;
 
 /* normalized paths of secrets with database credentials other than VaultDBPath (TelemetryProvider vault_path) */
 static zbx_vector_str_t			dbcred_paths;
@@ -219,18 +218,19 @@ int	zbx_vault_validate_config(const zbx_config_vault_t *conf, const char *dbuser
  * Purpose: normalizes path of secret with database credentials and checks    *
  *          that it can be used in vault requests                             *
  *                                                                            *
- * Parameters: path  - [IN] secret path                                       *
- *             error - [OUT] error message                                    *
+ * Parameters: prefix - [IN] vault prefix                                     *
+ *             path   - [IN] secret path                                      *
+ *             error  - [OUT] error message                                   *
  *                                                                            *
  * Return value: allocated normalized path or NULL if path is not valid       *
  *                                                                            *
  ******************************************************************************/
-static char	*vault_dbcred_path_prepare(const char *path, char **error)
+static char	*vault_dbcred_path_prepare(const char *prefix, const char *path, char **error)
 {
 	char	*path_norm = zbx_vault_path_normalize(path);
 
 	if (NULL != zbx_vault_path_validate_cb &&
-			SUCCEED != zbx_vault_path_validate_cb(zbx_vault_prefix, path_norm, error))
+			SUCCEED != zbx_vault_path_validate_cb(prefix, path_norm, error))
 	{
 		zbx_free(path_norm);
 	}
@@ -276,13 +276,11 @@ int	zbx_vault_init(zbx_config_vault_t *config_vault, char **error)
 		zbx_vault_dbpassword_key = ZBX_CYBERARK_DBPASSWORD_KEY;
 	}
 
-	zbx_vault_prefix = config_vault->prefix;
-
 	if (NULL != config_vault->db_path)
 	{
 		char	*db_path, *err = NULL;
 
-		if (NULL == (db_path = vault_dbcred_path_prepare(config_vault->db_path, &err)))
+		if (NULL == (db_path = vault_dbcred_path_prepare(config_vault->prefix, config_vault->db_path, &err)))
 		{
 			*error = zbx_dsprintf(*error, "invalid \"VaultDBPath\" configuration parameter \"%s\": %s",
 					config_vault->db_path, err);
@@ -337,8 +335,8 @@ char	*zbx_vault_path_normalize(const char *path)
  *                                                                            *
  * Purpose: retrieves secrets for vault macros                                *
  *                                                                            *
- * Parameters: path                     - [IN] secret path, it is normalized  *
- *                                             before being requested         *
+ * Parameters: path                     - [IN] secret path as defined in      *
+ *                                             macro                          *
  *             kvs                      - [OUT] retrieved secrets             *
  *             config_vault             - [IN]                                *
  *             config_source_ip         - [IN]                                *
@@ -358,7 +356,7 @@ int	zbx_vault_get_kvs(const char *path, zbx_kvs_t *kvs, const zbx_config_vault_t
 		char **error)
 {
 	char	*path_norm;
-	int	ret;
+	int	ret = FAIL;
 
 	if (NULL == zbx_vault_get_kvs_cb)
 	{
@@ -368,19 +366,29 @@ int	zbx_vault_get_kvs(const char *path, zbx_kvs_t *kvs, const zbx_config_vault_t
 
 	path_norm = zbx_vault_path_normalize(path);
 
-	ret = zbx_vault_get_kvs_cb(config_vault->url, config_vault->prefix, config_vault->token,
-			config_vault->app_role_id,
-			config_vault->tls_cert_file, config_vault->tls_key_file, config_source_ip,
-			config_ssl_ca_location, config_ssl_cert_location, config_ssl_key_location, path_norm,
-			ZBX_VAULT_TIMEOUT, kvs, vault_ret, error);
+	if (SUCCEED == zbx_vault_dbcred_path_match(config_vault, path_norm))
+	{
+		*error = zbx_strdup(*error, "database credentials should not be used with Vault macros");
+		goto out;
+	}
 
-	zbx_free(path_norm);
+	if (SUCCEED != zbx_vault_get_kvs_cb(config_vault->url, config_vault->prefix, config_vault->token,
+			config_vault->app_role_id, config_vault->tls_cert_file, config_vault->tls_key_file,
+			config_source_ip, config_ssl_ca_location, config_ssl_cert_location, config_ssl_key_location,
+			path_norm, ZBX_VAULT_TIMEOUT, kvs, vault_ret, error))
+	{
+		goto out;
+	}
 
-	if (SUCCEED == ret && NULL != zbx_vault_dbcred_check_cb && SUCCEED != zbx_vault_dbcred_check_cb(kvs, error))
+	if (NULL != zbx_vault_dbcred_check_cb && SUCCEED != zbx_vault_dbcred_check_cb(kvs, error))
 	{
 		zbx_kvs_clear(kvs);
-		ret = FAIL;
+		goto out;
 	}
+
+	ret = SUCCEED;
+out:
+	zbx_free(path_norm);
 
 	return ret;
 }
@@ -480,7 +488,7 @@ int	zbx_vault_apm_db_credentials_get(const zbx_config_vault_t *config_vault, cha
 		return FAIL;
 	}
 
-	if (NULL == (path_norm = vault_dbcred_path_prepare(vault_path, &err)))
+	if (NULL == (path_norm = vault_dbcred_path_prepare(config_vault->prefix, vault_path, &err)))
 	{
 		*error = zbx_dsprintf(*error, "invalid vault path \"%s\": %s", vault_path, err);
 		zbx_free(err);
@@ -526,41 +534,25 @@ static int	vault_path_compare(const char *path1, const char *path2)
 
 /******************************************************************************
  *                                                                            *
- * Purpose: checks if vault secret path and key refer to database credentials *
+ * Purpose: checks if vault secret path refers to database credentials        *
  *          retrieved from vault                                              *
  *                                                                            *
  * Parameters: config_vault - [IN]                                            *
- *             path         - [IN] secret path as defined in macro            *
- *             key          - [IN] secret key                                 *
+ *             path         - [IN] normalized secret path                     *
  *                                                                            *
- * Return value: SUCCEED - path and key refer to database credentials         *
+ * Return value: SUCCEED - path refers to database credentials                *
  *               FAIL    - otherwise                                          *
  *                                                                            *
  ******************************************************************************/
-int	zbx_vault_dbcred_path_match(const zbx_config_vault_t *config_vault, const char *path, const char *key)
+int	zbx_vault_dbcred_path_match(const zbx_config_vault_t *config_vault, const char *path)
 {
-	char	*path_norm;
 	int	ret = FAIL;
 
-	if (NULL == config_vault->db_path && 0 == dbcred_paths.values_num)
-		return FAIL;
-
-	if (0 != strcasecmp(key, ZBX_PROTO_TAG_PASSWORD) && 0 != strcasecmp(key, ZBX_PROTO_TAG_USERNAME) &&
-			NULL != zbx_vault_dbuser_key && 0 != strcasecmp(key, zbx_vault_dbuser_key) &&
-			NULL != zbx_vault_dbpassword_key && 0 != strcasecmp(key, zbx_vault_dbpassword_key))
-	{
-		return FAIL;
-	}
-
-	path_norm = zbx_vault_path_normalize(path);
-
 	if (NULL != config_vault->db_path)
-		ret = vault_path_compare(config_vault->db_path, path_norm);
+		ret = vault_path_compare(config_vault->db_path, path);
 
 	for (int i = 0; i < dbcred_paths.values_num && SUCCEED != ret; i++)
-		ret = vault_path_compare(dbcred_paths.values[i], path_norm);
-
-	zbx_free(path_norm);
+		ret = vault_path_compare(dbcred_paths.values[i], path);
 
 	return ret;
 }

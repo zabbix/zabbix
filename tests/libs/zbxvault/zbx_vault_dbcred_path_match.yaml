@@ -3,52 +3,22 @@ test case: 'HashiCorp: no VaultDBPath'
 in:
   vault: HashiCorp
   path: 'secret/zabbix'
-  key: password
 out:
   return: FAIL
 ---
-test case: 'HashiCorp: same path, password key'
+test case: 'HashiCorp: same path'
 in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   path: 'secret/zabbix'
-  key: password
 out:
   return: SUCCEED
----
-test case: 'HashiCorp: same path, username key'
-in:
-  vault: HashiCorp
-  db_path: 'secret/zabbix'
-  path: 'secret/zabbix'
-  key: username
-out:
-  return: SUCCEED
----
-test case: 'HashiCorp: same path, key case-insensitive'
-in:
-  vault: HashiCorp
-  db_path: 'secret/zabbix'
-  path: 'secret/zabbix'
-  key: PassWord
-out:
-  return: SUCCEED
----
-test case: 'HashiCorp: same path, other key'
-in:
-  vault: HashiCorp
-  db_path: 'secret/zabbix'
-  path: 'secret/zabbix'
-  key: api_token
-out:
-  return: FAIL
 ---
 test case: 'HashiCorp: path case-insensitive'
 in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   path: 'Secret/Zabbix'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -57,7 +27,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   path: 'secret/./zabbix'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -66,7 +35,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   path: 'secret/other/../zabbix'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -75,7 +43,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   path: 'secret//zabbix/'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -84,7 +51,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   path: 'secret/%7aabbix'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -93,7 +59,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   path: 'secret/other/%252e%252e/zabbix'
-  key: password
 out:
   return: FAIL
 ---
@@ -102,7 +67,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   path: 'secret/zabbix?version=1'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -111,7 +75,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   path: 'secret/zabbix#x'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -120,7 +83,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   path: 'secret/zabbix2'
-  key: password
 out:
   return: FAIL
 ---
@@ -129,7 +91,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   path: 'kv/zabbix'
-  key: password
 out:
   return: FAIL
 ---
@@ -137,52 +98,22 @@ test case: 'CyberArk: no VaultDBPath'
 in:
   vault: CyberArk
   path: 'AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_server_database'
-  key: Content
 out:
   return: FAIL
 ---
-test case: 'CyberArk: same path, Content key'
+test case: 'CyberArk: same path'
 in:
   vault: CyberArk
   db_path: 'AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_server_database'
   path: 'AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_server_database'
-  key: Content
 out:
   return: SUCCEED
----
-test case: 'CyberArk: same path, UserName key'
-in:
-  vault: CyberArk
-  db_path: 'AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_server_database'
-  path: 'AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_server_database'
-  key: UserName
-out:
-  return: SUCCEED
----
-test case: 'CyberArk: same path, password key'
-in:
-  vault: CyberArk
-  db_path: 'AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_server_database'
-  path: 'AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_server_database'
-  key: password
-out:
-  return: SUCCEED
----
-test case: 'CyberArk: same path, other key'
-in:
-  vault: CyberArk
-  db_path: 'AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_server_database'
-  path: 'AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_server_database'
-  key: Address
-out:
-  return: FAIL
 ---
 test case: 'CyberArk: path case-insensitive'
 in:
   vault: CyberArk
   db_path: 'AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_server_database'
   path: 'APPID=ZABBIX_SERVER&QUERY=SAFE=PASSWORDSAFE;OBJECT=ZABBIX_SERVER_DATABASE'
-  key: Content
 out:
   return: SUCCEED
 ---
@@ -191,7 +122,6 @@ in:
   vault: CyberArk
   db_path: 'AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_server_database'
   path: 'Query=Safe=passwordSafe;Object=zabbix_server_database&AppID=zabbix_server'
-  key: Content
 out:
   return: FAIL
 ---
@@ -200,7 +130,6 @@ in:
   vault: CyberArk
   db_path: 'AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_server_database'
   path: 'AppID=zabbix_server&Query=Safe=passwordSafe;UserName=zabbix'
-  key: Content
 out:
   return: FAIL
 ---
@@ -209,7 +138,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   path: 'secret/%2e%2e/../zabbix'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -218,7 +146,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix/db'
   path: 'secret/zabbix%2Fdb'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -227,7 +154,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   path: '/secret/zabbix'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -236,7 +162,6 @@ in:
   vault: HashiCorp
   db_path: '/secret//./zabbix/'
   path: 'secret/zabbix'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -245,7 +170,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/my%20db'
   path: 'secret/my db'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -254,7 +178,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   path: 'other/../secret/zabbix'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -263,7 +186,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   path: 'secret/zabbix%00x'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -273,7 +195,6 @@ in:
   prefix: '/v1/secret/data/'
   db_path: 'zabbix'
   path: 'x/../zabbix'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -283,25 +204,14 @@ in:
   prefix: '/v1/secret/data/'
   db_path: 'zabbix'
   path: '../../secret/data/zabbix'
-  key: password
 out:
   return: FAIL
----
-test case: 'HashiCorp: Vault specific key'
-in:
-  vault: HashiCorp
-  db_path: 'secret/zabbix'
-  path: 'secret/zabbix'
-  key: USERNAME
-out:
-  return: SUCCEED
 ---
 test case: 'HashiCorp: VaultDBPath with query, path without it'
 in:
   vault: HashiCorp
   db_path: 'secret/zabbix?version=2'
   path: 'secret/zabbix'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -310,7 +220,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix?version=2'
   path: 'secret/zabbix?version=1'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -319,7 +228,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   path: 'secret//x/../zabbix/?version=1'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -328,7 +236,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix#a'
   path: 'secret/zabbix?version=1#b'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -337,7 +244,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   path: 'secret/zabbix?'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -346,7 +252,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   path: 'secret/zabbix2?version=1'
-  key: password
 out:
   return: FAIL
 ---
@@ -355,7 +260,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix2'
   path: 'secret/zabbix?2'
-  key: password
 out:
   return: FAIL
 ---
@@ -364,7 +268,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   path: 'secret/zabbix%3Fversion=1'
-  key: password
 out:
   return: FAIL
 ---
@@ -373,7 +276,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   path: 'secret/zabbix%23x'
-  key: password
 out:
   return: FAIL
 ---
@@ -382,7 +284,6 @@ in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   path: 'secret/zabbix?a=/../../other'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -392,7 +293,6 @@ in:
   prefix: '/v1/secret/data/'
   db_path: 'zabbix'
   path: './zabbix?version=1'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -402,7 +302,6 @@ in:
   prefix: '/v1/secret/data/'
   db_path: 'zabbix'
   path: '/zabbix'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -412,7 +311,6 @@ in:
   prefix: '/v1/secret/data'
   db_path: '/zabbix'
   path: '//zabbix'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -422,7 +320,6 @@ in:
   prefix: '/v1/secret/data'
   db_path: '/zabbix'
   path: 'zabbix'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -431,28 +328,17 @@ in:
   vault: HashiCorp
   telemetry_paths: ['secret/clickhouse']
   path: 'secret/clickhouse'
-  key: password
 out:
   return: SUCCEED
 ---
-test case: 'HashiCorp: telemetry path, username key'
+test case: 'HashiCorp: telemetry path with VaultDBPath set'
 in:
   vault: HashiCorp
   db_path: 'secret/zabbix'
   telemetry_paths: ['secret/clickhouse']
   path: 'secret/clickhouse'
-  key: username
 out:
   return: SUCCEED
----
-test case: 'HashiCorp: telemetry path, other key'
-in:
-  vault: HashiCorp
-  telemetry_paths: ['secret/clickhouse']
-  path: 'secret/clickhouse'
-  key: api_token
-out:
-  return: FAIL
 ---
 test case: 'HashiCorp: telemetry path normalized'
 in:
@@ -460,7 +346,6 @@ in:
   db_path: 'secret/zabbix'
   telemetry_paths: ['secret/clickhouse']
   path: 'secret//apm/../Clickhouse/?version=1'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -469,7 +354,6 @@ in:
   vault: HashiCorp
   telemetry_paths: ['secret/clickhouse', 'secret/elastic']
   path: 'secret/elastic'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -479,16 +363,14 @@ in:
   db_path: 'secret/zabbix'
   telemetry_paths: ['secret/clickhouse', 'secret/elastic']
   path: 'secret/macros'
-  key: password
 out:
   return: FAIL
 ---
-test case: 'CyberArk: telemetry path, Content key'
+test case: 'CyberArk: telemetry path'
 in:
   vault: CyberArk
   telemetry_paths: ['AppID=zabbix&Query=Safe=passwordSafe;Object=clickhouse']
   path: 'AppID=zabbix&Query=Safe=passwordSafe;Object=clickhouse'
-  key: Content
 out:
   return: SUCCEED
 ---
@@ -498,7 +380,6 @@ in:
   db_path: 'AppID=zabbix&Query=Safe=passwordSafe;Object=zabbix'
   telemetry_paths: ['AppID=zabbix&Query=Safe=passwordSafe;Object=clickhouse']
   path: 'AppID=zabbix&Query=Safe=passwordSafe;Object=macros'
-  key: Content
 out:
   return: FAIL
 ---
@@ -508,7 +389,6 @@ in:
   db_path: 'secret/zabbix'
   telemetry_paths: ['secret/%63lickhouse']
   path: 'secret/clickhouse'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -517,7 +397,6 @@ in:
   vault: HashiCorp
   telemetry_paths: ['secret/clickhouse']
   path: 'secret/foo%2F..%2F%63lickhouse'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -527,7 +406,6 @@ in:
   db_path: 'secret/zabbix'
   telemetry_paths: ['secret/clickhouse']
   path: 'secret/zabbix'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -537,7 +415,6 @@ in:
   prefix: '/v1/secret/data/'
   telemetry_paths: ['clickhouse']
   path: '/./clickhouse#foo'
-  key: password
 out:
   return: SUCCEED
 ---
@@ -547,7 +424,6 @@ in:
   prefix: '/v1/secret/data'
   telemetry_paths: ['/clickhouse']
   path: 'clickhouse'
-  key: password
 out:
   return: SUCCEED
 ...
