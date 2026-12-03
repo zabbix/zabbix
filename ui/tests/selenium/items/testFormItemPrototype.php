@@ -2271,110 +2271,50 @@ class testFormItemPrototype extends CLegacyWebTest {
 					'formCheck' => true
 				]
 			],
-			// #86 History with unsupported suffix.
+			// #86 Time format fields with unsupported miliseconds suffix.
 			[
 				[
 					'expected' => TEST_BAD,
-					'name' => 'Item history',
-					'key' => 'item-history-test[{#KEY}]',
+					'name' => 'Item time format fields',
+					'key' => 'item-history-trends-test[{#KEY}]',
 					'history' => '3600000ms',
-					'inline_errors' => [
-						'id:history' => 'A time unit is expected.'
-					]
-				]
-			],
-			// #87 History with unsupported suffix.
-			[
-				[
-					'expected' => TEST_BAD,
-					'name' => 'Item history',
-					'key' => 'item-history-test[{#KEY}]',
-					'history' => '3600000000us',
-					'inline_errors' => [
-						'id:history' => 'A time unit is expected.'
-					]
-				]
-			],
-			// #88 History with unsupported suffix.
-			[
-				[
-					'expected' => TEST_BAD,
-					'name' => 'Item history',
-					'key' => 'item-history-test[{#KEY}]',
-					'history' => '3600000000000ns',
-					'inline_errors' => [
-						'id:history' => 'A time unit is expected.'
-					]
-				]
-			],
-			// #89 Trends with unsupported suffix.
-			[
-				[
-					'expected' => TEST_BAD,
-					'name' => 'Item trends',
-					'key' => 'item-trends-test[{#KEY}]',
 					'trends' => '86400000ms',
-					'inline_errors' => [
-						'id:trends' => 'A time unit is expected.'
-					]
-				]
-			],
-			// #90 Trends with unsupported suffix.
-			[
-				[
-					'expected' => TEST_BAD,
-					'name' => 'Item trends',
-					'key' => 'item-trends-test[{#KEY}]',
-					'trends' => '86400000000us',
-					'inline_errors' => [
-						'id:trends' => 'A time unit is expected.'
-					]
-				]
-			],
-			// #91 Trends with unsupported suffix.
-			[
-				[
-					'expected' => TEST_BAD,
-					'name' => 'Item trends',
-					'key' => 'item-trends-test[{#KEY}]',
-					'trends' => '86400000000000ns',
-					'inline_errors' => [
-						'id:trends' => 'A time unit is expected.'
-					]
-				]
-			],
-			// #92 Timedelay with unsupported suffix.
-			[
-				[
-					'expected' => TEST_BAD,
-					'name' => 'Item delay',
-					'key' => 'item-delay-test[{#KEY}]',
 					'delay' => '1000ms',
 					'inline_errors' => [
+						'id:history' => 'A time unit is expected.',
+						'id:trends' => 'A time unit is expected.',
 						'Update interval' => 'A time unit is expected.'
 					]
 				]
 			],
-			// #93 Timedelay with unsupported suffix.
+			// #87  Time format fields with unsupported microseconds suffix.
 			[
 				[
 					'expected' => TEST_BAD,
-					'name' => 'Item delay',
-					'key' => 'item-delay-test[{#KEY}]',
+					'name' => 'Item time format fields',
+					'key' => 'item-history-trends-test[{#KEY}]',
+					'history' => '3600000000us',
+					'trends' => '86400000000us',
 					'delay' => '1000000us',
 					'inline_errors' => [
+						'id:history' => 'A time unit is expected.',
+						'id:trends' => 'A time unit is expected.',
 						'Update interval' => 'A time unit is expected.'
 					]
 				]
 			],
-			// #94 Timedelay with unsupported suffix.
+			// #88  Time format fields with unsupported nanoseconds suffix.
 			[
 				[
 					'expected' => TEST_BAD,
-					'name' => 'Item delay',
-					'key' => 'item-delay-test[{#KEY}]',
+					'name' => 'Item time format fields',
+					'key' => 'item-history-trends-test[{#KEY}]',
+					'history' => '3600000000000ns',
+					'trends' => '86400000000000ns',
 					'delay' => '1000000000ns',
 					'inline_errors' => [
+						'id:history' => 'A time unit is expected.',
+						'id:trends' => 'A time unit is expected.',
 						'Update interval' => 'A time unit is expected.'
 					]
 				]

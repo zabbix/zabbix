@@ -1129,10 +1129,12 @@ class testFormConnectors extends CWebTest {
 						'Advanced configuration' => true,
 						'Attempts' => '2',
 						'Name' => 'Connector with milliseconds parameter for attempt interval field',
-						'Attempt interval' => '1000ms'
+						'Attempt interval' => '1000ms',
+						'Timeout' => '1000ms'
 					],
 					'inline_errors' => [
-						'Attempt interval' => 'A time unit is expected.'
+						'Attempt interval' => 'A time unit is expected.',
+						'Timeout' => 'A time unit is expected.'
 					]
 				]
 			],
@@ -1145,10 +1147,12 @@ class testFormConnectors extends CWebTest {
 						'Advanced configuration' => true,
 						'Attempts' => '2',
 						'Name' => 'Connector with microseconds parameter for attempt interval field',
-						'Attempt interval' => '1000000us'
+						'Attempt interval' => '1000000us',
+						'Timeout' => '1000000us'
 					],
 					'inline_errors' => [
-						'Attempt interval' => 'A time unit is expected.'
+						'Attempt interval' => 'A time unit is expected.',
+						'Timeout' => 'A time unit is expected.'
 					]
 				]
 			],
@@ -1161,54 +1165,11 @@ class testFormConnectors extends CWebTest {
 						'Advanced configuration' => true,
 						'Attempts' => '2',
 						'Name' => 'Connector with nanoseconds parameter for attempt interval field',
-						'Attempt interval' => '1000000000ns'
-					],
-					'inline_errors' => [
-						'Attempt interval' => 'A time unit is expected.'
-					]
-				]
-			],
-			// #57
-			[
-				[
-					'expected' => TEST_BAD,
-					'fields' => [
-						'Name' => 'Timeout with invalid parameter in milliseconds',
-						'URL' => '{$URL}',
-						'Advanced configuration' => true,
-						'Timeout' => '1000ms'
-					],
-					'inline_errors' => [
-						'Timeout' => 'A time unit is expected.'
-					]
-				]
-			],
-			// #58
-			[
-				[
-					'expected' => TEST_BAD,
-					'fields' => [
-						'Name' => 'Timeout with invalid parameter in microseconds',
-						'URL' => '{$URL}',
-						'Advanced configuration' => true,
-						'Timeout' => '1000000us'
-					],
-					'inline_errors' => [
-						'Timeout' => 'A time unit is expected.'
-					]
-				]
-			],
-			// #59
-			[
-				[
-					'expected' => TEST_BAD,
-					'fields' => [
-						'Name' => 'Timeout with invalid parameter in nanoseconds',
-						'URL' => '{$URL}',
-						'Advanced configuration' => true,
+						'Attempt interval' => '1000000000ns',
 						'Timeout' => '1000000000ns'
 					],
 					'inline_errors' => [
+						'Attempt interval' => 'A time unit is expected.',
 						'Timeout' => 'A time unit is expected.'
 					]
 				]
