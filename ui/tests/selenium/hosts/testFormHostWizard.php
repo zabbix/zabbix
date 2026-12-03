@@ -3605,11 +3605,10 @@ class testFormHostWizard extends CWebTest {
 
 		// Fill only host name to check the host group field state for a new host.
 		if ($step === 'host_group') {
-			$form->query('xpath:.//div[@id="host"]/..')->asMultiselect()->one()->fill($host);
+			$form->query('xpath:.//div[@id="host"]/..')->waitUntilVisible()->asMultiselect()->one()->fill($host);
 
 			// Wait for progress step to be updated with the host name.
 			$current_step->waitUntilTextPresent($host);
-			$form_body->waitUntilReloaded();
 		}
 
 		if (in_array($step, ['install_agent', 'interface', 'configure', 'macros', 'submit'])) {
