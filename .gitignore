@@ -425,6 +425,6 @@ tests/libs/zbxproxybuffer/zbx_pb_create_error
 tests/libs/zbxproxybuffer/zbx_pb_discovery_close
 tests/libs/zbxproxybuffer/zbx_pb_discovery_write_host
 tests/libs/zbxvault/zbx_cyberark_dbcredid_compare
-tests/libs/zbxvault/zbx_vault_dbcredid_path_match
+tests/libs/zbxvault/zbx_hashicorp_dbcredid_compare
 tests/libs/zbxvault/zbx_vault_get_kvs
 tests/libs/zbxvault/zbx_vault_path_normalize

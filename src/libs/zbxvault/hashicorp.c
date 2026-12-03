@@ -18,9 +18,9 @@
 #ifdef HAVE_LIBCURL
 #	include "zbxhttp.h"
 #	include "zbxcurl.h"
-#	include "zbxstr.h"
 #endif
 
+#include "zbxstr.h"
 #include "zbxkvs.h"
 #include "zbxjson.h"
 #include "zbxtime.h"
@@ -601,4 +601,55 @@ int	zbx_hashicorp_path_validate(const char *prefix, const char *path, char **err
 	}
 
 	return SUCCEED;
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose: compares secret paths ignoring URL query and fragment             *
+ *                                                                            *
+ * Parameters: path1 - [IN] normalized secret path                            *
+ *             path2 - [IN] normalized secret path                            *
+ *                                                                            *
+ * Return value: SUCCEED - paths are equal                                    *
+ *               FAIL    - otherwise                                          *
+ *                                                                            *
+ ******************************************************************************/
+static int	hashicorp_path_compare(const char *path1, const char *path2)
+{
+	size_t	len1 = strcspn(path1, "?#"), len2 = strcspn(path2, "?#");
+
+	if (len1 != len2 || 0 != zbx_strncasecmp(path1, path2, len1))
+		return FAIL;
+
+	return SUCCEED;
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose: checks if secret path refers to database credentials configured   *
+ *          by VaultDBPath parameter or by TelemetryProvider vault_path,      *
+ *          ignoring URL query and fragment                                   *
+ *                                                                            *
+ * Parameters: path         - [IN] normalized secret path                     *
+ *             config_vault - [IN]                                            *
+ *             kvs          - [IN] not used                                   *
+ *                                                                            *
+ * Return value: SUCCEED - path refers to database credentials                *
+ *               FAIL    - otherwise                                          *
+ *                                                                            *
+ ******************************************************************************/
+int	zbx_hashicorp_dbcredid_compare(const char *path, const zbx_config_vault_t *config_vault, zbx_kvs_t *kvs)
+{
+	ZBX_UNUSED(kvs);
+
+	if (NULL != config_vault->db_path && SUCCEED == hashicorp_path_compare(config_vault->db_path, path))
+		return SUCCEED;
+
+	for (int i = 0; i < config_vault->dbcredid_paths.values_num; i++)
+	{
+		if (SUCCEED == hashicorp_path_compare(config_vault->dbcredid_paths.values[i], path))
+			return SUCCEED;
+	}
+
+	return FAIL;
 }

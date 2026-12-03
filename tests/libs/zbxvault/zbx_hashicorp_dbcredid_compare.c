@@ -20,13 +20,14 @@
 #include "zbxvault.h"
 #include "zbxstr.h"
 #include "zbxhttp.h"
+#include "../../../src/libs/zbxvault/hashicorp.h"
 
 int	__wrap_zbx_http_req(const char *url, const char *header, long timeout, const char *ssl_cert_file,
 		const char *ssl_key_file, const char *config_source_ip, const char *config_ssl_ca_location,
 		const char *config_ssl_cert_location, const char *config_ssl_key_location, char **out,
 		const char *post_data, long *response_code, char **error);
 
-/* emulates both HashiCorp and CyberArk responses with database credentials */
+/* emulates response with database credentials */
 int	__wrap_zbx_http_req(const char *url, const char *header, long timeout, const char *ssl_cert_file,
 		const char *ssl_key_file, const char *config_source_ip, const char *config_ssl_ca_location,
 		const char *config_ssl_cert_location, const char *config_ssl_key_location, char **out,
@@ -45,8 +46,7 @@ int	__wrap_zbx_http_req(const char *url, const char *header, long timeout, const
 	ZBX_UNUSED(error);
 
 	*response_code = 200;
-	*out = zbx_strdup(NULL, "{\"data\":{\"data\":{\"username\":\"clickhouse\",\"password\":\"secret\"}},"
-		"\"UserName\":\"clickhouse\",\"Content\":\"secret\",\"Safe\":\"safe\",\"Name\":\"clickhouse\"}");
+	*out = zbx_strdup(NULL, "{\"data\":{\"data\":{\"username\":\"clickhouse\",\"password\":\"secret\"}}}");
 
 	return SUCCEED;
 }
@@ -72,12 +72,10 @@ void	zbx_mock_test_entry(void **state)
 	skip();
 #endif
 
-	config_vault.name = (char *)zbx_mock_get_parameter_string("in.vault");
+	config_vault.name = (char *)"HashiCorp";
+	config_vault.token = (char *)"token";
 	config_vault.db_path = get_optional_parameter("in.db_path");
 	config_vault.prefix = get_optional_parameter("in.prefix");
-
-	if (0 == strcmp(config_vault.name, "HashiCorp"))
-		config_vault.token = (char *)"token";
 
 	/* normalizes VaultDBPath */
 	if (SUCCEED != zbx_vault_init(&config_vault, &error))
@@ -111,24 +109,13 @@ void	zbx_mock_test_entry(void **state)
 	path = zbx_vault_path_normalize(zbx_mock_get_parameter_string("in.path"));
 	expected = zbx_mock_str_to_return_code(zbx_mock_get_parameter_string("out.return"));
 
-	zbx_mock_assert_result_eq("zbx_vault_dbcredid_path_match()", expected,
-			zbx_vault_dbcredid_path_match(&config_vault, path));
+	zbx_mock_assert_result_eq("zbx_hashicorp_dbcredid_compare()", expected,
+			zbx_hashicorp_dbcredid_compare(path, &config_vault, NULL));
 
 	if (NULL != config_vault.dbcredid_paths.values)
 	{
 		zbx_vector_str_clear_ext(&config_vault.dbcredid_paths, zbx_str_free);
 		zbx_vector_str_destroy(&config_vault.dbcredid_paths);
-	}
-
-	if (NULL != config_vault.dbcredid_attrs.values)
-	{
-		for (int i = 0; i < config_vault.dbcredid_attrs.values_num; i++)
-		{
-			zbx_free(config_vault.dbcredid_attrs.values[i].first);
-			zbx_free(config_vault.dbcredid_attrs.values[i].second);
-		}
-
-		zbx_vector_ptr_pair_destroy(&config_vault.dbcredid_attrs);
 	}
 
 	zbx_free(path);

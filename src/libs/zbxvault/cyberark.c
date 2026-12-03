@@ -147,18 +147,29 @@ void	zbx_cyberark_dbcredid_add(zbx_config_vault_t *config_vault, zbx_kvs_t *kvs)
 
 /******************************************************************************
  *                                                                            *
- * Purpose: checks if secrets belong to database account                      *
+ * Purpose: checks if secrets belong to database account, by path or by safe  *
+ *          and name                                                          *
  *                                                                            *
- * Parameters: config_vault - [IN]                                            *
+ * Parameters: path         - [IN] secret path                                *
+ *             config_vault - [IN]                                            *
  *             kvs          - [IN] secrets retrieved for Vault macro          *
  *                                                                            *
  * Return value: SUCCEED - secrets belong to database account                 *
  *               FAIL    - otherwise                                          *
  *                                                                            *
  ******************************************************************************/
-int	zbx_cyberark_dbcredid_compare(const zbx_config_vault_t *config_vault, zbx_kvs_t *kvs)
+int	zbx_cyberark_dbcredid_compare(const char *path, const zbx_config_vault_t *config_vault, zbx_kvs_t *kvs)
 {
 	const char	*safe, *name;
+
+	if (NULL != config_vault->db_path && 0 == strcasecmp(config_vault->db_path, path))
+		return SUCCEED;
+
+	for (int i = 0; i < config_vault->dbcredid_paths.values_num; i++)
+	{
+		if (0 == strcasecmp(config_vault->dbcredid_paths.values[i], path))
+			return SUCCEED;
+	}
 
 	if (0 == config_vault->dbcredid_attrs.values_num)
 		return FAIL;

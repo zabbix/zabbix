@@ -25,6 +25,6 @@ int	zbx_vault_get_kvs_cyberark(const char *vault_url, const char *prefix, const 
 		int *vault_ret, char **error);
 
 void	zbx_cyberark_dbcredid_add(zbx_config_vault_t *config_vault, zbx_kvs_t *kvs);
-int	zbx_cyberark_dbcredid_compare(const zbx_config_vault_t *config_vault, zbx_kvs_t *kvs);
+int	zbx_cyberark_dbcredid_compare(const char *path, const zbx_config_vault_t *config_vault, zbx_kvs_t *kvs);
 
 #endif
