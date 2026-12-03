@@ -20,17 +20,38 @@ class CTimeUnitValidatorTest extends TestCase {
 	public function dataProvider(): array {
 		return [
 			// Valid time units.
-			['10',			['max' => ZBX_MAX_DATE],										null],
-			['10s',			['max' => ZBX_MAX_DATE],										null],
-			['10h',			['max' => ZBX_MAX_DATE],										null],
-			['90s',			['max' => 90], 													null],
-			['0',			['max' => 90], 													null],
-			['{$MACRO}',	['usermacros' => true, 'max' => ZBX_MAX_DATE],					null],
-			['{#MACRO}',	['lldmacros' => true, 'max' => ZBX_MAX_DATE],					null],
-			['5y',			['with_year' => true, 'max' => ZBX_MAX_DATE],					null],
-			['0',			['accept_zero' => true, 'min' => 10, 'max' => 50],				null],
-			['0s',			['accept_zero' => true, 'min' => 10, 'max' => 50],				null],
-			['0h',			['accept_zero' => true, 'min' => 10, 'max' => 50],				null],
+			['10',			['max' => ZBX_MAX_DATE],													null],
+			['10s',			['max' => ZBX_MAX_DATE],													null],
+			['10h',			['max' => ZBX_MAX_DATE],													null],
+			['90s',			['max' => 90], 																null],
+			['0',			['max' => 90], 																null],
+			['{$MACRO}',	['usermacros' => true, 'max' => ZBX_MAX_DATE],								null],
+			['{#MACRO}',	['lldmacros' => true, 'max' => ZBX_MAX_DATE],								null],
+			['5y',			['with_year' => true, 'max' => ZBX_MAX_DATE],								null],
+			['0',			['accept_zero' => true, 'min' => 10, 'max' => 50],							null],
+			['0s',			['accept_zero' => true, 'min' => 10, 'max' => 50],							null],
+			['0h',			['accept_zero' => true, 'min' => 10, 'max' => 50],							null],
+
+			// Valid time units with ns.
+			['10ms',		['with_ns' => true],														null],
+			['10us',		['with_ns' => true],														null],
+			['0ns',			['with_ns' => true],														null],
+
+			// Invalid time units with ns.
+			['10ms',		[],																'a time unit is expected'],
+			['10us',		[],																'a time unit is expected'],
+			['0ns',			[],																'a time unit is expected'],
+
+			// Invalid time: format with ns.
+			['-2ns',		[],																'a time unit is expected'],
+			['-2ms',		[],																'a time unit is expected'],
+			['-2us',		[],																'a time unit is expected'],
+			['-2ns',		['with_year' => true],											'a time unit is expected'],
+			['-2ms',		['with_year' => true],											'a time unit is expected'],
+			['-2us',		['with_year' => true],											'a time unit is expected'],
+			['2ns',			['with_year' => true, 'max' => ZBX_MAX_DATE],					'a time unit is expected'],
+			['2ms',			['with_year' => true, 'max' => ZBX_MAX_DATE],					'a time unit is expected'],
+			['2us',			['with_year' => true, 'max' => ZBX_MAX_DATE],					'a time unit is expected'],
 
 			// Invalid time: format.
 			['-2s',			[],																'a time unit is expected'],
