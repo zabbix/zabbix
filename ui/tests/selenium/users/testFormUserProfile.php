@@ -364,6 +364,21 @@ class testFormUserProfile extends CLegacyWebTest {
 			[[
 				'expected' => TEST_GOOD,
 				'refresh' => '30s'
+			]],
+			[[
+				'expected' => TEST_BAD,
+				'refresh' => '1000ms',
+				'error_msg' => ['Refresh' => 'A time unit is expected.']
+			]],
+			[[
+				'expected' => TEST_BAD,
+				'refresh' => '1000000us',
+				'error_msg' => ['Refresh' => 'A time unit is expected.']
+			]],
+			[[
+				'expected' => TEST_BAD,
+				'refresh' => '1000000000ns',
+				'error_msg' => ['Refresh' => 'A time unit is expected.']
 			]]
 		];
 	}
@@ -472,6 +487,21 @@ class testFormUserProfile extends CLegacyWebTest {
 			[[
 				'expected' => TEST_GOOD,
 				'autologout' => '1d'
+			]],
+			[[
+				'expected' => TEST_BAD,
+				'autologout' => '90000ms',
+				'error_msg' => ['Auto-logout' => 'A time unit is expected.']
+			]],
+			[[
+				'expected' => TEST_BAD,
+				'autologout' => '90000000us',
+				'error_msg' => ['Auto-logout' => 'A time unit is expected.']
+			]],
+			[[
+				'expected' => TEST_BAD,
+				'autologout' => '90000000000ns',
+				'error_msg' => ['Auto-logout' => 'A time unit is expected.']
 			]]
 		];
 	}
@@ -589,6 +619,24 @@ class testFormUserProfile extends CLegacyWebTest {
 			]],
 			[[
 				'expected' => TEST_GOOD
+			]],
+			[[
+				'expected' => TEST_BAD,
+				'messages_disabled' => true,
+				'timeout' => '30000ms',
+				'error_msg' => ['Message timeout' => 'A time unit is expected.']
+			]],
+			[[
+				'expected' => TEST_BAD,
+				'messages_disabled' => true,
+				'timeout' => '30000000us',
+				'error_msg' => ['Message timeout' => 'A time unit is expected.']
+			]],
+			[[
+				'expected' => TEST_BAD,
+				'messages_disabled' => true,
+				'timeout' => '30000000000ns',
+				'error_msg' => ['Message timeout' => 'A time unit is expected.']
 			]]
 		];
 	}

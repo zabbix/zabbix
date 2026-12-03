@@ -735,6 +735,48 @@ class testFormAdministrationGeneralTrigDisplOptions extends testFormAdministrati
 						'severity_name_5' => 'Test Disaster'
 					]
 				]
+			],
+			// #29 Invalid values in milliseconds (milliseconds not supported).
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Display OK triggers for' => '1000ms',
+						'On status change triggers blink for' => '1000ms'
+					],
+					'inline_errors' => [
+						'Display OK triggers for' => 'A time unit is expected.',
+						'On status change triggers blink for' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #30 Invalid values in microseconds (microseconds not supported).
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Display OK triggers for' => '1000000us',
+						'On status change triggers blink for' => '1000000us'
+					],
+					'inline_errors' => [
+						'Display OK triggers for' => 'A time unit is expected.',
+						'On status change triggers blink for' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #31 Invalid values in nanoseconds (nanoseconds not supported).
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Display OK triggers for' => '1000000000ns',
+						'On status change triggers blink for' => '1000000000ns'
+					],
+					'inline_errors' => [
+						'Display OK triggers for' => 'A time unit is expected.',
+						'On status change triggers blink for' => 'A time unit is expected.'
+					]
+				]
 			]
 		];
 	}
