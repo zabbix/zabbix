@@ -36,7 +36,6 @@ void	zbx_mock_test_entry(void **state)
 {
 	zbx_config_vault_t	config_vault = {0};
 	zbx_kvs_t		db_kvs, kvs;
-	char			*error = NULL;
 	int			expected, returned;
 
 	ZBX_UNUSED(state);
@@ -50,13 +49,9 @@ void	zbx_mock_test_entry(void **state)
 	kvs_from_json(zbx_mock_get_parameter_string("in.secrets"), &kvs);
 	expected = zbx_mock_str_to_return_code(zbx_mock_get_parameter_string("out.return"));
 
-	returned = zbx_cyberark_dbcredid_check(&config_vault, &kvs, &error);
-	zbx_mock_assert_result_eq("zbx_cyberark_dbcredid_check()", expected, returned);
+	returned = zbx_cyberark_dbcredid_compare(&config_vault, &kvs);
+	zbx_mock_assert_result_eq("zbx_cyberark_dbcredid_compare()", expected, returned);
 
-	if (FAIL == returned && NULL == error)
-		fail_msg("error message is not set");
-
-	zbx_free(error);
 	zbx_free(config_vault.dbcredid_safe);
 	zbx_free(config_vault.dbcredid_name);
 	zbx_kvs_destroy(&kvs);

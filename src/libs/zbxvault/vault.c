@@ -33,15 +33,14 @@ typedef	void (*zbx_vault_kvs_renew_cb_t)(const char *vault_url, const char *toke
 typedef	char *(*zbx_vault_path_normalize_cb_t)(const char *path);
 typedef	int (*zbx_vault_path_validate_cb_t)(const char *prefix, const char *path, char **error);
 typedef	void (*zbx_vault_dbcredid_set_cb_t)(zbx_config_vault_t *config_vault, zbx_kvs_t *kvs);
-typedef	int (*zbx_vault_dbcredid_check_cb_t)(const zbx_config_vault_t *config_vault, zbx_kvs_t *kvs,
-		char **error);
+typedef	int (*zbx_vault_dbcredid_compare_cb_t)(const zbx_config_vault_t *config_vault, zbx_kvs_t *kvs);
 
 static zbx_vault_kvs_get_cb_t		zbx_vault_kvs_get_cb;
 static zbx_vault_kvs_renew_cb_t		zbx_vault_kvs_renew_cb;
 static zbx_vault_path_normalize_cb_t	zbx_vault_path_normalize_cb;
 static zbx_vault_path_validate_cb_t	zbx_vault_path_validate_cb;
 static zbx_vault_dbcredid_set_cb_t	zbx_vault_dbcredid_set_cb;
-static zbx_vault_dbcredid_check_cb_t	zbx_vault_dbcredid_check_cb;
+static zbx_vault_dbcredid_compare_cb_t	zbx_vault_dbcredid_compare_cb;
 static const char			*zbx_vault_dbuser_key, *zbx_vault_dbpassword_key;
 
 /******************************************************************************
@@ -93,7 +92,7 @@ int	zbx_vault_init(zbx_config_vault_t *config_vault, char **error)
 
 		zbx_vault_kvs_get_cb = zbx_cyberark_kvs_get;
 		zbx_vault_dbcredid_set_cb = zbx_cyberark_dbcredid_set;
-		zbx_vault_dbcredid_check_cb = zbx_cyberark_dbcredid_check;
+		zbx_vault_dbcredid_compare_cb = zbx_cyberark_dbcredid_compare;
 		zbx_vault_dbuser_key = ZBX_CYBERARK_DBUSER_KEY;
 		zbx_vault_dbpassword_key = ZBX_CYBERARK_DBPASSWORD_KEY;
 	}
@@ -184,6 +183,7 @@ int	zbx_vault_kvs_get(const char *path, zbx_kvs_t *kvs, const zbx_config_vault_t
 		const char *config_source_ip, const char *config_ssl_ca_location,
 		const char *config_ssl_cert_location, const char *config_ssl_key_location, char **error)
 {
+#define ZBX_VAULT_DBCREDID_ERROR	"database credentials should not be used with Vault macros"
 	char	*path_norm;
 	int	ret = FAIL;
 
@@ -191,7 +191,7 @@ int	zbx_vault_kvs_get(const char *path, zbx_kvs_t *kvs, const zbx_config_vault_t
 
 	if (SUCCEED == zbx_vault_dbcredid_path_match(config_vault, path_norm))
 	{
-		*error = zbx_strdup(*error, "database credentials should not be used with Vault macros");
+		*error = zbx_strdup(*error, ZBX_VAULT_DBCREDID_ERROR);
 		goto out;
 	}
 
@@ -203,9 +203,10 @@ int	zbx_vault_kvs_get(const char *path, zbx_kvs_t *kvs, const zbx_config_vault_t
 		goto out;
 	}
 
-	if (NULL != zbx_vault_dbcredid_check_cb &&
-			SUCCEED != zbx_vault_dbcredid_check_cb(config_vault, kvs, error))
+	if (NULL != zbx_vault_dbcredid_compare_cb &&
+			SUCCEED == zbx_vault_dbcredid_compare_cb(config_vault, kvs))
 	{
+		*error = zbx_strdup(*error, ZBX_VAULT_DBCREDID_ERROR);
 		zbx_kvs_clear(kvs);
 		goto out;
 	}
@@ -215,6 +216,7 @@ out:
 	zbx_free(path_norm);
 
 	return ret;
+#undef ZBX_VAULT_DBCREDID_ERROR
 }
 
 int	zbx_vault_db_credentials_get(zbx_config_vault_t *config_vault, char **dbuser, char **dbpassword,

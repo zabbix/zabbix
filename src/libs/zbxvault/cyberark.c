@@ -20,16 +20,6 @@
 #define ZBX_CYBERARK_SAFE_KEY	"Safe"
 #define ZBX_CYBERARK_NAME_KEY	"Name"
 
-static const char	*cyberark_kvs_value(zbx_kvs_t *kvs, const char *key)
-{
-	zbx_kv_t	*kv, kv_local = {.key = (char *)key};
-
-	if (NULL == (kv = zbx_kvs_search(kvs, &kv_local)))
-		return NULL;
-
-	return kv->value;
-}
-
 int	zbx_cyberark_kvs_get(const char *vault_url, const char *prefix, const char *token, const char *ssl_cert_file,
 		const char *ssl_key_file, const char *config_source_ip, const char *config_ssl_ca_location,
 		const char *config_ssl_cert_location, const char *config_ssl_key_location, const char *path,
@@ -100,6 +90,16 @@ fail:
 #endif
 }
 
+static const char	*cyberark_kvs_value(zbx_kvs_t *kvs, const char *key)
+{
+	zbx_kv_t	*kv, kv_local = {.key = (char *)key};
+
+	if (NULL == (kv = zbx_kvs_search(kvs, &kv_local)))
+		return NULL;
+
+	return kv->value;
+}
+
 /******************************************************************************
  *                                                                            *
  * Purpose: remembers safe and name of database account                       *
@@ -127,36 +127,33 @@ void	zbx_cyberark_dbcredid_set(zbx_config_vault_t *config_vault, zbx_kvs_t *kvs)
 
 /******************************************************************************
  *                                                                            *
- * Purpose: checks that secrets do not belong to database account             *
+ * Purpose: checks if secrets belong to database account                      *
  *                                                                            *
  * Parameters: config_vault - [IN]                                            *
  *             kvs          - [IN] secrets retrieved for Vault macro          *
- *             error        - [OUT] error message                             *
  *                                                                            *
- * Return value: FAIL    - secrets belong to database account                 *
- *               SUCCEED - otherwise                                          *
+ * Return value: SUCCEED - secrets belong to database account                 *
+ *               FAIL    - otherwise                                          *
  *                                                                            *
  ******************************************************************************/
-int	zbx_cyberark_dbcredid_check(const zbx_config_vault_t *config_vault, zbx_kvs_t *kvs, char **error)
+int	zbx_cyberark_dbcredid_compare(const zbx_config_vault_t *config_vault, zbx_kvs_t *kvs)
 {
 	const char	*safe, *name;
 
 	if (NULL == config_vault->dbcredid_safe || NULL == config_vault->dbcredid_name)
-		return SUCCEED;
+		return FAIL;
 
 	if (NULL == (safe = cyberark_kvs_value(kvs, ZBX_CYBERARK_SAFE_KEY)) ||
 			NULL == (name = cyberark_kvs_value(kvs, ZBX_CYBERARK_NAME_KEY)))
 	{
-		return SUCCEED;
+		return FAIL;
 	}
 
 	if (0 != strcasecmp(safe, config_vault->dbcredid_safe) ||
 			0 != strcasecmp(name, config_vault->dbcredid_name))
 	{
-		return SUCCEED;
+		return FAIL;
 	}
 
-	*error = zbx_strdup(*error, "database credentials should not be used with Vault macros");
-
-	return FAIL;
+	return SUCCEED;
 }
