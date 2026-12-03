@@ -54,8 +54,8 @@ void	zbx_mock_test_entry(void **state)
 	path = zbx_vault_path_normalize(zbx_mock_get_parameter_string("in.path"));
 	expected = zbx_mock_str_to_return_code(zbx_mock_get_parameter_string("out.return"));
 
-	zbx_mock_assert_result_eq("zbx_vault_dbcred_path_match()", expected,
-			zbx_vault_dbcred_path_match(&config_vault, path));
+	zbx_mock_assert_result_eq("zbx_vault_dbcredid_path_match()", expected,
+			zbx_vault_dbcredid_path_match(&config_vault, path));
 
 	zbx_free(path);
 	zbx_free(config_vault.prefix);

@@ -114,7 +114,7 @@ class testVaultMacros extends CIntegrationTest {
 	 * Database credentials secret paths that must not be resolved, relative to the mount point.
 	 * Placeholders are the same as in LEGIT_PATHS_WITHOUT_PREFIX.
 	 */
-	const DBCRED_PATHS_WITHOUT_PREFIX = [
+	const DBCREDID_PATHS_WITHOUT_PREFIX = [
 		'exact' =>					'secret/%s/database',
 		'case' =>					'secret/%s/Database',
 		'dot' =>					'secret/%s/./database',
@@ -148,7 +148,7 @@ class testVaultMacros extends CIntegrationTest {
 	/**
 	 * Database credentials secret paths that must not be resolved, relative to VaultPrefix.
 	 */
-	const DBCRED_PATHS_WITH_PREFIX = [
+	const DBCREDID_PATHS_WITH_PREFIX = [
 		'exact' =>					'database',
 		'case' =>					'Database',
 		'dot' =>					'./database',
@@ -177,7 +177,7 @@ class testVaultMacros extends CIntegrationTest {
 	/**
 	 * Database credentials keys by parameter name suffix.
 	 */
-	const DBCRED_KEYS = [
+	const DBCREDID_KEYS = [
 		'password' => 'password',
 		'username' => 'username',
 		'password_upper' => 'PASSWORD'
@@ -247,8 +247,8 @@ class testVaultMacros extends CIntegrationTest {
 	 *
 	 * @return array
 	 */
-	protected function getDBCredPaths($with_prefix) {
-		return $with_prefix ? self::DBCRED_PATHS_WITH_PREFIX : self::DBCRED_PATHS_WITHOUT_PREFIX;
+	protected function getDBCredIdPaths($with_prefix) {
+		return $with_prefix ? self::DBCREDID_PATHS_WITH_PREFIX : self::DBCREDID_PATHS_WITHOUT_PREFIX;
 	}
 
 	/**
@@ -414,12 +414,12 @@ class testVaultMacros extends CIntegrationTest {
 	 * @param string $base             path prefix of regular secrets, relative to VaultPrefix if it is set
 	 * @param array  $legit_paths       regular secret paths in various forms that must resolve
 	 * @param array  $unresolved_paths  regular secret paths that must not resolve
-	 * @param array  $dbcred_paths      database credentials secret paths
+	 * @param array  $dbcredid_paths    database credentials secret paths
 	 *
 	 * @return array    item id and expected values by parameter name, NULL means "must not be resolved"
 	 */
 	private function createVaultMacrosItem($host_name, $base, array $legit_paths, array $unresolved_paths,
-			array $dbcred_paths) {
+			array $dbcredid_paths) {
 		$response = $this->call('host.create', [
 			'host' => $host_name.static::HOST_NAME_SUFFIX,
 			'groups' => [['groupid' => 4]]
@@ -452,9 +452,9 @@ class testVaultMacros extends CIntegrationTest {
 		$locations['db_note'] = $base.'database:note';
 		$expected['db_note'] = null;
 
-		foreach ($dbcred_paths as $name => $path) {
-			foreach (self::DBCRED_KEYS as $suffix => $key) {
-				$param = 'dbcred_'.$name.'_'.$suffix;
+		foreach ($dbcredid_paths as $name => $path) {
+			foreach (self::DBCREDID_KEYS as $suffix => $key) {
+				$param = 'dbcredid_'.$name.'_'.$suffix;
 				$locations[$param] = sprintf($path, self::VAULT_DIR, self::$versions['database']).':'.$key;
 				$expected[$param] = null;
 			}
@@ -561,7 +561,7 @@ class testVaultMacros extends CIntegrationTest {
 	public function testVaultMacros_withoutPrefix() {
 		list($itemid, $locations, $expected) = $this->createVaultMacrosItem('test_vault_macros_without_prefix',
 				self::VAULT_MOUNT.'/'.self::VAULT_DIR.'/', self::LEGIT_PATHS_WITHOUT_PREFIX,
-				self::UNRESOLVED_PATHS_WITHOUT_PREFIX, $this->getDBCredPaths(false)
+				self::UNRESOLVED_PATHS_WITHOUT_PREFIX, $this->getDBCredIdPaths(false)
 		);
 
 		$this->checkVaultMacroValues($itemid, $locations, $expected);
@@ -575,7 +575,7 @@ class testVaultMacros extends CIntegrationTest {
 
 		list($itemid, $locations, $expected) = $this->createVaultMacrosItem('test_vault_macros_with_prefix', '',
 				self::LEGIT_PATHS_WITH_PREFIX,
-				self::UNRESOLVED_PATHS_WITH_PREFIX, $this->getDBCredPaths(true)
+				self::UNRESOLVED_PATHS_WITH_PREFIX, $this->getDBCredIdPaths(true)
 		);
 
 		$this->checkVaultMacroValues($itemid, $locations, $expected);
@@ -590,7 +590,7 @@ class testVaultMacros extends CIntegrationTest {
 		list($itemid, $locations, $expected) = $this->createVaultMacrosItem(
 				'test_vault_macros_with_prefix_without_trailing_slash', '',
 				self::LEGIT_PATHS_WITH_PREFIX + ['leading_encoded_slash' => '%%2Fmacros'],
-				self::UNRESOLVED_PATHS_WITH_PREFIX, $this->getDBCredPaths(true)
+				self::UNRESOLVED_PATHS_WITH_PREFIX, $this->getDBCredIdPaths(true)
 		);
 
 		$this->checkVaultMacroValues($itemid, $locations, $expected);
@@ -605,7 +605,7 @@ class testVaultMacros extends CIntegrationTest {
 		list($itemid, $locations, $expected) = $this->createVaultMacrosItem(
 				'test_vault_macros_without_prefix_encoded_db_path', self::VAULT_MOUNT.'/'.self::VAULT_DIR.'/',
 				self::LEGIT_PATHS_WITHOUT_PREFIX, self::UNRESOLVED_PATHS_WITHOUT_PREFIX,
-				$this->getDBCredPaths(false)
+				$this->getDBCredIdPaths(false)
 		);
 
 		$this->checkVaultMacroValues($itemid, $locations, $expected);
@@ -619,7 +619,7 @@ class testVaultMacros extends CIntegrationTest {
 
 		list($itemid, $locations, $expected) = $this->createVaultMacrosItem(
 				'test_vault_macros_with_prefix_encoded_db_path', '', self::LEGIT_PATHS_WITH_PREFIX,
-				self::UNRESOLVED_PATHS_WITH_PREFIX, $this->getDBCredPaths(true)
+				self::UNRESOLVED_PATHS_WITH_PREFIX, $this->getDBCredIdPaths(true)
 		);
 
 		$this->checkVaultMacroValues($itemid, $locations, $expected);

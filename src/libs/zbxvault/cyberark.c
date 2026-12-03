@@ -20,8 +20,6 @@
 #define ZBX_CYBERARK_SAFE_KEY	"Safe"
 #define ZBX_CYBERARK_NAME_KEY	"Name"
 
-static char	*dbcred_safe, *dbcred_name;
-
 static const char	*cyberark_kvs_value(zbx_kvs_t *kvs, const char *key)
 {
 	zbx_kv_t	*kv, kv_local = {.key = (char *)key};
@@ -106,10 +104,11 @@ fail:
  *                                                                            *
  * Purpose: remembers safe and name of database account                       *
  *                                                                            *
- * Parameters: kvs - [IN] secrets retrieved from VaultDBPath                  *
+ * Parameters: config_vault - [OUT]                                           *
+ *             kvs          - [IN] secrets retrieved from VaultDBPath         *
  *                                                                            *
  ******************************************************************************/
-void	zbx_cyberark_dbcred_set(zbx_kvs_t *kvs)
+void	zbx_cyberark_dbcredid_set(zbx_config_vault_t *config_vault, zbx_kvs_t *kvs)
 {
 	const char	*safe, *name;
 
@@ -122,37 +121,27 @@ void	zbx_cyberark_dbcred_set(zbx_kvs_t *kvs)
 		return;
 	}
 
-	dbcred_safe = zbx_strdup(NULL, safe);
-	dbcred_name = zbx_strdup(NULL, name);
-}
-
-/******************************************************************************
- *                                                                            *
- * Purpose: frees safe and name of database account                           *
- *                                                                            *
- ******************************************************************************/
-void	zbx_cyberark_dbcred_clear(void)
-{
-	zbx_free(dbcred_safe);
-	zbx_free(dbcred_name);
+	config_vault->dbcredid_safe = zbx_strdup(config_vault->dbcredid_safe, safe);
+	config_vault->dbcredid_name = zbx_strdup(config_vault->dbcredid_name, name);
 }
 
 /******************************************************************************
  *                                                                            *
  * Purpose: checks that secrets do not belong to database account             *
  *                                                                            *
- * Parameters: kvs   - [IN] secrets retrieved for Vault macro                 *
- *             error - [OUT] error message                                    *
+ * Parameters: config_vault - [IN]                                            *
+ *             kvs          - [IN] secrets retrieved for Vault macro          *
+ *             error        - [OUT] error message                             *
  *                                                                            *
  * Return value: FAIL    - secrets belong to database account                 *
  *               SUCCEED - otherwise                                          *
  *                                                                            *
  ******************************************************************************/
-int	zbx_cyberark_dbcred_check(zbx_kvs_t *kvs, char **error)
+int	zbx_cyberark_dbcredid_check(const zbx_config_vault_t *config_vault, zbx_kvs_t *kvs, char **error)
 {
 	const char	*safe, *name;
 
-	if (NULL == dbcred_safe || NULL == dbcred_name)
+	if (NULL == config_vault->dbcredid_safe || NULL == config_vault->dbcredid_name)
 		return SUCCEED;
 
 	if (NULL == (safe = cyberark_kvs_value(kvs, ZBX_CYBERARK_SAFE_KEY)) ||
@@ -161,8 +150,11 @@ int	zbx_cyberark_dbcred_check(zbx_kvs_t *kvs, char **error)
 		return SUCCEED;
 	}
 
-	if (0 != strcasecmp(safe, dbcred_safe) || 0 != strcasecmp(name, dbcred_name))
+	if (0 != strcasecmp(safe, config_vault->dbcredid_safe) ||
+			0 != strcasecmp(name, config_vault->dbcredid_name))
+	{
 		return SUCCEED;
+	}
 
 	*error = zbx_strdup(*error, "database credentials should not be used with Vault macros");
 

@@ -2,8 +2,8 @@ include ../Makefile.include
 
 noinst_PROGRAMS = \
 	zbx_vault_path_normalize \
-	zbx_vault_dbcred_path_match \
-	zbx_cyberark_dbcred_check
+	zbx_vault_dbcredid_path_match \
+	zbx_cyberark_dbcredid_check
 
 VAULT_LIBS = \
 	$(ANY_GROUPED_LIBS) \
@@ -17,38 +17,38 @@ zbx_vault_path_normalize_SOURCES = \
 zbx_vault_path_normalize_LDADD = $(VAULT_LIBS)
 zbx_vault_path_normalize_LDFLAGS = $(CMOCKA_LDFLAGS) $(YAML_LDFLAGS)
 
-zbx_vault_dbcred_path_match_SOURCES = \
-	zbx_vault_dbcred_path_match.c \
+zbx_vault_dbcredid_path_match_SOURCES = \
+	zbx_vault_dbcredid_path_match.c \
 	../../zbxmocktest.h
 
-zbx_vault_dbcred_path_match_LDADD = $(VAULT_LIBS)
-zbx_vault_dbcred_path_match_LDFLAGS = $(CMOCKA_LDFLAGS) $(YAML_LDFLAGS)
+zbx_vault_dbcredid_path_match_LDADD = $(VAULT_LIBS)
+zbx_vault_dbcredid_path_match_LDFLAGS = $(CMOCKA_LDFLAGS) $(YAML_LDFLAGS)
 
-zbx_cyberark_dbcred_check_SOURCES = \
-	zbx_cyberark_dbcred_check.c \
+zbx_cyberark_dbcredid_check_SOURCES = \
+	zbx_cyberark_dbcredid_check.c \
 	../../zbxmocktest.h
 
-zbx_cyberark_dbcred_check_LDADD = $(VAULT_LIBS)
-zbx_cyberark_dbcred_check_LDFLAGS = $(CMOCKA_LDFLAGS) $(YAML_LDFLAGS)
+zbx_cyberark_dbcredid_check_LDADD = $(VAULT_LIBS)
+zbx_cyberark_dbcredid_check_LDFLAGS = $(CMOCKA_LDFLAGS) $(YAML_LDFLAGS)
 
 if SERVER
 zbx_vault_path_normalize_LDADD += @SERVER_LIBS@
 zbx_vault_path_normalize_LDFLAGS += @SERVER_LDFLAGS@
-zbx_vault_dbcred_path_match_LDADD += @SERVER_LIBS@
-zbx_vault_dbcred_path_match_LDFLAGS += @SERVER_LDFLAGS@
-zbx_cyberark_dbcred_check_LDADD += @SERVER_LIBS@
-zbx_cyberark_dbcred_check_LDFLAGS += @SERVER_LDFLAGS@
+zbx_vault_dbcredid_path_match_LDADD += @SERVER_LIBS@
+zbx_vault_dbcredid_path_match_LDFLAGS += @SERVER_LDFLAGS@
+zbx_cyberark_dbcredid_check_LDADD += @SERVER_LIBS@
+zbx_cyberark_dbcredid_check_LDFLAGS += @SERVER_LDFLAGS@
 else
 if PROXY
 zbx_vault_path_normalize_LDADD += @PROXY_LIBS@
 zbx_vault_path_normalize_LDFLAGS += @PROXY_LDFLAGS@
-zbx_vault_dbcred_path_match_LDADD += @PROXY_LIBS@
-zbx_vault_dbcred_path_match_LDFLAGS += @PROXY_LDFLAGS@
-zbx_cyberark_dbcred_check_LDADD += @PROXY_LIBS@
-zbx_cyberark_dbcred_check_LDFLAGS += @PROXY_LDFLAGS@
+zbx_vault_dbcredid_path_match_LDADD += @PROXY_LIBS@
+zbx_vault_dbcredid_path_match_LDFLAGS += @PROXY_LDFLAGS@
+zbx_cyberark_dbcredid_check_LDADD += @PROXY_LIBS@
+zbx_cyberark_dbcredid_check_LDFLAGS += @PROXY_LDFLAGS@
 endif
 endif
 
 zbx_vault_path_normalize_CFLAGS = -I@top_srcdir@/tests $(CMOCKA_CFLAGS) $(YAML_CFLAGS)
-zbx_vault_dbcred_path_match_CFLAGS = -I@top_srcdir@/tests $(CMOCKA_CFLAGS) $(YAML_CFLAGS)
-zbx_cyberark_dbcred_check_CFLAGS = -I@top_srcdir@/tests $(CMOCKA_CFLAGS) $(YAML_CFLAGS)
+zbx_vault_dbcredid_path_match_CFLAGS = -I@top_srcdir@/tests $(CMOCKA_CFLAGS) $(YAML_CFLAGS)
+zbx_cyberark_dbcredid_check_CFLAGS = -I@top_srcdir@/tests $(CMOCKA_CFLAGS) $(YAML_CFLAGS)
