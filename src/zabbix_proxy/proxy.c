@@ -1364,7 +1364,6 @@ static void	zbx_on_exit(int ret, void *on_exit_args)
 
 	zbx_config_tls_free(zbx_config_tls);
 	zbx_db_config_free(zbx_db_config);
-	zbx_vault_destroy();
 
 	zbx_exit(EXIT_SUCCESS);
 }

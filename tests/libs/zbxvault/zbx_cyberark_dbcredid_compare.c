@@ -19,6 +19,7 @@
 
 #include "zbxjson.h"
 #include "zbxkvs.h"
+#include "zbxvault.h"
 #include "../../../src/libs/zbxvault/cyberark.h"
 
 static void	kvs_from_json(const char *json, zbx_kvs_t *kvs)
@@ -33,9 +34,9 @@ static void	kvs_from_json(const char *json, zbx_kvs_t *kvs)
 
 void	zbx_mock_test_entry(void **state)
 {
-	zbx_kvs_t	db_kvs, telemetry_kvs, kvs;
-	char		*error = NULL;
-	int		expected, returned;
+	zbx_config_vault_t	config_vault = {0};
+	zbx_kvs_t		db_kvs, telemetry_kvs, kvs;
+	int			expected, returned;
 
 	ZBX_UNUSED(state);
 
@@ -44,25 +45,31 @@ void	zbx_mock_test_entry(void **state)
 	zbx_kvs_create(&kvs, 10);
 
 	kvs_from_json(zbx_mock_get_parameter_string("in.db"), &db_kvs);
-	zbx_cyberark_dbcred_add(&db_kvs);
+	zbx_cyberark_dbcredid_add(&config_vault, &db_kvs);
 
 	if (ZBX_MOCK_SUCCESS == zbx_mock_parameter_exists("in.telemetry"))
 	{
 		kvs_from_json(zbx_mock_get_parameter_string("in.telemetry"), &telemetry_kvs);
-		zbx_cyberark_dbcred_add(&telemetry_kvs);
+		zbx_cyberark_dbcredid_add(&config_vault, &telemetry_kvs);
 	}
 
 	kvs_from_json(zbx_mock_get_parameter_string("in.secrets"), &kvs);
 	expected = zbx_mock_str_to_return_code(zbx_mock_get_parameter_string("out.return"));
 
-	returned = zbx_cyberark_dbcred_check(&kvs, &error);
-	zbx_mock_assert_result_eq("zbx_cyberark_dbcred_check()", expected, returned);
+	returned = zbx_cyberark_dbcredid_compare(&config_vault, &kvs);
+	zbx_mock_assert_result_eq("zbx_cyberark_dbcredid_compare()", expected, returned);
 
-	if (FAIL == returned && NULL == error)
-		fail_msg("error message is not set");
+	if (NULL != config_vault.dbcredid_attrs.values)
+	{
+		for (int i = 0; i < config_vault.dbcredid_attrs.values_num; i++)
+		{
+			zbx_free(config_vault.dbcredid_attrs.values[i].first);
+			zbx_free(config_vault.dbcredid_attrs.values[i].second);
+		}
 
-	zbx_free(error);
-	zbx_cyberark_dbcred_clear();
+		zbx_vector_ptr_pair_destroy(&config_vault.dbcredid_attrs);
+	}
+
 	zbx_kvs_destroy(&kvs);
 	zbx_kvs_destroy(&telemetry_kvs);
 	zbx_kvs_destroy(&db_kvs);

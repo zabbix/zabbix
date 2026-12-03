@@ -84,7 +84,7 @@ static void	load_um_cache(zbx_um_mock_cache_t *mock_cache, zbx_mock_handle_t hco
 	zbx_um_mock_cache_t	mock_cache0;
 	zbx_dc_config_t		*config;
 	zbx_dbsync_t		gmacros, hmacros, htmpls;
-	zbx_config_vault_t	config_vault = {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL};
+	zbx_config_vault_t	config_vault = {0};
 
 	const char		*config_source_ip = "";
 	char			*config_ssl_ca_location = NULL, *config_ssl_cert_location = NULL,

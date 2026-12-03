@@ -107,7 +107,17 @@ void	zbx_mock_test_entry(void **state)
 	if (FAIL == returned && NULL == error)
 		fail_msg("error message is not set");
 
-	zbx_vault_destroy();
+	if (NULL != config_vault.dbcredid_attrs.values)
+	{
+		for (int i = 0; i < config_vault.dbcredid_attrs.values_num; i++)
+		{
+			zbx_free(config_vault.dbcredid_attrs.values[i].first);
+			zbx_free(config_vault.dbcredid_attrs.values[i].second);
+		}
+
+		zbx_vector_ptr_pair_destroy(&config_vault.dbcredid_attrs);
+	}
+
 	zbx_kvs_destroy(&kvs);
 	zbx_free(error);
 	zbx_free(user);
