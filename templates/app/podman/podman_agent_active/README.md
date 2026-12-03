@@ -32,9 +32,11 @@ podman system service --time=0 tcp:127.0.0.1:8080
 
 Note: for convenience, you can configure automatic start of the API service on system startup.
 
+The API version used in request paths is defined by the {$PODMAN.API.VERSION} macro. Change it if your Podman service requires a different API version, e.g. v6.0.0.
+
 ## API service security
 
-By default, the API service listens on localhost and is **not protected** by authentication. 
+By default, the API service listens on localhost and is **not protected** by authentication.
 All processes executing on the host can access the API service and perform any actions that the user running the API service has permissions for.
 This can pose a security risk if not properly configured.
 
@@ -43,6 +45,7 @@ This can pose a security risk if not properly configured.
 |Name|Description|Default|
 |----|-----------|-------|
 |{$PODMAN.PORT}|<p>Port on which the Podman API service is listening.</p>|`8088`|
+|{$PODMAN.API.VERSION}|<p>Podman API version, e.g. v6 or v6.0.0.</p>|`v6.0.0`|
 |{$PODMAN.CONTAINER.FILTER.NAME.MATCHES}|<p>Regex to include containers by name.</p>|`.*`|
 |{$PODMAN.CONTAINER.FILTER.NAME.NOT_MATCHES}|<p>Regex to exclude containers by name.</p>|`CHANGE_IF_NEEDED`|
 |{$PODMAN.CONTAINER.FILTER.IMAGE.MATCHES}|<p>Regex to include containers by image.</p>|`.*`|
@@ -63,12 +66,12 @@ This can pose a security risk if not properly configured.
 
 |Name|Description|Type|Key and additional info|
 |----|-----------|----|-----------------------|
-|Get data [Containers]|<p>Get data from Podman API (Containers).</p>|Zabbix agent (active)|web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/json?all=true]<p>**Preprocessing**</p><ul><li><p>Regular expression: `^([\s\S]*?)\r?\n\r?\n([\s\S]*)$ \2`</p></li><li><p>JavaScript: `The text is too long. Please see the template.`</p></li><li><p>Check for not supported value: `any error`</p><p>⛔️Custom on fail: Set value to: `{"error": "Error getting data from Podman API", "data": ""}`</p></li></ul>|
+|Get data [Containers]|<p>Get data from Podman API (Containers).</p>|Zabbix agent (active)|web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/json?all=true]<p>**Preprocessing**</p><ul><li><p>Regular expression: `^([\s\S]*?)\r?\n\r?\n([\s\S]*)$ \2`</p></li><li><p>JavaScript: `The text is too long. Please see the template.`</p></li><li><p>Check for not supported value: `any error`</p><p>⛔️Custom on fail: Set value to: `{"error": "Error getting data from Podman API", "data": ""}`</p></li></ul>|
 |Get data error|<p>Error message when failing to get data from Podman API.</p>|Dependent item|podman.get_data.error<p>**Preprocessing**</p><ul><li><p>JSON Path: `$.error`</p></li><li><p>Discard unchanged with heartbeat: `12h`</p></li></ul>|
-|Get data [Images]|<p>Get data from Podman API (Images).</p>|Zabbix agent (active)|web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/images/json]<p>**Preprocessing**</p><ul><li><p>Regular expression: `^([\s\S]*?)\r?\n\r?\n([\s\S]*)$ \2`</p></li></ul>|
-|Get data [DF]|<p>Get data from Podman API (DF).</p>|Zabbix agent (active)|web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/system/df]<p>**Preprocessing**</p><ul><li><p>Regular expression: `^([\s\S]*?)\r?\n\r?\n([\s\S]*)$ \2`</p></li></ul>|
-|Get data [Container stats]|<p>Get data from Podman API (Container stats).</p>|Zabbix agent (active)|web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/stats?stream=false]<p>**Preprocessing**</p><ul><li><p>Regular expression: `^([\s\S]*?)\r?\n\r?\n([\s\S]*)$ \2`</p></li></ul>|
-|Get data [Info]|<p>Get data from Podman API (Info).</p>|Zabbix agent (active)|web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/info]<p>**Preprocessing**</p><ul><li><p>Regular expression: `^([\s\S]*?)\r?\n\r?\n([\s\S]*)$ \2`</p></li><li><p>JavaScript: `The text is too long. Please see the template.`</p></li></ul>|
+|Get data [Images]|<p>Get data from Podman API (Images).</p>|Zabbix agent (active)|web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/images/json]<p>**Preprocessing**</p><ul><li><p>Regular expression: `^([\s\S]*?)\r?\n\r?\n([\s\S]*)$ \2`</p></li></ul>|
+|Get data [DF]|<p>Get data from Podman API (DF).</p>|Zabbix agent (active)|web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/system/df]<p>**Preprocessing**</p><ul><li><p>Regular expression: `^([\s\S]*?)\r?\n\r?\n([\s\S]*)$ \2`</p></li></ul>|
+|Get data [Container stats]|<p>Get data from Podman API (Container stats).</p>|Zabbix agent (active)|web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/stats?stream=false]<p>**Preprocessing**</p><ul><li><p>Regular expression: `^([\s\S]*?)\r?\n\r?\n([\s\S]*)$ \2`</p></li></ul>|
+|Get data [Info]|<p>Get data from Podman API (Info).</p>|Zabbix agent (active)|web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/info]<p>**Preprocessing**</p><ul><li><p>Regular expression: `^([\s\S]*?)\r?\n\r?\n([\s\S]*)$ \2`</p></li><li><p>JavaScript: `The text is too long. Please see the template.`</p></li></ul>|
 |Images size|<p>Total size of all images in Podman.</p>|Dependent item|podman.images.size<p>**Preprocessing**</p><ul><li><p>JSON Path: `$.ImagesSize`</p><p>⛔️Custom on fail: Discard value</p></li><li><p>Discard unchanged with heartbeat: `12h`</p></li></ul>|
 |Podman API version|<p>Version of the Podman API.</p>|Dependent item|podman.host.api.version<p>**Preprocessing**</p><ul><li><p>JSON Path: `$.data.info.version.APIVersion`</p><p>⛔️Custom on fail: Discard value</p></li><li><p>Discard unchanged with heartbeat: `12h`</p></li></ul>|
 |Podman version|<p>Version of Podman.</p>|Dependent item|podman.host.version<p>**Preprocessing**</p><ul><li><p>JSON Path: `$.data.info.version.Version`</p><p>⛔️Custom on fail: Discard value</p></li><li><p>Discard unchanged with heartbeat: `12h`</p></li></ul>|
@@ -108,7 +111,7 @@ This can pose a security risk if not properly configured.
 
 |Name|Description|Type|Key and additional info|
 |----|-----------|----|-----------------------|
-|Container [{#CONTAINER.NAME}]: Get data|<p>Get data for a specific container.</p>|Zabbix agent (active)|web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/{#CONTAINER.NAME}/json]<p>**Preprocessing**</p><ul><li><p>Regular expression: `^([\s\S]*?)\r?\n\r?\n([\s\S]*)$ \2`</p></li><li><p>JavaScript: `The text is too long. Please see the template.`</p></li><li><p>Check for not supported value: `any error`</p><p>⛔️Custom on fail: Set value to: `{"error": "Error getting data form container \"{#CONTAINER.NAME}\"", "data": ""}`</p></li></ul>|
+|Container [{#CONTAINER.NAME}]: Get data|<p>Get data for a specific container.</p>|Zabbix agent (active)|web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/{#CONTAINER.NAME}/json]<p>**Preprocessing**</p><ul><li><p>Regular expression: `^([\s\S]*?)\r?\n\r?\n([\s\S]*)$ \2`</p></li><li><p>JavaScript: `The text is too long. Please see the template.`</p></li><li><p>Check for not supported value: `any error`</p><p>⛔️Custom on fail: Set value to: `{"error": "Error getting data form container \"{#CONTAINER.NAME}\"", "data": ""}`</p></li></ul>|
 |Container [{#CONTAINER.NAME}]: Get data error|<p>Error message when failing to get data for a specific container.</p>|Dependent item|podman.container.error[{#CONTAINER.ID}]<p>**Preprocessing**</p><ul><li><p>JSON Path: `$.error`</p></li><li><p>Discard unchanged with heartbeat: `12h`</p></li></ul>|
 |Container [{#CONTAINER.NAME}]: Created|<p>Creation time of the container.</p>|Dependent item|podman.container.created[{#CONTAINER.ID}]<p>**Preprocessing**</p><ul><li><p>JSON Path: `$.data.Created`</p><p>⛔️Custom on fail: Discard value</p></li><li><p>Discard unchanged with heartbeat: `12h`</p></li><li><p>JavaScript: `The text is too long. Please see the template.`</p></li></ul>|
 |Container [{#CONTAINER.NAME}]: Status|<p>Current status of the container.</p>|Dependent item|podman.container.status[{#CONTAINER.ID}]<p>**Preprocessing**</p><ul><li><p>JSON Path: `$.data.State.Status`</p><p>⛔️Custom on fail: Set value to: `unknown`</p></li><li><p>Discard unchanged with heartbeat: `12h`</p></li><li><p>JavaScript: `The text is too long. Please see the template.`</p></li></ul>|
@@ -138,13 +141,13 @@ This can pose a security risk if not properly configured.
 
 |Name|Description|Type|Key and additional info|
 |----|-----------|----|-----------------------|
-|Mounts discovery for [{#CONTAINER.NAME}]|<p>Discovery of container mounts.</p>|Zabbix agent (active)|web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/{#CONTAINER.NAME}/json?placebo=foo]<p>**Preprocessing**</p><ul><li><p>Regular expression: `^([\s\S]*?)\r?\n\r?\n([\s\S]*)$ \2`</p></li><li><p>JSON Path: `$.Mounts`</p><p>⛔️Custom on fail: Set value to: `[]`</p></li></ul>|
+|Mounts discovery for [{#CONTAINER.NAME}]|<p>Discovery of container mounts.</p>|Zabbix agent (active)|web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/{#CONTAINER.NAME}/json?placebo=foo]<p>**Preprocessing**</p><ul><li><p>Regular expression: `^([\s\S]*?)\r?\n\r?\n([\s\S]*)$ \2`</p></li><li><p>JSON Path: `$.Mounts`</p><p>⛔️Custom on fail: Set value to: `[]`</p></li></ul>|
 
 ### Item prototypes for Mounts discovery for [{#CONTAINER.NAME}]
 
 |Name|Description|Type|Key and additional info|
 |----|-----------|----|-----------------------|
-|Container [{#CONTAINER.NAME}]: Mount [{#MOUNT.DESTINATION}]: Get data|<p>Get mount data for a specific container.</p>|Zabbix agent (active)|web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/{#CONTAINER.NAME}/json?placebo=bar&cruft={#MOUNT.NAME}]<p>**Preprocessing**</p><ul><li><p>Regular expression: `^([\s\S]*?)\r?\n\r?\n([\s\S]*)$ \2`</p></li><li><p>JSON Path: `$.Mounts`</p></li></ul>|
+|Container [{#CONTAINER.NAME}]: Mount [{#MOUNT.DESTINATION}]: Get data|<p>Get mount data for a specific container.</p>|Zabbix agent (active)|web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/{#CONTAINER.NAME}/json?placebo=bar&cruft={#MOUNT.NAME}]<p>**Preprocessing**</p><ul><li><p>Regular expression: `^([\s\S]*?)\r?\n\r?\n([\s\S]*)$ \2`</p></li><li><p>JSON Path: `$.Mounts`</p></li></ul>|
 |Container [{#CONTAINER.NAME}]: Mount [{#MOUNT.DESTINATION}] source|<p>Source of the container mount.</p>|Dependent item|podman.container.mount.source[{#CONTAINER.ID},{#MOUNT.NAME}]<p>**Preprocessing**</p><ul><li><p>JSON Path: `$[?(@.Name=="{#MOUNT.NAME}")].Source.first()`</p><p>⛔️Custom on fail: Discard value</p></li><li><p>Discard unchanged with heartbeat: `12h`</p></li></ul>|
 |Container [{#CONTAINER.NAME}]: Mount [{#MOUNT.DESTINATION}] mode|<p>Mode of the container mount (read-only or read-write).</p>|Dependent item|podman.container.mount.mode[{#CONTAINER.ID},{#MOUNT.NAME}]<p>**Preprocessing**</p><ul><li><p>JSON Path: `$[?(@.Name=="{#MOUNT.NAME}")].Mode.first()`</p><p>⛔️Custom on fail: Discard value</p></li><li><p>Discard unchanged with heartbeat: `12h`</p></li></ul>|
 |Container [{#CONTAINER.NAME}]: Mount [{#MOUNT.DESTINATION}] read-write|<p>Whether the container mount is read-write (1) or read-only (0).</p>|Dependent item|podman.container.mount.rw[{#CONTAINER.ID},{#MOUNT.NAME}]<p>**Preprocessing**</p><ul><li><p>JSON Path: `$[?(@.Name=="{#MOUNT.NAME}")].RW.first()`</p><p>⛔️Custom on fail: Discard value</p></li><li><p>JavaScript: `return value === "true" ? 1 : 0;`</p></li><li><p>Discard unchanged with heartbeat: `12h`</p></li></ul>|
