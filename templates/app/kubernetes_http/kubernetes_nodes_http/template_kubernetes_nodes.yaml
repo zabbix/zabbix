@@ -11,6 +11,8 @@ zabbix_export:
       template: 'Kubernetes nodes by HTTP'
       name: 'Kubernetes nodes by HTTP'
       description: |
+        Status: Deprecated
+        
         Get Kubernetes nodes metrics by HTTP.
         Metrics are collected by requests to Kubernetes API.
         
@@ -22,6 +24,8 @@ zabbix_export:
       wizard_ready: 'YES'
       readme: |
         ## Overview
+        
+        **Status: Deprecated**
         
         The template to monitor Kubernetes nodes that work without any external scripts.
         It works without external scripts and uses the script item to make HTTP requests to the Kubernetes API.
@@ -92,7 +96,7 @@ zabbix_export:
         **Note:** the discovered nodes will be created as separate hosts in Zabbix with the Linux template automatically assigned to them.
       vendor:
         name: Zabbix
-        version: 8.2-0
+        version: 8.2-1
       groups:
         - name: Templates/Applications
       items:

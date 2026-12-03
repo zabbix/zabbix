@@ -69,7 +69,8 @@ class testHistoryGet extends CIntegrationTest {
 			['key_' => 'trapper_str_wildcard', 'value_type' => ITEM_VALUE_TYPE_STR],
 			['key_' => 'trapper_uint_filter', 'value_type' => ITEM_VALUE_TYPE_UINT64],
 			['key_' => 'trapper_text_search', 'value_type' => ITEM_VALUE_TYPE_TEXT],
-			['key_' => 'trapper_float_ns_sort', 'value_type' => ITEM_VALUE_TYPE_FLOAT]
+			['key_' => 'trapper_float_ns_sort', 'value_type' => ITEM_VALUE_TYPE_FLOAT],
+			['key_' => 'trapper_json', 'value_type' => ITEM_VALUE_TYPE_JSON]
 		];
 
 		$item_params = [];
@@ -119,6 +120,86 @@ class testHistoryGet extends CIntegrationTest {
 		}
 		self::$last = $now;
 		return $now;
+	}
+
+	/**
+	 * Get Elasticsearch history provider configuration of JSON values.
+	 *
+	 * @return array|null  Provider configuration or null if JSON values are not stored in Elasticsearch.
+	 */
+	private static function getElasticsearchJsonProvider(): ?array {
+		global $HISTORY_PROVIDERS;
+
+		if (!isset($HISTORY_PROVIDERS)) {
+			return null;
+		}
+
+		foreach ($HISTORY_PROVIDERS as $provider) {
+			if ($provider['provider'] === ZBX_HISTORY_SOURCE_ELASTIC && in_array('json', $provider['types'])) {
+				return $provider;
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * Send request directly to Elasticsearch.
+	 *
+	 * @param array      $provider  Elasticsearch history provider configuration.
+	 * @param string     $method    HTTP method.
+	 * @param string     $path      Request path relative to the provider URL.
+	 * @param array|null $request   Request body.
+	 *
+	 * @return array  Decoded response.
+	 */
+	private function callElasticsearch(array $provider, string $method, string $path, ?array $request = null): array {
+		$url = rtrim($provider['url'], '/').'/'.$path;
+		$curl = curl_init($url);
+
+		curl_setopt_array($curl, [
+			CURLOPT_CUSTOMREQUEST => $method,
+			CURLOPT_RETURNTRANSFER => true
+		]);
+
+		if ($request !== null) {
+			curl_setopt_array($curl, [
+				CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+				CURLOPT_POSTFIELDS => json_encode($request)
+			]);
+		}
+
+		$body = curl_exec($curl);
+		$this->assertNotFalse($body, 'Elasticsearch request '.$method.' '.$url.' failed: '.curl_error($curl));
+		$this->assertSame(200, curl_getinfo($curl, CURLINFO_RESPONSE_CODE),
+			'Elasticsearch request '.$method.' '.$url.' failed: '.$body
+		);
+
+		$response = json_decode($body, true);
+		$this->assertIsArray($response, 'Invalid Elasticsearch response: '.$body);
+
+		return $response;
+	}
+
+	/**
+	 * Get the number of documents processed by an Elasticsearch ingest pipeline on all nodes.
+	 *
+	 * @param array  $provider  Elasticsearch history provider configuration.
+	 * @param string $pipeline  Pipeline name.
+	 *
+	 * @return int
+	 */
+	private function getElasticsearchPipelineCount(array $provider, string $pipeline): int {
+		$response = $this->callElasticsearch($provider, 'GET', '_nodes/stats/ingest');
+		$count = 0;
+
+		foreach ($response['nodes'] as $node) {
+			if (array_key_exists($pipeline, $node['ingest']['pipelines'])) {
+				$count += $node['ingest']['pipelines'][$pipeline]['count'];
+			}
+		}
+
+		return $count;
 	}
 
 	public function serverConfigurationProvider() {
@@ -776,6 +857,137 @@ class testHistoryGet extends CIntegrationTest {
 			'countOutput' => true
 		]);
 		$this->assertEquals('2', $response['result']);
+
+		return true;
+	}
+
+	public function testHistoryValue_json() {
+		$tm = $this->timeMonotonic();
+		$itemid = self::$items['trapper_json']['itemid'];
+		$provider = self::getElasticsearchJsonProvider();
+
+		$values = [
+			['host' => self::HOSTNAME, 'key' => 'trapper_json', 'value' => '{"name":"alpha","count":5,"nested":{"ok":true}}', 'clock' => $tm, 'ns' => 0],
+			['host' => self::HOSTNAME, 'key' => 'trapper_json', 'value' => '[1,2,3]', 'clock' => $tm + 1, 'ns' => 0],
+			['host' => self::HOSTNAME, 'key' => 'trapper_json', 'value' => '"text"', 'clock' => $tm + 2, 'ns' => 0],
+			['host' => self::HOSTNAME, 'key' => 'trapper_json', 'value' => '5', 'clock' => $tm + 3, 'ns' => 0],
+			// Values longer than the Lucene term length limit of 32766 bytes.
+			['host' => self::HOSTNAME, 'key' => 'trapper_json', 'value' => '['.str_repeat('"x",', 9000).'"x"]', 'clock' => $tm + 4, 'ns' => 0],
+			['host' => self::HOSTNAME, 'key' => 'trapper_json', 'value' => '{"name":"long","text":"'.str_repeat('x', 40000).'"}', 'clock' => $tm + 5, 'ns' => 0]
+		];
+
+		if ($provider !== null) {
+			$db = array_key_exists('db', $provider) ? $provider['db'] : '';
+			$parse_count = $this->getElasticsearchPipelineCount($provider, $db.'json-parse');
+		}
+
+		$this->sendDataValues('sender', $values, self::COMPONENT_SERVER, 0);
+
+		$response = $this->callUntilDataIsPresent('history.get', [
+			'history' => ITEM_VALUE_TYPE_JSON,
+			'itemids' => [$itemid],
+			'time_from' => $tm,
+			'time_till' => $tm + 5,
+			'sortfield' => 'clock',
+			'sortorder' => ZBX_SORT_UP
+		], 5, 5, function($response) {
+			return count($response['result']) === 6;
+		});
+
+		foreach ($values as $i => $value) {
+			$this->assertEquals(json_decode($value['value'], true), json_decode($response['result'][$i]['value'], true),
+				json_encode($response['result'])
+			);
+		}
+
+		if ($provider === null) {
+			return true;
+		}
+
+		$response = $this->callElasticsearch($provider, 'POST', $db.'json*/_search', [
+			'query' => ['term' => ['itemid' => $itemid]],
+			'sort' => ['clock']
+		]);
+		$documents = $response['hits']['hits'];
+		$this->assertCount(count($values), $documents, json_encode($documents));
+
+		// CIntegrationTest configures the server with date_index=1 unless the provider sets it.
+		$date_index = !array_key_exists('date_index', $provider) || $provider['date_index'] == 1;
+
+		foreach ($documents as $i => $document) {
+			$expected_index = $date_index ? $db.'json-'.gmdate('Y-m-d', $values[$i]['clock']) : $db.'json';
+			$this->assertSame($expected_index, $document['_index'], json_encode($document));
+		}
+
+		// JSON object is parsed into value_parsed.
+		$source = $documents[0]['_source'];
+		$this->assertSame(['name' => 'alpha', 'count' => 5, 'nested' => ['ok' => true]], $source['value_parsed'],
+			json_encode($source)
+		);
+		$this->assertArrayNotHasKey('value_raw', $source, json_encode($source));
+
+		// Other JSON values are stored in value_raw.
+		foreach ([1, 2, 3, 4] as $i) {
+			$source = $documents[$i]['_source'];
+			$this->assertArrayNotHasKey('value_parsed', $source, json_encode($source));
+			$this->assertSame($values[$i]['value'], $source['value_raw'], json_encode($source));
+		}
+
+		// Parsed values are indexed, not only stored in _source.
+		$response = $this->callElasticsearch($provider, 'POST', $db.'json*/_search', [
+			'query' => ['bool' => ['filter' => [
+				['term' => ['itemid' => $itemid]],
+				['term' => ['value_parsed.nested.ok' => 'true']]
+			]]]
+		]);
+		$this->assertSame(1, $response['hits']['total']['value'], json_encode($response));
+
+		$response = $this->callElasticsearch($provider, 'POST', $db.'json*/_search', [
+			'query' => ['bool' => ['filter' => [
+				['term' => ['itemid' => $itemid]],
+				['term' => ['value_raw' => '[1,2,3]']]
+			]]]
+		]);
+		$this->assertSame(1, $response['hits']['total']['value'], json_encode($response));
+
+		// JSON object with a long value is parsed into value_parsed.
+		$source = $documents[5]['_source'];
+		$this->assertEquals(json_decode($values[5]['value'], true), $source['value_parsed'],
+			'Long value is not parsed into value_parsed'
+		);
+		$this->assertArrayNotHasKey('value_raw', $source, 'Long value is stored in value_raw');
+
+		// Long values are stored, but not indexed because of ignore_above.
+		$response = $this->callElasticsearch($provider, 'POST', $db.'json*/_search', [
+			'query' => ['bool' => ['filter' => [
+				['term' => ['itemid' => $itemid]],
+				['exists' => ['field' => 'value_raw']]
+			]]]
+		]);
+		$this->assertSame(3, $response['hits']['total']['value'], json_encode($response));
+
+		$response = $this->callElasticsearch($provider, 'POST', $db.'json*/_search', [
+			'query' => ['bool' => ['filter' => [
+				['term' => ['itemid' => $itemid]],
+				['exists' => ['field' => 'value_parsed.text']]
+			]]]
+		]);
+		$this->assertSame(0, $response['hits']['total']['value'], json_encode($response));
+
+		// Other keys of the object with a long value are indexed.
+		$response = $this->callElasticsearch($provider, 'POST', $db.'json*/_search', [
+			'query' => ['bool' => ['filter' => [
+				['term' => ['itemid' => $itemid]],
+				['term' => ['value_parsed.name' => 'long']]
+			]]]
+		]);
+		$this->assertSame(1, $response['hits']['total']['value'], json_encode($response));
+
+		// Each value is parsed once, also when it is routed to the daily index.
+		$this->assertSame($parse_count + count($values),
+			$this->getElasticsearchPipelineCount($provider, $db.'json-parse'),
+			'Unexpected number of documents processed by '.$db.'json-parse pipeline'
+		);
 
 		return true;
 	}

@@ -476,7 +476,9 @@ $IMAGE_FORMAT_DEFAULT		= IMAGE_FORMAT_PNG;
 // \'types\'    - Array of data types to be stored in the external storage.
 // \'provider\' - History provider type: \'elasticsearch\' or \'clickhouse\'.
 // \'url\'      - History provider URL.
-// \'db\'       - Database name (used for ClickHouse).
+// \'db\'       - Database name (used for ClickHouse). Prefix of index names including the separator
+//              (used for Elasticsearch, optional), for example \'zabbix_\' for zabbix_dbl index, must be the same
+//              as the server option db.
 // \'username\' - Database user (used for ClickHouse).
 // \'password\' - Database password (used for ClickHouse).
 // ClickHouse:
@@ -698,6 +700,10 @@ $ZBX_SERVER_TLS[\'CERTIFICATE_SUBJECT\'] = \''.addcslashes($this->config['ZBX_SE
 				self::exception(_s('Incorrect history storage configuration %1$s: %2$s.', $path.'types',
 					_s('value "%1$s" already exists', key($in_use))
 				));
+			}
+
+			if ($provider['provider'] === ZBX_HISTORY_SOURCE_ELASTIC) {
+				$provider += ['db' => ''];
 			}
 
 			$provider['url'] = rtrim($provider['url'], '/');
