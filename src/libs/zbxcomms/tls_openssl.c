@@ -1790,6 +1790,14 @@ int	zbx_tls_connect(zbx_socket_t *s, unsigned int tls_connect, const char *tls_a
 						X509_verify_cert_error_string(verify_result));
 			}
 		}
+#if defined(HAVE_OPENSSL_WITH_PSK)
+		else if (ZBX_TCP_SEC_TLS_PSK == tls_connect &&
+				X509_V_ERR_APPLICATION_VERIFICATION == SSL_get_verify_result(s->tls_ctx->ctx))
+		{
+			zbx_snprintf_alloc(error, &error_alloc, &error_offset, "TLS connection with PSK was requested"
+					" but peer presented certificate: ");
+		}
+#endif
 
 		if (FAIL == openssl_get_error(s->tls_ctx->ctx, res, "SSL_connect", &error_alloc, &error_offset, error))
 			goto out;
