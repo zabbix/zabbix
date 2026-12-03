@@ -659,8 +659,8 @@ class CDataTableColumn {
 		const omitted_properties = new Set(['column_index', 'span']);
 
 		for (const property of Object.keys(defaults)) {
-			// "id" is the only property that should always be present.
-			if (['id'].includes(property)) {
+			// "id" should always be present, as well as "name" for duplicated columns.
+			if (property === 'id' || (this.#duplicate && property === 'name')) {
 				continue;
 			}
 
