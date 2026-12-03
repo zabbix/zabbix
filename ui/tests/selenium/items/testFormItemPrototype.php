@@ -2271,7 +2271,7 @@ class testFormItemPrototype extends CLegacyWebTest {
 					'formCheck' => true
 				]
 			],
-			// #86 Time format fields with unsupported miliseconds suffix.
+			// #86 Time format fields with unsupported milliseconds suffix.
 			[
 				[
 					'expected' => TEST_BAD,
