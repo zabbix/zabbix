@@ -495,7 +495,7 @@ class testVaultMacros extends CIntegrationTest {
 	}
 
 	/**
-	 * Waits until regular Vault macros are resolved and checks that database credentials are not.
+	 * Waits until all regular Vault macros are resolved and checks that database credentials are not.
 	 *
 	 * @param string $itemid
 	 * @param array  $locations    Vault macro values by parameter name
@@ -506,19 +506,31 @@ class testVaultMacros extends CIntegrationTest {
 
 		$this->syncConfiguration();
 
-		// Secrets are retrieved after configuration sync, first values may contain unresolved macros.
+		// Secrets are retrieved one path at a time, so values collected before the end of synchronization are ignored
+		// and all regular macros must be resolved in the same value.
 		$response = $this->callUntilDataIsPresent('history.get', [
 			'itemids' => [$itemid],
 			'history' => ITEM_VALUE_TYPE_TEXT,
+			'time_from' => time() + 1,
 			'sortfield' => 'clock',
 			'sortorder' => 'DESC',
 			'limit' => 1
-		], 60, 1, function ($response) {
+		], 60, 1, function ($response) use ($locations, $expected) {
 			$values = json_decode($response['result'][0]['value'], true);
 
-			return (is_array($values) && isset($values['legit_1']) && $values['legit_1'] === 'value_1')
-				? true
-				: 'regular Vault macros are not resolved yet: '.$response['result'][0]['value'];
+			if (!is_array($values)) {
+				return 'script item returned invalid JSON: '.$response['result'][0]['value'];
+			}
+
+			$unresolved = [];
+
+			foreach ($expected as $param => $value) {
+				if ($value !== null && (!array_key_exists($param, $values) || $values[$param] !== $value)) {
+					$unresolved[] = $locations[$param].' => '.json_encode($values[$param] ?? null);
+				}
+			}
+
+			return $unresolved ? 'regular Vault macros are not resolved yet: '.implode(', ', $unresolved) : true;
 		});
 
 		$raw = $response['result'][0]['value'];
