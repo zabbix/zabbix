@@ -332,3 +332,34 @@ int	zbx_hashicorp_path_validate(const char *prefix, const char *path, char **err
 
 	return SUCCEED;
 }
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose: checks if secret path refers to database credentials configured   *
+ *          by VaultDBPath parameter, ignoring URL query and fragment         *
+ *                                                                            *
+ * Parameters: path         - [IN] normalized secret path                     *
+ *             config_vault - [IN]                                            *
+ *             kvs          - [IN] not used                                   *
+ *                                                                            *
+ * Return value: SUCCEED - path refers to database credentials                *
+ *               FAIL    - otherwise                                          *
+ *                                                                            *
+ ******************************************************************************/
+int	zbx_hashicorp_dbcredid_compare(const char *path, const zbx_config_vault_t *config_vault, zbx_kvs_t *kvs)
+{
+	size_t	path_len, db_path_len;
+
+	ZBX_UNUSED(kvs);
+
+	if (NULL == config_vault->db_path)
+		return FAIL;
+
+	path_len = strcspn(path, "?#");
+	db_path_len = strcspn(config_vault->db_path, "?#");
+
+	if (path_len != db_path_len || 0 != zbx_strncasecmp(path, config_vault->db_path, path_len))
+		return FAIL;
+
+	return SUCCEED;
+}

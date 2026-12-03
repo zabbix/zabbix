@@ -36,6 +36,7 @@ void	zbx_mock_test_entry(void **state)
 {
 	zbx_config_vault_t	config_vault = {0};
 	zbx_kvs_t		db_kvs, kvs;
+	const char		*path = NULL;
 	int			expected, returned;
 
 	ZBX_UNUSED(state);
@@ -46,10 +47,16 @@ void	zbx_mock_test_entry(void **state)
 	kvs_from_json(zbx_mock_get_parameter_string("in.db"), &db_kvs);
 	zbx_cyberark_dbcredid_set(&config_vault, &db_kvs);
 
+	if (ZBX_MOCK_SUCCESS == zbx_mock_parameter_exists("in.db_path"))
+	{
+		config_vault.db_path = (char *)zbx_mock_get_parameter_string("in.db_path");
+		path = zbx_mock_get_parameter_string("in.path");
+	}
+
 	kvs_from_json(zbx_mock_get_parameter_string("in.secrets"), &kvs);
 	expected = zbx_mock_str_to_return_code(zbx_mock_get_parameter_string("out.return"));
 
-	returned = zbx_cyberark_dbcredid_compare(&config_vault, &kvs);
+	returned = zbx_cyberark_dbcredid_compare(path, &config_vault, &kvs);
 	zbx_mock_assert_result_eq("zbx_cyberark_dbcredid_compare()", expected, returned);
 
 	zbx_free(config_vault.dbcredid_safe);

@@ -127,18 +127,23 @@ void	zbx_cyberark_dbcredid_set(zbx_config_vault_t *config_vault, zbx_kvs_t *kvs)
 
 /******************************************************************************
  *                                                                            *
- * Purpose: checks if secrets belong to database account                      *
+ * Purpose: checks if secrets belong to database account, by path or by safe  *
+ *          and name                                                          *
  *                                                                            *
- * Parameters: config_vault - [IN]                                            *
+ * Parameters: path         - [IN] secret path                                *
+ *             config_vault - [IN]                                            *
  *             kvs          - [IN] secrets retrieved for Vault macro          *
  *                                                                            *
  * Return value: SUCCEED - secrets belong to database account                 *
  *               FAIL    - otherwise                                          *
  *                                                                            *
  ******************************************************************************/
-int	zbx_cyberark_dbcredid_compare(const zbx_config_vault_t *config_vault, zbx_kvs_t *kvs)
+int	zbx_cyberark_dbcredid_compare(const char *path, const zbx_config_vault_t *config_vault, zbx_kvs_t *kvs)
 {
 	const char	*safe, *name;
+
+	if (NULL != config_vault->db_path && 0 == strcasecmp(config_vault->db_path, path))
+		return SUCCEED;
 
 	if (NULL == config_vault->dbcredid_safe || NULL == config_vault->dbcredid_name)
 		return FAIL;
@@ -149,11 +154,8 @@ int	zbx_cyberark_dbcredid_compare(const zbx_config_vault_t *config_vault, zbx_kv
 		return FAIL;
 	}
 
-	if (0 != strcasecmp(safe, config_vault->dbcredid_safe) ||
-			0 != strcasecmp(name, config_vault->dbcredid_name))
-	{
+	if (0 != strcasecmp(safe, config_vault->dbcredid_safe) || 0 != strcasecmp(name, config_vault->dbcredid_name))
 		return FAIL;
-	}
 
 	return SUCCEED;
 }
