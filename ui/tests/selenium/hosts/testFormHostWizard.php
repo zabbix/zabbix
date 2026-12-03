@@ -3577,6 +3577,7 @@ class testFormHostWizard extends CWebTest {
 		}
 
 		$dialog = COverlayDialogElement::find()->waitUntilReady()->one();
+		$form_body = $dialog->query('class:step-form-body')->waitUntilPresent()->one();
 
 		if ($step === 'welcome') {
 			return $dialog;
@@ -3584,6 +3585,7 @@ class testFormHostWizard extends CWebTest {
 
 		$next_button = $dialog->getFooter()->query('button:Next')->one();
 		$next_button->click();
+		$form_body->waitUntilReloaded();
 
 		/*
 		 * Select the template and proceed to "Create or select a host" step.
@@ -3596,6 +3598,7 @@ class testFormHostWizard extends CWebTest {
 			// Search also matches template tags, so select the template card by its exact name.
 			$form->query('xpath:.//label[@title='.CXPathHelper::escapeQuotes($template).']')->one()->click();
 			$next_button->click();
+			$form_body->waitUntilReloaded();
 		}
 
 		$current_step = $dialog->query('class:progress-step-current')->one();
@@ -3606,12 +3609,14 @@ class testFormHostWizard extends CWebTest {
 
 			// Wait for progress step to be updated with the host name.
 			$current_step->waitUntilTextPresent($host);
+			$form_body->waitUntilReloaded();
 		}
 
 		if (in_array($step, ['install_agent', 'interface', 'configure', 'macros', 'submit'])) {
-			$form->query('xpath:.//div[@id="host"]/..')->asMultiselect()->one()->fill($host);
+			$form->query('xpath:.//div[@id="host"]/..')->waitUntilVisible()->asMultiselect()->one()->fill($host);
 			$form->query('xpath:.//div[@id="groups_"]/..')->asMultiselect()->one()->fill($host_group);
 			$next_button->click();
+			$form_body->waitUntilReloaded();
 
 			// Wait for step to change to stabilize the test.
 			$current_step->waitUntilTextNotPresent('Create or select a host');
@@ -3619,6 +3624,7 @@ class testFormHostWizard extends CWebTest {
 
 		if ($agent === true) {
 			$next_button->click();
+			$form_body->waitUntilReloaded();
 
 			// Wait for step to change to stabilize the test.
 			$current_step->waitUntilTextNotPresent('Install Zabbix agent');
@@ -3626,6 +3632,7 @@ class testFormHostWizard extends CWebTest {
 
 		if ($step === 'macros' || $step === 'submit') {
 			$next_button->click();
+			$form_body->waitUntilReloaded();
 
 			// Wait for the macros page to be displayed before proceeding.
 			$dialog->query('tag:h1')->one()->waitUntilTextPresent('Configure host(2/2)');
@@ -3633,6 +3640,7 @@ class testFormHostWizard extends CWebTest {
 
 		if ($step === 'submit') {
 			$next_button->click();
+			$form_body->waitUntilReloaded();
 
 			// Wait for the final configuration page to be displayed.
 			$dialog->query(self::FIRST_PARAGRAPH_SECTION_XPATH.'[1]')->one()
