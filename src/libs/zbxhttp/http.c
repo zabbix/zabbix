@@ -1115,6 +1115,22 @@ clean:
 	return ret;
 }
 
+/******************************************************************************
+ *                                                                            *
+ * Purpose: converts HTTP response body to UTF-8 and replaces invalid UTF-8   *
+ *          sequences in it                                                   *
+ *                                                                            *
+ * Parameters: easyhandle - [IN] cURL handle of completed request             *
+ *             body       - [IN/OUT] response body                            *
+ *             size       - [IN/OUT] body length                              *
+ *             allocated  - [IN/OUT] size of memory allocated for body        *
+ *                                                                            *
+ * Comments: Charset is taken from Content-Type header, HTML meta tag or BOM, *
+ *           or guessed from body. Body is replaced by converted copy. If     *
+ *           body is NULL, nothing is done. If conversion fails, body is      *
+ *           left unconverted.                                                *
+ *                                                                            *
+ ******************************************************************************/
 void	zbx_http_convert_to_utf8(CURL *easyhandle, char **body, size_t *size, size_t *allocated)
 {
 	char		*charset;
@@ -1144,7 +1160,7 @@ void	zbx_http_convert_to_utf8(CURL *easyhandle, char **body, size_t *size, size_
 
 			*body = converted;
 			*size = strlen(converted);
-			*allocated = *size;
+			*allocated = *size + 1;
 		}
 	}
 
