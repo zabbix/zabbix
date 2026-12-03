@@ -44,7 +44,6 @@ static zbx_vault_dbcred_set_cb_t	zbx_vault_dbcred_set_cb;
 static zbx_vault_dbcred_check_cb_t	zbx_vault_dbcred_check_cb;
 static zbx_vault_dbcred_clear_cb_t	zbx_vault_dbcred_clear_cb;
 static const char			*zbx_vault_dbuser_key, *zbx_vault_dbpassword_key;
-static const char			*zbx_vault_prefix;
 
 /******************************************************************************
  *                                                                            *
@@ -106,8 +105,6 @@ int	zbx_vault_init(zbx_config_vault_t *config_vault, char **error)
 		return FAIL;
 	}
 
-	zbx_vault_prefix = config_vault->prefix;
-
 	if (NULL != config_vault->db_path)
 	{
 		char	*db_path, *err = NULL;
@@ -115,7 +112,7 @@ int	zbx_vault_init(zbx_config_vault_t *config_vault, char **error)
 		db_path = zbx_vault_path_normalize(config_vault->db_path);
 
 		if (NULL != zbx_vault_path_validate_cb &&
-				SUCCEED != zbx_vault_path_validate_cb(zbx_vault_prefix, db_path, &err))
+				SUCCEED != zbx_vault_path_validate_cb(config_vault->prefix, db_path, &err))
 		{
 			*error = zbx_dsprintf(*error, "invalid \"VaultDBPath\" configuration parameter \"%s\": %s",
 					config_vault->db_path, err);
