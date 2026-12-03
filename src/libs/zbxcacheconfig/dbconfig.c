@@ -210,11 +210,6 @@ zbx_dc_config_t	*get_dc_config(void)
 	return config;
 }
 
-unsigned char	dc_get_program_type(void)
-{
-	return get_program_type_cb();
-}
-
 void	set_dc_config(zbx_dc_config_t *in)
 {
 	config = in;
@@ -8317,7 +8312,7 @@ zbx_uint64_t	zbx_dc_sync_configuration(unsigned char mode, zbx_synced_new_config
 	START_SYNC;
 
 	config->um_cache = um_cache_sync(config->um_cache, new_revision, &gmacro_sync, &hmacro_sync, &htmpl_sync,
-			config_vault, &um_cache_dup_sec, &um_cache_dup_size,  get_program_type_cb());
+			&um_cache_dup_sec, &um_cache_dup_size);
 
 	DCsync_host_tags(&host_tag_sync);
 

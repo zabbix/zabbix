@@ -448,9 +448,9 @@ class testVaultMacros extends CIntegrationTest {
 			$expected[$param] = null;
 		}
 
-		// Non-credential key of database credentials secret is not blocked.
+		// Database credentials secret is blocked with all its keys.
 		$locations['db_note'] = $base.'database:note';
-		$expected['db_note'] = self::DB_NOTE_VALUE;
+		$expected['db_note'] = null;
 
 		foreach ($dbcred_paths as $name => $path) {
 			foreach (self::DBCRED_KEYS as $suffix => $key) {

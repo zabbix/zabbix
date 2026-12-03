@@ -181,7 +181,7 @@ static void	mock_read_steps(zbx_vector_mock_step_t *steps, zbx_mock_handle_t hst
 
 		WRLOCK_CACHE;
 		config->um_cache = step->cache = um_cache_sync(config->um_cache, 0, &gmacros, &hmacros, &htmpls,
-				&config_vault, &um_cache_dup_sec, &um_cache_dup_size, get_program_type());
+				&um_cache_dup_sec, &um_cache_dup_size);
 		UNLOCK_CACHE;
 
 		mock_dbsync_clear(&gmacros);

@@ -18,7 +18,6 @@
 
 #include "zbxdbhigh.h"
 #include "zbxjson.h"
-#include "zbxvault.h"
 #include "zbxstr.h"
 #include "zbxexpr.h"
 #include "zbxregexp.h"
@@ -458,35 +457,23 @@ static void	um_macro_kv_remove(zbx_um_macro_t *macro, zbx_dc_macro_kv_t *mkv)
  *                                                                               *
  * Purpose: split vault macro location into path and key                         *
  *                                                                               *
- * Parameters: location     - [IN] vault macro value in <path>:<key> format      *
- *             program_type - [IN]                                               *
- *             path         - [OUT] secret path                                  *
- *             key          - [OUT] secret key                                   *
+ * Parameters: location - [IN] vault macro value in <path>:<key> format          *
+ *             path     - [OUT] secret path as defined in macro                  *
+ *             key      - [OUT] secret key                                       *
  *                                                                               *
  * Return value: SUCCEED - location was parsed                                   *
  *               FAIL    - missing separator                                     *
  *                                                                               *
  *********************************************************************************/
-static int	um_macro_parse_vault_location(const char *location, unsigned char program_type, char **path,
-		char **key)
+static int	um_macro_parse_vault_location(const char *location, char **path, char **key)
 {
-	char	*path_raw;
-
-	zbx_strsplit_last(location, ':', &path_raw, key);
+	zbx_strsplit_last(location, ':', path, key);
 
 	if (NULL == *key)
 	{
-		zbx_free(path_raw);
+		zbx_free(*path);
 		return FAIL;
 	}
-
-	if (0 != (program_type & ZBX_PROGRAM_TYPE_SERVER))
-	{
-		*path = zbx_vault_path_normalize(path_raw);
-		zbx_free(path_raw);
-	}
-	else
-		*path = path_raw;
 
 	return SUCCEED;
 }
@@ -496,8 +483,7 @@ static int	um_macro_parse_vault_location(const char *location, unsigned char pro
  * Purpose: register vault macro in key value storage                            *
  *                                                                               *
  *********************************************************************************/
-static void	um_macro_register_kvs(zbx_um_macro_t *macro, const char *location,
-		const zbx_config_vault_t *config_vault, unsigned char program_type)
+static void	um_macro_register_kvs(zbx_um_macro_t *macro, const char *location)
 {
 	zbx_dc_kvs_path_t	*kvs_path, kvs_path_local;
 	zbx_dc_kv_t		*kv, kv_local;
@@ -509,21 +495,12 @@ static void	um_macro_register_kvs(zbx_um_macro_t *macro, const char *location,
 				&(get_dc_config())->hmacro_kv);
 	zbx_dc_macro_kv_t	*mkv;
 
-	if (SUCCEED != um_macro_parse_vault_location(location, program_type, &path, &key))
+	if (SUCCEED != um_macro_parse_vault_location(location, &path, &key))
 	{
 		zabbix_log(LOG_LEVEL_WARNING, "cannot parse host \"" ZBX_FS_UI64 "\" macro \"" ZBX_FS_UI64 "\""
 				" Vault location \"%s\": missing separator \":\"",
 				macro->hostid, macro->macroid, location);
 		return;
-	}
-
-	if (0 != (program_type & ZBX_PROGRAM_TYPE_SERVER) &&
-			SUCCEED == zbx_vault_dbcred_path_match(config_vault, path, key))
-	{
-		zabbix_log(LOG_LEVEL_WARNING, "cannot parse host \"" ZBX_FS_UI64 "\" macro \"" ZBX_FS_UI64 "\""
-				" Vault location \"%s\": database credentials should not be used with Vault macros",
-				macro->hostid, macro->macroid, location);
-		goto out;
 	}
 
 	kvs_path_local.path = path;
@@ -624,7 +601,7 @@ int	um_macro_check_vault_location(const zbx_um_macro_t *macro, const char *locat
 	if (NULL == (mkv = zbx_hashset_search(macro_kv, &macro->macroid)))
 		return FAIL;
 
-	if (SUCCEED != um_macro_parse_vault_location(location, dc_get_program_type(), &path, &key))
+	if (SUCCEED != um_macro_parse_vault_location(location, &path, &key))
 		return FAIL;
 
 	kvs_path_local.path = path;
@@ -648,16 +625,13 @@ out:
  *                                                                               *
  * Purpose: sync global/host user macros                                         *
  *                                                                               *
- * Parameters: cache        - [IN] user macro cache                              *
- *             sync         - [IN] synchronization object containing inserted,   *
- *                            updated and deleted rows                           *
- *             offset       - [IN] macro column offset in row                    *
- *             config_vault - [IN]                                               *
- *             program_type - [IN]                                               *
+ * Parameters: cache  - [IN] user macro cache                                    *
+ *             sync   - [IN] synchronization object containing inserted,         *
+ *                      updated and deleted rows                                 *
+ *             offset - [IN] macro column offset in row                          *
  *                                                                               *
  *********************************************************************************/
-static void	um_cache_sync_macros(zbx_um_cache_t *cache, zbx_dbsync_t *sync, int offset,
-		const zbx_config_vault_t *config_vault, unsigned char program_type)
+static void	um_cache_sync_macros(zbx_um_cache_t *cache, zbx_dbsync_t *sync, int offset)
 {
 	unsigned char		tag;
 	int			ret, i;
@@ -775,7 +749,7 @@ static void	um_cache_sync_macros(zbx_um_cache_t *cache, zbx_dbsync_t *sync, int 
 		(*pmacro)->context_op = context_op;
 
 		if (ZBX_MACRO_VALUE_VAULT == type)
-			um_macro_register_kvs(*pmacro, row[offset + 1], config_vault, program_type);
+			um_macro_register_kvs(*pmacro, row[offset + 1]);
 		else
 			(*pmacro)->value = dc_value;
 
@@ -896,8 +870,8 @@ static void	um_cache_sync_hosts(zbx_um_cache_t *cache, zbx_dbsync_t *sync)
  *                                                                               *
  *********************************************************************************/
 zbx_um_cache_t	*um_cache_sync(zbx_um_cache_t *cache, zbx_uint64_t revision, zbx_dbsync_t *gmacros,
-		zbx_dbsync_t *hmacros, zbx_dbsync_t *htmpls, const zbx_config_vault_t *config_vault,
-		double *um_cache_dup_sec, zbx_int64_t *um_cache_dup_size, unsigned char program_type)
+		zbx_dbsync_t *hmacros, zbx_dbsync_t *htmpls, double *um_cache_dup_sec,
+		zbx_int64_t *um_cache_dup_size)
 {
 	if (ZBX_DBSYNC_INIT != gmacros->mode && ZBX_DBSYNC_INIT != hmacros->mode && ZBX_DBSYNC_INIT != htmpls->mode &&
 			0 == gmacros->rows.values_num && 0 == hmacros->rows.values_num && 0 == htmpls->rows.values_num)
@@ -919,8 +893,8 @@ zbx_um_cache_t	*um_cache_sync(zbx_um_cache_t *cache, zbx_uint64_t revision, zbx_
 
 	cache->revision = revision;
 
-	um_cache_sync_macros(cache, gmacros, 1, config_vault, program_type);
-	um_cache_sync_macros(cache, hmacros, 2, config_vault, program_type);
+	um_cache_sync_macros(cache, gmacros, 1);
+	um_cache_sync_macros(cache, hmacros, 2);
 	um_cache_sync_hosts(cache, htmpls);
 
 	return cache;

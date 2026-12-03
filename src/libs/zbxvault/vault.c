@@ -166,9 +166,10 @@ char	*zbx_vault_path_normalize(const char *path)
 
 /******************************************************************************
  *                                                                            *
- * Purpose: retrieves secrets from vault                                      *
+ * Purpose: retrieves secrets for vault macros                                *
  *                                                                            *
- * Parameters: path                     - [IN] normalized secret path         *
+ * Parameters: path                     - [IN] secret path as defined in      *
+ *                                             macro                          *
  *             kvs                      - [OUT] retrieved secrets             *
  *             config_vault             - [IN]                                *
  *             config_source_ip         - [IN]                                *
@@ -185,21 +186,36 @@ int	zbx_vault_kvs_get(const char *path, zbx_kvs_t *kvs, const zbx_config_vault_t
 		const char *config_source_ip, const char *config_ssl_ca_location,
 		const char *config_ssl_cert_location, const char *config_ssl_key_location, char **error)
 {
+	char	*path_norm;
+	int	ret = FAIL;
+
+	path_norm = zbx_vault_path_normalize(path);
+
+	if (SUCCEED == zbx_vault_dbcred_path_match(config_vault, path_norm))
+	{
+		*error = zbx_strdup(*error, "database credentials should not be used with Vault macros");
+		goto out;
+	}
+
 	if (SUCCEED != zbx_vault_kvs_get_cb(config_vault->url, config_vault->prefix, config_vault->token,
 			config_vault->tls_cert_file, config_vault->tls_key_file, config_source_ip,
-			config_ssl_ca_location, config_ssl_cert_location, config_ssl_key_location, path,
+			config_ssl_ca_location, config_ssl_cert_location, config_ssl_key_location, path_norm,
 			ZBX_VAULT_TIMEOUT, kvs, error))
 	{
-		return FAIL;
+		goto out;
 	}
 
 	if (NULL != zbx_vault_dbcred_check_cb && SUCCEED != zbx_vault_dbcred_check_cb(kvs, error))
 	{
 		zbx_kvs_clear(kvs);
-		return FAIL;
+		goto out;
 	}
 
-	return SUCCEED;
+	ret = SUCCEED;
+out:
+	zbx_free(path_norm);
+
+	return ret;
 }
 
 int	zbx_vault_db_credentials_get(const zbx_config_vault_t *config_vault, char **dbuser, char **dbpassword,
@@ -288,30 +304,22 @@ static int	vault_path_compare(const char *path1, const char *path2)
 
 /******************************************************************************
  *                                                                            *
- * Purpose: checks if vault secret path and key refer to database credentials *
+ * Purpose: checks if vault secret path refers to database credentials        *
  *          configured by VaultDBPath parameter                               *
  *                                                                            *
  * Parameters: config_vault - [IN]                                            *
  *             path         - [IN] normalized secret path                     *
- *             key          - [IN] secret key                                 *
  *                                                                            *
- * Return value: SUCCEED - path and key refer to database credentials         *
+ * Return value: SUCCEED - path refers to database credentials                *
  *               FAIL    - otherwise                                          *
  *                                                                            *
  ******************************************************************************/
-int	zbx_vault_dbcred_path_match(const zbx_config_vault_t *config_vault, const char *path, const char *key)
+int	zbx_vault_dbcred_path_match(const zbx_config_vault_t *config_vault, const char *path)
 {
 	if (NULL == config_vault->db_path)
 		return FAIL;
 
-	if (0 != strcasecmp(key, ZBX_PROTO_TAG_PASSWORD) && 0 != strcasecmp(key, ZBX_PROTO_TAG_USERNAME) &&
-			NULL != zbx_vault_dbuser_key && 0 != strcasecmp(key, zbx_vault_dbuser_key) &&
-			NULL != zbx_vault_dbpassword_key && 0 != strcasecmp(key, zbx_vault_dbpassword_key))
-	{
-		return FAIL;
-	}
-
-	return SUCCEED == vault_path_compare(config_vault->db_path, path) ? SUCCEED : FAIL;
+	return vault_path_compare(config_vault->db_path, path);
 }
 
 /******************************************************************************

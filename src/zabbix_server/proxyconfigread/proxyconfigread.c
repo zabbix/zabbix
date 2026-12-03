@@ -36,8 +36,7 @@
 
 typedef struct
 {
-	char		*path;		/* path as defined in macro, used as key in data sent to proxy */
-	char		*vault_path;	/* normalized path used in vault requests */
+	char		*path;
 	zbx_hashset_t	keys;
 }
 zbx_keys_path_t;
@@ -74,7 +73,6 @@ static void	key_path_free(zbx_keys_path_t *keys_path)
 		zbx_free(*ptr);
 	zbx_hashset_destroy(&keys_path->keys);
 
-	zbx_free(keys_path->vault_path);
 	zbx_free(keys_path->path);
 	zbx_free(keys_path);
 }
@@ -98,7 +96,7 @@ static void	get_macro_secrets(const zbx_vector_keys_path_ptr_t *keys_paths, stru
 		char			*error = NULL, **ptr;
 		zbx_hashset_iter_t	iter;
 
-		if (FAIL == zbx_vault_kvs_get(keys_path->vault_path, &kvs, config_vault, config_source_ip,
+		if (FAIL == zbx_vault_kvs_get(keys_path->path, &kvs, config_vault, config_source_ip,
 				config_ssl_ca_location, config_ssl_cert_location, config_ssl_key_location, &error))
 		{
 			zabbix_log(LOG_LEVEL_WARNING, "cannot get secrets for path \"%s\": %s", keys_path->path, error);
@@ -223,7 +221,6 @@ static void	proxyconfig_get_fields(char **sql, size_t *sql_alloc, size_t *sql_of
  * Parameters: table_name           - [IN] globalmacro/hostmacro                      *
  *             hostids              - [IN] target hostids for hostmacro table and     *
  *                                         NULL for globalmacro table                 *
- *             config_vault         - [IN]                                            *
  *             keys_paths           - [OUT] vault macro path/key                      *
  *             j                    - [OUT] output json                               *
  *             error                - [OUT] error message                             *
@@ -233,8 +230,7 @@ static void	proxyconfig_get_fields(char **sql, size_t *sql_alloc, size_t *sql_of
  *                                                                                    *
  **************************************************************************************/
 static int	proxyconfig_get_macro_updates(const char *table_name, const zbx_vector_uint64_t *hostids,
-		const zbx_config_vault_t *config_vault, zbx_vector_keys_path_ptr_t *keys_paths, struct zbx_json *j,
-		char **error)
+		zbx_vector_keys_path_ptr_t *keys_paths, struct zbx_json *j, char **error)
 {
 	zbx_db_result_t		result;
 	zbx_db_row_t		row;
@@ -284,7 +280,7 @@ static int	proxyconfig_get_macro_updates(const char *table_name, const zbx_vecto
 	{
 		zbx_keys_path_t	*keys_path, keys_path_local;
 		unsigned char	type;
-		char		*path, *key, *vault_path = NULL;
+		char		*path, *key;
 		int		i;
 
 		zbx_json_addarray(j, NULL);
@@ -305,29 +301,18 @@ static int	proxyconfig_get_macro_updates(const char *table_name, const zbx_vecto
 			goto next;
 		}
 
-		vault_path = zbx_vault_path_normalize(path);
-
-		if (SUCCEED == zbx_vault_dbcred_path_match(config_vault, vault_path, key))
-		{
-			zabbix_log(LOG_LEVEL_WARNING, "cannot parse macro \"%s\" value \"%s\":"
-					" database credentials should not be used with Vault macros",
-					row[1 + offset], row[2 + offset]);
-			goto next;
-		}
-
 		keys_path_local.path = path;
 
 		if (FAIL == (i = zbx_vector_keys_path_ptr_search(keys_paths, &keys_path_local, keys_path_compare)))
 		{
 			keys_path = zbx_malloc(NULL, sizeof(zbx_keys_path_t));
 			keys_path->path = path;
-			keys_path->vault_path = vault_path;
 
 			zbx_hashset_create(&keys_path->keys, 0, keys_hash, keys_compare);
 			zbx_hashset_insert(&keys_path->keys, &key, sizeof(key));
 
 			zbx_vector_keys_path_ptr_append(keys_paths, keys_path);
-			path = key = vault_path = NULL;
+			path = key = NULL;
 		}
 		else
 		{
@@ -339,7 +324,6 @@ static int	proxyconfig_get_macro_updates(const char *table_name, const zbx_vecto
 			}
 		}
 next:
-		zbx_free(vault_path);
 		zbx_free(key);
 		zbx_free(path);
 	}
@@ -1312,8 +1296,7 @@ static int	proxyconfig_get_tables(zbx_dc_proxy_t *proxy, zbx_uint64_t proxy_conf
 		}
 
 		if (0 != (flags & ZBX_PROXYCONFIG_SYNC_GMACROS) && SUCCEED !=
-				proxyconfig_get_macro_updates("globalmacro", NULL, config_vault, &keys_paths,
-				j, error))
+				proxyconfig_get_macro_updates("globalmacro", NULL, &keys_paths, j, error))
 		{
 			goto out;
 		}
@@ -1326,8 +1309,8 @@ static int	proxyconfig_get_tables(zbx_dc_proxy_t *proxy, zbx_uint64_t proxy_conf
 				goto out;
 			}
 
-			if (SUCCEED != proxyconfig_get_macro_updates("hostmacro", &macro_hostids, config_vault,
-					&keys_paths, j, error))
+			if (SUCCEED != proxyconfig_get_macro_updates("hostmacro", &macro_hostids, &keys_paths, j,
+					error))
 			{
 				goto out;
 			}
