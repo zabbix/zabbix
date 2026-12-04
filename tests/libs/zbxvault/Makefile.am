@@ -1,6 +1,6 @@
 include ../Makefile.include
 
-noinst_PROGRAMS = \
+VAULT_tests = \
 	zbx_vault_path_normalize \
 	zbx_hashicorp_dbcredid_compare \
 	zbx_cyberark_dbcredid_compare
@@ -10,45 +10,38 @@ VAULT_LIBS = \
 	$(MOCK_DATA_DEPS) \
 	$(MOCK_TEST_DEPS)
 
-zbx_vault_path_normalize_SOURCES = \
-	zbx_vault_path_normalize.c \
-	../../zbxmocktest.h
-
-zbx_vault_path_normalize_LDADD = $(VAULT_LIBS)
-zbx_vault_path_normalize_LDFLAGS = $(CMOCKA_LDFLAGS) $(YAML_LDFLAGS)
-
-zbx_hashicorp_dbcredid_compare_SOURCES = \
-	zbx_hashicorp_dbcredid_compare.c \
-	../../zbxmocktest.h
-
-zbx_hashicorp_dbcredid_compare_LDADD = $(VAULT_LIBS)
-zbx_hashicorp_dbcredid_compare_LDFLAGS = $(CMOCKA_LDFLAGS) $(YAML_LDFLAGS)
-
-zbx_cyberark_dbcredid_compare_SOURCES = \
-	zbx_cyberark_dbcredid_compare.c \
-	../../zbxmocktest.h
-
-zbx_cyberark_dbcredid_compare_LDADD = $(VAULT_LIBS)
-zbx_cyberark_dbcredid_compare_LDFLAGS = $(CMOCKA_LDFLAGS) $(YAML_LDFLAGS)
+VAULT_LINK_FLAGS = $(CMOCKA_LDFLAGS) $(YAML_LDFLAGS)
 
 if SERVER
-zbx_vault_path_normalize_LDADD += @SERVER_LIBS@
-zbx_vault_path_normalize_LDFLAGS += @SERVER_LDFLAGS@
-zbx_hashicorp_dbcredid_compare_LDADD += @SERVER_LIBS@
-zbx_hashicorp_dbcredid_compare_LDFLAGS += @SERVER_LDFLAGS@
-zbx_cyberark_dbcredid_compare_LDADD += @SERVER_LIBS@
-zbx_cyberark_dbcredid_compare_LDFLAGS += @SERVER_LDFLAGS@
+noinst_PROGRAMS = $(VAULT_tests)
+
+VAULT_LIBS += @SERVER_LIBS@
+VAULT_LINK_FLAGS += @SERVER_LDFLAGS@
 else
 if PROXY
-zbx_vault_path_normalize_LDADD += @PROXY_LIBS@
-zbx_vault_path_normalize_LDFLAGS += @PROXY_LDFLAGS@
-zbx_hashicorp_dbcredid_compare_LDADD += @PROXY_LIBS@
-zbx_hashicorp_dbcredid_compare_LDFLAGS += @PROXY_LDFLAGS@
-zbx_cyberark_dbcredid_compare_LDADD += @PROXY_LIBS@
-zbx_cyberark_dbcredid_compare_LDFLAGS += @PROXY_LDFLAGS@
+noinst_PROGRAMS = $(VAULT_tests)
+
+VAULT_LIBS += @PROXY_LIBS@
+VAULT_LINK_FLAGS += @PROXY_LDFLAGS@
 endif
 endif
 
-zbx_vault_path_normalize_CFLAGS = -I@top_srcdir@/tests $(CMOCKA_CFLAGS) $(YAML_CFLAGS)
-zbx_hashicorp_dbcredid_compare_CFLAGS = -I@top_srcdir@/tests $(CMOCKA_CFLAGS) $(YAML_CFLAGS)
-zbx_cyberark_dbcredid_compare_CFLAGS = -I@top_srcdir@/tests $(CMOCKA_CFLAGS) $(YAML_CFLAGS)
+COMMON_SRC = \
+	../../zbxmocktest.h
+
+COMMON_FLAGS = -I@top_srcdir@/tests $(CMOCKA_CFLAGS) $(YAML_CFLAGS)
+
+zbx_vault_path_normalize_SOURCES = zbx_vault_path_normalize.c $(COMMON_SRC)
+zbx_vault_path_normalize_LDADD = $(VAULT_LIBS)
+zbx_vault_path_normalize_LDFLAGS = $(VAULT_LINK_FLAGS)
+zbx_vault_path_normalize_CFLAGS = $(COMMON_FLAGS)
+
+zbx_hashicorp_dbcredid_compare_SOURCES = zbx_hashicorp_dbcredid_compare.c $(COMMON_SRC)
+zbx_hashicorp_dbcredid_compare_LDADD = $(VAULT_LIBS)
+zbx_hashicorp_dbcredid_compare_LDFLAGS = $(VAULT_LINK_FLAGS)
+zbx_hashicorp_dbcredid_compare_CFLAGS = $(COMMON_FLAGS)
+
+zbx_cyberark_dbcredid_compare_SOURCES = zbx_cyberark_dbcredid_compare.c $(COMMON_SRC)
+zbx_cyberark_dbcredid_compare_LDADD = $(VAULT_LIBS)
+zbx_cyberark_dbcredid_compare_LDFLAGS = $(VAULT_LINK_FLAGS)
+zbx_cyberark_dbcredid_compare_CFLAGS = $(COMMON_FLAGS)
