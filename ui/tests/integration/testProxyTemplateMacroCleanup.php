@@ -58,6 +58,8 @@ class testProxyTemplateMacroCleanup extends CIntegrationTest {
 	const ITEM_KEY = 'system.run[echo {$TMPL_CLEANUP_VALUE}]';
 	const ITEM_KEY_RESOLVED = 'system.run[echo 42]';
 	const CLEANUP_LOG_PATTERN = '/End of proxyconfig_remove_unused_templates\(\) removed:(\d+)/';
+	// logged by active proxy when the forced configuration cache reload did not get or apply the configuration
+	const ACTIVE_SYNC_ERROR_LOG_PATTERN = '/cannot (obtain|process received) configuration data[^\n]*/';
 	// logged by passive proxy trapper after the configuration syncer has synced the pushed configuration
 	const PASSIVE_SYNC_LOG_LINE = 'End of zbx_recv_proxyconfig()';
 
@@ -203,10 +205,18 @@ class testProxyTemplateMacroCleanup extends CIntegrationTest {
 	 * @param string $mode  self::ACTIVE or self::PASSIVE
 	 */
 	private function checkTemplateReturnsInSameSync($mode) {
-		$this->createProxyHosts($mode);
+		$this->createProxy($mode);
+		$this->increaseProxyLogLevel($mode);
+
+		// proxy database is kept between runs while the restored server database hands out the same ids again, so
+		// it may hold templates of earlier runs with ids of the hosts about to be created - the template cleanup
+		// after the first proxy sync since start removes them while the proxy has no hosts yet
+		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
+		$this->syncProxy($mode);
+
+		$this->createHosts($mode);
 
 		// 1) host is monitored by the proxy, the template macro is resolved
-		$this->increaseProxyLogLevel($mode);
 		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
 		$this->syncProxy($mode);
 
@@ -243,11 +253,11 @@ class testProxyTemplateMacroCleanup extends CIntegrationTest {
 	}
 
 	/**
-	 * Create the proxy, the host linked to the template and the anchor host monitored by the proxy.
+	 * Create the proxy.
 	 *
 	 * @param string $mode  self::ACTIVE or self::PASSIVE
 	 */
-	private function createProxyHosts($mode) {
+	private function createProxy($mode) {
 		$proxy = [
 			'name' => self::PROXY_NAMES[$mode]
 		];
@@ -264,7 +274,14 @@ class testProxyTemplateMacroCleanup extends CIntegrationTest {
 		$response = $this->call('proxy.create', $proxy);
 		$this->assertArrayHasKey('proxyids', $response['result']);
 		self::$proxyids[$mode] = $response['result']['proxyids'][0];
+	}
 
+	/**
+	 * Create the host linked to the template and the anchor host monitored by the proxy.
+	 *
+	 * @param string $mode  self::ACTIVE or self::PASSIVE
+	 */
+	private function createHosts($mode) {
 		$response = $this->call('host.create', [
 			'host' => self::HOSTNAMES[$mode],
 			'groups' => [['groupid' => 4]],
@@ -308,7 +325,16 @@ class testProxyTemplateMacroCleanup extends CIntegrationTest {
 	 */
 	private function syncProxy($mode) {
 		if ($mode === self::ACTIVE) {
+			$log_path = self::getLogPath(self::COMPONENT_PROXY);
+			clearstatcache(true, $log_path);
+			$offset = filesize($log_path);
+
 			$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_PROXY);
+
+			// the end of the forced reload is logged also when the sync failed
+			$content = file_get_contents($log_path, false, null, $offset);
+			$this->assertSame(0, preg_match(self::ACTIVE_SYNC_ERROR_LOG_PATTERN, $content === false ? '' : $content,
+					$error), 'Proxy failed the forced configuration cache reload: '.(isset($error[0]) ? $error[0] : ''));
 
 			return;
 		}
