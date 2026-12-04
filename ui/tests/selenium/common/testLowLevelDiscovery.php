@@ -2127,6 +2127,90 @@ class testLowLevelDiscovery extends CWebTest {
 						['Name' => 'param_1', 'Value' => 'value_1']
 					]
 				]
+			],
+			// #86.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Name' => 'Wrong suffix validation',
+						'Type' => 'Zabbix agent',
+						'Key' => 'test2',
+						'Update interval' => '1000ms',
+						'id:delay_flex_0_type' => 'Flexible',
+						'id:delay_flex_0_delay' => '10000ms',
+						'id:delay_flex_0_period' => '1-7,00:00-24:00',
+						'id:custom_timeout' => 'Override',
+						'id:timeout' => '1000ms',
+						'id:lifetime_type' => 'After',
+						'id:lifetime' => '3600000ms',
+						'id:enabled_lifetime_type' => 'After',
+						'id:enabled_lifetime' => '3600000ms'
+					],
+					'inline_errors' => [
+						'Update interval' => 'A time unit is expected.',
+						'id:delay_flex_0_delay' => 'Interval: Invalid interval.',
+						'id:timeout' => 'A time unit is expected.',
+						'id:lifetime' => 'A time unit is expected.',
+						'id:enabled_lifetime' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #87.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Name' => 'Wrong suffix validation',
+						'Type' => 'Zabbix agent',
+						'Key' => 'test2',
+						'Update interval' => '1000000us',
+						'id:delay_flex_0_type' => 'Flexible',
+						'id:delay_flex_0_delay' => '1000000us',
+						'id:delay_flex_0_period' => '1-7,00:00-24:00',
+						'id:custom_timeout' => 'Override',
+						'id:timeout' => '1000000us',
+						'id:lifetime_type' => 'After',
+						'id:lifetime' => '3600000000us',
+						'id:enabled_lifetime_type' => 'After',
+						'id:enabled_lifetime' => '3600000000us'
+					],
+					'inline_errors' => [
+						'Update interval' => 'A time unit is expected.',
+						'id:delay_flex_0_delay' => 'Interval: Invalid interval.',
+						'id:timeout' => 'A time unit is expected.',
+						'id:lifetime' => 'A time unit is expected.',
+						'id:enabled_lifetime' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #88.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Name' => 'Wrong suffix validation',
+						'Type' => 'Zabbix agent',
+						'Key' => 'test2',
+						'Update interval' => '1000000000ns',
+						'id:delay_flex_0_type' => 'Flexible',
+						'id:delay_flex_0_delay' => '1000000000ns',
+						'id:delay_flex_0_period' => '1-7,00:00-24:00',
+						'id:custom_timeout' => 'Override',
+						'id:timeout' => '1000000000ns',
+						'id:lifetime_type' => 'After',
+						'id:lifetime' => '3600000000000ns',
+						'id:enabled_lifetime_type' => 'After',
+						'id:enabled_lifetime' => '3600000000000ns'
+					],
+					'inline_errors' => [
+						'Update interval' => 'A time unit is expected.',
+						'id:delay_flex_0_delay' => 'Interval: Invalid interval.',
+						'id:timeout' => 'A time unit is expected.',
+						'id:lifetime' => 'A time unit is expected.',
+						'id:enabled_lifetime' => 'A time unit is expected.'
+					]
+				]
 			]
 		];
 	}
@@ -2735,7 +2819,7 @@ class testLowLevelDiscovery extends CWebTest {
 			$operation_dialog_form->submit();
 			$operation_dialog_form->waitUntilNotVisible();
 			$override_dialog_form->submit();
-			$operation_dialog_form->waitUntilNotVisible();
+			$override_dialog_form->waitUntilNotVisible();
 		}
 
 		$this->query('button:Cancel')->waitUntilClickable()->one()->click();

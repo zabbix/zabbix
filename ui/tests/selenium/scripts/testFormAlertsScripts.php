@@ -230,6 +230,48 @@ class testFormAlertsScripts extends CWebTest {
 				[
 					'expected' => TEST_BAD,
 					'fields' => [
+						'Name' => 'Timeout test milliseconds',
+						'Script' => 'java script',
+						'Timeout' => '1000ms'
+					],
+					'inline_errors' => [
+						'Timeout' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #6
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Name' => 'Timeout test microseconds',
+						'Script' => 'java script',
+						'Timeout' => '1000000us'
+					],
+					'inline_errors' => [
+						'Timeout' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #7
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Name' => 'Timeout test nanoseconds',
+						'Script' => 'java script',
+						'Timeout' => '1000000000ns'
+					],
+					'inline_errors' => [
+						'Timeout' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #8
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
 						'Name' => 'Test empty parameters',
 						'Type' => 'Webhook',
 						'Script' => 'Webhook Script'
@@ -253,7 +295,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #6
+			// #9
 			[
 				[
 					'expected' => TEST_BAD,
@@ -281,7 +323,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #7
+			// #10
 			[
 				[
 					'expected' => TEST_BAD,
@@ -294,7 +336,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #8
+			// #11
 			[
 				[
 					'expected' => TEST_BAD,
@@ -307,7 +349,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #9
+			// #12
 			[
 				[
 					'expected' => TEST_BAD,
@@ -321,7 +363,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #10
+			// #13
 			[
 				[
 					'expected' => TEST_BAD,
@@ -335,7 +377,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #11
+			// #14
 			[
 				[
 					'expected' => TEST_BAD,
@@ -349,7 +391,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #12
+			// #15
 			[
 				[
 					'expected' => TEST_BAD,
@@ -363,7 +405,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #13
+			// #16
 			[
 				[
 					'expected' => TEST_BAD,
@@ -377,7 +419,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #14
+			// #17
 			[
 				[
 					'expected' => TEST_BAD,
@@ -391,7 +433,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #15
+			// #18
 			[
 				[
 					'expected' => TEST_BAD,
@@ -406,7 +448,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #16
+			// #19
 			[
 				[
 					'expected' => TEST_BAD,
@@ -420,7 +462,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #17
+			// #20
 			[
 				[
 					'expected' => TEST_BAD,
@@ -434,7 +476,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #18
+			// #21
 			[
 				[
 					'expected' => TEST_BAD,
@@ -449,7 +491,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #19 URL type.
+			// #22 URL type.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -464,7 +506,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #20
+			// #23
 			[
 				[
 					'expected' => TEST_BAD,
@@ -479,7 +521,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #21
+			// #24
 			[
 				[
 					'expected' => TEST_BAD,
@@ -494,7 +536,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #22
+			// #25
 			[
 				[
 					'expected' => TEST_BAD,
@@ -509,7 +551,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #23
+			// #26
 			[
 				[
 					'expected' => TEST_BAD,
@@ -525,7 +567,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #24 User input fields validation.
+			// #27 User input fields validation.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -543,7 +585,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #25
+			// #28
 			[
 				[
 					'expected' => TEST_BAD,
@@ -604,7 +646,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],*/
-			// #26
+			// #29
 			[
 				[
 					'expected' => TEST_BAD,
@@ -623,7 +665,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #27
+			// #30
 			[
 				[
 					'expected' => TEST_BAD,
@@ -642,7 +684,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #28
+			// #31
 			[
 				[
 					'expected' => TEST_BAD,
@@ -662,7 +704,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #29
+			// #32
 			[
 				[
 					'expected' => TEST_BAD,
@@ -683,7 +725,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #30
+			// #33
 			[
 				[
 					'expected' => TEST_BAD,
@@ -703,7 +745,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #31
+			// #34
 			[
 				[
 					'expected' => TEST_BAD,
@@ -723,7 +765,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #32 Confirmation text validation.
+			// #35 Confirmation text validation.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -740,7 +782,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #33
+			// #36
 			[
 				[
 					'expected' => TEST_BAD,
@@ -758,7 +800,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #34 Webhook.
+			// #37 Webhook.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -768,7 +810,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #35 Remove trailing spaces.
+			// #38 Remove trailing spaces.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -794,7 +836,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #36
+			// #39
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -830,7 +872,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #37
+			// #40
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -860,7 +902,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #38
+			// #41
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -896,7 +938,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #39
+			// #42
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -937,7 +979,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #40
+			// #43
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -949,7 +991,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #41
+			// #44
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -960,7 +1002,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #42
+			// #45
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -971,7 +1013,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #43
+			// #46
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -982,7 +1024,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #44 Script.
+			// #47 Script.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1003,7 +1045,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #45
+			// #48
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1019,7 +1061,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #46
+			// #49
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1040,7 +1082,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #47 IPMI.
+			// #50 IPMI.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1061,7 +1103,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #48
+			// #51
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1076,7 +1118,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #49
+			// #52
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1097,7 +1139,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #50 SSH.
+			// #53 SSH.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1120,7 +1162,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #51
+			// #54
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1138,7 +1180,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #52
+			// #55
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1161,7 +1203,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #53
+			// #56
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1187,7 +1229,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #54
+			// #57
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1208,7 +1250,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #55
+			// #58
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1234,7 +1276,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #56 Telnet.
+			// #59 Telnet.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1257,7 +1299,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #57
+			// #60
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1275,7 +1317,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #58
+			// #61
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1298,7 +1340,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #59 URL.
+			// #62 URL.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1320,7 +1362,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #60
+			// #63
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1332,7 +1374,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #61
+			// #64
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1350,7 +1392,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #62
+			// #65
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1367,7 +1409,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #63
+			// #66
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1385,7 +1427,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #64 User manual input cases with UTF-8 4-byte characters.
+			// #67 User manual input cases with UTF-8 4-byte characters.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1404,7 +1446,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #65
+			// #68
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1422,7 +1464,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #66 User manual input cases with maxlength.
+			// #69 User manual input cases with maxlength.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1440,7 +1482,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #67
+			// #70
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1448,8 +1490,8 @@ class testFormAlertsScripts extends CWebTest {
 						'Name' => str_repeat('TEST_', 51),
 						'Scope' => 'Manual event action',
 						'Type' => 'URL',
-						'URL' => STRING_2048,
 						'Advanced configuration' => true,
+						'URL' => STRING_2048,
 						'Enable user input' => true,
 						'Input prompt' => STRING_255,
 						'Input type' => 'Dropdown',
@@ -1457,7 +1499,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #68 User manual input cases with macro.
+			// #71 User manual input cases with macro.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1476,7 +1518,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #69
+			// #72
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1497,7 +1539,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #70 Check that manual input fields leading and trailing spaces and are trimmed.
+			// #73 Check that manual input fields leading and trailing spaces and are trimmed.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1516,7 +1558,7 @@ class testFormAlertsScripts extends CWebTest {
 					]
 				]
 			],
-			// #71
+			// #74
 			[
 				[
 					'expected' => TEST_GOOD,

@@ -3,7 +3,9 @@
 
 ## Overview
 
-This template is designed for the effortless deployment of GitHub organization monitoring by Zabbix via GitHub REST API and doesn't require any external scripts.
+This template monitors a GitHub organization by HTTP using the GitHub REST API: repositories, repository security settings, and, optionally, GitHub Copilot seats and usage. It doesn't require any external scripts.
+
+The template tracks GitHub Copilot adoption: active vs. inactive seats, engaged users per IDE and model, and code acceptance rates per language. To enable Copilot monitoring, set the `{$GITHUB.COPILOT.USED}` macro to `1`.
 
 For more details about GitHub REST API, refer to the [official documentation](https://docs.github.com/en/rest?apiVersion=2022-11-28).
 

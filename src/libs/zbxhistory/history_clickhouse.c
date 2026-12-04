@@ -333,6 +333,7 @@ static void	history_clickhouse_close(void *data)
  ******************************************************************************/
 static int	history_clickhouse_conn_init(zbx_clickhouse_conn_t *conn, zbx_clickhouse_data_t *d, char **error)
 {
+#define ZBX_CURLOPT_TIMEOUT	(SEC_PER_MIN * 10L)
 	CURLoption	opt;
 	CURLcode	err;
 	int		ret = FAIL;
@@ -349,7 +350,8 @@ static int	history_clickhouse_conn_init(zbx_clickhouse_conn_t *conn, zbx_clickho
 		CURLE_OK != (err = curl_easy_setopt(conn->handle, opt = CURLOPT_WRITEDATA, &conn->resp.page)) ||
 		CURLE_OK != (err = curl_easy_setopt(conn->handle, opt = CURLOPT_ERRORBUFFER, conn->resp.errbuf)) ||
 		CURLE_OK != (err = curl_easy_setopt(conn->handle, opt = CURLOPT_ACCEPT_ENCODING, "")) ||
-		CURLE_OK != (err = curl_easy_setopt(conn->handle, opt = CURLOPT_PRIVATE, conn)))
+		CURLE_OK != (err = curl_easy_setopt(conn->handle, opt = CURLOPT_PRIVATE, conn)) ||
+		CURLE_OK != (err = curl_easy_setopt(conn->handle, opt = CURLOPT_TIMEOUT, ZBX_CURLOPT_TIMEOUT)))
 	{
 		*error = zbx_dsprintf(NULL, "cannot set curl option %d: %s", (int)opt, curl_easy_strerror(err));
 		goto fail;
@@ -381,7 +383,7 @@ fail:
 		curl_easy_cleanup(conn->handle);
 		conn->handle = NULL;
 	}
-
+#undef	ZBX_CURLOPT_TIMEOUT
 	return ret;
 }
 

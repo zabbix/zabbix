@@ -756,7 +756,9 @@ static void	apm_request_decode_logs(zbx_apm_request_t request, zbx_apm_dataset_t
 				zbx_apm_row_t	row = apm_rowset_add(&ds->logs);
 				int		i = 0;
 
-				SETU(row, i++, unixnano_validate(lr.time_unix_nano()));	/* Timestamp, DateTime64(9) */
+				/* Timestamp, DateTime64(9) - use observed time if event time is not set */
+				SETU(row, i++, unixnano_validate(0 != lr.time_unix_nano() ? lr.time_unix_nano() :
+						lr.observed_time_unix_nano()));
 				SETS(row, i++, bytes_to_hex(lr.trace_id()));		/* TraceId */
 				SETS(row, i++, bytes_to_hex(lr.span_id()));		/* SpanId */
 				SETU(row, i++, lr.flags() & otlpl::LOG_RECORD_FLAGS_TRACE_FLAGS_MASK); /* TraceFlags */

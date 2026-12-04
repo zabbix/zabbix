@@ -1862,7 +1862,7 @@ abstract class testFormPreprocessing extends CWebTest {
 						['type' => 'Check for not supported value']
 					],
 					'inline_errors' => [
-						'name:preprocessing[1][params_0_not_supported]' => 'Preprocessing step with such Name and Parameters combination'.
+						'name:preprocessing[1][type]' => 'Preprocessing step with such Name and Parameters combination'.
 								' already exists.'
 					]
 				]

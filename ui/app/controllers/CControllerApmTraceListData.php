@@ -62,8 +62,8 @@ class CControllerApmTraceListData extends CControllerDataTable {
 			'service_name' => ['string'],
 			'span_name' => ['string'],
 			'scope_name' => ['string'],
-			'min_duration' => ['string', 'use' => [CTimeUnitValidator::class, ['min' => null, 'max' => null]]],
-			'max_duration' => ['string', 'use' => [CTimeUnitValidator::class, ['min' => null, 'max' => null]]],
+			'min_duration' => ['string', 'use' => [CTimeUnitValidator::class, ['with_ns' => true]]],
+			'max_duration' => ['string', 'use' => [CTimeUnitValidator::class, ['with_ns' => true]]],
 			'statuses' => ['array', 'field' => ['integer', 'in' => [APM_TRACE_STATUS_UNSET, APM_TRACE_STATUS_OK,
 				APM_TRACE_STATUS_ERROR
 			]]],
@@ -211,14 +211,6 @@ class CControllerApmTraceListData extends CControllerDataTable {
 			$trace_max_duration = max(array_column($traces, 'duration'));
 
 			foreach ($traces as &$trace) {
-				if (array_key_exists('has_root_span', $trace) && $trace['has_root_span'] == 0) {
-					$trace['service_name'] = '['._('No root span found').']';
-				}
-
-				if (!array_key_exists('span_name', $trace) || !$trace['span_name']) {
-					$trace['span_name'] = '['._('No root span found').']';
-				}
-
 				if (in_array('timestamp', $select_fields)) {
 					$today = strtotime('today');
 					$clock = floor($trace['timestamp'] / 1000000000);
