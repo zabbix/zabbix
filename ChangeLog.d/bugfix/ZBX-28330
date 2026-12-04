@@ -1,1 +1,0 @@
-.......P.. [ZBX-28330] added fallback to observed timestamp if event timestamp is 0 when exporting otel logs (wiper)
