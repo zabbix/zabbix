@@ -775,7 +775,7 @@ function convertUnitsRaw(array $options): array {
  *                         value exceeds PHP_INT_MAX.
  */
 function timeUnitToSeconds(string $time, bool $with_year = false): int|float|null {
-	$suffixes = $with_year ? ZBX_TIME_SUFFIXES_WITH_YEAR : ZBX_TIME_SUFFIXES;
+	$suffixes = ZBX_PREG_SUBSECOND_UNITS.'|['.($with_year ? ZBX_TIME_SUFFIXES_WITH_YEAR : ZBX_TIME_SUFFIXES).']';
 
 	if (!preg_match('/^'.ZBX_PREG_INT.'(?<suffix>('.$suffixes.'))?$/', $time, $matches)) {
 		return null;

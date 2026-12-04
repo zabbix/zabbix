@@ -936,6 +936,51 @@ class testFormNetworkDiscovery extends CWebTest {
 						]
 					]
 				]
+			],
+			// #36.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Name' => 'Unaccepted time suffix in Update interval',
+						'IP range' => '192.168.1-10.1-255',
+						'Update interval' => '1000ms'
+					],
+					'Checks' => [['default' => true]],
+					'inline_errors' => [
+						'Update interval' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #37.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Name' => 'Unaccepted time suffix in Update interval',
+						'IP range' => '192.168.1-10.1-255',
+						'Update interval' => '1000000us'
+					],
+					'Checks' => [['default' => true]],
+					'inline_errors' => [
+						'Update interval' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #38.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Name' => 'Unaccepted time suffix in Update interval',
+						'IP range' => '192.168.1-10.1-255',
+						'Update interval' => '1000000000ns'
+					],
+					'Checks' => [['default' => true]],
+					'inline_errors' => [
+						'Update interval' => 'A time unit is expected.'
+					]
+				]
 			]
 		];
 	}

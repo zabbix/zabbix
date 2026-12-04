@@ -2270,6 +2270,54 @@ class testFormItemPrototype extends CLegacyWebTest {
 					'dbCheck' => true,
 					'formCheck' => true
 				]
+			],
+			// #86 Time format fields with unsupported milliseconds suffix.
+			[
+				[
+					'expected' => TEST_BAD,
+					'name' => 'Item time format fields',
+					'key' => 'item-history-trends-test[{#KEY}]',
+					'history' => '3600000ms',
+					'trends' => '86400000ms',
+					'delay' => '1000ms',
+					'inline_errors' => [
+						'id:history' => 'A time unit is expected.',
+						'id:trends' => 'A time unit is expected.',
+						'Update interval' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #87  Time format fields with unsupported microseconds suffix.
+			[
+				[
+					'expected' => TEST_BAD,
+					'name' => 'Item time format fields',
+					'key' => 'item-history-trends-test[{#KEY}]',
+					'history' => '3600000000us',
+					'trends' => '86400000000us',
+					'delay' => '1000000us',
+					'inline_errors' => [
+						'id:history' => 'A time unit is expected.',
+						'id:trends' => 'A time unit is expected.',
+						'Update interval' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #88  Time format fields with unsupported nanoseconds suffix.
+			[
+				[
+					'expected' => TEST_BAD,
+					'name' => 'Item time format fields',
+					'key' => 'item-history-trends-test[{#KEY}]',
+					'history' => '3600000000000ns',
+					'trends' => '86400000000000ns',
+					'delay' => '1000000000ns',
+					'inline_errors' => [
+						'id:history' => 'A time unit is expected.',
+						'id:trends' => 'A time unit is expected.',
+						'Update interval' => 'A time unit is expected.'
+					]
+				]
 			]
 		];
 	}

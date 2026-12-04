@@ -1541,8 +1541,8 @@ define('SEC_PER_MONTH',			2592000);
 define('SEC_PER_YEAR',			31536000);
 
 // Time suffixes and multipliers.
-define('ZBX_TIME_SUFFIXES', 'ns|us|ms|s|m|h|d|w');
-define('ZBX_TIME_SUFFIXES_WITH_YEAR', 'ns|us|ms|s|m|h|d|w|M|y');
+define('ZBX_TIME_SUFFIXES', 'smhdw');
+define('ZBX_TIME_SUFFIXES_WITH_YEAR', 'smhdwMy');
 define('ZBX_TIME_SUFFIX_MULTIPLIERS', [
 	'ns' => SEC_PER_NANOSEC,
 	'us' => SEC_PER_MICROSEC,
@@ -1557,7 +1557,7 @@ define('ZBX_TIME_SUFFIX_MULTIPLIERS', [
 ]);
 
 // Size suffixes and multipliers.
-define('ZBX_SIZE_SUFFIXES', 'K|M|G|T');
+define('ZBX_SIZE_SUFFIXES', 'KMGT');
 define('ZBX_SIZE_SUFFIX_MULTIPLIERS', [
 	'K' => 1000,
 	'M' => 1000**2,
@@ -1584,6 +1584,7 @@ define('ZBX_PREG_DEF_FONT_STRING', '/^[0-9.:% ]+$/');
 define('ZBX_TLS_PSK_PATTERN', '/^(.{2}){1,}$/');
 define('ZBX_PREG_HOST_FORMAT', '([0-9a-zA-Z_. -]+)');
 define('ZBX_PREG_PSK_IDENTITY_FORMAT', '[^`\']*');
+define('ZBX_PREG_SUBSECOND_UNITS', 'ns|us|ms');
 
 define('TRIGGER_QUERY_PLACEHOLDER', '$');
 
