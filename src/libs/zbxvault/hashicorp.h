@@ -16,6 +16,7 @@
 #define ZABBIX_HASHICORP_H
 
 #include "zbxalgo.h"
+#include "zbxkvs.h"
 #include "zbxvault.h"
 
 int	zbx_vault_get_kvs_hashicorp(const char *vault_url, const char *prefix, const char *token, const char *approle,

@@ -18,7 +18,6 @@
 
 #include "zbxkvs.h"
 #include "zbxjson.h"
-#include "zbxstr.h"
 #include "zbxalgo.h"
 
 #define ZBX_VAULT_TIMEOUT	SEC_PER_MIN

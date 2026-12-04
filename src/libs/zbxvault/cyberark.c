@@ -19,7 +19,6 @@
 #endif
 
 #include "zbxjson.h"
-#include "zbxstr.h"
 #include "zbxalgo.h"
 
 #define ZBX_CYBERARK_SAFE_KEY	"Safe"
