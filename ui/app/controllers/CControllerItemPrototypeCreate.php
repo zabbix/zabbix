@@ -494,11 +494,15 @@ class CControllerItemPrototypeCreate extends CControllerItemPrototype {
 			],
 			'trapper_hosts' => [
 				['db items.trapper_hosts',
-					'use' => [CIPRangeParser::class, ['usermacros' => true, 'macros' => ['{HOST.HOST}', '{HOST.NAME}', '{HOST.CONN}', '{HOST.IP}', '{HOST.DNS}']]],
+					'use' => [CIPRangeParser::class, ['v6' => ZBX_HAVE_IPV6, 'usermacros' => true,
+						'macros' => ['{HOST.HOST}', '{HOST.NAME}', '{HOST.CONN}', '{HOST.IP}', '{HOST.DNS}']
+					]],
 					'when' => ['allow_traps', 'in' => [HTTPCHECK_ALLOW_TRAPS_ON]]
 				],
 				['db items.trapper_hosts',
-					'use' => [CIPRangeParser::class, ['usermacros' => true, 'macros' => ['{HOST.HOST}', '{HOST.NAME}', '{HOST.CONN}', '{HOST.IP}', '{HOST.DNS}']]],
+					'use' => [CIPRangeParser::class, ['v6' => ZBX_HAVE_IPV6, 'usermacros' => true,
+						'macros' => ['{HOST.HOST}', '{HOST.NAME}', '{HOST.CONN}', '{HOST.IP}', '{HOST.DNS}']
+					]],
 					'when' => ['type', 'in' => [ITEM_TYPE_TRAPPER]]
 				]
 			],
