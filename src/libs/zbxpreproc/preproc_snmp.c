@@ -119,7 +119,7 @@ static int	snmp_hex_to_utf8_dyn(char *value, char **out)
 {
 	int	ret = SUCCEED;
 	size_t	len;
-	char	*buf = NULL;
+	char	*buf;
 
 	if ('\0' == *value)
 		return FAIL;
@@ -134,7 +134,8 @@ static int	snmp_hex_to_utf8_dyn(char *value, char **out)
 		goto out;
 	}
 
-	*out = (char *)zbx_malloc(NULL, len);
+	len /= 2;
+	*out = (char *)zbx_malloc(NULL, len + 1);
 
 	if (FAIL == (ret = snmp_hex_to_utf8((unsigned char *)buf, (unsigned char *)*out, (int)len)))
 	{
