@@ -1,6 +1,7 @@
 Changes for 7.4.17rc1
 
 New features:
+A......PS. [ZBXNEXT-10665] updated maximum supported PostgreSQL version to 19 (mprihodko)
 A.......S. [ZBXNEXT-10905] updated maximum supported TimescaleDB version to 2.32 (mprihodko)
 A.......S. [ZBXNEXT-10866] updated maximum supported TimescaleDB version to 2.31 (mprihodko)
 .D......S. [ZBXNEXT-10621] added new runtime control option permissions_rebuild to rebuild user and host group permission cache (mprihodko)
@@ -1693,12 +1694,16 @@ A.F....... [ZBX-23227] fixed issue where using an empty array or string value fo
 Changes for 7.0.33rc1
 
 New features:
+A......PS. [ZBXNEXT-10665] updated maximum supported PostgreSQL version to 19 (mprihodko)
 A.......S. [ZBXNEXT-10905] updated maximum supported TimescaleDB version to 2.32 (mprihodko)
 A.......S. [ZBXNEXT-10866] updated maximum supported TimescaleDB version to 2.31 (mprihodko)
 .D......S. [ZBXNEXT-10621] added new runtime control option permissions_rebuild to rebuild user and host group permission cache (mprihodko)
 A......PS. [ZBXNEXT-10796] updated maximum supported MariaDB version to 13.0 (mprihodko)
 
 Bug fixes:
+.......PS. [ZBX-28119] added StartInternalPollers configuration parameter (mkorotkov)
+..F....... [ZBX-28220] fixed cloning of template/host, when a macro description or any form text contains question marks (gklavins)
+.........T [ZBX-27220] fixed status item in HPE ILO template (kflorowski)
 .......PS. [ZBX-27901] fixed Script Item dropping parameters when name/value is over maximum length (ademidovs)
 .......PS. [ZBX-28115] prevented Zabbix server and proxy processes from hanging during shutdown when the database is unreachable (arimdjonoks)
 .........T [ZBX-20306] fixed Extreme EXOS 'Operating system' item to reflect the active partition (kflorowski)
@@ -5998,6 +6003,7 @@ A.F....PS. [ZBXNEXT-7402,ZBXNEXT-7413] added support for CyberArk Vault (acikuns
 Changes for 6.0.50rc1
 
 New features:
+A......PS. [ZBXNEXT-10665] updated maximum supported PostgreSQL version to 19 (mprihodko)
 A.......S. [ZBXNEXT-10905] updated maximum supported TimescaleDB version to 2.32 (mprihodko)
 A.......S. [ZBXNEXT-10866] updated maximum supported TimescaleDB version to 2.31 (mprihodko)
 A......PS. [ZBXNEXT-10796] updated maximum supported MariaDB version to 13.0 (mprihodko)
