@@ -178,7 +178,7 @@ class testVaultMacros extends CIntegrationTest {
 		'query' =>					'database?version=%2$d',
 		'fragment' =>				'database#foo',
 		'encoded_slash_segment' =>	'foo%%2Fbar/../database',
-		'encoded_null_segment' =>	'foo%%00/../database',
+		'encoded_null_segment' =>	'foo%%00/../database'
 	];
 
 	/**
