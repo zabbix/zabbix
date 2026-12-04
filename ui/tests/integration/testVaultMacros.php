@@ -28,7 +28,9 @@ require_once dirname(__FILE__).'/../include/CIntegrationTest.php';
  *
  * Requires HashiCorp Vault with KV v2 engine mounted at "secret/" and PHPUNIT_HASHICORP_* constants defined in
  * bootstrap.php, see testHashicorpVault for details. Vault can be shared between parallel test runs, so names of
- * secrets contain PHPUNIT_PORT_PREFIX. ClickHouse itself is not needed, only its credentials are read.
+ * secrets contain PHPUNIT_PORT_PREFIX. If $TELEMETRY_PROVIDERS of the frontend configuration contains ClickHouse
+ * provider, its credentials are stored in Vault and testVaultMacros_telemetryQuery checks that server queries ClickHouse
+ * with them, otherwise fake credentials are stored and ClickHouse is not needed.
  *
  * @required-components server
  * @suite-components-reuse true
@@ -225,6 +227,14 @@ class testVaultMacros extends CIntegrationTest {
 	private static $versions = [];
 
 	/**
+	 * ClickHouse credentials written to Vault by prepareData().
+	 */
+	private static $clickhouse_credentials = [
+		'username' => self::CLICKHOUSE_USER,
+		'password' => self::CLICKHOUSE_PASSWORD
+	];
+
+	/**
 	 * Vault tests are disabled by default, see testHashicorpVault.
 	 */
 	protected function onBeforeTestSuite() {
@@ -281,7 +291,34 @@ class testVaultMacros extends CIntegrationTest {
 	 * @return string
 	 */
 	private static function getTelemetryProvider($vault_path) {
-		return 'clickhouse;url=http://127.0.0.1:8123,db=zabbix,vault_path="'.$vault_path.'"';
+		$provider = self::getClickHouseProvider();
+
+		if ($provider === null) {
+			$provider = ['url' => 'http://127.0.0.1:8123', 'db' => 'zabbix'];
+		}
+
+		return 'clickhouse;url='.$provider['url'].',db='.$provider['db'].',vault_path="'.$vault_path.'"';
+	}
+
+	/**
+	 * ClickHouse provider of the frontend configuration.
+	 *
+	 * @return array|null    NULL if ClickHouse provider is not configured
+	 */
+	private static function getClickHouseProvider() {
+		global $TELEMETRY_PROVIDERS;
+
+		if (!isset($TELEMETRY_PROVIDERS)) {
+			return null;
+		}
+
+		foreach ($TELEMETRY_PROVIDERS as $provider) {
+			if ($provider['provider'] === 'clickhouse') {
+				return $provider + ['db' => '', 'username' => '', 'password' => ''];
+			}
+		}
+
+		return null;
 	}
 
 	/**
@@ -419,10 +456,18 @@ class testVaultMacros extends CIntegrationTest {
 			'note' => self::DB_NOTE_VALUE
 		]);
 
-		self::$versions['clickhouse'] = self::writeVaultSecret(self::VAULT_DIR.'/clickhouse', [
-			'username' => self::CLICKHOUSE_USER,
-			'password' => self::CLICKHOUSE_PASSWORD
-		]);
+		$provider = self::getClickHouseProvider();
+
+		if ($provider !== null) {
+			self::$clickhouse_credentials = [
+				'username' => $provider['username'],
+				'password' => $provider['password']
+			];
+		}
+
+		self::$versions['clickhouse'] = self::writeVaultSecret(self::VAULT_DIR.'/clickhouse',
+				self::$clickhouse_credentials
+		);
 
 		$secrets = [];
 
@@ -619,10 +664,12 @@ class testVaultMacros extends CIntegrationTest {
 
 			$this->assertNotSame($DB['PASSWORD'], $values[$param], $message.': database password is exposed');
 			$this->assertNotSame($DB['USER'], $values[$param], $message.': database user is exposed');
-			$this->assertNotSame(self::CLICKHOUSE_PASSWORD, $values[$param],
+			$this->assertNotSame(self::$clickhouse_credentials['password'], $values[$param],
 					$message.': ClickHouse password is exposed'
 			);
-			$this->assertNotSame(self::CLICKHOUSE_USER, $values[$param], $message.': ClickHouse user is exposed');
+			$this->assertNotSame(self::$clickhouse_credentials['username'], $values[$param],
+					$message.': ClickHouse user is exposed'
+			);
 			$this->assertSame(self::NO_KVS_VALUE, $values[$param], $message);
 		}
 	}
@@ -709,5 +756,49 @@ class testVaultMacros extends CIntegrationTest {
 		);
 
 		$this->checkVaultMacroValues($itemid, $locations, $expected);
+	}
+
+	/**
+	 * Server reads ClickHouse credentials from TelemetryProvider vault_path and queries ClickHouse with them.
+	 */
+	public function testVaultMacros_telemetryQuery() {
+		if (self::getClickHouseProvider() === null) {
+			$this->markTestSkipped('ClickHouse provider is not set in $TELEMETRY_PROVIDERS of ui/conf/zabbix.conf.php.');
+		}
+
+		$this->restartComponents($this->withoutPrefixConfigurationProvider());
+
+		// Number of traces, metric point type is used only by metrics.
+		$query = [
+			'signal_type' => SIGNAL_TYPE_TRACES,
+			'metric_point_type' => 0,
+			'columns' => [],
+			'aggregated_columns' => [
+				['column' => '', 'function' => AGGREGATE_COUNT, 'parameters' => [], 'alias' => 'cnt']
+			],
+			'filter' => ['evaltype' => CONDITION_EVAL_TYPE_AND_OR, 'formula' => '', 'conditions' => []]
+		];
+
+		$result = $this->callTestItemUntilCallback([
+			'name' => 'Telemetry query',
+			'key' => 'vault.telemetry.query',
+			'type' => ITEM_TYPE_TELEMETRY_QUERY,
+			'value_type' => ITEM_VALUE_TYPE_TEXT,
+			'timeout' => '3s',
+			'query' => json_encode($query),
+			'time_shift' => '0',
+			'lookback_limit' => '120',
+			'granularity' => '120',
+			'delay' => '1'
+		], function ($result) {
+			return $result !== false && (isset($result['item']['result']) || isset($result['item']['error']));
+		});
+
+		$this->assertArrayNotHasKey('error', $result['item'], 'Telemetry query failed: '.
+				(isset($result['item']['error']) ? $result['item']['error'] : '')
+		);
+		$this->assertIsArray(json_decode($result['item']['result'], true),
+				'Telemetry query returned invalid JSON: '.$result['item']['result']
+		);
 	}
 }
