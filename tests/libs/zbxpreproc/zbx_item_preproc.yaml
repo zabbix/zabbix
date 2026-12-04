@@ -2955,6 +2955,18 @@ in:
 out:
   return: FAIL
 ---
+test case: SNMP get to value - Hex-STRING - to UTF8 (null string)
+in:
+  value:
+    value_type: ITEM_VALUE_TYPE_STR
+    time: 2017-10-29 03:15:00 +03:00
+    data: ''
+  step:
+    type: ZBX_PREPROC_SNMP_GET_VALUE
+    params: '1'
+out:
+  return: FAIL
+---
 test case: SNMP get to value - Hex-STRING - to UTF8
 in:
   value:
@@ -3022,6 +3034,46 @@ in:
 out:
   return: SUCCEED
   value: 'test ё?'
+---
+test case: SNMP get to value - Hex-STRING - to UTF8 - no spaces
+in:
+  value:
+    value_type: ITEM_VALUE_TYPE_STR
+    time: 2017-10-29 03:15:00 +03:00
+    data: |
+      7465737420D191
+  step:
+    type: ZBX_PREPROC_SNMP_GET_VALUE
+    params: '1'
+out:
+  return: SUCCEED
+  value: 'test ё'
+---
+test case: SNMP get to value - Hex-STRING - to UTF8 - front spaces
+in:
+  value:
+    value_type: ITEM_VALUE_TYPE_STR
+    time: 2017-10-29 03:15:00 +03:00
+    data: '     7465737420D191'
+  step:
+    type: ZBX_PREPROC_SNMP_GET_VALUE
+    params: '1'
+out:
+  return: SUCCEED
+  value: 'test ё'
+---
+test case: SNMP get to value - Hex-STRING - to UTF8 - trailing spaces
+in:
+  value:
+    value_type: ITEM_VALUE_TYPE_STR
+    time: 2017-10-29 03:15:00 +03:00
+    data: '7465737420D191      '
+  step:
+    type: ZBX_PREPROC_SNMP_GET_VALUE
+    params: '1'
+out:
+  return: SUCCEED
+  value: 'test ё'
 ---
 test case: SNMP get to value - Hex-STRING - to MAC
 in:
