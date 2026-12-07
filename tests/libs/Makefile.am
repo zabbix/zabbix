@@ -34,4 +34,6 @@ SUBDIRS = \
 	zbxodbc \
 	zbxhttp \
 	zbxip \
-	zbxproxybuffer
+	zbxproxybuffer \
+	zbxcurl \
+	zbxvault
