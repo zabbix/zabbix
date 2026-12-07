@@ -464,9 +464,8 @@ JAVASCRIPT;
 						'use' => [CRegexValidator::class],
 						'when' => ['type', 'in' => [ZBX_PREPROC_VALIDATE_REGEX]]
 					],
-					['db item_preproc.params', 'required', 'not_empty', 'allow_macro', 'use' => [
-							CRegexValidator::class, []
-						], 'when' => ['type', 'in' => [ZBX_PREPROC_VALIDATE_NOT_REGEX]]
+					['db item_preproc.params', 'required', 'not_empty', 'allow_macro',
+						'use' => [CRegexValidator::class], 'when' => ['type', 'in' => [ZBX_PREPROC_VALIDATE_NOT_REGEX]]
 					],
 					['db item_preproc.params', 'required', 'not_empty',
 						'when' => ['type', 'in' => [ZBX_PREPROC_ERROR_FIELD_JSON]]
@@ -474,9 +473,8 @@ JAVASCRIPT;
 					['db item_preproc.params', 'required', 'not_empty', 'when' => ['type', 'in' => [
 								ZBX_PREPROC_ERROR_FIELD_XML
 					]]],
-					['db item_preproc.params', 'required', 'not_empty', 'allow_macro', 'use' => [
-							CRegexValidator::class, []
-						], 'when' => ['type', 'in' => [ZBX_PREPROC_ERROR_FIELD_REGEX]]
+					['db item_preproc.params', 'required', 'not_empty', 'allow_macro',
+						'use' => [CRegexValidator::class], 'when' => ['type', 'in' => [ZBX_PREPROC_ERROR_FIELD_REGEX]]
 					],
 					['db item_preproc.params', 'required', 'not_empty',
 						'use' => [CTimeUnitValidator::class, ['min' => 1, 'max' => 25 * SEC_PER_YEAR, 'usermacros' => true, 'lldmacros' => $allow_lld_macro]],

@@ -34,7 +34,9 @@ class CControllerProxyUpdate extends CController {
 				'in' => [PROXY_OPERATING_MODE_ACTIVE, PROXY_OPERATING_MODE_PASSIVE]
 			],
 			'address' => ['db proxy.address', 'required', 'not_empty',
-				'use' => [CIPRangeParser::class, ['v6' => ZBX_HAVE_IPV6, 'ranges' => false, 'max_ipv4_cidr' => 0, 'usermacros' => true]],
+				'use' => [CIPRangeParser::class, ['v6' => ZBX_HAVE_IPV6, 'ranges' => false, 'max_ipv4_cidr' => 0,
+					'usermacros' => true
+				]],
 				'messages' => ['use' => _('Invalid address.')],
 				'when' => ['operating_mode', 'in' => [PROXY_OPERATING_MODE_PASSIVE]]
 			],
