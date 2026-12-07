@@ -68,7 +68,7 @@ zabbix_export:
           - Version: any
       vendor:
         name: Zabbix
-        version: 7.4-5
+        version: 7.4-4
       groups:
         - name: 'Templates/Operating systems'
       items:
@@ -994,7 +994,7 @@ zabbix_export:
                       var data = JSON.parse(value);
                       
                       result = data.filter(function(obj) {
-                      	return obj["{\#SNMPINDEX}"] === "{{#SNMPINDEX}.regsub("^([^\"]*?)\\*(?:\"|$)", "\1")}";
+                      	return obj["{\#SNMPINDEX}"] === "{#SNMPINDEX}";
                       })[0];
                       
                       return JSON.stringify(result);
@@ -1105,7 +1105,7 @@ zabbix_export:
                       var data = JSON.parse(value);
                       
                       result = data.filter(function(obj) {
-                      	return obj["{\#SNMPINDEX}"] === "{{#SNMPINDEX}.regsub("^([^\"]*?)\\*(?:\"|$)", "\1")}";
+                      	return obj["{\#SNMPINDEX}"] === "{#SNMPINDEX}";
                       })[0];
                       
                       return JSON.stringify(result);
