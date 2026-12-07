@@ -1,0 +1,151 @@
+---
+test case: 'HashiCorp: plain path'
+in:
+  vault: HashiCorp
+  path: 'secret/zabbix'
+  secrets: '{"data":{"data":{"key":"value"}}}'
+out:
+  return: SUCCEED
+  url: 'http://vault/v1/secret/data/zabbix'
+  secrets: 1
+---
+test case: 'HashiCorp: parent directory segment'
+in:
+  vault: HashiCorp
+  path: 'secret/foo/../zabbix'
+  secrets: '{"data":{"data":{"key":"value"}}}'
+out:
+  return: SUCCEED
+  url: 'http://vault/v1/secret/data/zabbix'
+  secrets: 1
+---
+test case: 'HashiCorp: path cannot escape mount point'
+in:
+  vault: HashiCorp
+  path: 'foo/../../secret/data/zabbix'
+  secrets: '{"data":{"data":{"key":"value"}}}'
+out:
+  return: SUCCEED
+  url: 'http://vault/v1/secret/data/data/zabbix'
+  secrets: 1
+---
+test case: 'HashiCorp: encoded path'
+in:
+  vault: HashiCorp
+  path: 'secret/%7Aabbix'
+  secrets: '{"data":{"data":{"key":"value"}}}'
+out:
+  return: SUCCEED
+  url: 'http://vault/v1/secret/data/zabbix'
+  secrets: 1
+---
+test case: 'HashiCorp: encoded slash and dot segments'
+in:
+  vault: HashiCorp
+  path: 'secret/foo%2F%2E%2E%2Fzabbix'
+  secrets: '{"data":{"data":{"key":"value"}}}'
+out:
+  return: SUCCEED
+  url: 'http://vault/v1/secret/data/zabbix'
+  secrets: 1
+---
+test case: 'HashiCorp: query is kept'
+in:
+  vault: HashiCorp
+  path: 'secret/./zabbix?version=1'
+  secrets: '{"data":{"data":{"key":"value"}}}'
+out:
+  return: SUCCEED
+  url: 'http://vault/v1/secret/data/zabbix?version=1'
+  secrets: 1
+---
+test case: 'HashiCorp: path cannot escape prefix'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data/'
+  path: '../../other/zabbix'
+  secrets: '{"data":{"data":{"key":"value"}}}'
+out:
+  return: SUCCEED
+  url: 'http://vault/v1/secret/data/other/zabbix'
+  secrets: 1
+---
+test case: 'HashiCorp: prefix without trailing slash'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data'
+  path: 'zabbix'
+  secrets: '{"data":{"data":{"key":"value"}}}'
+out:
+  return: SUCCEED
+  url: 'http://vault/v1/secret/data/zabbix'
+  secrets: 1
+---
+test case: 'HashiCorp: prefix without trailing slash, leading slash in path'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data'
+  path: '/zabbix'
+  secrets: '{"data":{"data":{"key":"value"}}}'
+out:
+  return: SUCCEED
+  url: 'http://vault/v1/secret/data/zabbix'
+  secrets: 1
+---
+test case: 'HashiCorp: prefix without trailing slash, encoded leading slash in path'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data'
+  path: '%2Fzabbix'
+  secrets: '{"data":{"data":{"key":"value"}}}'
+out:
+  return: SUCCEED
+  url: 'http://vault/v1/secret/data/zabbix'
+  secrets: 1
+---
+test case: 'HashiCorp: prefix without trailing slash, path cannot escape prefix'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data'
+  path: '/../zabbix'
+  secrets: '{"data":{"data":{"key":"value"}}}'
+out:
+  return: SUCCEED
+  url: 'http://vault/v1/secret/data/zabbix'
+  secrets: 1
+---
+test case: 'HashiCorp: prefix with trailing slash, leading slash in path'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data/'
+  path: '/zabbix'
+  secrets: '{"data":{"data":{"key":"value"}}}'
+out:
+  return: SUCCEED
+  url: 'http://vault/v1/secret/data/zabbix'
+  secrets: 1
+---
+test case: 'CyberArk: database account found by other query'
+in:
+  vault: CyberArk
+  db_path: 'AppID=zabbix&Query=Safe=passwordSafe;Object=zabbix_db'
+  db_secrets: '{"Content":"S3cr3t","UserName":"zabbix","Safe":"passwordSafe","Name":"zabbix_db"}'
+  path: 'AppID=zabbix&Query=UserName=zabbix'
+  secrets: '{"Content":"S3cr3t","UserName":"zabbix","Safe":"passwordSafe","Name":"zabbix_db"}'
+out:
+  return: FAIL
+  url: 'http://vault/AIMWebService/api/Accounts?AppID=zabbix&Query=UserName=zabbix'
+  secrets: 0
+---
+test case: 'CyberArk: other account'
+in:
+  vault: CyberArk
+  db_path: 'AppID=zabbix&Query=Safe=passwordSafe;Object=zabbix_db'
+  db_secrets: '{"Content":"S3cr3t","UserName":"zabbix","Safe":"passwordSafe","Name":"zabbix_db"}'
+  path: 'AppID=zabbix&Query=UserName=zabbix'
+  secrets: '{"Content":"macro","Safe":"passwordSafe","Name":"macros"}'
+out:
+  return: SUCCEED
+  url: 'http://vault/AIMWebService/api/Accounts?AppID=zabbix&Query=UserName=zabbix'
+  secrets: 3
+...
