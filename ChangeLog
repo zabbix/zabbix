@@ -798,6 +798,7 @@ A.......S. [ZBXNEXT-10866] updated maximum supported TimescaleDB version to 2.31
 A......PS. [ZBXNEXT-10796] updated maximum supported MariaDB version to 13.0 (mprihodko)
 
 Bug fixes:
+.......P.. [ZBX-28424] fixed proxy not resolving template user macros until restart after hosts linked to the template were moved away from the proxy and back (vso)
 .......PS. [ZBX-28376] fixed Zabbix server crash and hosts being monitored by wrong proxy after host was moved between proxy groups, switched to proxy and back or renamed (vso)
 ........S. [ZBX-28104] fixed unassigned hosts not being distributed equally between proxies (vso)
 .......P.. [ZBX-27656] fixed missed history when switching from hybrid to disk mode (vso)
