@@ -17,7 +17,6 @@
 #include "dbconfig.h"
 
 #include "zbxdb.h"
-#include "zbxjson.h"
 #include "zbxstr.h"
 #include "zbxexpr.h"
 #include "zbxregexp.h"
