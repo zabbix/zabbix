@@ -40,9 +40,119 @@
 #include "zbxresolver.h"
 #endif
 
+static int	proxyconfig_remove_unused_templates(zbx_dbconn_t *db)
+{
+	zbx_vector_uint64_t	hostids, templateids;
+	zbx_hashset_t		templates;
+	int			removed_num;
+	zbx_db_row_t		row;
+	zbx_db_result_t		result;
+
+	zabbix_log(LOG_LEVEL_DEBUG, "In %s()", __func__);
+
+	zbx_vector_uint64_create(&hostids);
+	zbx_vector_uint64_create(&templateids);
+	zbx_hashset_create(&templates, 100, ZBX_DEFAULT_UINT64_HASH_FUNC, ZBX_DEFAULT_UINT64_COMPARE_FUNC);
+
+	result = zbx_dbconn_select(db, "select hostid,status from hosts");
+
+	while (NULL != (row = zbx_db_fetch(result)))
+	{
+		zbx_uint64_t	hostid;
+		unsigned char	status;
+
+		ZBX_STR2UINT64(hostid, row[0]);
+		ZBX_STR2UCHAR(status, row[1]);
+
+		if (HOST_STATUS_TEMPLATE == status)
+			zbx_hashset_insert(&templates, &hostid, sizeof(hostid));
+		else
+			zbx_vector_uint64_append(&hostids, hostid);
+	}
+	zbx_db_free_result(result);
+
+	zbx_dc_get_unused_macro_templates(&templates, &hostids, &templateids);
+
+	if (0 != templateids.values_num)
+	{
+		char	*sql = NULL;
+		size_t	sql_alloc = 0, sql_offset = 0;
+
+		zbx_dbconn_begin(db);
+
+		zbx_strcpy_alloc(&sql, &sql_alloc, &sql_offset, "delete from hosts_templates where");
+		zbx_db_add_condition_alloc(&sql, &sql_alloc, &sql_offset, "hostid", templateids.values,
+				templateids.values_num);
+		if (ZBX_DB_OK > zbx_dbconn_execute(db, "%s", sql))
+			goto fail;
+
+		sql_offset = 0;
+		zbx_strcpy_alloc(&sql, &sql_alloc, &sql_offset, "delete from hostmacro where");
+		zbx_db_add_condition_alloc(&sql, &sql_alloc, &sql_offset, "hostid", templateids.values,
+				templateids.values_num);
+		if (ZBX_DB_OK > zbx_dbconn_execute(db, "%s", sql))
+			goto fail;
+
+		sql_offset = 0;
+		zbx_strcpy_alloc(&sql, &sql_alloc, &sql_offset, "delete from hosts where");
+		zbx_db_add_condition_alloc(&sql, &sql_alloc, &sql_offset, "hostid", templateids.values,
+				templateids.values_num);
+		if (ZBX_DB_OK > zbx_dbconn_execute(db, "%s", sql))
+			goto fail;
+fail:
+		zbx_dbconn_commit(db);
+
+		zbx_free(sql);
+	}
+
+	removed_num = templateids.values_num;
+
+	zbx_hashset_destroy(&templates);
+	zbx_vector_uint64_destroy(&templateids);
+	zbx_vector_uint64_destroy(&hostids);
+
+	zabbix_log(LOG_LEVEL_DEBUG, "End of %s() removed:%d", __func__, removed_num);
+
+	return removed_num;
+}
+
+static void	proxyconfig_dc_sync(zbx_dbconn_pool_t *dbpool, zbx_synced_new_config_t *synced,
+		zbx_thread_proxyconfig_args *args, double sec, double *last_template_cleanup_sec)
+{
+	zbx_vector_uint64_t	deleted_itemids;
+	zbx_dbconn_t		*db;
+
+	zbx_vector_uint64_create(&deleted_itemids);
+
+	db = zbx_dbconn_pool_acquire_connection(dbpool);
+
+	zbx_dc_sync_configuration(db, ZBX_DBSYNC_UPDATE, *synced, &deleted_itemids, args->config_vault,
+			args->config_proxyconfig_frequency);
+
+	*synced = ZBX_SYNCED_NEW_CONFIG_YES;
+
+	if (SEC_PER_HOUR < sec - *last_template_cleanup_sec)
+	{
+		if (0 != proxyconfig_remove_unused_templates(db))
+		{
+			/* consume delete changelog entries to allow new inserts later for same ids */
+			zbx_dc_sync_configuration(db, ZBX_DBSYNC_UPDATE, *synced, &deleted_itemids, args->config_vault,
+					args->config_proxyconfig_frequency);
+		}
+
+		*last_template_cleanup_sec = sec;
+	}
+
+	zbx_dbconn_pool_release_connection(dbpool, db);
+
+	zbx_dc_update_interfaces_availability();
+	zbx_hc_remove_items_by_ids(&deleted_itemids);
+	zbx_vector_uint64_destroy(&deleted_itemids);
+}
+
 static void	process_configuration_sync(zbx_dbconn_pool_t *dbpool, size_t *data_size,
 		zbx_synced_new_config_t *synced, const zbx_thread_info_t *thread_info,
-		zbx_thread_proxyconfig_args *args, int *vault_ret)
+		zbx_thread_proxyconfig_args *args, int *vault_ret, double sec, double *last_template_cleanup_sec)
 {
 	zbx_socket_t			sock;
 	struct	zbx_json_parse		jp, jp_kvs_paths = {0};
@@ -136,16 +246,7 @@ static void	process_configuration_sync(zbx_dbconn_pool_t *dbpool, size_t *data_s
 
 	if (SUCCEED == (ret = zbx_proxyconfig_process(dbpool, sock.peer, &jp, &status, &error)))
 	{
-		zbx_vector_uint64_t	deleted_itemids;
-
-		zbx_vector_uint64_create(&deleted_itemids);
-
-		zbx_dbconn_t	*db = zbx_dbconn_pool_acquire_connection(dbpool);
-		zbx_dc_sync_configuration(db, ZBX_DBSYNC_UPDATE, *synced, &deleted_itemids, args->config_vault,
-				args->config_proxyconfig_frequency);
-		zbx_dbconn_pool_release_connection(dbpool, db);
-
-		*synced = ZBX_SYNCED_NEW_CONFIG_YES;
+		proxyconfig_dc_sync(dbpool, synced, args, sec, last_template_cleanup_sec);
 
 		if (SUCCEED == zbx_json_brackets_by_name(&jp, ZBX_PROTO_TAG_MACRO_SECRETS, &jp_kvs_paths))
 		{
@@ -153,10 +254,6 @@ static void	process_configuration_sync(zbx_dbconn_pool_t *dbpool, size_t *data_s
 					args->config_ssl_ca_location, args->config_ssl_cert_location,
 					args->config_ssl_key_location, vault_ret);
 		}
-
-		zbx_dc_update_interfaces_availability();
-		zbx_hc_remove_items_by_ids(&deleted_itemids);
-		zbx_vector_uint64_destroy(&deleted_itemids);
 	}
 	else
 	{
@@ -186,80 +283,6 @@ out:
 		malloc_trim(ZBX_MALLOC_TRIM);
 #endif
 	zabbix_log(LOG_LEVEL_DEBUG, "End of %s()", __func__);
-}
-
-static void	proxyconfig_remove_unused_templates(zbx_dbconn_t *db)
-{
-	zbx_vector_uint64_t	hostids, templateids;
-	zbx_hashset_t		templates;
-	int			removed_num;
-	zbx_db_row_t		row;
-	zbx_db_result_t		result;
-
-	zabbix_log(LOG_LEVEL_DEBUG, "In %s()", __func__);
-
-	zbx_vector_uint64_create(&hostids);
-	zbx_vector_uint64_create(&templateids);
-	zbx_hashset_create(&templates, 100, ZBX_DEFAULT_UINT64_HASH_FUNC, ZBX_DEFAULT_UINT64_COMPARE_FUNC);
-
-	result = zbx_dbconn_select(db, "select hostid,status from hosts");
-
-	while (NULL != (row = zbx_db_fetch(result)))
-	{
-		zbx_uint64_t	hostid;
-		unsigned char	status;
-
-		ZBX_STR2UINT64(hostid, row[0]);
-		ZBX_STR2UCHAR(status, row[1]);
-
-		if (HOST_STATUS_TEMPLATE == status)
-			zbx_hashset_insert(&templates, &hostid, sizeof(hostid));
-		else
-			zbx_vector_uint64_append(&hostids, hostid);
-	}
-	zbx_db_free_result(result);
-
-	zbx_dc_get_unused_macro_templates(&templates, &hostids, &templateids);
-
-	if (0 != templateids.values_num)
-	{
-		char	*sql = NULL;
-		size_t	sql_alloc = 0, sql_offset = 0;
-
-		zbx_dbconn_begin(db);
-
-		zbx_strcpy_alloc(&sql, &sql_alloc, &sql_offset, "delete from hosts_templates where");
-		zbx_db_add_condition_alloc(&sql, &sql_alloc, &sql_offset, "hostid", templateids.values,
-				templateids.values_num);
-		if (ZBX_DB_OK > zbx_dbconn_execute(db, "%s", sql))
-			goto fail;
-
-		sql_offset = 0;
-		zbx_strcpy_alloc(&sql, &sql_alloc, &sql_offset, "delete from hostmacro where");
-		zbx_db_add_condition_alloc(&sql, &sql_alloc, &sql_offset, "hostid", templateids.values,
-				templateids.values_num);
-		if (ZBX_DB_OK > zbx_dbconn_execute(db, "%s", sql))
-			goto fail;
-
-		sql_offset = 0;
-		zbx_strcpy_alloc(&sql, &sql_alloc, &sql_offset, "delete from hosts where");
-		zbx_db_add_condition_alloc(&sql, &sql_alloc, &sql_offset, "hostid", templateids.values,
-				templateids.values_num);
-		if (ZBX_DB_OK > zbx_dbconn_execute(db, "%s", sql))
-			goto fail;
-fail:
-		zbx_dbconn_commit(db);
-
-		zbx_free(sql);
-	}
-
-	removed_num = templateids.values_num;
-
-	zbx_hashset_destroy(&templates);
-	zbx_vector_uint64_destroy(&templateids);
-	zbx_vector_uint64_destroy(&hostids);
-
-	zabbix_log(LOG_LEVEL_DEBUG, "End of %s() removed:%d", __func__, removed_num);
 }
 
 static void	proxyconfig_update_vault_macros(zbx_thread_proxyconfig_args *proxyconfig_args_in, int *vault_ret)
@@ -399,19 +422,10 @@ void	*zbx_proxyconfig_thread(void *args)
 		{
 			if (0 != config_cache_reload)
 			{
-				zbx_vector_uint64_t	deleted_itemids;
-
 				zbx_supervisor_update_activity("%s [loading configuration]", unit_args->name);
 
-				zbx_vector_uint64_create(&deleted_itemids);
-
-				db = zbx_dbconn_pool_acquire_connection(dbpool);
-				zbx_dc_sync_configuration(db, ZBX_DBSYNC_UPDATE, synced, &deleted_itemids,
-						proxyconfig_args_in->config_vault,
-						proxyconfig_args_in->config_proxyconfig_frequency);
-
-				synced = ZBX_SYNCED_NEW_CONFIG_YES;
-				zbx_dc_update_interfaces_availability();
+				proxyconfig_dc_sync(dbpool, &synced, proxyconfig_args_in, sec,
+						&last_template_cleanup_sec);
 
 				proxyconfig_update_vault_macros(proxyconfig_args_in, &vault_ret);
 
@@ -422,19 +436,9 @@ void	*zbx_proxyconfig_thread(void *args)
 						(zbx_uint32_t)strlen(proxyconfig_args_in->config_vault->token) + 1);
 				}
 
-				zbx_hc_remove_items_by_ids(&deleted_itemids);
-
 				zbx_rtc_notify_finished_sync(proxyconfig_args_in->config_timeout,
 					ZBX_RTC_CONFIG_SYNC_NOTIFY, get_process_type_string(process_type), &rtc);
 
-				if (SEC_PER_HOUR < sec - last_template_cleanup_sec)
-				{
-					proxyconfig_remove_unused_templates(db);
-					last_template_cleanup_sec = sec;
-				}
-				zbx_dbconn_pool_release_connection(dbpool, db);
-
-				zbx_vector_uint64_destroy(&deleted_itemids);
 				zbx_supervisor_update_activity("%s [synced config in " ZBX_FS_DBL " sec]",
 					unit_args->name, zbx_time() - sec);
 			}
@@ -447,7 +451,8 @@ void	*zbx_proxyconfig_thread(void *args)
 
 		zbx_supervisor_update_activity("%s [loading configuration]", unit_args->name);
 
-		process_configuration_sync(dbpool, &data_size, &synced, info, proxyconfig_args_in, &vault_ret);
+		process_configuration_sync(dbpool, &data_size, &synced, info, proxyconfig_args_in, &vault_ret, sec,
+				&last_template_cleanup_sec);
 		proxyconfig_update_vault_macros(proxyconfig_args_in, &vault_ret);
 
 		interval = zbx_time() - sec;
@@ -458,15 +463,6 @@ void	*zbx_proxyconfig_thread(void *args)
 		zbx_supervisor_update_activity("%s [synced config " ZBX_FS_SIZE_T " bytes in " ZBX_FS_DBL
 				" sec, idle %d sec]", unit_args->name, (zbx_fs_size_t)data_size, interval,
 				proxyconfig_args_in->config_proxyconfig_frequency);
-
-		if (SEC_PER_HOUR < sec - last_template_cleanup_sec)
-		{
-			db = zbx_dbconn_pool_acquire_connection(dbpool);
-			proxyconfig_remove_unused_templates(db);
-			zbx_dbconn_pool_release_connection(dbpool, db);
-
-			last_template_cleanup_sec = sec;
-		}
 
 		if (SUCCEED != vault_ret && NULL != proxyconfig_args_in->config_vault->token)
 		{

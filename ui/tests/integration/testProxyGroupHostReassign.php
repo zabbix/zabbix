@@ -66,7 +66,17 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 	const MAPPING_HOSTNAME_TMP = 'pg_reassign_mapping_tmp';
 	const FAILOVER_HOSTNAME = 'pg_reassign_failover';
 	const REENTER_HOSTNAME = 'pg_reassign_reenter';
+	const FAILBACK_HOSTNAME = 'pg_reassign_failback';
+	const FAILBACK_CYCLES = 2;
+	const OUTER_TEMPLATE_NAME = 'Reassign outer template';
 	const ITEM_KEY = 'agent.ping';
+	const TEMPLATE_NAME = 'Reassign template';
+	const TEMPLATE_MACRO = '{$PG_REASSIGN_VALUE}';
+	// not 1, so the value cannot be mistaken for an agent.ping value
+	const TEMPLATE_MACRO_VALUE = '42';
+	const TEMPLATE_ITEM_KEY = 'system.run[echo {$PG_REASSIGN_VALUE}]';
+	// template item key as resolved by the proxy, possible only if the host template and its macro reached it
+	const TEMPLATE_ITEM_KEY_RESOLVED = 'system.run[echo 42]';
 	const FAILOVER_DELAY = 10;
 	const USERNAME = 'pg_reassign_admin';
 	const PASSWORD = 'zabbix_pg_reassign';
@@ -75,6 +85,7 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 	private static $proxy_groupid2;
 	private static $proxyid1;
 	private static $proxyid2;
+	private static $templateid;
 	private static $hostid;
 	private static $itemid;
 	private static $direct_hostid;
@@ -84,6 +95,8 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 	private static $swap_hostid_a;
 	private static $swap_hostid_b;
 	private static $failover_hostid;
+	private static $failback_hostid;
+	private static $outer_templateid;
 	private static $reenter_hostid;
 	private static $usrgrpid;
 	private static $roleid;
@@ -120,6 +133,7 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 			],
 			self::COMPONENT_AGENT => [
 				'Hostname' => self::HOSTNAME,
+				'AllowKey' => 'system.run[*]',
 				// the host ends up on proxy 2, active checks are verified only there
 				'ServerActive' => '127.0.0.1:'.self::getConfigurationValue(self::COMPONENT_PROXY_HANODE1,
 						'ListenPort'),
@@ -175,25 +189,52 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 		$this->assertArrayHasKey('proxyids', $response['result']);
 		self::$proxyid2 = $response['result']['proxyids'][0];
 
+		// The item and the macro its key depends on come from a template, so the proxy can collect a valid
+		// value only if the host template link and the template macro are synced to it.
+		$response = $this->call('templategroup.get', [
+			'filter' => ['name' => 'Templates']
+		]);
+		$this->assertCount(1, $response['result'], 'Template group "Templates" not found');
+		$templategroupid = $response['result'][0]['groupid'];
+
+		$response = $this->call('template.create', [
+			'host' => self::TEMPLATE_NAME,
+			'groups' => [['groupid' => $templategroupid]],
+			'macros' => [
+				['macro' => self::TEMPLATE_MACRO, 'value' => self::TEMPLATE_MACRO_VALUE]
+			]
+		]);
+		$this->assertArrayHasKey('templateids', $response['result']);
+		self::$templateid = $response['result']['templateids'][0];
+
+		$response = $this->call('item.create', [
+			'name' => 'Template macro echo',
+			'key_' => self::TEMPLATE_ITEM_KEY,
+			'type' => ITEM_TYPE_ZABBIX_ACTIVE,
+			'value_type' => ITEM_VALUE_TYPE_UINT64,
+			'delay' => '1s',
+			'hostid' => self::$templateid
+		]);
+		$this->assertArrayHasKey('itemids', $response['result']);
+
 		$response = $this->call('host.create', [
 			'host' => self::HOSTNAME,
 			'groups' => [['groupid' => 4]],
+			'templates' => [['templateid' => self::$templateid]],
 			'monitored_by' => ZBX_MONITORED_BY_PROXY_GROUP,
 			'proxy_groupid' => self::$proxy_groupid1
 		]);
 		$this->assertArrayHasKey('hostids', $response['result']);
 		self::$hostid = $response['result']['hostids'][0];
 
-		$response = $this->call('item.create', [
-			'name' => 'Agent ping',
-			'key_' => self::ITEM_KEY,
-			'type' => ITEM_TYPE_ZABBIX_ACTIVE,
-			'value_type' => ITEM_VALUE_TYPE_UINT64,
-			'delay' => '1s',
-			'hostid' => self::$hostid
+		$response = $this->call('item.get', [
+			'output' => ['itemid'],
+			'hostids' => [self::$hostid],
+			'filter' => ['key_' => self::TEMPLATE_ITEM_KEY]
 		]);
-		$this->assertArrayHasKey('itemids', $response['result']);
-		self::$itemid = $response['result']['itemids'][0];
+		$this->assertCount(1, $response['result'], 'Template item is not inherited by host "'.self::HOSTNAME.
+				'": '.json_encode($response['result']));
+		self::$itemid = $response['result'][0]['itemid'];
 
 		// Admin that may not monitor through proxy group 2 in general, but has write access to the host.
 		// Item test of the host on proxy 2 is then allowed only if server resolves the host as assigned
@@ -258,7 +299,7 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 				self::SWAP_HOSTNAME_Y, self::EXCHANGE_HOSTNAME_W, self::EXCHANGE_HOSTNAME_X,
 				self::EXCHANGE_HOSTNAME_Y, self::PENDING_HOSTNAME_1, self::PENDING_HOSTNAME_2,
 				self::PENDING_HOSTNAME_TMP, self::PENDING_DIRECT_HOSTNAME, self::MAPPING_HOSTNAME_1,
-				self::MAPPING_HOSTNAME_2, self::MAPPING_HOSTNAME_TMP, self::FAILOVER_HOSTNAME,
+				self::MAPPING_HOSTNAME_2, self::MAPPING_HOSTNAME_TMP, self::FAILOVER_HOSTNAME, self::FAILBACK_HOSTNAME,
 				self::REENTER_HOSTNAME
 			]]
 		]);
@@ -274,7 +315,21 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 		self::$swap_hostid_a = null;
 		self::$swap_hostid_b = null;
 		self::$failover_hostid = null;
+		self::$failback_hostid = null;
 		self::$reenter_hostid = null;
+		self::$itemid = null;
+
+		$templateids = [];
+		foreach ([self::$outer_templateid, self::$templateid] as $templateid) {
+			if ($templateid !== null) {
+				$templateids[] = $templateid;
+			}
+		}
+		if (count($templateids) > 0) {
+			CAPIHelper::call('template.delete', $templateids);
+		}
+		self::$outer_templateid = null;
+		self::$templateid = null;
 
 		if (self::$userid !== null) {
 			CAPIHelper::call('user.delete', [self::$userid]);
@@ -366,6 +421,10 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 	public function testProxyGroupHostReassign_activeChecksCollected() {
 		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_PROXY_HANODE1);
 
+		$this->waitForProxyActiveCheck(self::COMPONENT_PROXY_HANODE1, self::HOSTNAME, true,
+				'Proxy "'.self::PROXY2_NAME.'" does not serve the template item with the template macro resolved',
+				self::TEMPLATE_ITEM_KEY_RESOLVED);
+
 		$time_from = time();
 
 		$response = $this->callUntilDataIsPresent('history.get', [
@@ -375,8 +434,14 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 		], 60, 1);
 
 		$this->assertGreaterThan(0, count($response['result']),
-				'Expected "'.self::ITEM_KEY.'" values collected by proxy "'.self::PROXY2_NAME.'" to be accepted'.
-				' by server');
+				'Expected "'.self::TEMPLATE_ITEM_KEY.'" values collected by proxy "'.self::PROXY2_NAME.
+				'" to be accepted by server');
+
+		// the value is the template macro value only if the macro got resolved in the key the agent executed
+		foreach ($response['result'] as $value) {
+			$this->assertSame(self::TEMPLATE_MACRO_VALUE, $value['value'], 'Template macro "'.self::TEMPLATE_MACRO.
+					'" is not resolved in "'.self::TEMPLATE_ITEM_KEY.'" collected by proxy "'.self::PROXY2_NAME.'"');
+		}
 	}
 
 	/**
@@ -435,7 +500,7 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_PROXY_HANODE1);
 
 		$this->waitForProxyActiveCheck(self::COMPONENT_PROXY_HANODE1, self::HOSTNAME, false,
-				'Deleted host is still monitored by proxy "'.self::PROXY2_NAME.'"');
+				'Deleted host is still monitored by proxy "'.self::PROXY2_NAME.'"', self::TEMPLATE_ITEM_KEY_RESOLVED);
 		$this->waitForRedirect(self::COMPONENT_SERVER, self::HOSTNAME, null, 'Server still redirects the deleted host');
 	}
 
@@ -846,11 +911,7 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 	 */
 	public function testProxyGroupHostReassign_renameHostRedirect() {
 		// 1) put proxy 2 to group 1, so a proxy that does not monitor the host holds its host_proxy row
-		$response = $this->call('proxy.update', [
-			'proxyid' => self::$proxyid2,
-			'proxy_groupid' => self::$proxy_groupid1
-		]);
-		$this->assertArrayHasKey('proxyids', $response['result']);
+		$this->moveProxy2ToGroup1();
 
 		$response = $this->call('host.create', [
 			'host' => self::REDIRECT_HOSTNAME,
@@ -1016,11 +1077,7 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 		$components = [self::COMPONENT_SERVER, self::COMPONENT_PROXY, self::COMPONENT_PROXY_HANODE1];
 
 		// both proxies in group 1, one host on each
-		$response = $this->call('proxy.update', [
-			'proxyid' => self::$proxyid2,
-			'proxy_groupid' => self::$proxy_groupid1
-		]);
-		$this->assertArrayHasKey('proxyids', $response['result']);
+		$this->moveProxy2ToGroup1();
 
 		$hostids = [
 			'a' => $this->createGroup1Host(self::MAPPING_HOSTNAME_1),
@@ -1170,11 +1227,7 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 		$components = [self::COMPONENT_SERVER, self::COMPONENT_PROXY, self::COMPONENT_PROXY_HANODE1];
 
 		// both proxies in group 1, one host on each
-		$response = $this->call('proxy.update', [
-			'proxyid' => self::$proxyid2,
-			'proxy_groupid' => self::$proxy_groupid1
-		]);
-		$this->assertArrayHasKey('proxyids', $response['result']);
+		$this->moveProxy2ToGroup1();
 
 		$hostids = [
 			'a' => $this->createGroup1Host(self::PENDING_HOSTNAME_1),
@@ -1335,11 +1388,7 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 	 */
 	public function testProxyGroupHostReassign_failoverRedirect() {
 		// 1) both proxies in group 1, the host is assigned to one of them
-		$response = $this->call('proxy.update', [
-			'proxyid' => self::$proxyid2,
-			'proxy_groupid' => self::$proxy_groupid1
-		]);
-		$this->assertArrayHasKey('proxyids', $response['result']);
+		$this->moveProxy2ToGroup1();
 
 		$response = $this->call('host.create', [
 			'host' => self::FAILOVER_HOSTNAME,
@@ -1379,13 +1428,99 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 				'Proxy that does not monitor the host does not redirect it to the owner proxy');
 
 		// 2) - 5) fail the host over to the other proxy, 6) and back to the owner
-		$this->failOverHost($owner, $other);
-		$this->failOverHost($other, $owner);
+		$this->failOverHost($owner, $other, self::$failover_hostid, self::FAILOVER_HOSTNAME);
+		$this->failOverHost($other, $owner, self::$failover_hostid, self::FAILOVER_HOSTNAME);
 
 		// restore the proxy groups
 		$response = $this->call('host.delete', [self::$failover_hostid]);
 		$this->assertArrayHasKey('hostids', $response['result']);
 		self::$failover_hostid = null;
+
+		$response = $this->call('proxy.update', [
+			'proxyid' => self::$proxyid2,
+			'proxy_groupid' => self::$proxy_groupid2
+		]);
+		$this->assertArrayHasKey('proxyids', $response['result']);
+
+		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
+		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_PROXY);
+		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_PROXY_HANODE1);
+	}
+
+	/**
+	 * Proxy must keep resolving user macros inherited from nested templates after its hosts fail over to the other
+	 * proxy of the group and come back:
+	 *   1) host of group 1 is linked to a template that links the template defining the macro and the item, the
+	 *      host is assigned to proxy P;
+	 *   2) P is stopped, the host fails over to proxy Q; P is started and syncs the removal of the host together
+	 *      with the templates and the template macro, which no other host of P uses;
+	 *   3) Q is stopped, the host fails back over to P; P syncs the host, the templates and the template macro
+	 *      again, without being restarted in between;
+	 *   4) P must serve the active check with the template macro resolved;
+	 *   5) repeat, as the failure was observed only on some of the failbacks.
+	 *
+	 * @depends testProxyGroupHostReassign_reassignAfterGroupRecovery
+	 */
+	public function testProxyGroupHostReassign_failbackTemplateMacros() {
+		// 1) both proxies in group 1, the host is linked to the macro template through the outer template
+		$this->moveProxy2ToGroup1();
+
+		$response = $this->call('templategroup.get', [
+			'filter' => ['name' => 'Templates']
+		]);
+		$this->assertCount(1, $response['result'], 'Template group "Templates" not found');
+
+		$response = $this->call('template.create', [
+			'host' => self::OUTER_TEMPLATE_NAME,
+			'groups' => [['groupid' => $response['result'][0]['groupid']]],
+			'templates' => [['templateid' => self::$templateid]]
+		]);
+		$this->assertArrayHasKey('templateids', $response['result']);
+		self::$outer_templateid = $response['result']['templateids'][0];
+
+		$response = $this->call('host.create', [
+			'host' => self::FAILBACK_HOSTNAME,
+			'groups' => [['groupid' => 4]],
+			'templates' => [['templateid' => self::$outer_templateid]],
+			'monitored_by' => ZBX_MONITORED_BY_PROXY_GROUP,
+			'proxy_groupid' => self::$proxy_groupid1
+		]);
+		$this->assertArrayHasKey('hostids', $response['result']);
+		self::$failback_hostid = $response['result']['hostids'][0];
+
+		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
+
+		$row = $this->waitForHostProxyRow(self::$failback_hostid, function ($row) {
+			return ($row !== false) ? true : 'Host is expected to be assigned to a proxy of group 1';
+		});
+
+		$owner = $this->getProxyComponent($row['proxyid']);
+		$other = ($owner === self::COMPONENT_PROXY) ? self::COMPONENT_PROXY_HANODE1 : self::COMPONENT_PROXY;
+
+		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
+		$this->reloadConfigurationCacheAndWaitForLogLine($owner);
+		$this->reloadConfigurationCacheAndWaitForLogLine($other);
+
+		$this->waitForProxyActiveCheck($owner, self::FAILBACK_HOSTNAME, true, 'Proxy "'.$owner.
+				'" does not serve the template item with the template macro resolved',
+				self::TEMPLATE_ITEM_KEY_RESOLVED);
+
+		// 2) - 5) fail the host over to the other proxy and back to the owner
+		for ($cycle = 1; $cycle <= self::FAILBACK_CYCLES; $cycle++) {
+			$this->failOverHost($owner, $other, self::$failback_hostid, self::FAILBACK_HOSTNAME,
+					self::TEMPLATE_ITEM_KEY_RESOLVED);
+			$this->failOverHost($other, $owner, self::$failback_hostid, self::FAILBACK_HOSTNAME,
+					self::TEMPLATE_ITEM_KEY_RESOLVED);
+		}
+
+		// restore the proxy groups
+		$response = $this->call('host.delete', [self::$failback_hostid]);
+		$this->assertArrayHasKey('hostids', $response['result']);
+		self::$failback_hostid = null;
+
+		$response = $this->call('template.delete', [self::$outer_templateid]);
+		$this->assertArrayHasKey('templateids', $response['result']);
+		self::$outer_templateid = null;
 
 		$response = $this->call('proxy.update', [
 			'proxyid' => self::$proxyid2,
@@ -1415,11 +1550,7 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 	 */
 	public function testProxyGroupHostReassign_reenterGroupRedirect() {
 		// 1) both proxies in group 1, the host is assigned to one of them
-		$response = $this->call('proxy.update', [
-			'proxyid' => self::$proxyid2,
-			'proxy_groupid' => self::$proxy_groupid1
-		]);
-		$this->assertArrayHasKey('proxyids', $response['result']);
+		$this->moveProxy2ToGroup1();
 
 		$response = $this->call('host.create', [
 			'host' => self::REENTER_HOSTNAME,
@@ -1514,17 +1645,20 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 	}
 
 	/**
-	 * Stop the proxy monitoring the failover host until the host fails over to the other proxy of the group, then
-	 * start it again and check that the host is monitored by the other proxy and redirected to it.
+	 * Stop the proxy monitoring the host until the host fails over to the other proxy of the group, then start it
+	 * again and check that the host is monitored by the other proxy and redirected to it.
 	 *
-	 * @param string $from  proxy component monitoring the host
-	 * @param string $to    proxy component the host must fail over to
+	 * @param string $from      proxy component monitoring the host
+	 * @param string $to        proxy component the host must fail over to
+	 * @param string $hostid    host to fail over
+	 * @param string $hostname  name of the host
+	 * @param string $key       item key of the host as served by the proxy, with macros resolved
 	 */
-	private function failOverHost($from, $to) {
+	private function failOverHost($from, $to, $hostid, $hostname, $key = self::ITEM_KEY) {
 		// stop the proxy, server configuration cache is not synced, so it keeps the host in the proxy list of $from
 		self::stopComponent($from);
 
-		$this->waitForAssignedProxy(self::$failover_hostid, $this->getProxyId($to));
+		$this->waitForAssignedProxy($hostid, $this->getProxyId($to));
 
 		// the stopped proxy gets the host_proxy row pointing to $to, while the host is still in its hosts table
 		$this->startComponent($from);
@@ -1535,14 +1669,37 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 		$this->reloadConfigurationCacheAndWaitForLogLine($from);
 		$this->reloadConfigurationCacheAndWaitForLogLine($to);
 
-		$this->waitForProxyActiveCheck($to, self::FAILOVER_HOSTNAME, true,
-				'Host is not monitored by the proxy it failed over to');
-		$this->waitForProxyActiveCheck($from, self::FAILOVER_HOSTNAME, false,
-				'Host is still monitored by the proxy it failed over from');
-		$this->waitForRedirect(self::COMPONENT_SERVER, self::FAILOVER_HOSTNAME, self::getProxyAddress($to),
+		$this->waitForProxyActiveCheck($to, $hostname, true,
+				'Host is not monitored by the proxy "'.$to.'" it failed over to', $key);
+		$this->waitForProxyActiveCheck($from, $hostname, false,
+				'Host is still monitored by the proxy "'.$from.'" it failed over from', $key);
+		$this->waitForRedirect(self::COMPONENT_SERVER, $hostname, self::getProxyAddress($to),
 				'Server does not redirect the host to the proxy it failed over to');
-		$this->waitForRedirect($from, self::FAILOVER_HOSTNAME, self::getProxyAddress($to),
+		$this->waitForRedirect($from, $hostname, self::getProxyAddress($to),
 				'Proxy the host failed over from does not redirect it to the proxy it failed over to');
+	}
+
+	/**
+	 * Move proxy 2 from group 2 to group 1 and wait until proxy group manager knows about it.
+	 *
+	 * Proxy group manager gets hosts added to a group right after the server configuration sync and assigns them
+	 * within a second, while it picks up proxy relocations only on its periodic update. Hosts created right after
+	 * moving the proxy could be assigned without it, all to the other proxy of the group.
+	 *
+	 * Proxy 2 is the only proxy of group 2, so group 2 is online only while proxy group manager has proxy 2 in it,
+	 * and goes offline in the same update that moves proxy 2 to group 1.
+	 */
+	private function moveProxy2ToGroup1() {
+		$this->waitForProxyGroupState(self::$proxy_groupid2, ZBX_PROXYGROUP_STATE_ONLINE);
+
+		$response = $this->call('proxy.update', [
+			'proxyid' => self::$proxyid2,
+			'proxy_groupid' => self::$proxy_groupid1
+		]);
+		$this->assertArrayHasKey('proxyids', $response['result']);
+
+		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
+		$this->waitForProxyGroupState(self::$proxy_groupid2, ZBX_PROXYGROUP_STATE_OFFLINE);
 	}
 
 	/**
@@ -1567,11 +1724,7 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 		$components = [self::COMPONENT_SERVER, self::COMPONENT_PROXY, self::COMPONENT_PROXY_HANODE1];
 
 		// both proxies in group 1, so each proxy holds the host_proxy rows of hosts monitored by the other one
-		$response = $this->call('proxy.update', [
-			'proxyid' => self::$proxyid2,
-			'proxy_groupid' => self::$proxy_groupid1
-		]);
-		$this->assertArrayHasKey('proxyids', $response['result']);
+		$this->moveProxy2ToGroup1();
 
 		// host B is created first, so it gets lower ids and tends to be processed before host A
 		$hostids = [];
@@ -1795,15 +1948,24 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 		self::stopComponent(self::COMPONENT_PROXY_HANODE1);
 
 		$this->waitForProxyOffline(self::$proxyid2);
+		$this->waitForProxyGroupState(self::$proxy_groupid2, ZBX_PROXYGROUP_STATE_OFFLINE);
+	}
 
+	/**
+	 * Wait until the proxy group state, as flushed to the database by proxy group manager, is the expected one.
+	 *
+	 * @param string $proxy_groupid
+	 * @param int    $state          ZBX_PROXYGROUP_STATE_* constant
+	 */
+	private function waitForProxyGroupState($proxy_groupid, $state) {
 		$this->callUntilDataIsPresent('proxygroup.get', [
-			'output' => ['proxy_groupid', 'state'],
-			'proxy_groupids' => [self::$proxy_groupid2]
-		], 60, 1, function ($response) {
-			return ($response['result'][0]['state'] == ZBX_PROXYGROUP_STATE_OFFLINE)
+			'output' => ['proxy_groupid', 'name', 'state'],
+			'proxy_groupids' => [$proxy_groupid]
+		], 60, 1, function ($response) use ($state) {
+			return ($response['result'][0]['state'] == $state)
 				? true
-				: 'Proxy group "'.self::PROXY_GROUP2_NAME.'" is not offline yet, state: '.
-					$response['result'][0]['state'];
+				: 'Proxy group "'.$response['result'][0]['name'].'" is expected to be in state '.$state.
+					', got: '.$response['result'][0]['state'];
 		});
 	}
 
@@ -1860,22 +2022,23 @@ class testProxyGroupHostReassign extends CIntegrationTest {
 	 * @param string $hostname   host to request active checks for
 	 * @param bool   $expected   true to wait for the item to be served, false to wait for it to disappear
 	 * @param string $message    failure message
+	 * @param string $key        item key as served by the proxy, with macros resolved
 	 */
-	private function waitForProxyActiveCheck($component, $hostname, $expected, $message) {
+	private function waitForProxyActiveCheck($component, $hostname, $expected, $message, $key = self::ITEM_KEY) {
 		$keys = [];
 
 		for ($i = 0; $i < 15; $i++) {
 			$checks = $this->getClient($component)->getActiveChecks($hostname);
 			$keys = is_array($checks) ? array_column($checks, 'key') : [];
 
-			if (in_array(self::ITEM_KEY, $keys) === $expected) {
+			if (in_array($key, $keys) === $expected) {
 				break;
 			}
 
 			sleep(1);
 		}
 
-		$this->assertSame($expected, in_array(self::ITEM_KEY, $keys), $message.', active checks: '.
+		$this->assertSame($expected, in_array($key, $keys), $message.', active checks: '.
 				json_encode($keys));
 	}
 
