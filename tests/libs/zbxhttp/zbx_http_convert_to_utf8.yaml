@@ -1,0 +1,222 @@
+---
+test case: ISO-8859-1 body is converted
+in:
+  content_type: 'text/plain; charset=ISO-8859-1'
+  body:
+    - 'car\xE9'
+out:
+  body:
+    - 'caré'
+---
+test case: ISO-8859-1 empty body is converted to empty body
+in:
+  content_type: 'text/plain; charset=ISO-8859-1'
+  body: []
+out:
+  body: []
+---
+test case: ISO-8859-1 NUL byte is converted to empty body
+in:
+  content_type: 'text/plain; charset=ISO-8859-1'
+  body:
+    - '\x00'
+out:
+  body: []
+---
+test case: UTF-16LE BOM only, charset detected from BOM
+in:
+  content_type: 'text/plain'
+  body:
+    - '\xFF\xFE'
+out:
+  body: []
+---
+test case: UTF-16BE BOM only
+in:
+  content_type: 'text/plain; charset=UTF-16BE'
+  body:
+    - '\xFE\xFF'
+out:
+  body: []
+---
+test case: UTF-16LE NUL character is converted to empty body
+in:
+  content_type: 'text/plain; charset=UTF-16LE'
+  body:
+    - '\x00\x00'
+out:
+  body: []
+---
+test case: UTF-16LE body with BOM is converted
+in:
+  content_type: 'text/plain'
+  body:
+    - '\xFF\xFEo\x00k\x00'
+out:
+  body:
+    - 'ok'
+---
+test case: UTF-16BE body with BOM is converted
+in:
+  content_type: 'text/plain'
+  body:
+    - '\xFE\xFF\x00o\x00k'
+out:
+  body:
+    - 'ok'
+---
+test case: UTF-8 body is not converted
+in:
+  content_type: 'text/plain; charset=UTF-8'
+  body:
+    - 'ok'
+out:
+  body:
+    - 'ok'
+---
+test case: empty body without Content-Type is not converted
+in:
+  body: []
+out:
+  body: []
+---
+test case: invalid UTF-8 sequence is replaced
+in:
+  content_type: 'text/plain; charset=UTF-8'
+  body:
+    - 'a\xFFb'
+out:
+  body:
+    - 'a?b'
+---
+test case: unknown charset leaves body unconverted
+in:
+  content_type: 'text/plain; charset=NO-SUCH-CHARSET'
+  body:
+    - 'ok'
+out:
+  body:
+    - 'ok'
+---
+test case: quoted charset in Content-Type
+in:
+  content_type: 'text/plain; charset="ISO-8859-1"'
+  body:
+    - 'car\xE9'
+out:
+  body:
+    - 'caré'
+---
+test case: lowercase charset in Content-Type
+in:
+  content_type: 'text/plain; charset=iso-8859-1'
+  body:
+    - 'car\xE9'
+out:
+  body:
+    - 'caré'
+---
+test case: charset followed by other Content-Type parameter
+in:
+  content_type: 'text/plain; charset=ISO-8859-1; format=flowed'
+  body:
+    - 'car\xE9'
+out:
+  body:
+    - 'caré'
+---
+test case: charset from HTML meta tag
+in:
+  content_type: 'text/html'
+  body:
+    - '<meta charset="ISO-8859-1">car\xE9'
+out:
+  body:
+    - '<meta charset="ISO-8859-1">caré'
+---
+test case: non-UTF-8 body without charset is converted from WINDOWS-1252
+in:
+  content_type: 'text/plain'
+  body:
+    - 'car\xE9 \x80'
+out:
+  body:
+    - 'caré €'
+---
+test case: WINDOWS-1251 body is converted
+in:
+  content_type: 'text/plain; charset=WINDOWS-1251'
+  body:
+    - '\xCF\xF0\xE8'
+out:
+  body:
+    - 'При'
+---
+test case: converted body is longer than allocated buffer
+in:
+  content_type: 'text/plain; charset=ISO-8859-1'
+  body:
+    - '\xE9\xE9\xE9\xE9\xE9\xE9\xE9\xE9'
+out:
+  body:
+    - 'éééééééé'
+---
+test case: ISO-8859-1 NUL byte in the middle truncates body
+in:
+  content_type: 'text/plain; charset=ISO-8859-1'
+  body:
+    - 'a\x00b'
+out:
+  body:
+    - 'a'
+---
+test case: UTF-16 with BOM is converted
+in:
+  content_type: 'text/plain; charset=UTF-16'
+  body:
+    - '\xFF\xFEo\x00k\x00'
+out:
+  body:
+    - 'ok'
+---
+test case: UTF-16LE truncated character is dropped
+in:
+  content_type: 'text/plain; charset=UTF-16LE'
+  body:
+    - 'o\x00k'
+out:
+  body:
+    - 'o'
+---
+test case: UTF-16LE invalid sequence stops conversion
+in:
+  content_type: 'text/plain; charset=UTF-16LE'
+  body:
+    - '\x00\xD8o\x00'
+out:
+  body: []
+---
+test case: UTF-8 BOM only is not converted
+in:
+  content_type: 'text/plain'
+  body:
+    - '\xEF\xBB\xBF'
+out:
+  body:
+    - '\xEF\xBB\xBF'
+---
+test case: UTF-16LE empty body
+in:
+  content_type: 'text/plain; charset=UTF-16LE'
+  body: []
+out:
+  body: []
+---
+test case: UTF-8 body without Content-Type is not converted
+in:
+  body:
+    - 'ok'
+out:
+  body:
+    - 'ok'
+...

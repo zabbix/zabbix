@@ -1516,12 +1516,14 @@ static void	DCsync_hosts(zbx_dbsync_t *sync, zbx_uint64_t revision, zbx_vector_u
 	signed char			ipmi_authtype;
 	unsigned char			ipmi_privilege, monitored_by;
 	zbx_vector_dc_host_ptr_t	proxy_hosts;
+	zbx_vector_dc_host_proxy_ptr_t	host_proxy_reindex;
 
 	zabbix_log(LOG_LEVEL_DEBUG, "In %s()", __func__);
 
 	zbx_dcsync_sync_start(sync, dbconfig_used_size());
 
 	zbx_vector_dc_host_ptr_create(&proxy_hosts);
+	zbx_vector_dc_host_proxy_ptr_create(&host_proxy_reindex);
 
 	now = time(NULL);
 
@@ -1568,7 +1570,8 @@ static void	DCsync_hosts(zbx_dbsync_t *sync, zbx_uint64_t revision, zbx_vector_u
 				}
 
 				/* update host proxy index if host was renamed */
-				dc_update_host_proxy(host->host, row[2]);
+				if (NULL == config->proxy_hostname)
+					dc_rename_host_proxy(host->host, row[2], &host_proxy_reindex);
 			}
 
 			host_h_local.host = row[2];
@@ -1723,6 +1726,8 @@ static void	DCsync_hosts(zbx_dbsync_t *sync, zbx_uint64_t revision, zbx_vector_u
 		dc_host_set_proxy_group(host, proxy_groupid, pg_host_reloc);
 	}
 
+	dc_reindex_host_proxies(&host_proxy_reindex);
+
 	for (i = 0; i < proxy_hosts.values_num; i++)
 		dc_host_register_proxy(proxy_hosts.values[i], proxy_hosts.values[i]->proxyid, revision);
 
@@ -1781,6 +1786,7 @@ static void	DCsync_hosts(zbx_dbsync_t *sync, zbx_uint64_t revision, zbx_vector_u
 		zbx_vector_dc_httptest_ptr_destroy(&host->httptests);
 	}
 
+	zbx_vector_dc_host_proxy_ptr_destroy(&host_proxy_reindex);
 	zbx_vector_dc_host_ptr_destroy(&proxy_hosts);
 
 	zbx_dcsync_sync_end(sync, dbconfig_used_size());
@@ -17302,12 +17308,13 @@ int	zbx_dc_httptest_next(time_t now, zbx_uint64_t *httptestid, time_t *nextcheck
 
 /******************************************************************************
  *                                                                            *
- * Purpose: queue httptest to be processed according to the delay             *
+ * Purpose: queue httptest to be processed according to supplied delay and    *
+ *          store that delay as its current delay                             *
  *                                                                            *
- * Parameter: now        - [IN] the current timestamp                         *
- *            httptestid - [IN] the id of httptest to be queued               *
- *            delay      - [IN] the number of seconds between httptest        *
- *                              processing                                    *
+ * Parameters: now        - [IN] current timestamp                            *
+ *             httptestid - [IN] ID of httptest to be queued                  *
+ *             delay      - [IN] number of seconds between httptest           *
+ *                               processing                                   *
  *                                                                            *
  ******************************************************************************/
 void	zbx_dc_httptest_queue(time_t now, zbx_uint64_t httptestid, int delay)
@@ -17319,6 +17326,30 @@ void	zbx_dc_httptest_queue(time_t now, zbx_uint64_t httptestid, int delay)
 	if (NULL != (httptest = (zbx_dc_httptest_t *)zbx_hashset_search(&config->httptests, &httptestid)))
 	{
 		httptest->delay = delay;
+		httptest->nextcheck = dc_calculate_nextcheck(httptest->httptestid, httptest->delay, now);
+		dc_httptest_queue(httptest);
+	}
+
+	UNLOCK_CACHE;
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose: queue httptest that could not be processed according to its       *
+ *          current delay                                                     *
+ *                                                                            *
+ * Parameters: now        - [IN] current timestamp                            *
+ *             httptestid - [IN] ID of httptest to be queued                  *
+ *                                                                            *
+ ******************************************************************************/
+void	zbx_dc_httptest_requeue(time_t now, zbx_uint64_t httptestid)
+{
+	zbx_dc_httptest_t	*httptest;
+
+	WRLOCK_CACHE;
+
+	if (NULL != (httptest = (zbx_dc_httptest_t *)zbx_hashset_search(&config->httptests, &httptestid)))
+	{
 		httptest->nextcheck = dc_calculate_nextcheck(httptest->httptestid, httptest->delay, now);
 		dc_httptest_queue(httptest);
 	}
