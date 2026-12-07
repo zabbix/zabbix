@@ -47,9 +47,9 @@
             'dev_requirement' => false,
         ),
         'symfony/yaml' => array(
-            'pretty_version' => 'v5.1.3',
-            'version' => '5.1.3.0',
-            'reference' => 'ea342353a3ef4f453809acc4ebc55382231d4d23',
+            'pretty_version' => 'v5.4.56',
+            'version' => '5.4.56.0',
+            'reference' => '8ff81e554b0d78653a146b35e344e0a022d7e838',
             'type' => 'library',
             'install_path' => __DIR__ . '/../symfony/yaml',
             'aliases' => array(),

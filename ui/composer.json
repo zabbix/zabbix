@@ -5,7 +5,7 @@
 	"license": "GPL-2.0-or-later",
 	"require": {
 		"php": ">=7.2.5 <8.4",
-		"symfony/yaml": "v5.1.3",
+		"symfony/yaml": "5.4.56",
 		"onelogin/php-saml": "4.3.2"
 	}
 }
