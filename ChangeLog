@@ -13,6 +13,7 @@ A......PS. [ZBXNEXT-10796] updated maximum supported MariaDB version to 13.0 (mp
 A.......S. [ZBXNEXT-10786] updated maximum supported TimescaleDB version to 2.30 (mprihodko)
 
 Bug fixes:
+.......P.. [ZBX-28424] fixed proxy not resolving template user macros until restart after hosts linked to the template were moved away from the proxy and back (vso)
 .......PS. [ZBX-28119] added StartInternalPollers configuration parameter (mkorotkov)
 ....I..... [ZBX-27178] fixed build in separate directory (arimdjonoks, MVekslers)
 A.F....... [ZBX-28384] fixed regression of extended time suffix support (dfofanovs)
@@ -2403,6 +2404,7 @@ A.......S. [ZBXNEXT-10866] updated maximum supported TimescaleDB version to 2.31
 A......PS. [ZBXNEXT-10796] updated maximum supported MariaDB version to 13.0 (mprihodko)
 
 Bug fixes:
+.......P.. [ZBX-28424] fixed proxy not resolving template user macros until restart after hosts linked to the template were moved away from the proxy and back (vso)
 .......PS. [ZBX-28119] added StartInternalPollers configuration parameter (mkorotkov)
 ..F....... [ZBX-28220] fixed cloning of template/host, when a macro description or any form text contains question marks (gklavins)
 .........T [ZBX-27220] fixed status item in HPE ILO template (kflorowski)
