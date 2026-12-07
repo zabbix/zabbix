@@ -74,6 +74,8 @@ require_once dirname(__FILE__).'/testHousekeepingConfSync.php';
 require_once dirname(__FILE__).'/testScheduledReports.php';
 require_once dirname(__FILE__).'/testInternalJavaItem.php';
 require_once dirname(__FILE__).'/testReportTest.php';
+/* require_once dirname(__FILE__).'/testVaultMacros.php'; should be enabled when Vault is available on Jenkins */
+/* require_once dirname(__FILE__).'/testVaultMacrosProxy.php'; should be enabled when Vault is available on Jenkins */
 
 use PHPUnit\Framework\TestSuite;
 
@@ -144,6 +146,8 @@ class IntegrationTests {
 		$suite->addTestSuite('testTelnetChecks');
 		$suite->addTestSuite('testHousekeepingConfSync');
 		$suite->addTestSuite('testScheduledReports');
+		/* $suite->addTestSuite('testVaultMacros'); should be enabled when Vault is available on Jenkins */
+		/* $suite->addTestSuite('testVaultMacrosProxy'); should be enabled when Vault is available on Jenkins */
 		return $suite;
 	}
 }

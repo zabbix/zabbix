@@ -1,0 +1,529 @@
+---
+test case: 'HashiCorp: plain path'
+in:
+  vault: HashiCorp
+  path: 'secret/zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'HashiCorp: empty'
+in:
+  vault: HashiCorp
+  path: ''
+out:
+  path: ''
+---
+test case: 'HashiCorp: root'
+in:
+  vault: HashiCorp
+  path: '/'
+out:
+  path: ''
+---
+test case: 'HashiCorp: current directory segment'
+in:
+  vault: HashiCorp
+  path: 'secret/./zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'HashiCorp: leading parent directory segment'
+in:
+  vault: HashiCorp
+  path: '../zabbix'
+out:
+  path: 'zabbix'
+---
+test case: 'HashiCorp: parent directory segment'
+in:
+  vault: HashiCorp
+  path: 'secret/x/../zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'HashiCorp: parent directory segments above root'
+in:
+  vault: HashiCorp
+  path: '../../secret/zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'HashiCorp: parent directory segment changes mount'
+in:
+  vault: HashiCorp
+  path: 'secret/../other/zabbix'
+out:
+  path: 'other/zabbix'
+---
+test case: 'HashiCorp: trailing parent directory segment'
+in:
+  vault: HashiCorp
+  path: 'secret/zabbix/..'
+out:
+  path: 'secret'
+---
+test case: 'HashiCorp: dots that are not dot segments'
+in:
+  vault: HashiCorp
+  path: 'secret/.../a..b/.c'
+out:
+  path: 'secret/.../a..b/.c'
+---
+test case: 'HashiCorp: leading slash'
+in:
+  vault: HashiCorp
+  path: '/secret/zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'HashiCorp: repeated slashes'
+in:
+  vault: HashiCorp
+  path: 'secret///zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'HashiCorp: repeated leading slashes'
+in:
+  vault: HashiCorp
+  path: '//secret/zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'HashiCorp: trailing slash'
+in:
+  vault: HashiCorp
+  path: 'secret/zabbix/'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'HashiCorp: repeated trailing slashes'
+in:
+  vault: HashiCorp
+  path: 'secret/zabbix//'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'HashiCorp: encoded character'
+in:
+  vault: HashiCorp
+  path: 'secret/%7aabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'HashiCorp: encoded unreserved characters'
+in:
+  vault: HashiCorp
+  path: 'secret/%41%2d%5F%2E%7e'
+out:
+  path: 'secret/A-_.~'
+---
+test case: 'HashiCorp: encoded slash'
+in:
+  vault: HashiCorp
+  path: 'secret%2Fzabbix%2fdb'
+out:
+  path: 'secret/zabbix/db'
+---
+test case: 'HashiCorp: encoded current directory segment'
+in:
+  vault: HashiCorp
+  path: 'secret/%2e/zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'HashiCorp: encoded parent directory segment'
+in:
+  vault: HashiCorp
+  path: 'secret/x/%2E%2e/zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'HashiCorp: segment with encoded slash is removed by parent directory segment as a whole'
+in:
+  vault: HashiCorp
+  path: 'secret/foo%2Fbar/../zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'HashiCorp: encoded parent directory segment removes only part of segment with encoded slash'
+in:
+  vault: HashiCorp
+  path: 'secret/foo%2Fbar/%2E%2E/zabbix'
+out:
+  path: 'secret/foo/zabbix'
+---
+test case: 'HashiCorp: double encoded parent directory segment is decoded once'
+in:
+  vault: HashiCorp
+  path: 'secret/x/%252e%252E/zabbix'
+out:
+  path: 'secret/x/%252e%252E/zabbix'
+---
+test case: 'HashiCorp: triple encoded parent directory segment is decoded once'
+in:
+  vault: HashiCorp
+  path: 'secret/x/%25252e%25252e/zabbix'
+out:
+  path: 'secret/x/%25252e%25252e/zabbix'
+---
+test case: 'HashiCorp: double encoded character is decoded once'
+in:
+  vault: HashiCorp
+  path: 'secret/%257aabbix'
+out:
+  path: 'secret/%257aabbix'
+---
+test case: 'HashiCorp: encoded percent sign'
+in:
+  vault: HashiCorp
+  path: 'secret/%25'
+out:
+  path: 'secret/%25'
+---
+test case: 'HashiCorp: double encoded percent sign'
+in:
+  vault: HashiCorp
+  path: 'secret/%2525'
+out:
+  path: 'secret/%2525'
+---
+test case: 'HashiCorp: invalid percent-encoding'
+in:
+  vault: HashiCorp
+  path: 'secret/%zz'
+out:
+  path: 'secret/%25zz'
+---
+test case: 'HashiCorp: incomplete percent-encoding'
+in:
+  vault: HashiCorp
+  path: 'secret/zabbix%'
+out:
+  path: 'secret/zabbix%25'
+---
+test case: 'HashiCorp: incomplete percent-encoding with one digit'
+in:
+  vault: HashiCorp
+  path: 'secret/zabbix%4'
+out:
+  path: 'secret/zabbix%254'
+---
+test case: 'HashiCorp: encoded null character truncates path'
+in:
+  vault: HashiCorp
+  path: 'secret/zabbix%00x'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'HashiCorp: encoded question mark is part of path'
+in:
+  vault: HashiCorp
+  path: 'secret/x%3F/../zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'HashiCorp: encoded question mark is encoded back'
+in:
+  vault: HashiCorp
+  path: 'secret/zabbix%3fx'
+out:
+  path: 'secret/zabbix%3Fx'
+---
+test case: 'HashiCorp: encoded number sign is encoded back'
+in:
+  vault: HashiCorp
+  path: 'secret/zabbix%23x'
+out:
+  path: 'secret/zabbix%23x'
+---
+test case: 'HashiCorp: encoded dot and question mark is a regular segment'
+in:
+  vault: HashiCorp
+  path: 'secret/zabbix/x/.%3F/../..'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'HashiCorp: fragment is kept'
+in:
+  vault: HashiCorp
+  path: 'secret/zabbix#fragment'
+out:
+  path: 'secret/zabbix#fragment'
+---
+test case: 'HashiCorp: fragment with query is kept'
+in:
+  vault: HashiCorp
+  path: 'secret/zabbix#a?b=c'
+out:
+  path: 'secret/zabbix#a?b=c'
+---
+test case: 'HashiCorp: query is kept'
+in:
+  vault: HashiCorp
+  path: 'secret/zabbix?version=1'
+out:
+  path: 'secret/zabbix?version=1'
+---
+test case: 'HashiCorp: empty query is kept'
+in:
+  vault: HashiCorp
+  path: 'secret/zabbix?'
+out:
+  path: 'secret/zabbix?'
+---
+test case: 'HashiCorp: dot segments in query are kept'
+in:
+  vault: HashiCorp
+  path: 'secret/./x?a=../b'
+out:
+  path: 'secret/x?a=../b'
+---
+test case: 'HashiCorp: path normalization with query'
+in:
+  vault: HashiCorp
+  path: '//secret/./x/../zabbix/?a=1'
+out:
+  path: 'secret/zabbix?a=1'
+---
+test case: 'HashiCorp: literal dot segments are removed before decoding'
+in:
+  vault: HashiCorp
+  path: 'secret/%2e%2e/../zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'HashiCorp: literal parent directory segment removes encoded parent directory segment'
+in:
+  vault: HashiCorp
+  path: 'secret/zabbix/%2e%2e/..'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'HashiCorp: encoded current directory segment followed by literal parent directory segment'
+in:
+  vault: HashiCorp
+  path: 'secret/zabbix/x/%2e/..'
+out:
+  path: 'secret/zabbix/x'
+---
+test case: 'HashiCorp: encoded slashes form parent directory segment after decoding'
+in:
+  vault: HashiCorp
+  path: 'secret/x%2F..%2Fzabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'HashiCorp: encoded slashes and dots form parent directory segment after decoding'
+in:
+  vault: HashiCorp
+  path: 'secret/x%2F%2E%2E%2Fzabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'HashiCorp: literal parent directory segment removes empty segment before decoding'
+in:
+  vault: HashiCorp
+  path: 'secret/zabbix/x//..'
+out:
+  path: 'secret/zabbix/x'
+---
+test case: 'HashiCorp: repeated slashes are merged before removing decoded dot segments'
+in:
+  vault: HashiCorp
+  path: 'secret/zabbix/x/%2F%2e%2e'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'HashiCorp: space is encoded'
+in:
+  vault: HashiCorp
+  path: 'secret/my secret'
+out:
+  path: 'secret/my%20secret'
+---
+test case: 'HashiCorp: encoded space'
+in:
+  vault: HashiCorp
+  path: 'secret/my%20secret'
+out:
+  path: 'secret/my%20secret'
+---
+test case: 'HashiCorp: reserved characters are encoded'
+in:
+  vault: HashiCorp
+  path: 'secret/a@b+c=d,e;f!g$h&i''j(k)l*m:n'
+out:
+  path: 'secret/a%40b%2Bc%3Dd%2Ce%3Bf%21g%24h%26i%27j%28k%29l%2Am%3An'
+---
+test case: 'HashiCorp: encoded hex digits are uppercase'
+in:
+  vault: HashiCorp
+  path: 'secret/%c3%a9'
+out:
+  path: 'secret/%C3%A9'
+---
+test case: 'HashiCorp: UTF-8 characters are encoded'
+in:
+  vault: HashiCorp
+  path: 'secret/é'
+out:
+  path: 'secret/%C3%A9'
+---
+test case: 'CyberArk: query is not normalized'
+in:
+  vault: CyberArk
+  path: 'AppID=zabbix&Query=Safe=db;Object=zabbix_db'
+out:
+  path: 'AppID=zabbix&Query=Safe=db;Object=zabbix_db'
+---
+test case: 'HashiCorp: leading slash before query is removed'
+in:
+  vault: HashiCorp
+  path: '/secret/zabbix/?version=1'
+out:
+  path: 'secret/zabbix?version=1'
+---
+test case: 'CyberArk: special characters are kept as is'
+in:
+  vault: CyberArk
+  path: 'AppID=a%20b&Query=Safe=../x;Object=y/./z//#?'
+out:
+  path: 'AppID=a%20b&Query=Safe=../x;Object=y/./z//#?'
+---
+test case: 'HashiCorp: prefix with trailing slash, leading slash is removed'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data/'
+  path: '/zabbix'
+out:
+  path: 'zabbix'
+---
+test case: 'HashiCorp: prefix with trailing slash, repeated leading slashes are removed'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data/'
+  path: '//zabbix'
+out:
+  path: 'zabbix'
+---
+test case: 'HashiCorp: prefix without trailing slash, leading slash is removed'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data'
+  path: '/zabbix'
+out:
+  path: 'zabbix'
+---
+test case: 'HashiCorp: prefix without trailing slash, repeated leading slashes are removed'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data'
+  path: '//zabbix/'
+out:
+  path: 'zabbix'
+---
+test case: 'HashiCorp: prefix without trailing slash, parent directory segment cannot go above prefix'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data'
+  path: '/../zabbix'
+out:
+  path: 'zabbix'
+---
+test case: 'HashiCorp: prefix without trailing slash, path without leading slash'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data'
+  path: 'zabbix'
+out:
+  path: 'zabbix'
+---
+test case: 'HashiCorp: VaultDBPath is normalized'
+in:
+  vault: HashiCorp
+  db_path: 'secret/./x/..//zabbix/'
+out:
+  db_path: 'secret/zabbix'
+---
+test case: 'HashiCorp: VaultDBPath with prefix is normalized'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data'
+  db_path: '//zabbix'
+out:
+  db_path: 'zabbix'
+---
+test case: 'HashiCorp: VaultDBPath is empty'
+in:
+  vault: HashiCorp
+  db_path: ''
+out:
+  init: FAIL
+---
+test case: 'HashiCorp: VaultDBPath is empty after normalization'
+in:
+  vault: HashiCorp
+  db_path: '/./'
+out:
+  init: FAIL
+---
+test case: 'HashiCorp: VaultDBPath contains only query'
+in:
+  vault: HashiCorp
+  db_path: '?version=1'
+out:
+  init: FAIL
+---
+test case: 'HashiCorp: VaultDBPath without separator'
+in:
+  vault: HashiCorp
+  db_path: 'zabbix'
+out:
+  init: FAIL
+---
+test case: 'HashiCorp: VaultDBPath without separator after normalization'
+in:
+  vault: HashiCorp
+  db_path: 'secret/../zabbix'
+out:
+  init: FAIL
+---
+test case: 'HashiCorp: VaultDBPath separator only in query'
+in:
+  vault: HashiCorp
+  db_path: 'zabbix?x=a/b'
+out:
+  init: FAIL
+---
+test case: 'HashiCorp: VaultDBPath without separator is valid with prefix'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data/'
+  db_path: 'zabbix'
+out:
+  db_path: 'zabbix'
+---
+test case: 'HashiCorp: VaultDBPath is empty with prefix'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data/'
+  db_path: '..'
+out:
+  init: FAIL
+---
+test case: 'HashiCorp: VaultDBPath with prefix without trailing slash is empty'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data'
+  db_path: '/'
+out:
+  init: FAIL
+---
+test case: 'CyberArk: VaultDBPath is not validated'
+in:
+  vault: CyberArk
+  db_path: 'AppID=zabbix&Query=Safe=db;Object=zabbix'
+out:
+  db_path: 'AppID=zabbix&Query=Safe=db;Object=zabbix'
+...
