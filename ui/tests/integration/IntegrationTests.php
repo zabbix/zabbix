@@ -15,6 +15,7 @@
 
 require_once dirname(__FILE__).'/testInitialConfSync.php';
 require_once dirname(__FILE__).'/testProxyConfSync.php';
+require_once dirname(__FILE__).'/testProxyTemplateMacroCleanup.php';
 require_once dirname(__FILE__).'/testTimescaleDb.php';
 require_once dirname(__FILE__).'/testDataCollection.php';
 require_once dirname(__FILE__).'/testBinaryValueTypeDataCollection.php';
@@ -115,6 +116,7 @@ class IntegrationTests {
 		$suite->addTestSuite('testActiveAvailability');
 		$suite->addTestSuite('testActiveCheckHeartbeat');
 		$suite->addTestSuite('testProxyConfSync');
+		$suite->addTestSuite('testProxyTemplateMacroCleanup');
 		$suite->addTestSuite('testInitialConfSync');
 		$suite->addTestSuite('testEventsCauseAndSymptoms');
 		$suite->addTestSuite('testHistoryPush');

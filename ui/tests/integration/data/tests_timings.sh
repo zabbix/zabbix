@@ -39,6 +39,7 @@ declare -A BASELINE_TIMES=(
   [testDiagnosticDataTask]=38
   [testSnmpTrapsInHa]=37
   [testInitialConfSync]=34
+  [testProxyTemplateMacroCleanup]=30
   [testExpressionTriggerMacros]=32
   [testConfigVariables]=31
   [testFunctionChangeCount]=26
