@@ -30,4 +30,6 @@ SUBDIRS = \
 	zbxeval \
 	zbxfile \
 	zbxodbc \
-	zbxhttp
+	zbxhttp \
+	zbxcurl \
+	zbxvault
