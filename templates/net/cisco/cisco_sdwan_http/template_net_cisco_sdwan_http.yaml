@@ -1,6 +1,6 @@
 zabbix_export:
   version: '6.0'
-  date: '2024-01-22T15:35:35Z'
+  date: '2026-12-07T08:58:36Z'
   groups:
     - uuid: a571c0d144b14fd4a87a9d9b2aa9fcd6
       name: Templates/Applications
@@ -1861,7 +1861,7 @@ zabbix_export:
                       	output = {};
                       
                       Object.keys(input).sort().forEach(function (key) {
-                      	var re = new RegExp("^{#FSKEY}[-_]");
+                      	var re = new RegExp("^{{#FSKEY}.regsub("^([^\"]*?)\\*(?:\"|$)", "\1")}[-_]");
                       	if (key.match(re)) {
                       		output[key.replace(re, '')] = input[key];
                       	}
