@@ -1,0 +1,197 @@
+---
+test case: 'same account'
+in:
+  db: '{"Content":"S3cr3t","UserName":"zabbix","Address":"db.example.com","Safe":"passwordSafe","Name":"zabbix_server_database","Folder":"Root"}'
+  secrets: '{"Content":"S3cr3t","UserName":"zabbix","Address":"db.example.com","Safe":"passwordSafe","Name":"zabbix_server_database","Folder":"Root"}'
+out:
+  return: SUCCEED
+---
+test case: 'same Safe and Name, other properties differ'
+in:
+  db: '{"Content":"S3cr3t","UserName":"zabbix","Address":"db.example.com","Safe":"passwordSafe","Name":"zabbix_server_database","Folder":"Root"}'
+  secrets: '{"Content":"other","UserName":"other","Safe":"passwordSafe","Name":"zabbix_server_database"}'
+out:
+  return: SUCCEED
+---
+test case: 'Safe and Name case-insensitive'
+in:
+  db: '{"Content":"S3cr3t","UserName":"zabbix","Address":"db.example.com","Safe":"passwordSafe","Name":"zabbix_server_database","Folder":"Root"}'
+  secrets: '{"Content":"S3cr3t","Safe":"PASSWORDSAFE","Name":"Zabbix_Server_Database"}'
+out:
+  return: SUCCEED
+---
+test case: 'different Name'
+in:
+  db: '{"Content":"S3cr3t","UserName":"zabbix","Address":"db.example.com","Safe":"passwordSafe","Name":"zabbix_server_database","Folder":"Root"}'
+  secrets: '{"Content":"S3cr3t","Safe":"passwordSafe","Name":"other_database"}'
+out:
+  return: FAIL
+---
+test case: 'different Safe'
+in:
+  db: '{"Content":"S3cr3t","UserName":"zabbix","Address":"db.example.com","Safe":"passwordSafe","Name":"zabbix_server_database","Folder":"Root"}'
+  secrets: '{"Content":"S3cr3t","Safe":"otherSafe","Name":"zabbix_server_database"}'
+out:
+  return: FAIL
+---
+test case: 'Name with suffix'
+in:
+  db: '{"Content":"S3cr3t","UserName":"zabbix","Address":"db.example.com","Safe":"passwordSafe","Name":"zabbix_server_database","Folder":"Root"}'
+  secrets: '{"Content":"S3cr3t","Safe":"passwordSafe","Name":"zabbix_server_database2"}'
+out:
+  return: FAIL
+---
+test case: 'secrets without Safe'
+in:
+  db: '{"Content":"S3cr3t","UserName":"zabbix","Address":"db.example.com","Safe":"passwordSafe","Name":"zabbix_server_database","Folder":"Root"}'
+  secrets: '{"Content":"S3cr3t","Name":"zabbix_server_database"}'
+out:
+  return: FAIL
+---
+test case: 'secrets without Name'
+in:
+  db: '{"Content":"S3cr3t","UserName":"zabbix","Address":"db.example.com","Safe":"passwordSafe","Name":"zabbix_server_database","Folder":"Root"}'
+  secrets: '{"Content":"S3cr3t","Safe":"passwordSafe"}'
+out:
+  return: FAIL
+---
+test case: 'database account without Safe and Name'
+in:
+  db: '{"Content":"S3cr3t","UserName":"zabbix"}'
+  secrets: '{"Content":"S3cr3t","UserName":"zabbix","Address":"db.example.com","Safe":"passwordSafe","Name":"zabbix_server_database","Folder":"Root"}'
+out:
+  return: FAIL
+---
+test case: 'database account without Name'
+in:
+  db: '{"Content":"S3cr3t","UserName":"zabbix","Safe":"passwordSafe"}'
+  secrets: '{"Content":"S3cr3t","UserName":"zabbix","Address":"db.example.com","Safe":"passwordSafe","Name":"zabbix_server_database","Folder":"Root"}'
+out:
+  return: FAIL
+---
+test case: 'same path, no Safe and Name'
+in:
+  db_path: 'AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_server_database'
+  path: 'AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_server_database'
+  db: '{"Content":"S3cr3t","UserName":"zabbix"}'
+  secrets: '{"Content":"S3cr3t","UserName":"zabbix"}'
+out:
+  return: SUCCEED
+---
+test case: 'path case-insensitive, no Safe and Name'
+in:
+  db_path: 'AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_server_database'
+  path: 'APPID=ZABBIX_SERVER&QUERY=SAFE=PASSWORDSAFE;OBJECT=ZABBIX_SERVER_DATABASE'
+  db: '{"Content":"S3cr3t","UserName":"zabbix"}'
+  secrets: '{"Content":"S3cr3t","UserName":"zabbix"}'
+out:
+  return: SUCCEED
+---
+test case: 'same path, secrets without Safe and Name'
+in:
+  db_path: 'AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_server_database'
+  path: 'AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_server_database'
+  db: '{"Content":"S3cr3t","UserName":"zabbix","Safe":"passwordSafe","Name":"zabbix_server_database"}'
+  secrets: '{"Content":"S3cr3t","UserName":"zabbix"}'
+out:
+  return: SUCCEED
+---
+test case: 'reordered path parameters, same account'
+in:
+  db_path: 'AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_server_database'
+  path: 'Query=Safe=passwordSafe;Object=zabbix_server_database&AppID=zabbix_server'
+  db: '{"Content":"S3cr3t","UserName":"zabbix","Safe":"passwordSafe","Name":"zabbix_server_database"}'
+  secrets: '{"Content":"S3cr3t","UserName":"zabbix","Safe":"passwordSafe","Name":"zabbix_server_database"}'
+out:
+  return: SUCCEED
+---
+test case: 'reordered path parameters, no Safe and Name'
+in:
+  db_path: 'AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_server_database'
+  path: 'Query=Safe=passwordSafe;Object=zabbix_server_database&AppID=zabbix_server'
+  db: '{"Content":"S3cr3t","UserName":"zabbix"}'
+  secrets: '{"Content":"S3cr3t","UserName":"zabbix"}'
+out:
+  return: FAIL
+---
+test case: 'path with suffix, different account'
+in:
+  db_path: 'AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_server_database'
+  path: 'AppID=zabbix_server&Query=Safe=passwordSafe;Object=zabbix_server_database2'
+  db: '{"Content":"S3cr3t","UserName":"zabbix","Safe":"passwordSafe","Name":"zabbix_server_database"}'
+  secrets: '{"Content":"other","Safe":"passwordSafe","Name":"other_database"}'
+out:
+  return: FAIL
+---
+test case: 'telemetry database account'
+in:
+  db: '{"Content":"S3cr3t","UserName":"zabbix","Safe":"passwordSafe","Name":"zabbix_server_database"}'
+  telemetry: '{"Content":"Ch0us3","UserName":"clickhouse","Safe":"passwordSafe","Name":"zabbix_clickhouse"}'
+  secrets: '{"Content":"Ch0us3","UserName":"clickhouse","Safe":"passwordSafe","Name":"zabbix_clickhouse"}'
+out:
+  return: SUCCEED
+---
+test case: 'database account with telemetry account set'
+in:
+  db: '{"Content":"S3cr3t","UserName":"zabbix","Safe":"passwordSafe","Name":"zabbix_server_database"}'
+  telemetry: '{"Content":"Ch0us3","UserName":"clickhouse","Safe":"passwordSafe","Name":"zabbix_clickhouse"}'
+  secrets: '{"Content":"S3cr3t","UserName":"zabbix","Safe":"passwordSafe","Name":"zabbix_server_database"}'
+out:
+  return: SUCCEED
+---
+test case: 'other account with telemetry account set'
+in:
+  db: '{"Content":"S3cr3t","UserName":"zabbix","Safe":"passwordSafe","Name":"zabbix_server_database"}'
+  telemetry: '{"Content":"Ch0us3","UserName":"clickhouse","Safe":"passwordSafe","Name":"zabbix_clickhouse"}'
+  secrets: '{"Content":"macro","Safe":"passwordSafe","Name":"zabbix_macros"}'
+out:
+  return: FAIL
+---
+test case: 'telemetry account only'
+in:
+  db: '{"Content":"S3cr3t","UserName":"zabbix"}'
+  telemetry: '{"Content":"Ch0us3","UserName":"clickhouse","Safe":"passwordSafe","Name":"zabbix_clickhouse"}'
+  secrets: '{"Content":"Ch0us3","Safe":"PasswordSafe","Name":"Zabbix_ClickHouse"}'
+out:
+  return: SUCCEED
+---
+test case: 'telemetry path, no Safe and Name'
+in:
+  db_path: 'AppID=zabbix&Query=Safe=passwordSafe;Object=zabbix'
+  telemetry_path: 'AppID=zabbix&Query=Safe=passwordSafe;Object=clickhouse'
+  path: 'AppID=zabbix&Query=Safe=passwordSafe;Object=clickhouse'
+  db: '{"Content":"S3cr3t","UserName":"zabbix"}'
+  secrets: '{"Content":"Ch0us3","UserName":"clickhouse"}'
+out:
+  return: SUCCEED
+---
+test case: 'telemetry path case-insensitive, no Safe and Name'
+in:
+  db_path: 'AppID=zabbix&Query=Safe=passwordSafe;Object=zabbix'
+  telemetry_path: 'AppID=zabbix&Query=Safe=passwordSafe;Object=clickhouse'
+  path: 'APPID=ZABBIX&QUERY=SAFE=PASSWORDSAFE;OBJECT=CLICKHOUSE'
+  db: '{"Content":"S3cr3t","UserName":"zabbix"}'
+  secrets: '{"Content":"Ch0us3","UserName":"clickhouse"}'
+out:
+  return: SUCCEED
+---
+test case: 'VaultDBPath with telemetry path set, no Safe and Name'
+in:
+  db_path: 'AppID=zabbix&Query=Safe=passwordSafe;Object=zabbix'
+  telemetry_path: 'AppID=zabbix&Query=Safe=passwordSafe;Object=clickhouse'
+  path: 'AppID=zabbix&Query=Safe=passwordSafe;Object=zabbix'
+  db: '{"Content":"S3cr3t","UserName":"zabbix"}'
+  secrets: '{"Content":"Ch0us3","UserName":"clickhouse"}'
+out:
+  return: SUCCEED
+---
+test case: 'other path with telemetry path set'
+in:
+  db_path: 'AppID=zabbix&Query=Safe=passwordSafe;Object=zabbix'
+  telemetry_path: 'AppID=zabbix&Query=Safe=passwordSafe;Object=clickhouse'
+  path: 'AppID=zabbix&Query=Safe=passwordSafe;Object=macros'
+  db: '{"Content":"S3cr3t","UserName":"zabbix"}'
+  secrets: '{"Content":"Ch0us3","UserName":"clickhouse"}'
+out:
+  return: FAIL
+...
