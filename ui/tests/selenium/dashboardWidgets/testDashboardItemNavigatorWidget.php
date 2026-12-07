@@ -691,7 +691,7 @@ class testDashboardItemNavigatorWidget extends testWidgets {
 							['name' => '  Item  ', 'operator' => 'Does not contain', 'value' => '  test  ']
 						]
 					],
-					'trim' => ['Name', 'Item limit', 'id:host_tags_0_tag', 'id:host_tags_0_value', 'id:item_tags_0_tag', 'id:item_tags_0_value']
+					'trim' => true
 				]
 			],
 			// #31.
@@ -836,7 +836,17 @@ class testDashboardItemNavigatorWidget extends testWidgets {
 
 		// Trim leading and trailing spaces from expected results if necessary.
 		if (CTestArrayHelper::get($data, 'trim', false)) {
-			$data = CTestArrayHelper::trim($data);
+			$data['fields'] = CTestArrayHelper::trim($data['fields']);
+
+			if (array_key_exists('tags', $data)) {
+				foreach ($data['tags'] as &$entity_tags) {
+					foreach ($entity_tags as &$tag) {
+						$tag['name'] = trim($tag['name']);
+					}
+					unset($tag);
+				}
+				unset($entity_tags);
+			}
 		}
 
 		if ($data['expected'] === TEST_BAD) {

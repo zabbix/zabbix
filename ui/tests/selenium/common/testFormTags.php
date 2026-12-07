@@ -962,22 +962,13 @@ class testFormTags extends CWebTest {
 		}
 
 		$expected = $data['tags'];
+		$trim = (bool) CTestArrayHelper::get($data, 'trim', false);
 		foreach ($expected as &$tag) {
 			unset($tag['action'], $tag['index']);
 
-			if (CTestArrayHelper::get($data, 'trim', false) === false) {
-				continue;
+			if ($trim && array_key_exists('tag', $tag)) {
+				$tag['tag'] = trim($tag['tag']);
 			}
-
-			// Remove trailing spaces from tag and value.
-			foreach ($expected as $i => &$options) {
-				foreach (['tag', 'value'] as $parameter) {
-					if (array_key_exists($parameter, $options)) {
-						$options[$parameter] = trim($options[$parameter]);
-					}
-				}
-			}
-			unset($options);
 		}
 		unset($tag);
 
