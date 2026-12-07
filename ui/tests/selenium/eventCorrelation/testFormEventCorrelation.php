@@ -263,7 +263,7 @@ class testFormEventCorrelation extends CWebTest {
 
 		// Check Type of calculation and Formula fields are enabled.
 		$this->query('link:Event correlation for layout check')->one()->click();
-		$form->invalidate();
+		$form = COverlayDialogElement::find()->waitUntilReady()->asForm()->one();
 
 		foreach (['evaltype', 'formula'] as $id) {
 			$field = $form->getField('id:'.$id);

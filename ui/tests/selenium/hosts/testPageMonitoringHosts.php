@@ -896,6 +896,16 @@ class testPageMonitoringHosts extends CWebTest {
 		foreach ([true, false] as $show) {
 			$this->changeLayoutFromHeader(['Problems' => ['Show suppressed problems' => $show]]);
 			$table->waitUntilReady()->invalidate();
+
+			if ($show) {
+				$table->query('xpath:.//a[text()="Host for suppression"]')->waitUntilPresent();
+				$rows_count = $table->getRows()->count();
+			}
+			else {
+				// Suppressed host is hidden, so the table must have one row less.
+				$table->waitUntilRowsCount($rows_count - 1);
+			}
+
 			$this->assertTrue($table->findRow('Name', 'Host for suppression')->isPresent($show));
 		}
 		$this->query('button:Reset')->one()->click();

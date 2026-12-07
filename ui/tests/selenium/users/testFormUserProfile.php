@@ -876,6 +876,7 @@ class testFormUserProfile extends CLegacyWebTest {
 		if (array_key_exists('new_URL', $data)) {
 			$form->getField('URL (after login)')->fill($data['new_URL']);
 			$form->submit();
+			$this->assertMessage(TEST_GOOD, 'User updated');
 			$this->page->logout();
 			$this->page->userLogin($data['username'], $data['password']);
 			$this->assertStringContainsString($data['new_URL'], $this->page->getCurrentUrl());

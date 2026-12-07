@@ -239,8 +239,9 @@ class testPageMonitoringLatestData extends CWebTest {
 		// Subfilter is not visible again after Reset.
 		$this->query('button:Reset')->waitUntilClickable()->one()->click();
 		$this->assertFalse($this->query('id:latest-data-subfilter')->waitUntilNotVisible()->exists());
+		$this->query('class:no-data-message')->waitUntilTextPresent('Filter is not set');
 		$this->assertEquals(['Filter is not set', 'Use the filter to display results'],
-				explode("\n", $this->query('class:no-data-message')->waitUntilVisible()->one()->getText())
+				explode("\n", $this->query('class:no-data-message')->one()->getText())
 		);
 
 		// Check filter collapse/expand.
