@@ -1,0 +1,367 @@
+---
+test case: 'plain path'
+in:
+  path: 'secret/zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'empty'
+in:
+  path: ''
+out:
+  path: ''
+---
+test case: 'root'
+in:
+  path: '/'
+out:
+  path: ''
+---
+test case: 'current directory segment'
+in:
+  path: 'secret/./zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'leading parent directory segment'
+in:
+  path: '../zabbix'
+out:
+  path: 'zabbix'
+---
+test case: 'parent directory segment'
+in:
+  path: 'secret/x/../zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'parent directory segments above root'
+in:
+  path: '../../secret/zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'parent directory segment changes mount'
+in:
+  path: 'secret/../other/zabbix'
+out:
+  path: 'other/zabbix'
+---
+test case: 'trailing parent directory segment'
+in:
+  path: 'secret/zabbix/..'
+out:
+  path: 'secret'
+---
+test case: 'dots that are not dot segments'
+in:
+  path: 'secret/.../a..b/.c'
+out:
+  path: 'secret/.../a..b/.c'
+---
+test case: 'leading slash'
+in:
+  path: '/secret/zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'repeated slashes'
+in:
+  path: 'secret///zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'repeated leading slashes'
+in:
+  path: '//secret/zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'trailing slash'
+in:
+  path: 'secret/zabbix/'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'repeated trailing slashes'
+in:
+  path: 'secret/zabbix//'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'encoded character'
+in:
+  path: 'secret/%7aabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'encoded unreserved characters'
+in:
+  path: 'secret/%41%2d%5F%2E%7e'
+out:
+  path: 'secret/A-_.~'
+---
+test case: 'encoded slash'
+in:
+  path: 'secret%2Fzabbix%2fdb'
+out:
+  path: 'secret/zabbix/db'
+---
+test case: 'encoded current directory segment'
+in:
+  path: 'secret/%2e/zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'encoded parent directory segment'
+in:
+  path: 'secret/x/%2E%2e/zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'segment with encoded slash is removed by parent directory segment as a whole'
+in:
+  path: 'secret/foo%2Fbar/../zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'encoded parent directory segment removes only part of segment with encoded slash'
+in:
+  path: 'secret/foo%2Fbar/%2E%2E/zabbix'
+out:
+  path: 'secret/foo/zabbix'
+---
+test case: 'double encoded parent directory segment is decoded once'
+in:
+  path: 'secret/x/%252e%252E/zabbix'
+out:
+  path: 'secret/x/%252e%252E/zabbix'
+---
+test case: 'triple encoded parent directory segment is decoded once'
+in:
+  path: 'secret/x/%25252e%25252e/zabbix'
+out:
+  path: 'secret/x/%25252e%25252e/zabbix'
+---
+test case: 'double encoded character is decoded once'
+in:
+  path: 'secret/%257aabbix'
+out:
+  path: 'secret/%257aabbix'
+---
+test case: 'encoded percent sign'
+in:
+  path: 'secret/%25'
+out:
+  path: 'secret/%25'
+---
+test case: 'double encoded percent sign'
+in:
+  path: 'secret/%2525'
+out:
+  path: 'secret/%2525'
+---
+test case: 'invalid percent-encoding'
+in:
+  path: 'secret/%zz'
+out:
+  path: 'secret/%25zz'
+---
+test case: 'incomplete percent-encoding'
+in:
+  path: 'secret/zabbix%'
+out:
+  path: 'secret/zabbix%25'
+---
+test case: 'incomplete percent-encoding with one digit'
+in:
+  path: 'secret/zabbix%4'
+out:
+  path: 'secret/zabbix%254'
+---
+test case: 'encoded null character truncates path'
+in:
+  path: 'secret/zabbix%00x'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'encoded question mark is part of path'
+in:
+  path: 'secret/x%3F/../zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'encoded question mark is encoded back'
+in:
+  path: 'secret/zabbix%3fx'
+out:
+  path: 'secret/zabbix%3Fx'
+---
+test case: 'encoded number sign is encoded back'
+in:
+  path: 'secret/zabbix%23x'
+out:
+  path: 'secret/zabbix%23x'
+---
+test case: 'encoded dot and question mark is a regular segment'
+in:
+  path: 'secret/zabbix/x/.%3F/../..'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'fragment is kept'
+in:
+  path: 'secret/zabbix#fragment'
+out:
+  path: 'secret/zabbix#fragment'
+---
+test case: 'fragment with query is kept'
+in:
+  path: 'secret/zabbix#a?b=c'
+out:
+  path: 'secret/zabbix#a?b=c'
+---
+test case: 'query is kept'
+in:
+  path: 'secret/zabbix?version=1'
+out:
+  path: 'secret/zabbix?version=1'
+---
+test case: 'empty query is kept'
+in:
+  path: 'secret/zabbix?'
+out:
+  path: 'secret/zabbix?'
+---
+test case: 'dot segments in query are kept'
+in:
+  path: 'secret/./x?a=../b'
+out:
+  path: 'secret/x?a=../b'
+---
+test case: 'path normalization with query'
+in:
+  path: '//secret/./x/../zabbix/?a=1'
+out:
+  path: 'secret/zabbix?a=1'
+---
+test case: 'literal dot segments are removed before decoding'
+in:
+  path: 'secret/%2e%2e/../zabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'literal parent directory segment removes encoded parent directory segment'
+in:
+  path: 'secret/zabbix/%2e%2e/..'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'encoded current directory segment followed by literal parent directory segment'
+in:
+  path: 'secret/zabbix/x/%2e/..'
+out:
+  path: 'secret/zabbix/x'
+---
+test case: 'encoded slashes form parent directory segment after decoding'
+in:
+  path: 'secret/x%2F..%2Fzabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'encoded slashes and dots form parent directory segment after decoding'
+in:
+  path: 'secret/x%2F%2E%2E%2Fzabbix'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'literal parent directory segment removes empty segment before decoding'
+in:
+  path: 'secret/zabbix/x//..'
+out:
+  path: 'secret/zabbix/x'
+---
+test case: 'repeated slashes are merged before removing decoded dot segments'
+in:
+  path: 'secret/zabbix/x/%2F%2e%2e'
+out:
+  path: 'secret/zabbix'
+---
+test case: 'space is encoded'
+in:
+  path: 'secret/my secret'
+out:
+  path: 'secret/my%20secret'
+---
+test case: 'encoded space'
+in:
+  path: 'secret/my%20secret'
+out:
+  path: 'secret/my%20secret'
+---
+test case: 'reserved characters are encoded'
+in:
+  path: 'secret/a@b+c=d,e;f!g$h&i''j(k)l*m:n'
+out:
+  path: 'secret/a%40b%2Bc%3Dd%2Ce%3Bf%21g%24h%26i%27j%28k%29l%2Am%3An'
+---
+test case: 'encoded hex digits are uppercase'
+in:
+  path: 'secret/%c3%a9'
+out:
+  path: 'secret/%C3%A9'
+---
+test case: 'UTF-8 characters are encoded'
+in:
+  path: 'secret/é'
+out:
+  path: 'secret/%C3%A9'
+---
+test case: 'leading slash before query is removed'
+in:
+  path: '/secret/zabbix/?version=1'
+out:
+  path: 'secret/zabbix?version=1'
+---
+test case: 'VaultDBPath is normalized'
+in:
+  db_path: 'secret/./x/..//zabbix/'
+out:
+  db_path: 'secret/zabbix'
+---
+test case: 'VaultDBPath is empty'
+in:
+  db_path: ''
+out:
+  init: FAIL
+---
+test case: 'VaultDBPath is empty after normalization'
+in:
+  db_path: '/./'
+out:
+  init: FAIL
+---
+test case: 'VaultDBPath contains only query'
+in:
+  db_path: '?version=1'
+out:
+  init: FAIL
+---
+test case: 'VaultDBPath without separator'
+in:
+  db_path: 'zabbix'
+out:
+  init: FAIL
+---
+test case: 'VaultDBPath without separator after normalization'
+in:
+  db_path: 'secret/../zabbix'
+out:
+  init: FAIL
+---
+test case: 'VaultDBPath separator only in query'
+in:
+  db_path: 'zabbix?x=a/b'
+out:
+  init: FAIL
+...

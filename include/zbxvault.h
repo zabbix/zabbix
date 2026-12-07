@@ -35,7 +35,10 @@ int		zbx_vault_kv_compare(const void *d1, const void *d2);
 void		zbx_vault_kv_clean(void *data);
 
 int	zbx_vault_init_token_from_env(char **error);
+int	zbx_vault_init_db_path(char **error);
 int	zbx_vault_init_db_credentials(char **error);
+char	*zbx_vault_path_normalize(const char *path);
+int	zbx_vault_dbcredid_compare(const char *path);
 int	zbx_vault_kvs_get(const char *path, zbx_hashset_t *kvs, char **error);
 int	zbx_vault_json_kvs_get(const char *path, const struct zbx_json_parse *jp_kvs_paths, zbx_hashset_t *kvs,
 		char **error);

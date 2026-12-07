@@ -51,6 +51,8 @@ int	zbx_http_prepare_auth(CURL *easyhandle, unsigned char authtype, const char *
 char	*zbx_http_parse_header(char **headers);
 void	zbx_http_convert_to_utf8(CURL *easyhandle, char **data, size_t *size, size_t *allocated);
 int	zbx_http_get(const char *url, const char *header, long timeout, char **out, long *response_code, char **error);
+
+char	*zbx_url_path_normalize(const char *url);
 #endif
 
 #endif

@@ -15,4 +15,5 @@ SUBDIRS = \
 	zbxserver \
 	zbxtrends \
 	zbxeval \
-	zbxhttp
+	zbxhttp \
+	zbxvault

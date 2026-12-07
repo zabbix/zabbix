@@ -3,7 +3,8 @@ noinst_PROGRAMS = \
 
 if HAVE_LIBCURL
 noinst_PROGRAMS += \
-	zbx_http_convert_to_utf8
+	zbx_http_convert_to_utf8 \
+	zbx_url_path_normalize
 endif
 
 JSON_LIBS = \
@@ -63,4 +64,24 @@ endif
 endif
 
 zbx_http_convert_to_utf8_CFLAGS = -I@top_srcdir@/tests
+endif
+
+if HAVE_LIBCURL
+zbx_url_path_normalize_SOURCES = \
+	zbx_url_path_normalize.c \
+	../../zbxmocktest.h
+
+zbx_url_path_normalize_LDADD = $(JSON_LIBS)
+
+if SERVER
+zbx_url_path_normalize_LDADD += @SERVER_LIBS@
+zbx_url_path_normalize_LDFLAGS = @SERVER_LDFLAGS@
+else
+if PROXY
+zbx_url_path_normalize_LDADD += @PROXY_LIBS@
+zbx_url_path_normalize_LDFLAGS = @PROXY_LDFLAGS@
+endif
+endif
+
+zbx_url_path_normalize_CFLAGS = -I@top_srcdir@/tests
 endif
