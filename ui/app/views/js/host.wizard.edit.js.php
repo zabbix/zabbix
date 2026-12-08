@@ -344,7 +344,7 @@ window.host_wizard_edit = new class {
 			}
 
 			if (target.classList.contains('js-copy-button')) {
-				writeTextClipboard(target.getAttribute('data-shell_command'));
+				writeTextClipboard(target.dataset.shell_command);
 				target.focus();
 			}
 		});

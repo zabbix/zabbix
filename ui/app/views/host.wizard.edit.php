@@ -562,14 +562,15 @@ function stepInstallAgent($agent_script_data): array {
 				->addItem(
 					(new CDiv([
 						new CTag('pre', true, $linux_shell_command),
+						(new CDiv())->addClass(ZBX_STYLE_FORM_INPUT_MARGIN),
 						(new CButton('copy_button'))
 							->setTitle(_('Copy to clipboard'))
 							->addClass(ZBX_ICON_COPY)
 							->addClass(ZBX_STYLE_BTN_GREY_ICON)
 							->addClass('js-copy-button')
 							->setAttribute('data-shell_command', $linux_shell_command)
-							->setAttribute('autofocus', 'autofocus')
 							->setAttribute('aria-label', _('Copy to clipboard'))
+							->removeId()
 					]))
 						->addClass(ZBX_STYLE_FORMATED_TEXT)
 						->addClass('shell-script')
@@ -586,14 +587,15 @@ function stepInstallAgent($agent_script_data): array {
 				->addItem(
 					(new CDiv([
 						new CTag('pre', true, $windows_invoke_script),
+						(new CDiv())->addClass(ZBX_STYLE_FORM_INPUT_MARGIN),
 						(new CButton('copy_button'))
 							->setTitle(_('Copy to clipboard'))
 							->addClass(ZBX_ICON_COPY)
 							->addClass(ZBX_STYLE_BTN_GREY_ICON)
 							->addClass('js-copy-button')
 							->setAttribute('data-shell_command', $windows_invoke_script)
-							->setAttribute('autofocus', 'autofocus')
 							->setAttribute('aria-label', _('Copy to clipboard'))
+							->removeId()
 					]))
 						->addClass(ZBX_STYLE_FORMATED_TEXT)
 						->addClass('shell-script')
@@ -601,14 +603,15 @@ function stepInstallAgent($agent_script_data): array {
 				->addItem(
 					(new CDiv([
 						new CTag('pre', true, $windows_shell_script),
+						(new CDiv())->addClass(ZBX_STYLE_FORM_INPUT_MARGIN),
 						(new CButton('copy_button'))
 							->setTitle(_('Copy to clipboard'))
 							->addClass(ZBX_ICON_COPY)
 							->addClass(ZBX_STYLE_BTN_GREY_ICON)
 							->addClass('js-copy-button')
 							->setAttribute('data-shell_command', $windows_shell_script)
-							->setAttribute('autofocus', 'autofocus')
 							->setAttribute('aria-label', _('Copy to clipboard'))
+							->removeId()
 					]))
 						->addClass(ZBX_STYLE_FORMATED_TEXT)
 						->addClass('shell-script')
