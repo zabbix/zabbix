@@ -125,7 +125,7 @@
 		<copy overwrite="true" file="src/go/conf/zabbix_agent2.conf" tofile="conf/zabbix_agent2.conf"/>
 	</target>
 
-	<target name="apply-custom-patches">
+	<target name="apply-custom-patches" depends="apply-frontend-hp-elasticsearch-patches">
 		<!-- Reducing the delay for multiselect suggestions -->
 		<exec executable="git" failonerror="on">
 			<arg line="apply"/>
@@ -390,7 +390,7 @@
 		</exec>
 	</target>
 
-	<target name="init-frontend-postgresql" depends="create-configs,create-saml-configs,create-ldap-configs,make-dbschema,make-gettext,create-db-postgresql,apply-custom-patches,init-frontend-modules">
+	<target name="init-frontend-postgresql" depends="create-configs,create-saml-configs,create-ldap-configs,create-frontend-nosql-configs,make-dbschema,make-gettext,create-db-postgresql,create-db-nosql,apply-custom-patches,init-frontend-modules">
 		<exec executable="psql" input="ui/tests/selenium/data/data_test.sql" failonerror="on">
 			<env key="PGPASSWORD" value="${dbpassword}"/>
 			<arg line="-q"/>
@@ -430,13 +430,21 @@
 		<echo file="ui/conf/zabbix.conf.php" append="true">$HISTORY['types'] = ['dbl', 'str', 'log', 'uint', 'text'];${line.separator}</echo>
 	</target>
 
-	<target name="apply-hp-elasticsearch-patches" if="hp-elasticsearch">
+	<target name="apply-integration-hp-elasticsearch-patches" if="hp-elasticsearch">
 		<exec executable="git" failonerror="on">
 			<arg line="apply"/>
 			<arg line="ui/tests/integration/patches/elasticsearch.patch"/>
 		</exec>
 		<replace file="ui/include/classes/api/managers/CHistoryManager.php" token="{DBNAME}" value="${dbname}"/>
 		<replace file="src/libs/zbxhistory/history_elastic.c" token="{DBNAME}" value="${dbname}"/>
+	</target>
+
+	<target name="apply-frontend-hp-elasticsearch-patches" if="hp-elasticsearch">
+		<exec executable="git" failonerror="on">
+			<arg line="apply"/>
+			<arg line="ui/tests/selenium/patches/elasticsearch.patch"/>
+		</exec>
+		<replace file="ui/include/classes/api/managers/CHistoryManager.php" token="{DBNAME}" value="${dbname}"/>
 	</target>
 
 	<target name="drop-db-hp-elasticsearch" if="hp-elasticsearch">
@@ -599,7 +607,7 @@
 		</and>
 	</condition>
 
-	<target name="init-integration-postgresql" depends="create-configs,create-frontend-hp-elasticsearch-configs,init-integration,make-binary-agent-3.0,apply-hp-elasticsearch-patches,make-binaries-postgresql,create-db-postgresql,create-db-hp-elasticsearch,init-proxy-postgresql">
+	<target name="init-integration-postgresql" depends="create-configs,create-frontend-hp-elasticsearch-configs,init-integration,make-binary-agent-3.0,apply-integration-hp-elasticsearch-patches,make-binaries-postgresql,create-db-postgresql,create-db-hp-elasticsearch,init-proxy-postgresql">
 		<exec executable="psql" input="ui/tests/integration/data/data_test.sql" failonerror="on">
 			<env key="PGPASSWORD" value="${dbpassword}"/>
 			<arg line="-q"/>
@@ -612,7 +620,7 @@
 		</exec>
 	</target>
 
-	<target name="init-integration-tsdb" depends="create-configs,create-frontend-hp-elasticsearch-configs,init-integration,make-binary-agent-3.0,apply-hp-elasticsearch-patches,make-binaries-postgresql,create-db-tsdb,create-db-hp-elasticsearch,init-proxy-postgresql"/>
+	<target name="init-integration-tsdb" depends="create-configs,create-frontend-hp-elasticsearch-configs,init-integration,make-binary-agent-3.0,apply-integration-hp-elasticsearch-patches,make-binaries-postgresql,create-db-tsdb,create-db-hp-elasticsearch,init-proxy-postgresql"/>
 
 	<target name="init-dast-postgresql" depends="create-frontend-configs,make-dbschema,create-db-postgresql"/>
 
@@ -761,7 +769,7 @@
 		</exec>
 	</target>
 
-	<target name="init-frontend-mysql" depends="create-configs,create-saml-configs,create-ldap-configs,make-dbschema,make-gettext,create-db-mysql,apply-custom-patches,init-frontend-modules">
+	<target name="init-frontend-mysql" depends="create-configs,create-saml-configs,create-ldap-configs,create-frontend-nosql-configs,make-dbschema,make-gettext,create-db-mysql,create-db-nosql,apply-custom-patches,init-frontend-modules">
 		<exec executable="mysql" input="ui/tests/selenium/data/data_test.sql" failonerror="on">
 			<env key="MYSQL_PWD" value="${dbpassword}"/>
 			<arg line="--host=${dbhost}"/>
@@ -781,7 +789,7 @@
 		</exec>
 	</target>
 
-	<target name="init-integration-mysql" depends="create-configs,create-frontend-hp-elasticsearch-configs,init-integration,make-binary-agent-3.0,apply-hp-elasticsearch-patches,make-binaries-mysql,create-db-mysql,create-db-hp-elasticsearch,init-proxy-mysql">
+	<target name="init-integration-mysql" depends="create-configs,create-frontend-hp-elasticsearch-configs,init-integration,make-binary-agent-3.0,apply-integration-hp-elasticsearch-patches,make-binaries-mysql,create-db-mysql,create-db-hp-elasticsearch,init-proxy-mysql">
 		<exec executable="mysql" input="ui/tests/integration/data/data_test.sql" failonerror="on">
 			<env key="MYSQL_PWD" value="${dbpassword}"/>
 			<arg line="--host=${dbhost}"/>
