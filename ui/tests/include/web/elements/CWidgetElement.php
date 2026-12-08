@@ -100,9 +100,11 @@ class CWidgetElement extends CElement {
 		/*
 		 * Query the button first: it reloads the widget if the dashboard re-rendered (the mouse actions below would
 		 * throw on a stale widget instead of reloading it).
+		 * Hovering a widget in edit mode re-renders its header, so query the button again after the hover.
 		 */
-		$button = $this->query('xpath:.//button[contains(@class, "js-widget-edit")]')->waitUntilPresent()->one();
+		$this->query('xpath:.//button[contains(@class, "js-widget-edit")]')->waitUntilPresent()->one();
 		$this->hoverMouse();
+		$button = $this->query('xpath:.//button[contains(@class, "js-widget-edit")]')->waitUntilPresent()->one();
 		$button->hoverMouse();
 
 		/*

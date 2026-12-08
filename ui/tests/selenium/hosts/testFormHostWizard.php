@@ -3597,7 +3597,7 @@ class testFormHostWizard extends CWebTest {
 
 			// Search also matches template tags, so select the template card by its exact name.
 			$form->query('xpath:.//label[@title='.CXPathHelper::escapeQuotes($template).']')->one()->click();
-			$next_button->click();
+			$next_button->waitUntilClickable()->click();
 			$form_body->waitUntilReloaded();
 		}
 
