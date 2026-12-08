@@ -966,8 +966,15 @@ class testFormTags extends CWebTest {
 		foreach ($expected as &$tag) {
 			unset($tag['action'], $tag['index']);
 
-			if ($trim && array_key_exists('tag', $tag)) {
-				$tag['tag'] = trim($tag['tag']);
+			if ($trim) {
+				// Tag values are not trimmed for tags with operators (service problem tags and maintenance).
+				$trim_fields = array_key_exists('operator', $tag) ? ['tag'] : ['tag', 'value'];
+
+				foreach ($trim_fields as $parameter) {
+					if (array_key_exists($parameter, $tag)) {
+						$tag[$parameter] = trim($tag[$parameter]);
+					}
+				}
 			}
 		}
 		unset($tag);
@@ -982,7 +989,7 @@ class testFormTags extends CWebTest {
 
 			if ($object === 'maintenance') {
 				$screenshot_area->scrollIntoView();
-				}
+			}
 
 			$screen_object = ($this->problem_tags) ? 'Service problem tags' : $object;
 			$this->assertScreenshot($screenshot_area, $data['name'].' '.$screen_object);
