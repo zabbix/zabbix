@@ -223,7 +223,7 @@ function stepSelectTemplate($old_template_count): array {
 		new CTemplateTag('host-wizard-templates-section',
 			(new CSectionCollapsible())
 				->setToggleLabel('#{title}')
-				->additem(
+				->addItem(
 					(new CDiv())->addClass('template-subfilter')
 				)
 				->addItem(
