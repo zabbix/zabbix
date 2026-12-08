@@ -967,9 +967,10 @@ class testFormTags extends CWebTest {
 			unset($tag['action'], $tag['index']);
 
 			if ($trim) {
-				// Tag values are not trimmed for tags with operators (service problem tags and maintenance).
+				// Tag values are not trimmed for tags with operators (service problem tags and maintenance), only tags are trimmed.
 				$trim_fields = array_key_exists('operator', $tag) ? ['tag'] : ['tag', 'value'];
 
+				// Remove trailing spaces from tag and value or only the tag.
 				foreach ($trim_fields as $parameter) {
 					if (array_key_exists($parameter, $tag)) {
 						$tag[$parameter] = trim($tag[$parameter]);
