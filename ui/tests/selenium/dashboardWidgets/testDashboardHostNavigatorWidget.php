@@ -661,7 +661,7 @@ class testDashboardHostNavigatorWidget extends testWidgets {
 					'tags' => [
 						['name' => '  Host  ', 'operator' => 'Does not equal', 'value' => '  test  ']
 					],
-					'trim' => ['Name', 'Host limit', 'id:host_tags_0_tag', 'id:host_tags_0_value']
+					'trim' => true
 				]
 			],
 			// #28.
@@ -780,7 +780,14 @@ class testDashboardHostNavigatorWidget extends testWidgets {
 
 		// Trim leading and trailing spaces from expected results if necessary.
 		if (CTestArrayHelper::get($data, 'trim', false)) {
-			$data = CTestArrayHelper::trim($data);
+			$data['fields'] = CTestArrayHelper::trim($data['fields']);
+
+			if (array_key_exists('tags', $data)) {
+				foreach ($data['tags'] as &$tag) {
+					$tag['name'] = trim($tag['name']);
+				}
+				unset($tag);
+			}
 		}
 
 		if ($data['expected'] === TEST_BAD) {
