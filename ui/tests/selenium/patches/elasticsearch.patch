@@ -1,0 +1,13 @@
+diff --git a/ui/include/classes/api/managers/CHistoryManager.php b/ui/include/classes/api/managers/CHistoryManager.php
+index 060f6e17318..38db036b606 100644
+--- a/ui/include/classes/api/managers/CHistoryManager.php
++++ b/ui/include/classes/api/managers/CHistoryManager.php
+@@ -1440,7 +1440,7 @@ class CHistoryManager {
+ 
+ 		foreach ($indices as $type => $index) {
+ 			if (($url = self::getElasticsearchUrl($index)) !== null) {
+-				$endponts[$type] = $url.$index.'*/'.$action;
++				$endponts[$type] = $url."{DBNAME}_".$index.'*/'.$action;
+ 			}
+ 		}
+ 
