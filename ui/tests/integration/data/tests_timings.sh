@@ -29,6 +29,7 @@ declare -A BASELINE_TIMES=(
   [testItemState]=98
   [testInternalJavaItem]=95
   [testHistoryPush]=92
+  [testTlsListen]=90
   [testValuemaps]=89
   [testBridgeAdapter]=86
   [testAutoregistrationPSK]=85
