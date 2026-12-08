@@ -378,7 +378,7 @@ static duk_ret_t	es_rsa_sign(duk_context *ctx)
 		zbx_free(out);
 	}
 	else
-		err_index = duk_push_error_object(ctx, DUK_RET_EVAL_ERROR, error);
+		err_index = duk_push_error_object(ctx, DUK_RET_EVAL_ERROR, "%s", error);
 out:
 	zbx_free(error);
 	zbx_free(data);
