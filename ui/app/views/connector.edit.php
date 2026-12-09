@@ -115,6 +115,7 @@ $form_grid = (new CFormGrid())
 							->setErrorContainer('tags-#{rowNum}-error-container')
 							->addClass('js-tag-value')
 							->setAttribute('placeholder', _('value'))
+							->setAttribute('data-notrim', '')
 							->setWidth(ZBX_TEXTAREA_FILTER_SMALL_WIDTH)
 							->setMaxlength(DB::getFieldLength('connector_tag', 'value'))
 					))->addClass(ZBX_STYLE_ALIGN_TOP),
