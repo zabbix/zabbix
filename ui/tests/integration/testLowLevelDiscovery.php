@@ -804,4 +804,66 @@ class testLowLevelDiscovery extends CIntegrationTest {
 		$this->assertEquals(self::DRULE_LIFETIME_DISABLE_AFTER.'_h_'.self::LLD_DATA_MACRO_VALUE, $host['host']);
 		$this->assertEquals(HOST_STATUS_NOT_MONITORED, $host['status']);
 	}
+
+	/**
+	 * Function macro containing an expression macro that cannot be evaluated ({{?(}.fmtnum(...)}) in a trigger
+	 * prototype must not crash the LLD worker.
+	 */
+	public function testLowLevelDiscovery_invalidExpressionMacroInFunctionMacro() {
+		$rows_num = 20;
+
+		$response = $this->call('discoveryrule.create', [
+			'hostid' => self::$hostid,
+			'name' => 'Function macro discovery',
+			'key_' => 'func_macro_discovery',
+			'type' => ITEM_TYPE_TRAPPER
+		]);
+		$this->assertArrayHasKey(0, $response['result']['itemids']);
+		$ruleid = $response['result']['itemids'][0];
+
+		$this->call('itemprototype.create', [
+			'hostid' => self::$hostid,
+			'ruleid' => $ruleid,
+			'name' => 'Function macro item {#X}',
+			'key_' => 'func_macro_trap[{#X}]',
+			'type' => ITEM_TYPE_TRAPPER,
+			'value_type' => ITEM_VALUE_TYPE_FLOAT
+		]);
+
+		/*
+		 * {?(} is accepted as an expression macro token but fails to evaluate. The function macro parameters
+		 * were then parsed and replaced at a position shifted by the end offset of the {?(} token, which with
+		 * this prefix ends past the end of the string.
+		 */
+		$this->call('triggerprototype.create', [
+			'description' => 'Function macro trigger {#X}',
+			'expression' => 'last(/discovery/func_macro_trap[{#X}])>0',
+			'comments' => str_repeat('P', 16).'{{?(}.fmtnum('.str_repeat('1', 40).')}'
+		]);
+
+		$this->reloadConfigurationCache();
+
+		$rows = [];
+
+		for ($i = 0; $i < $rows_num; $i++) {
+			$rows[] = ['{#X}' => 'e'.$i];
+		}
+
+		$this->sendSenderValue('discovery', 'func_macro_discovery', json_encode($rows));
+
+		$this->callUntilDataIsPresent('trigger.get', [
+			'hostids' => [self::$hostid],
+			'search' => ['description' => 'Function macro trigger '],
+			'startSearch' => true,
+			'filter' => ['flags' => ZBX_FLAG_DISCOVERY_CREATED],
+			'output' => ['triggerid']
+		], 30, 2, function ($response) use ($rows_num) {
+			return count($response['result']) == $rows_num;
+		});
+
+		$log = file_get_contents(self::getLogPath(self::COMPONENT_SERVER));
+		$this->assertEquals(0, preg_match('/Got signal \[signal:(11|6|7|8)\(|One child process died/', $log),
+				'Server process crashed.'
+		);
+	}
 }
