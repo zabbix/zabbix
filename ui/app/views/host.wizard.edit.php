@@ -615,7 +615,6 @@ function stepInstallAgent($agent_script_data): array {
 					]))
 						->addClass(ZBX_STYLE_FORMATED_TEXT)
 						->addClass('shell-script')
-						->addClass('shell-script-top-margin')
 				)
 		),
 

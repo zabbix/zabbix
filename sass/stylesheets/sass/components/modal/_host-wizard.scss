@@ -152,11 +152,15 @@
 					display: flex;
 					flex-direction: row;
 
+					pre {
+						flex: 1;
+					}
+
 					.zi-copy {
 						align-self: flex-start;
 					}
 
-					&.shell-script-top-margin {
+					&:not(:first-of-type) {
 						margin-top: 16px;
 					}
 				}
