@@ -318,9 +318,19 @@ class CIntegrationTest extends CAPITest {
 		}
 
 		$case_name = strtr($this->getName(true), [' ' => '-']);
-		mkdir(PHPUNIT_COMPONENT_DIR.'all/'.$case_name, 0775, true);
+		$all_dir = PHPUNIT_COMPONENT_DIR.'all/'.$case_name;
+
+		// Directories are kept between runs, so they must be created only if they do not exist yet.
+		if (!is_dir($all_dir)) {
+			mkdir($all_dir, 0775, true);
+		}
+
 		if ($this->hasFailed()) {
-			mkdir(PHPUNIT_COMPONENT_DIR.'failed/'.$case_name, 0775, true);
+			$failed_dir = PHPUNIT_COMPONENT_DIR.'failed/'.$case_name;
+
+			if (!is_dir($failed_dir)) {
+				mkdir($failed_dir, 0775, true);
+			}
 		}
 
 		foreach (self::getComponents() as $component) {
@@ -1317,6 +1327,15 @@ class CIntegrationTest extends CAPITest {
 	 */
 	protected static function clearLog($component) {
 		CLogHelper::clearLog(self::getLogPath($component));
+	}
+
+	/**
+	 * Set log offset to the end of file.
+	 *
+	 * @param string $component    name of the component
+	 */
+	protected static function skipLog($component) {
+		CLogHelper::skipLog(self::getLogPath($component));
 	}
 
 	/**

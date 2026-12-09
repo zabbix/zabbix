@@ -76,6 +76,8 @@ int	zbx_curl_has_oauth2_bearer(char **error);
 int	zbx_curl_has_smtp_auth(char **error);
 int	zbx_curl_good_for_elasticsearch(char **error);
 
+char	*zbx_url_path_normalize(const char *url);
+
 #endif /* HAVE_LIBCURL */
 
 #endif /* ZABBIX_CURL_H */
