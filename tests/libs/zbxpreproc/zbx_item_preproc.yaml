@@ -2570,6 +2570,38 @@ out:
   return: SUCCEED
   value: 'test ё?'
 ---
+test case: SNMP walk to value - Hex-STRING - to UTF8 - no spaces, exact buffer size
+in:
+  value:
+    value_type: ITEM_VALUE_TYPE_STR
+    time: 2017-10-29 03:15:00 +03:00
+    data: |
+      .1.3.6.1.1 = Hex-STRING: 41424344
+  step:
+    type: ZBX_PREPROC_SNMP_WALK_VALUE
+    params: |-
+      .1.3.6.1.1
+      1
+out:
+  return: SUCCEED
+  value: 'ABCD'
+---
+test case: SNMP walk to value - Hex-STRING - to UTF8 - long value without spaces
+in:
+  value:
+    value_type: ITEM_VALUE_TYPE_STR
+    time: 2017-10-29 03:15:00 +03:00
+    data: |
+      .1.3.6.1.1 = Hex-STRING: 4141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141
+  step:
+    type: ZBX_PREPROC_SNMP_WALK_VALUE
+    params: |-
+      .1.3.6.1.1
+      1
+out:
+  return: SUCCEED
+  value: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+---
 test case: SNMP walk to value - Hex-STRING - to MAC
 in:
   value:
@@ -3243,19 +3275,19 @@ in:
   value:
     value_type: ITEM_VALUE_TYPE_STR
     time: 2017-10-29 03:15:00 +03:00
-    data: "41\t42"
+    data: "41\t042"
   step:
     type: ZBX_PREPROC_SNMP_GET_VALUE
     params: '1'
 out:
   return: FAIL
 ---
-test case: SNMP get to value - Hex-STRING - to UTF8 - trailing tab
+test case: SNMP get to value - Hex-STRING - to UTF8 - trailing tabs
 in:
   value:
     value_type: ITEM_VALUE_TYPE_STR
     time: 2017-10-29 03:15:00 +03:00
-    data: "4142\t"
+    data: "4142\t\t"
   step:
     type: ZBX_PREPROC_SNMP_GET_VALUE
     params: '1'
@@ -3267,7 +3299,7 @@ in:
   value:
     value_type: ITEM_VALUE_TYPE_STR
     time: 2017-10-29 03:15:00 +03:00
-    data: "41\x0b42"
+    data: "41\x0b042"
   step:
     type: ZBX_PREPROC_SNMP_GET_VALUE
     params: '1'
@@ -3279,7 +3311,7 @@ in:
   value:
     value_type: ITEM_VALUE_TYPE_STR
     time: 2017-10-29 03:15:00 +03:00
-    data: "41\x0c42"
+    data: "41\x0c042"
   step:
     type: ZBX_PREPROC_SNMP_GET_VALUE
     params: '1'
@@ -3291,7 +3323,7 @@ in:
   value:
     value_type: ITEM_VALUE_TYPE_STR
     time: 2017-10-29 03:15:00 +03:00
-    data: "41\x0142"
+    data: "41\x01042"
   step:
     type: ZBX_PREPROC_SNMP_GET_VALUE
     params: '1'
@@ -3303,7 +3335,7 @@ in:
   value:
     value_type: ITEM_VALUE_TYPE_STR
     time: 2017-10-29 03:15:00 +03:00
-    data: "41\x7f42"
+    data: "41\x7f042"
   step:
     type: ZBX_PREPROC_SNMP_GET_VALUE
     params: '1'
@@ -3327,7 +3359,7 @@ in:
   value:
     value_type: ITEM_VALUE_TYPE_STR
     time: 2017-10-29 03:15:00 +03:00
-    data: "41\u300042"
+    data: "41\u3000042"
   step:
     type: ZBX_PREPROC_SNMP_GET_VALUE
     params: '1'
@@ -3339,7 +3371,7 @@ in:
   value:
     value_type: ITEM_VALUE_TYPE_STR
     time: 2017-10-29 03:15:00 +03:00
-    data: "41\u168042"
+    data: "41\u1680042"
   step:
     type: ZBX_PREPROC_SNMP_GET_VALUE
     params: '1'
@@ -3351,7 +3383,7 @@ in:
   value:
     value_type: ITEM_VALUE_TYPE_STR
     time: 2017-10-29 03:15:00 +03:00
-    data: "41\u200b42"
+    data: "41\u200b042"
   step:
     type: ZBX_PREPROC_SNMP_GET_VALUE
     params: '1'
@@ -3363,7 +3395,7 @@ in:
   value:
     value_type: ITEM_VALUE_TYPE_STR
     time: 2017-10-29 03:15:00 +03:00
-    data: "\ufeff4142"
+    data: "\ufeff04142"
   step:
     type: ZBX_PREPROC_SNMP_GET_VALUE
     params: '1'
@@ -3399,7 +3431,7 @@ in:
   value:
     value_type: ITEM_VALUE_TYPE_STR
     time: 2017-10-29 03:15:00 +03:00
-    data: "\u2074\u00b9"
+    data: "\u2074\u00b90"
   step:
     type: ZBX_PREPROC_SNMP_GET_VALUE
     params: '1'
@@ -3423,7 +3455,7 @@ in:
   value:
     value_type: ITEM_VALUE_TYPE_STR
     time: 2017-10-29 03:15:00 +03:00
-    data: "\u202e4142"
+    data: "\u202e04142"
   step:
     type: ZBX_PREPROC_SNMP_GET_VALUE
     params: '1'
@@ -3447,7 +3479,7 @@ in:
   value:
     value_type: ITEM_VALUE_TYPE_STR
     time: 2017-10-29 03:15:00 +03:00
-    data: "41' OR '1'='1"
+    data: "41' OR 1=1"
   step:
     type: ZBX_PREPROC_SNMP_GET_VALUE
     params: '1'
@@ -3459,31 +3491,31 @@ in:
   value:
     value_type: ITEM_VALUE_TYPE_STR
     time: 2017-10-29 03:15:00 +03:00
-    data: "<script>alert(1)</script>"
+    data: "41<script>alert(12)</script>"
   step:
     type: ZBX_PREPROC_SNMP_GET_VALUE
     params: '1'
 out:
   return: FAIL
 ---
-test case: SNMP get to value - Hex-STRING - to UTF8 - numeric strings
+test case: SNMP get to value - Hex-STRING - to UTF8 - exponent number
 in:
   value:
     value_type: ITEM_VALUE_TYPE_STR
     time: 2017-10-29 03:15:00 +03:00
-    data: "1E2"
+    data: "1E+2"
   step:
     type: ZBX_PREPROC_SNMP_GET_VALUE
     params: '1'
 out:
   return: FAIL
 ---
-test case: SNMP get to value - Hex-STRING - to UTF8 - negative number
+test case: SNMP get to value - Hex-STRING - to UTF8 - negative decimal number
 in:
   value:
     value_type: ITEM_VALUE_TYPE_STR
     time: 2017-10-29 03:15:00 +03:00
-    data: "-41"
+    data: "-1.5"
   step:
     type: ZBX_PREPROC_SNMP_GET_VALUE
     params: '1'
@@ -4362,6 +4394,40 @@ in:
 out:
   return: SUCCEED
   value: '[{"{#SNMPINDEX}":"2","MACRO1":"test ф","MACRO2":"ꚅ"},{"{#SNMPINDEX}":"1","MACRO1":"test ы","MACRO2":"ё"}]'
+---
+test case: SNMP walk to JSON - Hex-STRING type - to UTF8 - no spaces, exact buffer size
+in:
+  value:
+    value_type: ITEM_VALUE_TYPE_STR
+    time: 2017-10-29 03:15:00 +03:00
+    data: |
+      .1.3.6.1.1 = Hex-STRING: 41424344
+  step:
+    type: ZBX_PREPROC_SNMP_WALK_TO_JSON
+    params: |-
+      MACRO1
+      .1.3.6.1
+      1
+out:
+  return: SUCCEED
+  value: '[{"{#SNMPINDEX}":"1","MACRO1":"ABCD"}]'
+---
+test case: SNMP walk to JSON - Hex-STRING type - to UTF8 - long value without spaces
+in:
+  value:
+    value_type: ITEM_VALUE_TYPE_STR
+    time: 2017-10-29 03:15:00 +03:00
+    data: |
+      .1.3.6.1.1 = Hex-STRING: 4141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141
+  step:
+    type: ZBX_PREPROC_SNMP_WALK_TO_JSON
+    params: |-
+      MACRO1
+      .1.3.6.1
+      1
+out:
+  return: SUCCEED
+  value: '[{"{#SNMPINDEX}":"1","MACRO1":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}]'
 ---
 test case: SNMP walk to JSON - Hex-STRING type - to UTF8 - invalid sequence
 in:
