@@ -1491,11 +1491,11 @@ class testFormAlertsScripts extends CWebTest {
 						'Scope' => 'Manual event action',
 						'Type' => 'URL',
 						'Advanced configuration' => true,
-						'URL' => STRING_2048,
 						'Enable user input' => true,
 						'Input prompt' => STRING_255,
 						'Input type' => 'Dropdown',
-						'Dropdown options' => STRING_128.','.STRING_64.','.str_repeat('tests', 12)
+						'Dropdown options' => STRING_128.','.STRING_64.','.str_repeat('tests', 12),
+						'URL' => STRING_2048
 					]
 				]
 			],

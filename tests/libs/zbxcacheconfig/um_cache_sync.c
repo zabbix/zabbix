@@ -103,7 +103,6 @@ void	zbx_mock_test_entry(void **state)
 	zbx_mock_handle_t	hsteps, hstep;
 	zbx_mock_error_t	err;
 	int			i, j;
-	zbx_config_vault_t	config_vault = {NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL};
 
 	ZBX_UNUSED(state);
 
@@ -140,7 +139,7 @@ void	zbx_mock_test_entry(void **state)
 		zbx_dbsync_init(&htmpls, NULL, ZBX_DBSYNC_UPDATE, NULL);
 
 		um_mock_cache_diff(mock_cache, &steps.values[i]->mock_cache, &gmacros, &hmacros, &htmpls);
-		umc = steps.values[i]->cache = um_cache_sync(umc, 0, &gmacros, &hmacros, &htmpls, &config_vault,
+		umc = steps.values[i]->cache = um_cache_sync(umc, 0, &gmacros, &hmacros, &htmpls,
 				&um_cache_dup_sec, &um_cache_dup_size);
 		umc->refcount += steps.values[i]->refs;
 

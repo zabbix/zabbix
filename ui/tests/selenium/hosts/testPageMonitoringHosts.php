@@ -896,6 +896,16 @@ class testPageMonitoringHosts extends CWebTest {
 		foreach ([true, false] as $show) {
 			$this->changeLayoutFromHeader(['Problems' => ['Show suppressed problems' => $show]]);
 			$table->waitUntilReady()->invalidate();
+
+			if ($show) {
+				$table->query('xpath:.//a[text()="Host for suppression"]')->waitUntilPresent();
+				$rows_count = $table->getRows()->count();
+			}
+			else {
+				// Suppressed host is hidden, so the table must have one row less.
+				$table->waitUntilRowsCount($rows_count - 1);
+			}
+
 			$this->assertTrue($table->findRow('Name', 'Host for suppression')->isPresent($show));
 		}
 		$this->query('button:Reset')->one()->click();
@@ -1112,10 +1122,12 @@ class testPageMonitoringHosts extends CWebTest {
 
 			// Count problems of each severity and compare it with problems count from Hosts page.
 			if ($host !== 'Empty host') {
+				$problems_table = $this->query('class:datatable')->asDatatable()->one();
+				$problems_table->query('xpath:.//div[contains(@class, "-bg")]')->waitUntilPresent();
+
 				foreach ($results as $severity => $count) {
-					$problem_count = $table->query('xpath:.//div[contains(@class, "-bg")]//span[text()='
-							.CXPathHelper::escapeQuotes($severity).']'
-					)->all()->count();
+					$problem_count = $problems_table->query('xpath:.//div[contains(@class, "-bg")]//span[text()='.
+							CXPathHelper::escapeQuotes($severity).']')->all()->count();
 					$this->assertEquals(strval($problem_count), $count);
 				}
 			}

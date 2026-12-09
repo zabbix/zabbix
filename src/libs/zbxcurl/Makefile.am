@@ -3,4 +3,5 @@
 noinst_LIBRARIES = libzbxcurl.a
 
 libzbxcurl_a_SOURCES = \
-	curl.c
+	curl.c \
+	url.c
