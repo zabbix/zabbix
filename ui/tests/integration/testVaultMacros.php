@@ -27,10 +27,11 @@ require_once dirname(__FILE__).'/../include/CIntegrationTest.php';
  * it, so dot segments can go above the mount point or VaultPrefix - in the same way as in the actual request.
  *
  * Requires HashiCorp Vault with KV v2 engine mounted at "secret/" and PHPUNIT_HASHICORP_* constants defined in
- * bootstrap.php, see testHashicorpVault for details. Vault can be shared between parallel test runs, so names of
- * secrets contain PHPUNIT_PORT_PREFIX. If $TELEMETRY_PROVIDERS of the frontend configuration contains ClickHouse
- * provider, its credentials are stored in Vault and testVaultMacros_telemetryQuery checks that server queries ClickHouse
- * with them, otherwise fake credentials are stored and ClickHouse is not needed.
+ * bootstrap.php, see testHashicorpVault for details. Vault can be shared between parallel test runs, which may use
+ * the same PHPUNIT_PORT_PREFIX (e.g. runs in separate containers), so secrets are stored in a directory with a random
+ * suffix, created for each test suite and deleted after it. If $TELEMETRY_PROVIDERS of the frontend configuration
+ * contains ClickHouse provider, its credentials are stored in Vault and testVaultMacros_telemetryQuery checks that
+ * server queries ClickHouse with them, otherwise fake credentials are stored and ClickHouse is not needed.
  *
  * @required-components server
  * @suite-components-reuse true
@@ -40,7 +41,7 @@ require_once dirname(__FILE__).'/../include/CIntegrationTest.php';
 class testVaultMacros extends CIntegrationTest {
 
 	const VAULT_MOUNT = 'secret';
-	const VAULT_DIR = 'zbx_vault_macros_test_'.PHPUNIT_PORT_PREFIX;
+	const VAULT_DIR_PREFIX = 'zbx_vault_macros_test_';
 
 	const LEGIT_MACRO_COUNT = 50;
 	const DB_NOTE_VALUE = 'not_a_credential';
@@ -240,6 +241,11 @@ class testVaultMacros extends CIntegrationTest {
 	private static $versions = [];
 
 	/**
+	 * Directory of secrets of the current test suite, relative to the mount point, see getVaultDir().
+	 */
+	private static $vault_dir;
+
+	/**
 	 * ClickHouse credentials written to Vault by prepareData().
 	 */
 	private static $clickhouse_credentials = [
@@ -371,14 +377,14 @@ class testVaultMacros extends CIntegrationTest {
 
 	public function withoutPrefixConfigurationProvider() {
 		return self::getComponentsConfiguration([
-			'VaultDBPath' => self::VAULT_MOUNT.'/'.self::VAULT_DIR.'/database',
-			'TelemetryProvider' => self::getTelemetryProvider(self::VAULT_MOUNT.'/'.self::VAULT_DIR.'/clickhouse')
+			'VaultDBPath' => self::VAULT_MOUNT.'/'.self::getVaultDir().'/database',
+			'TelemetryProvider' => self::getTelemetryProvider(self::VAULT_MOUNT.'/'.self::getVaultDir().'/clickhouse')
 		]);
 	}
 
 	public function withPrefixConfigurationProvider() {
 		return self::getComponentsConfiguration([
-			'VaultPrefix' => '/v1/'.self::VAULT_MOUNT.'/data/'.self::VAULT_DIR.'/',
+			'VaultPrefix' => '/v1/'.self::VAULT_MOUNT.'/data/'.self::getVaultDir().'/',
 			'VaultDBPath' => 'database',
 			'TelemetryProvider' => self::getTelemetryProvider('clickhouse')
 		]);
@@ -389,7 +395,7 @@ class testVaultMacros extends CIntegrationTest {
 	 */
 	public function withPrefixWithoutTrailingSlashConfigurationProvider() {
 		return self::getComponentsConfiguration([
-			'VaultPrefix' => '/v1/'.self::VAULT_MOUNT.'/data/'.self::VAULT_DIR,
+			'VaultPrefix' => '/v1/'.self::VAULT_MOUNT.'/data/'.self::getVaultDir(),
 			'VaultDBPath' => 'database',
 			'TelemetryProvider' => self::getTelemetryProvider('clickhouse')
 		]);
@@ -401,19 +407,33 @@ class testVaultMacros extends CIntegrationTest {
 	 */
 	public function withoutPrefixEncodedDBPathConfigurationProvider() {
 		return self::getComponentsConfiguration([
-			'VaultDBPath' => self::encodePath(self::VAULT_MOUNT.'/'.self::VAULT_DIR.'/database'),
+			'VaultDBPath' => self::encodePath(self::VAULT_MOUNT.'/'.self::getVaultDir().'/database'),
 			'TelemetryProvider' => self::getTelemetryProvider(
-				self::encodePath(self::VAULT_MOUNT.'/'.self::VAULT_DIR.'/clickhouse')
+				self::encodePath(self::VAULT_MOUNT.'/'.self::getVaultDir().'/clickhouse')
 			)
 		]);
 	}
 
 	public function withPrefixEncodedDBPathConfigurationProvider() {
 		return self::getComponentsConfiguration([
-			'VaultPrefix' => '/v1/'.self::VAULT_MOUNT.'/data/'.self::VAULT_DIR.'/',
+			'VaultPrefix' => '/v1/'.self::VAULT_MOUNT.'/data/'.self::getVaultDir().'/',
 			'VaultDBPath' => self::encodePath('database'),
 			'TelemetryProvider' => self::getTelemetryProvider(self::encodePath('clickhouse'))
 		]);
+	}
+
+	/**
+	 * Directory of secrets of the current test suite, relative to the mount point.
+	 * Configuration providers are called before prepareData(), so the name is generated on first use.
+	 *
+	 * @return string
+	 */
+	protected static function getVaultDir() {
+		if (self::$vault_dir === null) {
+			self::$vault_dir = self::VAULT_DIR_PREFIX.PHPUNIT_PORT_PREFIX.'_'.bin2hex(random_bytes(8));
+		}
+
+		return self::$vault_dir;
 	}
 
 	/**
@@ -458,12 +478,57 @@ class testVaultMacros extends CIntegrationTest {
 	}
 
 	/**
+	 * Deletes all versions of KV v2 secret from Vault.
+	 *
+	 * @param string $path    secret path relative to the mount point
+	 *
+	 * @throws Exception    on failure
+	 */
+	private static function deleteVaultSecret($path) {
+		$url = PHPUNIT_HASHICORP_ADDRESS.'/v1/'.self::VAULT_MOUNT.'/metadata/'.$path;
+		$context = stream_context_create([
+			'http' => [
+				'method' => 'DELETE',
+				'header' => "X-Vault-Token: ".PHPUNIT_HASHICORP_ROOT_TOKEN_ID."\r\n",
+				'ignore_errors' => true,
+				'timeout' => 10
+			]
+		]);
+
+		$response = @file_get_contents($url, false, $context);
+
+		if ($response === false || !isset($http_response_header[0])) {
+			throw new Exception('Cannot connect to Vault at "'.PHPUNIT_HASHICORP_ADDRESS.'".');
+		}
+
+		if (!preg_match('/^HTTP\/\S+\s+(200|204)\b/', $http_response_header[0])) {
+			throw new Exception('Cannot delete Vault secret "'.$path.'": '.$http_response_header[0].' '.$response);
+		}
+	}
+
+	/**
+	 * Deletes secrets written by prepareData(), next test suite uses a new directory.
+	 */
+	private static function deleteVaultSecrets() {
+		if (self::$vault_dir === null) {
+			return;
+		}
+
+		foreach (['database', 'clickhouse', 'macros', rawurlencode(self::PERCENT_SECRET)] as $name) {
+			self::deleteVaultSecret(self::$vault_dir.'/'.$name);
+		}
+
+		self::$vault_dir = null;
+		self::$versions = [];
+	}
+
+	/**
 	 * Writes database credentials and regular secrets to Vault before server is started.
 	 */
 	public function prepareData() {
 		global $DB;
 
-		self::$versions['database'] = self::writeVaultSecret(self::VAULT_DIR.'/database', [
+		self::$versions['database'] = self::writeVaultSecret(self::getVaultDir().'/database', [
 			'username' => $DB['USER'],
 			'password' => $DB['PASSWORD'],
 			'note' => self::DB_NOTE_VALUE
@@ -478,7 +543,7 @@ class testVaultMacros extends CIntegrationTest {
 			];
 		}
 
-		self::$versions['clickhouse'] = self::writeVaultSecret(self::VAULT_DIR.'/clickhouse',
+		self::$versions['clickhouse'] = self::writeVaultSecret(self::getVaultDir().'/clickhouse',
 				self::$clickhouse_credentials
 		);
 
@@ -488,10 +553,10 @@ class testVaultMacros extends CIntegrationTest {
 			$secrets['key_'.$i] = 'value_'.$i;
 		}
 
-		self::$versions['macros'] = self::writeVaultSecret(self::VAULT_DIR.'/macros', $secrets);
+		self::$versions['macros'] = self::writeVaultSecret(self::getVaultDir().'/macros', $secrets);
 
 		// URL path is decoded by Vault, encode the name so that it is stored literally.
-		self::writeVaultSecret(self::VAULT_DIR.'/'.rawurlencode(self::PERCENT_SECRET), ['key_1' => 'value_1']);
+		self::writeVaultSecret(self::getVaultDir().'/'.rawurlencode(self::PERCENT_SECRET), ['key_1' => 'value_1']);
 
 		$this->call('settings.update', ['vault_provider' => ZBX_VAULT_TYPE_HASHICORP]);
 
@@ -499,21 +564,21 @@ class testVaultMacros extends CIntegrationTest {
 	}
 
 	/**
-	 * Deletes hosts created by test cases.
+	 * Deletes hosts created by test cases and secrets written to Vault.
 	 */
 	public static function clearData(): void {
-		if (!self::$hostids) {
-			return;
+		if (self::$hostids) {
+			if (CAPIHelper::getSessionId() === null) {
+				CAPIHelper::authorize(PHPUNIT_LOGIN_NAME, PHPUNIT_LOGIN_PWD);
+			}
+
+			$response = CAPIHelper::call('host.delete', self::$hostids);
+			self::assertArrayHasKey('result', $response, 'Failed to delete hosts: '.json_encode($response));
+			self::assertEqualsCanonicalizing(self::$hostids, $response['result']['hostids']);
+			self::$hostids = [];
 		}
 
-		if (CAPIHelper::getSessionId() === null) {
-			CAPIHelper::authorize(PHPUNIT_LOGIN_NAME, PHPUNIT_LOGIN_PWD);
-		}
-
-		$response = CAPIHelper::call('host.delete', self::$hostids);
-		self::assertArrayHasKey('result', $response, 'Failed to delete hosts: '.json_encode($response));
-		self::assertEqualsCanonicalizing(self::$hostids, $response['result']['hostids']);
-		self::$hostids = [];
+		self::deleteVaultSecrets();
 	}
 
 	/**
@@ -564,13 +629,13 @@ class testVaultMacros extends CIntegrationTest {
 
 		foreach ($legit_paths as $name => $path) {
 			$param = 'legit_path_'.$name;
-			$locations[$param] = sprintf($path, self::VAULT_DIR, self::$versions['macros']).':key_1';
+			$locations[$param] = sprintf($path, self::getVaultDir(), self::$versions['macros']).':key_1';
 			$expected[$param] = 'value_1';
 		}
 
 		foreach ($unresolved_paths as $name => $path) {
 			$param = 'unresolved_path_'.$name;
-			$locations[$param] = sprintf($path, self::VAULT_DIR, self::$versions['macros']).':key_1';
+			$locations[$param] = sprintf($path, self::getVaultDir(), self::$versions['macros']).':key_1';
 			$expected[$param] = null;
 		}
 
@@ -582,7 +647,7 @@ class testVaultMacros extends CIntegrationTest {
 			foreach ($paths as $name => $path) {
 				foreach (self::DBCREDID_KEYS as $suffix => $key) {
 					$param = $secret.'_'.$name.'_'.$suffix;
-					$locations[$param] = sprintf($path, self::VAULT_DIR, self::$versions[$secret]).':'.$key;
+					$locations[$param] = sprintf($path, self::getVaultDir(), self::$versions[$secret]).':'.$key;
 					$expected[$param] = null;
 				}
 			}
@@ -706,7 +771,7 @@ class testVaultMacros extends CIntegrationTest {
 
 	public function testVaultMacros_withoutPrefix() {
 		list($itemid, $locations, $expected) = $this->createVaultMacrosItem('test_vault_macros_without_prefix',
-				self::VAULT_MOUNT.'/'.self::VAULT_DIR.'/', self::LEGIT_PATHS_WITHOUT_PREFIX,
+				self::VAULT_MOUNT.'/'.self::getVaultDir().'/', self::LEGIT_PATHS_WITHOUT_PREFIX,
 				self::UNRESOLVED_PATHS_WITHOUT_PREFIX, $this->getDBCredIdPaths(false), $this->getClickHousePaths(false)
 		);
 
@@ -749,7 +814,7 @@ class testVaultMacros extends CIntegrationTest {
 		$this->restartComponents($this->withoutPrefixEncodedDBPathConfigurationProvider());
 
 		list($itemid, $locations, $expected) = $this->createVaultMacrosItem(
-				'test_vault_macros_without_prefix_encoded_db_path', self::VAULT_MOUNT.'/'.self::VAULT_DIR.'/',
+				'test_vault_macros_without_prefix_encoded_db_path', self::VAULT_MOUNT.'/'.self::getVaultDir().'/',
 				self::LEGIT_PATHS_WITHOUT_PREFIX, self::UNRESOLVED_PATHS_WITHOUT_PREFIX,
 				$this->getDBCredIdPaths(false), $this->getClickHousePaths(false)
 		);
