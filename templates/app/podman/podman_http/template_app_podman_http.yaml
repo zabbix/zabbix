@@ -31,9 +31,11 @@ zabbix_export:
         
         Note: for convenience, you can configure automatic start of the API service on system startup.
         
+        The API version used in request paths is defined by the {$PODMAN.API.VERSION} macro. Change it if your Podman service requires a different API version, e.g. v6.0.0.
+        
         ## API service security
         
-        By default, the API service listens on all interfaces and is **not protected** by authentication. 
+        By default, the API service listens on all interfaces and is **not protected** by authentication.
         All processes executing on the host can access the API service and perform any actions that the user running the API service has permissions for.
         This can pose a security risk if not properly configured. To enhance security, consider the following measures:
         
@@ -41,7 +43,7 @@ zabbix_export:
         2. **Use VPN**: If remote access is required, consider using a VPN to securely connect to the network where the API service is running.
       vendor:
         name: Zabbix
-        version: 8.2-0
+        version: 8.2-1
       groups:
         - name: Templates/Applications
       items:
@@ -159,7 +161,7 @@ zabbix_export:
             	},
             
             	setParams: function (params) {
-            		['podman_url'].forEach(function (field) {
+            		['podman_url', 'podman_api_version'].forEach(function (field) {
             			if (typeof params !== 'object' || typeof params[field] === 'undefined' || params[field] === '') {
             				throw 'Required parameters are not set: "' + field + '".';
             			}
@@ -167,6 +169,11 @@ zabbix_export:
             		});
             
             		podman.params.podman_url = podman.params.podman_url.replace(/^https?:\/\//, '').replace(/\/+$/, '');
+            		podman.params.podman_api_version = podman.params.podman_api_version.trim();
+            	},
+            
+            	apiUrl: function (path) {
+            		return 'http://' + podman.params.podman_url + '/' + encodeURIComponent(podman.params.podman_api_version) + '/libpod/' + path;
             	},
             
             	getData: function () {
@@ -183,10 +190,10 @@ zabbix_export:
             			response_info = {};
             
             		try {
-            			response_containers_list = request.get('http://' + podman.params.podman_url + '/v6.0.0/libpod/containers/json?all=true');
+            			response_containers_list = request.get(podman.apiUrl('containers/json?all=true'));
             
             			if (request.getStatus() !== 200) {
-            				throw 'Status code ' + request.getStatus() + '. Request Url: ' + '"http://' + podman.params.podman_url + '/v6.0.0/libpod/containers/json?all=true"';
+            				throw 'Status code ' + request.getStatus() + '. Request Url: "' + podman.apiUrl('containers/json?all=true') + '"';
             			}
             		}
             
@@ -213,10 +220,10 @@ zabbix_export:
             		}
             
             		try {
-            			response_images_list = request.get('http://' + podman.params.podman_url + '/v6.0.0/libpod/images/json');
+            			response_images_list = request.get(podman.apiUrl('images/json'));
             
             			if (request.getStatus() !== 200) {
-            				throw 'Status code ' + request.getStatus() + '. Request Url: ' + '"http://' + podman.params.podman_url + '/v6.0.0/libpod/images/json"';
+            				throw 'Status code ' + request.getStatus() + '. Request Url: "' + podman.apiUrl('images/json') + '"';
             			}
             		}
             
@@ -234,10 +241,10 @@ zabbix_export:
             		output.data.images = response_images_list;
             
             		try {
-            			response_df_list = request.get('http://' + podman.params.podman_url + '/v6.0.0/libpod/system/df');
+            			response_df_list = request.get(podman.apiUrl('system/df'));
             
             			if (request.getStatus() !== 200) {
-            				throw 'Status code ' + request.getStatus() + '. Request Url: ' + '"http://' + podman.params.podman_url + '/v6.0.0/libpod/system/df"';
+            				throw 'Status code ' + request.getStatus() + '. Request Url: "' + podman.apiUrl('system/df') + '"';
             			}
             		}
             
@@ -255,10 +262,10 @@ zabbix_export:
             		output.data.df = response_df_list;
             
             		try {
-            			response_stats_list = request.get('http://' + podman.params.podman_url + '/v6.0.0/libpod/containers/stats?stream=false');
+            			response_stats_list = request.get(podman.apiUrl('containers/stats?stream=false'));
             
             			if (request.getStatus() !== 200) {
-            				throw 'Status code ' + request.getStatus() + '. Request Url: ' + '"http://' + podman.params.podman_url + '/v6.0.0/libpod/containers/stats?stream=false"';
+            				throw 'Status code ' + request.getStatus() + '. Request Url: "' + podman.apiUrl('containers/stats?stream=false') + '"';
             			}
             		}
             
@@ -276,10 +283,10 @@ zabbix_export:
             		output.data.stats = podman.getField(response_stats_list, 'Stats', '.', []);
             
             		try {
-            			response_info = request.get('http://' + podman.params.podman_url + '/v6.0.0/libpod/info');
+            			response_info = request.get(podman.apiUrl('info'));
             
             			if (request.getStatus() !== 200) {
-            				throw 'Status code ' + request.getStatus() + '. Request Url: ' + '"http://' + podman.params.podman_url + '/v6.0.0/libpod/info"';
+            				throw 'Status code ' + request.getStatus() + '. Request Url: "' + podman.apiUrl('info') + '"';
             			}
             		}
             
@@ -315,6 +322,8 @@ zabbix_export:
             return JSON.stringify(output);
           description: 'Get data from Podman API.'
           parameters:
+            - name: podman_api_version
+              value: '{$PODMAN.API.VERSION}'
             - name: podman_url
               value: '{$PODMAN.URL}'
             - name: proxy
@@ -1009,7 +1018,7 @@ zabbix_export:
                       }
                       
                       return JSON.stringify(output);
-              url: 'http://{$PODMAN.URL}/v6.0.0/libpod/containers/{#CONTAINER.NAME}/json'
+              url: 'http://{$PODMAN.URL}/{$PODMAN.API.VERSION}/libpod/containers/{#CONTAINER.NAME}/json'
               http_proxy: '{$PODMAN.PROXY}'
               tags:
                 - tag: component
@@ -1349,7 +1358,7 @@ zabbix_export:
                 - type: JSONPATH
                   parameters:
                     - $.Mounts
-              url: 'http://{$PODMAN.URL}/v6.0.0/libpod/containers/{#CONTAINER.NAME}/json'
+              url: 'http://{$PODMAN.URL}/{$PODMAN.API.VERSION}/libpod/containers/{#CONTAINER.NAME}/json'
               http_proxy: '{$PODMAN.PROXY}'
               tags:
                 - tag: component
@@ -1580,7 +1589,7 @@ zabbix_export:
                   value: container
           parent_discovery_rule:
             key: podman.containers.discovery
-          url: 'http://{$PODMAN.URL}/v6.0.0/libpod/containers/{#CONTAINER.NAME}/json'
+          url: 'http://{$PODMAN.URL}/{$PODMAN.API.VERSION}/libpod/containers/{#CONTAINER.NAME}/json'
           http_proxy: '{$PODMAN.PROXY}'
           lld_macro_paths:
             - lld_macro: '{#MOUNT.DESTINATION}'
@@ -2180,12 +2189,21 @@ zabbix_export:
         - tag: target
           value: podman
       macros:
+        - macro: '{$PODMAN.API.VERSION}'
+          value: v6.0.0
+          description: 'Podman API version, e.g. v6 or v6.0.0.'
+          config:
+            type: TEXT
+            priority: '3'
+            label: 'Podman API version'
+            description: 'Podman API version, e.g. v6 or v6.0.0.'
+            required: 'YES'
         - macro: '{$PODMAN.CONTAINER.CPU.HIGH}'
           value: '80'
           description: 'CPU usage percentage that is considered high for containers. Support context macro with container name, e.g. {$PODMAN.CONTAINER.CPU.HIGH:"container_name"}.'
           config:
             type: TEXT
-            priority: '14'
+            priority: '15'
             label: 'Container high CPU threshold'
             description: 'Define the CPU usage percentage that is considered high for containers. This is used for triggering alerts when the container''s CPU usage exceeds this threshold.'
             regex: '^-?([0-9]+|(([0-9]+)\.([0-9]+)))$'
@@ -2194,7 +2212,7 @@ zabbix_export:
           description: 'Regex to include containers by image.'
           config:
             type: TEXT
-            priority: '5'
+            priority: '6'
             section_name: Filters
             label: 'Container image include filter'
             description: 'Regular expression to include containers by image. Only containers with images matching this regex will be included.'
@@ -2203,7 +2221,7 @@ zabbix_export:
           description: 'Regex to exclude containers by image.'
           config:
             type: TEXT
-            priority: '6'
+            priority: '7'
             section_name: Filters
             label: 'Container image exclude filter'
             description: 'Regular expression to exclude containers by image. Containers with images matching this regex will be excluded.'
@@ -2212,7 +2230,7 @@ zabbix_export:
           description: 'Regex to include containers by name.'
           config:
             type: TEXT
-            priority: '3'
+            priority: '4'
             section_name: Filters
             label: 'Container name include filter'
             description: 'Regular expression to include containers by name. Only containers with names matching this regex will be included.'
@@ -2221,7 +2239,7 @@ zabbix_export:
           description: 'Regex to exclude containers by name.'
           config:
             type: TEXT
-            priority: '4'
+            priority: '5'
             section_name: Filters
             label: 'Container name exclude filter'
             description: 'Regular expression to exclude containers by name. Containers with names matching this regex will be excluded.'
@@ -2230,7 +2248,7 @@ zabbix_export:
           description: 'Regex to include containers by pod.'
           config:
             type: TEXT
-            priority: '9'
+            priority: '10'
             section_name: Filters
             label: 'Container pod include filter'
             description: 'Regular expression to include containers by pod. Only containers with pods matching this regex will be included.'
@@ -2239,7 +2257,7 @@ zabbix_export:
           description: 'Regex to exclude containers by pod.'
           config:
             type: TEXT
-            priority: '10'
+            priority: '11'
             section_name: Filters
             label: 'Container pod exclude filter'
             description: 'Regular expression to exclude containers by pod. Containers with pods matching this regex will be excluded.'
@@ -2248,7 +2266,7 @@ zabbix_export:
           description: 'Regex to include containers by state.'
           config:
             type: TEXT
-            priority: '7'
+            priority: '8'
             section_name: Filters
             label: 'Container state include filter'
             description: 'Regular expression to include containers by state. Only containers with states matching this regex will be included.'
@@ -2257,7 +2275,7 @@ zabbix_export:
           description: 'Regex to exclude containers by state.'
           config:
             type: TEXT
-            priority: '8'
+            priority: '9'
             section_name: Filters
             label: 'Container state exclude filter'
             description: 'Regular expression to exclude containers by state. Containers with states matching this regex will be excluded.'
@@ -2266,7 +2284,7 @@ zabbix_export:
           description: 'Memory usage percentage that is considered high for containers. Support context macro with container name, e.g. {$PODMAN.CONTAINER.MEMORY.HIGH:"container_name"}.'
           config:
             type: TEXT
-            priority: '15'
+            priority: '16'
             label: 'Container high memory threshold'
             description: 'Define the memory usage percentage that is considered high for containers. This is used for triggering alerts when the container''s memory usage exceeds this threshold.'
             regex: '^-?([0-9]+|(([0-9]+)\.([0-9]+)))$'
@@ -2275,7 +2293,7 @@ zabbix_export:
           description: 'Normal state of the container. Support context macro with container name, e.g. {$PODMAN.CONTAINER.NORMAL_STATE:"container_name"}.'
           config:
             type: LIST
-            priority: '13'
+            priority: '14'
             label: 'Container normal state'
             description: 'Define the normal state of the container (e.g., running). This is used for triggering alerts when the container is not in this state.'
             options:
@@ -2306,7 +2324,7 @@ zabbix_export:
           description: 'CPU usage percentage that is considered high for the host.'
           config:
             type: TEXT
-            priority: '16'
+            priority: '17'
             label: 'Host high CPU threshold'
             description: 'Define the CPU usage percentage that is considered high for the host. This is used for triggering alerts when the host''s CPU usage exceeds this threshold.'
             regex: '^-?([0-9]+|(([0-9]+)\.([0-9]+)))$'
@@ -2315,7 +2333,7 @@ zabbix_export:
           description: 'Memory usage percentage that is considered high for the host.'
           config:
             type: TEXT
-            priority: '17'
+            priority: '18'
             label: 'Host high memory threshold'
             description: 'Define the memory usage percentage that is considered high for the host. This is used for triggering alerts when the host''s memory usage exceeds this threshold.'
             regex: '^-?([0-9]+|(([0-9]+)\.([0-9]+)))$'
@@ -2324,7 +2342,7 @@ zabbix_export:
           description: 'Regex to include images by name.'
           config:
             type: TEXT
-            priority: '11'
+            priority: '12'
             section_name: Filters
             label: 'Image name include filter'
             description: 'Regular expression to include images by name. Only images with names matching this regex will be included.'
@@ -2333,7 +2351,7 @@ zabbix_export:
           description: 'Regex to exclude images by name.'
           config:
             type: TEXT
-            priority: '12'
+            priority: '13'
             section_name: Filters
             label: 'Image name exclude filter'
             description: 'Regular expression to exclude images by name. Images with names matching this regex will be excluded.'
