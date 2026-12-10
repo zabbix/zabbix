@@ -135,7 +135,9 @@ window.ldap_edit_popup = new class {
 	}
 
 	openTestPopup() {
-		let fields = {...{provision_status: <?= JIT_PROVISIONING_DISABLED ?>}, ...getFormFields(this.form)};
+		let fields = {...{provision_status: <?= JIT_PROVISIONING_DISABLED ?>, start_tls: <?= ZBX_AUTH_START_TLS_OFF ?>},
+			...getFormFields(this.form)
+		};
 		fields = this.preprocessFormFields(fields);
 
 		const test_overlay = PopUp('popup.ldap.test.edit', fields,
