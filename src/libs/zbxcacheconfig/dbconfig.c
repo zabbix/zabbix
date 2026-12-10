@@ -1835,12 +1835,14 @@ static void	DCsync_hosts(zbx_dbsync_t *sync, zbx_uint64_t revision, zbx_vector_u
 	signed char			ipmi_authtype;
 	unsigned char			ipmi_privilege, monitored_by;
 	zbx_vector_dc_host_ptr_t	proxy_hosts;
+	zbx_vector_dc_host_proxy_ptr_t	host_proxy_reindex;
 
 	zabbix_log(LOG_LEVEL_DEBUG, "In %s()", __func__);
 
 	zbx_dcsync_sync_start(sync, dbconfig_used_size());
 
 	zbx_vector_dc_host_ptr_create(&proxy_hosts);
+	zbx_vector_dc_host_proxy_ptr_create(&host_proxy_reindex);
 
 	now = time(NULL);
 
@@ -1886,7 +1888,8 @@ static void	DCsync_hosts(zbx_dbsync_t *sync, zbx_uint64_t revision, zbx_vector_u
 				}
 
 				/* update host proxy index if host was renamed */
-				dc_update_host_proxy(host->host, row[2]);
+				if (NULL == config->proxy_hostname)
+					dc_rename_host_proxy(host->host, row[2], &host_proxy_reindex);
 			}
 
 			host_h_local.host = row[2];
@@ -2039,6 +2042,8 @@ static void	DCsync_hosts(zbx_dbsync_t *sync, zbx_uint64_t revision, zbx_vector_u
 		dc_host_set_proxy_group(host, proxy_groupid, pg_host_reloc);
 	}
 
+	dc_reindex_host_proxies(&host_proxy_reindex);
+
 	for (i = 0; i < proxy_hosts.values_num; i++)
 		dc_host_register_proxy(proxy_hosts.values[i], proxy_hosts.values[i]->proxyid, revision);
 
@@ -2097,6 +2102,7 @@ static void	DCsync_hosts(zbx_dbsync_t *sync, zbx_uint64_t revision, zbx_vector_u
 		zbx_vector_dc_httptest_ptr_destroy(&host->httptests);
 	}
 
+	zbx_vector_dc_host_proxy_ptr_destroy(&host_proxy_reindex);
 	zbx_vector_dc_host_ptr_destroy(&proxy_hosts);
 
 	zbx_dcsync_sync_end(sync, dbconfig_used_size());
@@ -8306,7 +8312,7 @@ zbx_uint64_t	zbx_dc_sync_configuration(unsigned char mode, zbx_synced_new_config
 	START_SYNC;
 
 	config->um_cache = um_cache_sync(config->um_cache, new_revision, &gmacro_sync, &hmacro_sync, &htmpl_sync,
-			config_vault, &um_cache_dup_sec, &um_cache_dup_size,  get_program_type_cb());
+			&um_cache_dup_sec, &um_cache_dup_size);
 
 	DCsync_host_tags(&host_tag_sync);
 

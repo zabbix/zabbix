@@ -470,7 +470,7 @@ class testUserDirectory extends CAPITest {
 		return [
 			'Test host update' => [
 				'userdirectories' => [
-					['userdirectoryid' => 'LDAP #1', 'host' => 'localhost']
+					['userdirectoryid' => 'LDAP #1', 'host' => 'localhost', 'bind_password' => 'bind_password']
 				],
 				'expected_error' => null
 			],
@@ -576,7 +576,7 @@ class testUserDirectory extends CAPITest {
 				],
 				'expected_error' => 'No permissions to referred object or it does not exist!'
 			],
-			'Test host changes requires bind_password when db bind_password is not empty' => [
+			'Test host changes requires bind_password' => [
 				'userdirectories' => [
 					['userdirectoryid' => 'API LDAP #4', 'host' => 'test.host.com']
 				],

@@ -79,6 +79,8 @@ AC_DEFUN([CONF_TESTS],
 			tests/libs/zbxtagfilter/Makefile
 			tests/libs/zbxtrends/Makefile
 			tests/libs/zbxhttp/Makefile
+			tests/libs/zbxcurl/Makefile
+			tests/libs/zbxvault/Makefile
 			tests/libs/zbxtime/Makefile
 			tests/libs/zbxvariant/Makefile
 			tests/libs/zbxxml/Makefile
