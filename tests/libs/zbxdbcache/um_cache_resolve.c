@@ -48,7 +48,6 @@ void	zbx_mock_test_entry(void **state)
 	char			*value = NULL;
 	zbx_vector_uint64_t	hostids;
 	int			ret;
-	zbx_config_vault_t	config_vault = {NULL, NULL, NULL, NULL, NULL, NULL, NULL};
 	double			um_cache_dup_sec = 0;
 	zbx_int64_t		um_cache_dup_size = 0;
 
@@ -69,8 +68,8 @@ void	zbx_mock_test_entry(void **state)
 
 	WRLOCK_CACHE;
 	cache = um_cache_create();
-	cache = um_cache_sync(cache, 0, &gmacros, &hmacros, &htmpls, &config_vault, &um_cache_dup_sec,
-			&um_cache_dup_size, get_program_type());
+	cache = um_cache_sync(cache, 0, &gmacros, &hmacros, &htmpls, &um_cache_dup_sec,
+			&um_cache_dup_size);
 	UNLOCK_CACHE;
 
 	mock_dbsync_clear(&gmacros);

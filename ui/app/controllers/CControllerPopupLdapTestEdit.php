@@ -69,7 +69,8 @@ class CControllerPopupLdapTestEdit extends CController {
 	protected function doAction(): void {
 		$data = [
 			'ldap_config' => [
-				'provision_status' => JIT_PROVISIONING_DISABLED
+				'provision_status' => JIT_PROVISIONING_DISABLED,
+				'start_tls' => ZBX_AUTH_START_TLS_OFF
 			],
 			'user' => [
 				'debug_mode' => $this->getDebugMode()
