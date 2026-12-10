@@ -553,7 +553,6 @@ static int	substitute_func_macro(char **data, zbx_token_t *token, const zbx_lld_
 	{
 		size_t	tok_r = tok.loc.r;
 
-		/* on failure the data is left unchanged, so the function parameters are not shifted */
 		if (SUCCEED == process_expression_macro_token(data, &tok, lld_obj, error, max_error_len))
 			offset = (int)(tok.loc.r - tok_r);
 	}
