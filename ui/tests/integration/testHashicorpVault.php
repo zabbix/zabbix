@@ -42,9 +42,10 @@ require_once dirname(__FILE__).'/../include/CIntegrationTest.php';
  * The Vault instance itself is shared between parallel test runs (e.g. concurrent Jenkins
  * executors), unlike the Zabbix components and database, which get a fresh instance per run.
  * PHPUNIT_PORT_PREFIX is not enough to tell such runs apart (runs in separate containers use the
- * same ports), so the role/policy/secret names get a random suffix generated for each run of the
- * suite (see getVaultSuffix()) - concurrent runs never read, write or revoke each other's Vault
- * objects. The objects are deleted after the suite.
+ * same ports), so the role/policy/secret names get a suffix with the Jenkins build number
+ * (BUILD_NUMBER environment variable), or a random one when the tests are not run by Jenkins
+ * (see getVaultSuffix()) - concurrent runs never read, write or revoke each other's Vault objects.
+ * The objects are deleted after the suite.
  *
  * @onAfter clearData
  */
@@ -97,12 +98,18 @@ class testHashicorpVault extends CIntegrationTest {
 	/**
 	 * Suffix of Vault object names, unique for each run of the suite, so that parallel runs sharing
 	 * the same Vault instance and the same PHPUNIT_PORT_PREFIX do not collide.
+	 * Jenkins build number is used when set, so that objects left in Vault can be traced back to the build.
 	 *
 	 * @return string
 	 */
 	private static function getVaultSuffix() {
 		if (self::$vault_suffix === null) {
-			self::$vault_suffix = PHPUNIT_PORT_PREFIX.'-'.bin2hex(random_bytes(8));
+			$build_number = (string) getenv('BUILD_NUMBER');
+
+			self::$vault_suffix = PHPUNIT_PORT_PREFIX.'-'.($build_number !== ''
+				? $build_number
+				: bin2hex(random_bytes(8))
+			);
 		}
 
 		return self::$vault_suffix;
