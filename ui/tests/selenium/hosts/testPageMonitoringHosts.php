@@ -890,8 +890,10 @@ class testPageMonitoringHosts extends CWebTest {
 		$this->page->waitUntilReady();
 		$table = $this->query('class:datatable')->waitUntilReady()->asDatatable()->one();
 		$form->fill(['Severity' => ['Not classified', 'Information', 'Warning', 'Average', 'High', 'Disaster']]);
+		$headers = $table->getHeaders();
 		$this->query('button:Apply')->one()->waitUntilClickable()->click();
-		$table->waitUntilReady();
+		$headers->waitUntilStalled();
+		$table->waitUntilReady()->invalidate();
 
 		foreach ([true, false] as $show) {
 			$this->changeLayoutFromHeader(['Problems' => ['Show suppressed problems' => $show]]);
