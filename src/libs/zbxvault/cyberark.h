@@ -16,11 +16,15 @@
 #define ZABBIX_CYBERARK_H
 
 #include "zbxkvs.h"
+#include "zbxvault.h"
 
 int	zbx_vault_get_kvs_cyberark(const char *vault_url, const char *prefix, const char *token, const char *approle,
 		const char *ssl_cert_file, const char *ssl_key_file, const char *config_source_ip,
 		const char *config_ssl_ca_location, const char *config_ssl_cert_location,
 		const char *config_ssl_key_location, const char *path, long timeout, zbx_kvs_t *kvs,
 		int *vault_ret, char **error);
+
+void	zbx_cyberark_dbcredid_add(zbx_config_vault_t *config_vault, zbx_kvs_t *kvs);
+int	zbx_cyberark_dbcredid_compare(const char *path, const zbx_config_vault_t *config_vault, zbx_kvs_t *kvs);
 
 #endif
