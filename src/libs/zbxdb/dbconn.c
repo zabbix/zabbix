@@ -685,20 +685,7 @@ static int	dbconn_open(zbx_dbconn_t *db)
 	if (ZBX_DB_FAIL == ret || ZBX_DB_DOWN == ret)
 		goto out;
 
-	/* disable "nonstandard use of \' in a string literal" warning */
-	if (0 < (ret = dbconn_execute(db, "set escape_string_warning to off")))
-		ret = ZBX_DB_OK;
-
-	if (ZBX_DB_OK != ret)
-		goto out;
-
-	/* increase float precision */
-	if (0 < (ret = dbconn_execute(db, "set extra_float_digits to 3")))
-		ret = ZBX_DB_OK;
-
-	if (ZBX_DB_OK != ret)
-		goto out;
-
+	/* beginning in PostgreSQL 19, this parameter is always on */
 	result = dbconn_select(db, "show standard_conforming_strings");
 
 	if ((zbx_db_result_t)ZBX_DB_DOWN == result || NULL == result)
@@ -711,6 +698,23 @@ static int	dbconn_open(zbx_dbconn_t *db)
 		db->pg_escape_backslash = (0 == strcmp(row[0], "off"));
 
 	zbx_db_free_result(result);
+
+	if (0 != db->pg_escape_backslash)
+	{
+		/* disable "nonstandard use of \' in a string literal" warning */
+		if (0 < (ret = dbconn_execute(db, "set escape_string_warning to off")))
+			ret = ZBX_DB_OK;
+
+		if (ZBX_DB_OK != ret)
+			goto out;
+	}
+
+	/* increase float precision */
+	if (0 < (ret = dbconn_execute(db, "set extra_float_digits to 3")))
+		ret = ZBX_DB_OK;
+
+	if (ZBX_DB_OK != ret)
+		goto out;
 
 	result = dbconn_select(db, "show default_transaction_read_only");
 

@@ -1490,6 +1490,51 @@ class testFormAdministrationMediaTypes extends CWebTest {
 						]
 					]
 				]
+			],
+			// #52 Email with milliseconds interval.
+			[
+				[
+					'expected' => TEST_BAD,
+					'mediatype_tab' => [
+						'Name' => 'Email with milliseconds interval'
+					],
+					'options_tab' => [
+						'Attempt interval' => '10000ms'
+					],
+					'inline_errors' => [
+						'Attempt interval' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #53 Email with microseconds interval.
+			[
+				[
+					'expected' => TEST_BAD,
+					'mediatype_tab' => [
+						'Name' => 'Email with microseconds interval'
+					],
+					'options_tab' => [
+						'Attempt interval' => '10000000us'
+					],
+					'inline_errors' => [
+						'Attempt interval' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #54 Email with nanoseconds interval.
+			[
+				[
+					'expected' => TEST_BAD,
+					'mediatype_tab' => [
+						'Name' => 'Email with nanoseconds interval'
+					],
+					'options_tab' => [
+						'Attempt interval' => '10000000000ns'
+					],
+					'inline_errors' => [
+						'Attempt interval' => 'A time unit is expected.'
+					]
+				]
 			]
 		];
 	}

@@ -19,6 +19,10 @@
 #endif
 
 #include "zbxjson.h"
+#include "zbxalgo.h"
+
+#define ZBX_CYBERARK_SAFE_KEY	"Safe"
+#define ZBX_CYBERARK_NAME_KEY	"Name"
 
 int	zbx_vault_get_kvs_cyberark(const char *vault_url, const char *prefix, const char *token, const char *approle,
 		const char *ssl_cert_file, const char *ssl_key_file, const char *config_source_ip,
@@ -97,4 +101,94 @@ fail:
 
 #undef ZBX_HTTP_STATUS_CODE_OK
 #endif
+}
+
+static const char	*cyberark_kvs_value(zbx_kvs_t *kvs, const char *key)
+{
+	zbx_kv_t	*kv, kv_local = {.key = (char *)key};
+
+	if (NULL == (kv = zbx_kvs_search(kvs, &kv_local)))
+		return NULL;
+
+	return kv->value;
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose: remembers safe and name of database account                       *
+ *                                                                            *
+ * Parameters: config_vault - [IN/OUT]                                        *
+ *             kvs          - [IN] secrets retrieved from VaultDBPath or from *
+ *                                 TelemetryProvider vault_path               *
+ *                                                                            *
+ ******************************************************************************/
+void	zbx_cyberark_dbcredid_add(zbx_config_vault_t *config_vault, zbx_kvs_t *kvs)
+{
+	const char	*safe, *name;
+	zbx_ptr_pair_t	pair;
+
+	if (NULL == (safe = cyberark_kvs_value(kvs, ZBX_CYBERARK_SAFE_KEY)) ||
+			NULL == (name = cyberark_kvs_value(kvs, ZBX_CYBERARK_NAME_KEY)))
+	{
+		zabbix_log(LOG_LEVEL_WARNING, "cannot retrieve \"%s\" and \"%s\" of database account, Vault macros"
+				" will not be checked for database credentials", ZBX_CYBERARK_SAFE_KEY,
+				ZBX_CYBERARK_NAME_KEY);
+		return;
+	}
+
+	if (NULL == config_vault->dbcredid_attrs.values)
+		zbx_vector_ptr_pair_create(&config_vault->dbcredid_attrs);
+
+	pair.first = zbx_strdup(NULL, safe);
+	pair.second = zbx_strdup(NULL, name);
+	zbx_vector_ptr_pair_append(&config_vault->dbcredid_attrs, pair);
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose: checks if secrets belong to database account, by path or by safe  *
+ *          and name                                                          *
+ *                                                                            *
+ * Parameters: path         - [IN] secret path                                *
+ *             config_vault - [IN]                                            *
+ *             kvs          - [IN] secrets retrieved for Vault macro          *
+ *                                                                            *
+ * Return value: SUCCEED - secrets belong to database account                 *
+ *               FAIL    - otherwise                                          *
+ *                                                                            *
+ ******************************************************************************/
+int	zbx_cyberark_dbcredid_compare(const char *path, const zbx_config_vault_t *config_vault, zbx_kvs_t *kvs)
+{
+	const char	*safe, *name;
+
+	if (NULL != config_vault->db_path && 0 == strcasecmp(config_vault->db_path, path))
+		return SUCCEED;
+
+	for (int i = 0; i < config_vault->dbcredid_paths.values_num; i++)
+	{
+		if (0 == strcasecmp(config_vault->dbcredid_paths.values[i], path))
+			return SUCCEED;
+	}
+
+	if (0 == config_vault->dbcredid_attrs.values_num)
+		return FAIL;
+
+	if (NULL == (safe = cyberark_kvs_value(kvs, ZBX_CYBERARK_SAFE_KEY)) ||
+			NULL == (name = cyberark_kvs_value(kvs, ZBX_CYBERARK_NAME_KEY)))
+	{
+		return FAIL;
+	}
+
+	for (int i = 0; i < config_vault->dbcredid_attrs.values_num; i++)
+	{
+		const zbx_ptr_pair_t	*pair = &config_vault->dbcredid_attrs.values[i];
+
+		if (0 == strcasecmp(safe, (const char *)pair->first) &&
+				0 == strcasecmp(name, (const char *)pair->second))
+		{
+			return SUCCEED;
+		}
+	}
+
+	return FAIL;
 }

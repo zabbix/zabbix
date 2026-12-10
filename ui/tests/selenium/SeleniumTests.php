@@ -129,6 +129,7 @@ require_once __DIR__.'/hosts/testFormHostFromConfiguration.php';
 require_once __DIR__.'/hosts/testFormHostFromMonitoring.php';
 require_once __DIR__.'/hosts/testFormHostLinkTemplates.php';
 require_once __DIR__.'/hosts/testFormHostPrototype.php';
+require_once __DIR__.'/hosts/testFormHostWizard.php';
 require_once __DIR__.'/hosts/testInheritanceHostPrototype.php';
 require_once __DIR__.'/hosts/testPageHostInterfaces.php';
 require_once __DIR__.'/hosts/testPageHostPrototypes.php';
@@ -480,6 +481,7 @@ class SeleniumTests {
 		$suite->addTestSuite('testFormHostFromMonitoring');
 		$suite->addTestSuite('testFormHostLinkTemplates');
 		$suite->addTestSuite('testFormHostPrototype');
+		$suite->addTestSuite('testFormHostWizard');
 		$suite->addTestSuite('testInheritanceHostPrototype');
 		$suite->addTestSuite('testPageHostInterfaces');
 		$suite->addTestSuite('testPageHostPrototypes');

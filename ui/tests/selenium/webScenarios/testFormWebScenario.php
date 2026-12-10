@@ -438,7 +438,40 @@ class testFormWebScenario extends CWebTest {
 					'error_details' => 'Invalid parameter "/1/delay": value must be one of 1-86400.'
 				]
 			],
-			// #7 Negative number of retries.
+			// #7 Update interval with unaccepted suffix in milliseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'scenario_fields' => [
+						'Name' => 'Update interval with unaccepted suffix in milliseconds',
+						'Update interval' => '1000ms'
+					],
+					'error_details' => 'Invalid parameter "/1/delay": a time unit is expected.'
+				]
+			],
+			// #8 Update interval with unaccepted suffix in microseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'scenario_fields' => [
+						'Name' => 'Update interval with unaccepted suffix in microseconds',
+						'Update interval' => '1000000us'
+					],
+					'error_details' => 'Invalid parameter "/1/delay": a time unit is expected.'
+				]
+			],
+			// #9 Update interval with unaccepted suffix in nanoseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'scenario_fields' => [
+						'Name' => 'Update interval with unaccepted suffix in nanoseconds',
+						'Update interval' => '1000000000ns'
+					],
+					'error_details' => 'Invalid parameter "/1/delay": a time unit is expected.'
+				]
+			],
+			// #10 Negative number of retries.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -450,7 +483,7 @@ class testFormWebScenario extends CWebTest {
 					'error_details' => 'Incorrect value "-1" for "Attempts" field: must be between 1 and 10.'
 				]
 			],
-			// #8 Zero retries.
+			// #11 Zero retries.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -462,7 +495,7 @@ class testFormWebScenario extends CWebTest {
 					'error_details' => 'Incorrect value "0" for "Attempts" field: must be between 1 and 10.'
 				]
 			],
-			// #9 Too high number of retries.
+			// #12 Too high number of retries.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -474,7 +507,7 @@ class testFormWebScenario extends CWebTest {
 					'error_details' => 'Incorrect value "11" for "Attempts" field: must be between 1 and 10.'
 				]
 			],
-			// #10 Non-numeric number of retries.
+			// #13 Non-numeric number of retries.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -486,7 +519,7 @@ class testFormWebScenario extends CWebTest {
 					'error_details' => 'Incorrect value "0" for "Attempts" field: must be between 1 and 10.'
 				]
 			],
-			// #11 Variable without brackets.
+			// #14 Variable without brackets.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -504,7 +537,7 @@ class testFormWebScenario extends CWebTest {
 					'error_details' => 'Invalid parameter "/1/variables/1/name": is not enclosed in {} or is malformed.'
 				]
 			],
-			// #12 Variable without opening bracket.
+			// #15 Variable without opening bracket.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -522,7 +555,7 @@ class testFormWebScenario extends CWebTest {
 					'error_details' => 'Invalid parameter "/1/variables/1/name": is not enclosed in {} or is malformed.'
 				]
 			],
-			// #13 Variable without closing bracket.
+			// #16 Variable without closing bracket.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -540,7 +573,7 @@ class testFormWebScenario extends CWebTest {
 					'error_details' => 'Invalid parameter "/1/variables/1/name": is not enclosed in {} or is malformed.'
 				]
 			],
-			// #14 Variable with misplaced brackets.
+			// #17 Variable with misplaced brackets.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -558,7 +591,7 @@ class testFormWebScenario extends CWebTest {
 					'error_details' => 'Invalid parameter "/1/variables/1/name": is not enclosed in {} or is malformed.'
 				]
 			],
-			// #15 Duplicate variable names.
+			// #18 Duplicate variable names.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -582,7 +615,7 @@ class testFormWebScenario extends CWebTest {
 					'error_details' => 'Invalid parameter "/1/variables/2": value (name)=({abc}) already exists.'
 				]
 			],
-			// #16 Missing variable name.
+			// #19 Missing variable name.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -606,7 +639,7 @@ class testFormWebScenario extends CWebTest {
 					'error_details' => 'Invalid parameter "/1/variables/1/name": cannot be empty.'
 				]
 			],
-			// #17 Headers - empty name.
+			// #20 Headers - empty name.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -630,7 +663,7 @@ class testFormWebScenario extends CWebTest {
 					'error_details' => 'Invalid parameter "/1/headers/1/name": cannot be empty.'
 				]
 			],
-			// #18 Duplicate web scenario name.
+			// #21 Duplicate web scenario name.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -640,7 +673,7 @@ class testFormWebScenario extends CWebTest {
 					'error_details' => 'Web scenario "'.self::TEMPLATE_SCENARIO.'" already exists.'
 				]
 			],
-			// #19 Missing tag name.
+			// #22 Missing tag name.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -658,7 +691,7 @@ class testFormWebScenario extends CWebTest {
 					'error_details' => 'Invalid parameter "/1/tags/1/tag": cannot be empty.'
 				]
 			],
-			// #20 Minimal config.
+			// #23 Minimal config.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -667,7 +700,7 @@ class testFormWebScenario extends CWebTest {
 					]
 				]
 			],
-			// #21 Web scenario with basic auth with populated username and empty password.
+			// #24 Web scenario with basic auth with populated username and empty password.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -681,7 +714,7 @@ class testFormWebScenario extends CWebTest {
 					]
 				]
 			],
-			// #22 Web scenario with kerberos auth with empty username and populated password.
+			// #25 Web scenario with kerberos auth with empty username and populated password.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -695,7 +728,7 @@ class testFormWebScenario extends CWebTest {
 					]
 				]
 			],
-			// #23 All possible fields specified.
+			// #26 All possible fields specified.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -706,7 +739,7 @@ class testFormWebScenario extends CWebTest {
 					'tags' => self::$all_fields['tags']
 				]
 			],
-			// #24 Maximal possible value length in input elements except for update interval and variables and header values.
+			// #27 Maximal possible value length in input elements except for update interval and variables and header values.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -764,7 +797,7 @@ class testFormWebScenario extends CWebTest {
 					]
 				]
 			],
-			// #25 Trim trailing and leading spaces in fields.
+			// #28 Trim trailing and leading spaces in fields.
 			[
 				[
 					'expected' => TEST_GOOD,
