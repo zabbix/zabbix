@@ -290,7 +290,7 @@ int	config_forks[ZBX_PROCESS_TYPE_COUNT] = {
 	1, /* ZBX_PROCESS_TYPE_HTTPAGENT_POLLER */
 	1, /* ZBX_PROCESS_TYPE_AGENT_POLLER */
 	1, /* ZBX_PROCESS_TYPE_SNMP_POLLER */
-	1, /* ZBX_PROCESS_TYPE_INTERNAL_POLLER */
+	3, /* ZBX_PROCESS_TYPE_INTERNAL_POLLER */
 	1, /* ZBX_PROCESS_TYPE_DBCONFIGWORKER */
 	1, /* ZBX_PROCESS_TYPE_PG_MANAGER */
 	1, /* ZBX_PROCESS_TYPE_BROWSERPOLLER */
@@ -1272,6 +1272,9 @@ static void	zbx_load_config(ZBX_TASK_EX *task)
 				ZBX_CONF_PARM_OPT,	0,			0},
 		{"SMSDevices",			&config_sms_devices,			ZBX_CFG_TYPE_STRING_LIST,
 				ZBX_CONF_PARM_OPT,	0,			1},
+		{"StartInternalPollers",	&config_forks[ZBX_PROCESS_TYPE_INTERNAL_POLLER],
+											ZBX_CFG_TYPE_INT,
+				ZBX_CONF_PARM_OPT,	1,			1000},
 		{"FrontendAllowedIP",		&config_frontend_allowed_ip,		ZBX_CFG_TYPE_STRING_LIST,
 			ZBX_CONF_PARM_OPT,	0,			0},
 		{"HistoryProvider",		&config_history_providers,		ZBX_CFG_TYPE_MULTISTRING,
@@ -1318,17 +1321,34 @@ static void	zbx_free_config(void)
 	zbx_strarr_free(&config_telemetry_providers);
 }
 
+/******************************************************************************
+ *                                                                            *
+ * Purpose: writes data left in history and trend cache to database           *
+ *                                                                            *
+ ******************************************************************************/
+static void	server_sync_database_cache(void)
+{
+	zbx_db_connect(ZBX_DB_CONNECT_EXIT);
+	zbx_sync_database_cache(&events_cbs);
+	zbx_db_close();
+}
+
 static void	zbx_on_exit(int ret, void *on_exit_args)
 {
 	char	*error = NULL;
+	int	sync_mode = (0 == server_has_started ? ZBX_SYNC_NONE : ZBX_SYNC_ALL), unsynced_num;
 
 	zabbix_log(LOG_LEVEL_DEBUG, "zbx_on_exit() called with ret:%d", ret);
 
 	if (NULL != zbx_threads)
 	{
-		/* wait for all child processes to exit */
-		zbx_threads_kill_and_wait(zbx_threads, threads_flags, zbx_threads_num,
-				SUCCEED == ret ? 0 : SEC_PER_MIN);
+		/* wait for all child processes to exit, do not touch database if processes had to be killed */
+		if (SUCCEED != zbx_threads_kill_and_wait(zbx_threads, threads_flags, zbx_threads_num,
+				SUCCEED == ret ? ZBX_THREADS_STOP_TIMEOUT : SEC_PER_MIN, zbx_hc_get_unsynced_num))
+		{
+			zabbix_log(LOG_LEVEL_WARNING, "history cache will not be synced to database");
+			sync_mode = ZBX_SYNC_NONE;
+		}
 
 		zbx_free(zbx_threads);
 		zbx_free(threads_flags);
@@ -1349,12 +1369,17 @@ static void	zbx_on_exit(int ret, void *on_exit_args)
 		zbx_free_metrics();
 		zbx_ipc_service_free_env();
 
-		zbx_db_connect(ZBX_DB_CONNECT_EXIT);
+		/* synchronize in child process, so that unavailable database cannot hang main process */
+		if (ZBX_SYNC_ALL == sync_mode)
+		{
+			zbx_thread_exec_and_wait(server_sync_database_cache, ZBX_THREADS_STOP_TIMEOUT,
+					zbx_hc_get_unsynced_num);
+		}
 
-		int	sync_mode = (0 == server_has_started ? ZBX_SYNC_NONE : ZBX_SYNC_ALL);
+		if (0 != (unsynced_num = zbx_hc_get_unsynced_num()))
+			zabbix_log(LOG_LEVEL_WARNING, "%d unsynced values left in history cache", unsynced_num);
 
-		zbx_free_database_cache(sync_mode, &events_cbs);
-		zbx_db_close();
+		zbx_free_database_cache(ZBX_SYNC_NONE, &events_cbs);
 
 		zbx_free_configuration_cache();
 
@@ -2674,7 +2699,12 @@ int	MAIN_ZABBIX_ENTRY(int flags)
 			zbx_exit(EXIT_FAILURE);
 		}
 
-		zbx_vault_init(zbx_config_vault.name);
+		if (SUCCEED != zbx_vault_init(&zbx_config_vault, &error))
+		{
+			zabbix_log(LOG_LEVEL_CRIT, "cannot initialize vault: %s", error);
+			zbx_free(error);
+			zbx_exit(EXIT_FAILURE);
+		}
 
 		zbx_vault_renew_token(&zbx_config_vault, zbx_config_source_ip, config_ssl_ca_location,
 				config_ssl_cert_location, config_ssl_key_location, ZBX_VAULT_RENEW_TOKEN_NORMAL,

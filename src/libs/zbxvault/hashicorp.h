@@ -16,12 +16,18 @@
 #define ZABBIX_HASHICORP_H
 
 #include "zbxalgo.h"
+#include "zbxkvs.h"
+#include "zbxvault.h"
 
 int	zbx_vault_get_kvs_hashicorp(const char *vault_url, const char *prefix, const char *token, const char *approle,
 		const char *ssl_cert_file, const char *ssl_key_file, const char *config_source_ip,
 		const char *config_ssl_ca_location, const char *config_ssl_cert_location,
 		const char *config_ssl_key_location, const char *path, long timeout, zbx_hashset_t *kvs,
 		int *vault_ret, char **error);
+
+char	*zbx_hashicorp_path_normalize(const char *path);
+int	zbx_hashicorp_path_validate(const char *prefix, const char *path, char **error);
+int	zbx_hashicorp_dbcredid_compare(const char *path, const zbx_config_vault_t *config_vault, zbx_kvs_t *kvs);
 
 void	zbx_vault_renew_token_hashicorp(const char *vault_url, const char *app_role_id, const char *app_secret_id,
 		const char *ssl_cert_file, const char *ssl_key_file, const char *config_source_ip,

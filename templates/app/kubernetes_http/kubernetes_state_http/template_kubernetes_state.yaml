@@ -11,6 +11,8 @@ zabbix_export:
       template: 'Kubernetes cluster state by HTTP'
       name: 'Kubernetes cluster state by HTTP'
       description: |
+        Status: Deprecated
+        
         Get Kubernetes state metrics by HTTP.
         Metrics are collected by requests to Kubernetes API.
         
@@ -22,6 +24,8 @@ zabbix_export:
       wizard_ready: 'YES'
       readme: |
         ## Overview
+        
+        **Status: Deprecated**
         
         The template to monitor Kubernetes state.
         It works without external scripts and uses the script item to make HTTP requests to the Kubernetes API.
@@ -93,7 +97,7 @@ zabbix_export:
         You can also set up evaluation periods for replica mismatch triggers (Deployments, ReplicaSets, StatefulSets) with the field `Replica Mismatch Evaluation Period`, which supports context and regular expressions.
       vendor:
         name: Zabbix
-        version: 8.2-0
+        version: 8.2-1
       groups:
         - name: Templates/Applications
       items:

@@ -85,7 +85,7 @@ zbx_apm_db_config_t;
 
 int	zbx_apm_db_config_init_local_config(zbx_apm_db_config_t *apm_db_config, char **config_telemetry_providers,
 		const char *config_source_ip, const char *config_ssl_ca_location, const char *config_ssl_cert_location,
-		const char *config_ssl_key_location, const zbx_config_vault_t *config_vault, char **error);
+		const char *config_ssl_key_location, zbx_config_vault_t *config_vault, char **error);
 
 void	zbx_apm_db_config_clear(zbx_apm_db_config_t *config);
 void	zbx_apm_db_config_copy(zbx_apm_db_config_t *dst, const zbx_apm_db_config_t *src);

@@ -64,6 +64,7 @@ class CControllerHostEdit extends CController {
 			'tags'					=> 'array',
 			'show_inherited_macros' => 'in 0,1',
 			'macros'				=> 'array',
+			'tls_connect'			=> 'db hosts.tls_connect|in '.implode(',', [HOST_ENCRYPTION_NONE, HOST_ENCRYPTION_PSK, HOST_ENCRYPTION_CERTIFICATE]),
 			'tls_in_none' 			=> 'in 0,1',
 			'tls_in_psk' 			=> 'in 0,1',
 			'tls_in_cert' 			=> 'in 0,1',

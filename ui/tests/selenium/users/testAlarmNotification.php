@@ -191,10 +191,10 @@ class testAlarmNotification extends CWebTest {
 		]);
 
 		// Enable Alarm Notification display for user.
-		DBexecute('INSERT INTO profiles (profileid, userid, idx, value_str, source, type)'.
-				' VALUES (555,1,'.zbx_dbstr('web.messages').',1,'.zbx_dbstr('enabled').',3)');
-		DBexecute('INSERT INTO profiles (profileid, userid, idx, value_str, source, type)'.
-				' VALUES (556,1,'.zbx_dbstr('web.messages').',180,'.zbx_dbstr('timeout').',3)');
+		DB::insert('profiles', [
+			['userid' => 1, 'idx' => 'web.messages', 'value_str' => '1', 'source' => 'enabled', 'type' => 3],
+			['userid' => 1, 'idx' => 'web.messages', 'value_str' => '180', 'source' => 'timeout', 'type' => 3]
+		]);
 
 		// Create Maintenance and host in maintenance.
 		$maintenance = CDataHelper::call('maintenance.create', [
@@ -320,8 +320,8 @@ class testAlarmNotification extends CWebTest {
 	 * @onAfter deleteEvents
 	 */
 	public function testAlarmNotification_CheckColorChange() {
-		// Trigger problem.
-		self::$eventids = CDBHelper::setTriggerProblem(self::ALL_TRIGGERS);
+		// Problems from the same second as the previously closed notification are not shown, so create them 1 s later.
+		self::$eventids = CDBHelper::setTriggerProblem(self::ALL_TRIGGERS, TRIGGER_VALUE_TRUE, ['clock' => time() + 1]);
 
 		$severity_names = [
 			'Disaster' => '00FF00',
@@ -450,8 +450,8 @@ class testAlarmNotification extends CWebTest {
 	 * @dataProvider getDisplayedProblemsData
 	 */
 	public function testAlarmNotification_DisplayedProblems($data) {
-		// Trigger problem.
-		self::$eventids = CDBHelper::setTriggerProblem($data['trigger_name']);
+		// Problems from the same second as the previously closed notification are not shown, so create them 1 s later.
+		self::$eventids = CDBHelper::setTriggerProblem($data['trigger_name'], TRIGGER_VALUE_TRUE, ['clock' => time() + 1]);
 
 		// Open problem page and filter with correct host.
 		$this->page->login()->open('zabbix.php?action=problem.view&acknowledgement_status=1&sort=name&sortorder=ASC&hostids%5B%5D='.
