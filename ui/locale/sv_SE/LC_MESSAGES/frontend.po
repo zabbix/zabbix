@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: Zabbix 6.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2024-04-02 17:26+0300\n"
-"PO-Revision-Date: 2025-09-12 16:22+0000\n"
+"PO-Revision-Date: 2026-11-10 09:41+0000\n"
 "Last-Translator: Daniel Nylander <zabbix@danielnylander.se>\n"
 "Language-Team: Zabbix <info@zabbix.com>\n"
 "Language: sv_SE\n"
@@ -517,7 +517,7 @@ msgstr "Bekräfta"
 
 #: include/classes/helpers/CRoleHelper.php:464
 msgid "Acknowledge problems"
-msgstr "Erkänna problem"
+msgstr "Kvittera problem"
 
 #: app/views/popup.condition.common.php:733 include/actions.inc.php:2083
 #: include/events.inc.php:196
@@ -1598,7 +1598,7 @@ msgstr "Medel"
 
 #: include/classes/data/CItemData.php:1542
 msgid "Average number of outstanding read requests to the virtual disk during the collection interval , \"url\" - VMware service URL, \"uuid\" - VMware virtual machine global unique identifier, \"instance\" - disk device instance"
-msgstr "Genomsnittligt antal utestående läsförfrågningar till den virtuella disken under insamlingsintervallet , \"url\" - URL för VMware-tjänst, \"uuid\" - global unik identifierare för virtuell VMware-maskin, \"instance\" - instans för diskenhet"
+msgstr "Genomsnittligt antal utestående läsförfrågningar till den virtuella disken under insamlingsintervallet, \"url\" - URL för VMware-tjänst, \"uuid\" - global unik identifierare för virtuell VMware-maskin, \"instance\" - instans för diskenhet"
 
 #: include/classes/data/CItemData.php:1562
 msgid "Average number of outstanding write requests to the virtual disk during the collection interval, \"url\" - VMware service URL, \"uuid\" - VMware virtual machine global unique identifier, \"instance\" - disk device instance"
@@ -1760,7 +1760,7 @@ msgstr "Botten N"
 
 #: jsLoader.php:280
 msgid "Bring forward"
-msgstr "Flytta frammåt"
+msgstr "Flytta framåt"
 
 #: jsLoader.php:279
 msgid "Bring to front"
@@ -2325,8 +2325,8 @@ msgstr "Det går inte att ta bort den skrivskyddade användarrollen \"%1$s\"."
 #: app/controllers/CControllerRegExDelete.php:55
 msgid "Cannot delete regular expression"
 msgid_plural "Cannot delete regular expressions"
-msgstr[0] "Det går inte att ta bort reguljära uttryck"
-msgstr[1] "Det går inte att ta bort reguljära uttryck"
+msgstr[0] "Det går inte att ta bort det reguljära uttrycket"
+msgstr[1] "Det går inte att ta bort de reguljära uttrycken"
 
 #: app/controllers/CControllerScheduledReportDelete.php:71
 msgid "Cannot delete scheduled report"
@@ -2448,13 +2448,13 @@ msgstr[1] "Det går inte att inaktivera API-tokens"
 msgid "Cannot disable SLA"
 msgid_plural "Cannot disable SLAs"
 msgstr[0] "Det går inte att inaktivera SLA"
-msgstr[1] "Det går inte att inaktivera SLA"
+msgstr[1] "Det går inte att inaktivera SLA:er"
 
 #: actionconf.php:498
 msgid "Cannot disable action"
 msgid_plural "Cannot disable actions"
-msgstr[0] "Kan inte inaktivera åtgärd"
-msgstr[1] "Kan inte inaktivera åtgärder"
+msgstr[0] "Det går inte att inaktivera åtgärden"
+msgstr[1] "Det går inte att inaktivera åtgärderna"
 
 #: app/controllers/CControllerCorrelationDisable.php:75
 msgid "Cannot disable correlation"
@@ -2531,13 +2531,13 @@ msgstr[1] "Det går inte att aktivera API-tokens"
 msgid "Cannot enable SLA"
 msgid_plural "Cannot enable SLAs"
 msgstr[0] "Det går inte att aktivera SLA"
-msgstr[1] "Det går inte att aktivera SLA"
+msgstr[1] "Det går inte att aktivera SLA:er"
 
 #: actionconf.php:497
 msgid "Cannot enable action"
 msgid_plural "Cannot enable actions"
-msgstr[0] "Kan inte aktivera åtgärd"
-msgstr[1] "Kan inte aktivera åtgärder"
+msgstr[0] "Det går inte att aktivera åtgärden"
+msgstr[1] "Det går inte att aktivera åtgärderna"
 
 #: app/controllers/CControllerCorrelationEnable.php:76
 msgid "Cannot enable correlation"
@@ -3450,7 +3450,7 @@ msgstr "Förändring per sekund"
 #: app/views/popup.acknowledge.edit.php:71
 #: include/classes/helpers/CRoleHelper.php:463
 msgid "Change severity"
-msgstr "Ändra svårighetsgrad"
+msgstr "Ändra allvarlighetsgrad"
 
 #: include/classes/html/CMacroValue.php:164
 msgid "Change type"
@@ -6569,7 +6569,7 @@ msgstr "Händelsens namn matchar utlösarens namn (med utökade makron) om inte 
 
 #: include/classes/helpers/CCorrelationHelper.php:55
 msgid "Event tag pair"
-msgstr "Händelse taggpar"
+msgstr "Händelsetaggpar"
 
 #: app/views/popup.condition.common.php:660 include/actions.inc.php:63
 msgid "Event type"
@@ -7889,7 +7889,7 @@ msgstr "Horisontellt position"
 msgid "Host"
 msgid_plural "Hosts"
 msgstr[0] "Värd"
-msgstr[1] "Värd"
+msgstr[1] "Värdar"
 
 #: include/classes/api/services/CHost.php:1010
 #: include/classes/import/importers/CHostImporter.php:71
@@ -11495,8 +11495,8 @@ msgstr "Mediatyp tillagd"
 #: app/controllers/CControllerMediatypeDelete.php:66
 msgid "Media type deleted"
 msgid_plural "Media types deleted"
-msgstr[0] "Mediatyp borttagen"
-msgstr[1] "Mediatyp borttagen"
+msgstr[0] "Mediatypen togs bort"
+msgstr[1] "Medietyperna togs bort"
 
 #: app/controllers/CControllerMediatypeDisable.php:72
 msgid "Media type disabled"
@@ -12231,11 +12231,11 @@ msgstr "Ny värdgrupp för evenemang"
 #: include/classes/helpers/CCorrelationHelper.php:53
 #: include/classes/helpers/CCorrelationHelper.php:123
 msgid "New event tag name"
-msgstr "Nytt namn på evenemangstagg"
+msgstr "Nytt namn på händelsetagg"
 
 #: include/classes/helpers/CCorrelationHelper.php:57
 msgid "New event tag value"
-msgstr "Nytt värde för evenemangstagg"
+msgstr "Nytt värde för händelsetagg"
 
 #: app/controllers/CControllerPopupSlaExcludedDowntimeEdit.php:94
 msgid "New excluded downtime"
@@ -13167,7 +13167,7 @@ msgstr "OK"
 #: include/views/configuration.trigger.prototype.edit.php:515
 #: include/views/configuration.triggers.edit.php:543
 msgid "OK event closes"
-msgstr "OK händelse stängs"
+msgstr "OK-händelse stängs"
 
 #: include/views/configuration.trigger.prototype.edit.php:305
 #: include/views/configuration.triggers.edit.php:330
@@ -13180,7 +13180,7 @@ msgstr "OOB IP-adress"
 
 #: include/hosts.inc.php:309
 msgid "OOB router"
-msgstr "OOB router"
+msgstr "OOB-router"
 
 #: include/hosts.inc.php:304
 msgid "OOB subnet mask"
@@ -13237,7 +13237,7 @@ msgstr "Ok"
 #: include/classes/helpers/CCorrelationHelper.php:52
 #: include/classes/helpers/CCorrelationHelper.php:117
 msgid "Old event tag name"
-msgstr "Gammalt namn på evenemangstagg"
+msgstr "Gammalt namn på händelsetagg"
 
 #: include/classes/helpers/CCorrelationHelper.php:56
 msgid "Old event tag value"
@@ -13759,7 +13759,7 @@ msgstr "Överbelastning av PHP-strängfunktioner måste inaktiveras."
 
 #: include/classes/setup/CFrontendSetup.php:117
 msgid "PHP version"
-msgstr "PHP version"
+msgstr "PHP-version"
 
 #: include/classes/setup/CFrontendSetup.php:529
 msgid "PHP xmlreader"
@@ -14223,7 +14223,7 @@ msgstr "Inläggstyp"
 
 #: include/classes/data/CItemData.php:1390
 msgid "Power usage , \"url\" - VMware service URL, \"uuid\" - VMware hypervisor global unique identifier, \"max\" - Maximum allowed power usage"
-msgstr "Strömförbrukning , \"url\" - URL för VMware-tjänst, \"uuid\" - Global unik identifierare för VMware-hypervisor, \"max\" - Högsta tillåtna strömförbrukning"
+msgstr "Strömförbrukning, \"url\" - URL för VMware-tjänst, \"uuid\" - global unik identifierare för VMware-hypervisor, \"max\" - högsta tillåtna strömförbrukning"
 
 #: app/controllers/CControllerPopupTriggerExpr.php:864
 msgid "Power value"
@@ -14450,7 +14450,7 @@ msgstr "Problem"
 
 #: include/classes/widgets/CWidgetConfig.php:68
 msgid "Problems by severity"
-msgstr "Problem efter svårighetsgrad"
+msgstr "Problem efter allvarlighetsgrad"
 
 #: include/classes/data/CItemData.php:1014
 msgid "Process CPU utilization percentage. Returns float"
@@ -16377,21 +16377,21 @@ msgstr "Allvarlighetsgrad ändrad"
 
 #: include/actions.inc.php:1755 include/classes/screens/CScreenProblem.php:1216
 msgid "Severity changes"
-msgstr "Förändringar i svårighetsgrad"
+msgstr "Förändringar i allvarlighetsgrad"
 
 #: include/actions.inc.php:1777
 msgctxt "screen reader"
 msgid "Severity decreased"
-msgstr "Minskad svårighetsgrad"
+msgstr "Minskad allvarlighetsgrad"
 
 #: jsLoader.php:155
 msgid "Severity filter"
-msgstr "Filter för svårighetsgrad"
+msgstr "Filter för allvarlighetsgrad"
 
 #: include/actions.inc.php:1781
 msgctxt "screen reader"
 msgid "Severity increased"
-msgstr "Ökad svårighetsgrad"
+msgstr "Ökad allvarlighetsgrad"
 
 #: include/views/js/monitoring.sysmaps.js.php:347
 #: include/views/js/monitoring.sysmaps.js.php:501
@@ -16934,7 +16934,7 @@ msgstr "Status för upptäckten"
 
 #: include/classes/helpers/CMapHelper.php:283
 msgid "Status ok"
-msgstr "Status ok"
+msgstr "Status OK"
 
 #: include/maps.inc.php:48
 msgid "Status only"
@@ -17635,11 +17635,11 @@ msgstr "Följande platshållare stöds:"
 #: include/html.inc.php:723
 #, c-format
 msgid "The graph is not discovered anymore and will be deleted in %1$s (on %2$s at %3$s)."
-msgstr "Grafen är inte längre upptäckt och kommer att raderas i %1$s (på %2$s vid %3$s)."
+msgstr "Grafen upptäcks inte längre och kommer att raderas i %1$s (på %2$s vid %3$s)."
 
 #: include/html.inc.php:718
 msgid "The graph is not discovered anymore and will be deleted the next time discovery rule is processed."
-msgstr "Grafen är inte längre upptäckt och kommer att raderas nästa gång upptäcktsregeln bearbetas."
+msgstr "Grafen upptäcks inte längre och kommer att raderas nästa gång upptäcktsregeln bearbetas."
 
 #: app/controllers/CControllerHostEdit.php:286 host_prototypes.php:197
 msgid "The host being cloned belongs to a host group you don't have write permissions to. Non-writable group has been removed from the new host."
@@ -17648,7 +17648,7 @@ msgstr "Värddatorn som klonas tillhör en värdgrupp som du inte har skrivbehö
 #: include/html.inc.php:669
 #, c-format
 msgid "The host group is not discovered anymore and will be deleted in %1$s (on %2$s at %3$s)."
-msgstr "Värdgruppen är inte längre upptäckt och kommer att raderas i %1$s (på %2$s vid %3$s)."
+msgstr "Värdgruppen upptäcks inte längre och kommer att raderas i %1$s (på %2$s vid %3$s)."
 
 #: include/html.inc.php:664
 msgid "The host group is not discovered anymore and will be deleted the next time discovery rule is processed."
@@ -17657,7 +17657,7 @@ msgstr "Värdgruppen upptäcks inte längre och kommer att tas bort nästa gång
 #: include/html.inc.php:696
 #, c-format
 msgid "The host is not discovered anymore and will be deleted in %1$s (on %2$s at %3$s)."
-msgstr "Värden är inte längre upptäckt och kommer att raderas i %1$s (på %2$s på %3$s)."
+msgstr "Värden upptäcks inte längre och kommer att raderas i %1$s (på %2$s vid %3$s)."
 
 #: include/html.inc.php:691
 msgid "The host is not discovered anymore and will be deleted the next time discovery rule is processed."
@@ -17684,7 +17684,7 @@ msgstr "Objektet finns inte längre kvar och kommer att raderas i %1$s (på %2$s
 
 #: include/html.inc.php:772
 msgid "The item is not discovered anymore and will be deleted the next time discovery rule is processed."
-msgstr "Objektet är inte längre upptäckt och kommer att raderas nästa gång upptäcktsregeln bearbetas."
+msgstr "Objektet upptäcks inte längre och kommer att raderas nästa gång upptäcktsregeln bearbetas."
 
 #: include/classes/widgets/views/widget.geomap.form.view.php:72
 #, c-format
@@ -17724,7 +17724,7 @@ msgstr "Token har löpt ut. Uppdatera utgångsdatumet för att använda token."
 #: include/html.inc.php:750
 #, c-format
 msgid "The trigger is not discovered anymore and will be deleted in %1$s (on %2$s at %3$s)."
-msgstr "Utlösaren är inte längre upptäckt och kommer att raderas i %1$s (på %2$s vid %3$s)."
+msgstr "Utlösaren upptäcks inte längre och kommer att raderas i %1$s (på %2$s vid %3$s)."
 
 #: include/html.inc.php:745
 msgid "The trigger is not discovered anymore and will be deleted the next time discovery rule is processed."
@@ -19749,12 +19749,12 @@ msgstr "Värdet på en prestandaräknare i Windows. Returnerar heltal, float, st
 
 #: include/classes/helpers/CCorrelationHelper.php:153
 msgid "Value of new event tag"
-msgstr "Värde på ny eventtagg"
+msgstr "Värde på ny händelsetagg"
 
 #: include/classes/helpers/CCorrelationHelper.php:138
 #: include/classes/helpers/CCorrelationHelper.php:146
 msgid "Value of old event tag"
-msgstr "Värde på gammal event tag"
+msgstr "Värde på gammal händelsetagg"
 
 #: include/actions.inc.php:352
 msgid "Value of tag"
@@ -21892,7 +21892,7 @@ msgstr "inget standardgränssnitt för typen \"%1$s\""
 
 #: include/classes/api/services/CEvent.php:773
 msgid "no permissions to acknowledge problems"
-msgstr "inga tillstånd att erkänna problem"
+msgstr "saknar behörighet att kvittera problem"
 
 #: include/classes/api/services/CEvent.php:762
 msgid "no permissions to add problem comments"
@@ -22729,7 +22729,7 @@ msgstr ""
 
 #: include/classes/helpers/CCorrelationHelper.php:141
 msgid "value of new event tag"
-msgstr "värde på ny event tag"
+msgstr "värde på ny händelsetagg"
 
 #: include/classes/api/services/CItemGeneral.php:1782
 msgid "value of second parameter is too long"
