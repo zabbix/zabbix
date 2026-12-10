@@ -122,7 +122,6 @@ window.connector_edit_popup = new class {
 		if ('tags' in fields) {
 			for (const tag of Object.values(fields.tags)) {
 				tag.tag = tag.tag.trim();
-				tag.value = tag.value.trim();
 			}
 		}
 
