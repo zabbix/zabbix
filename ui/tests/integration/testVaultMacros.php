@@ -28,8 +28,9 @@ require_once dirname(__FILE__).'/../include/CIntegrationTest.php';
  *
  * Requires HashiCorp Vault with KV v2 engine mounted at "secret/" and PHPUNIT_HASHICORP_* constants defined in
  * bootstrap.php, see testHashicorpVault for details. Vault can be shared between parallel test runs, which may use
- * the same PHPUNIT_PORT_PREFIX (e.g. runs in separate containers), so secrets are stored in a directory with a random
- * suffix, created for each test suite and deleted after it. If $TELEMETRY_PROVIDERS of the frontend configuration
+ * the same PHPUNIT_PORT_PREFIX (e.g. runs in separate containers), so secrets are stored in a directory with the
+ * Jenkins build number (BUILD_NUMBER environment variable), or a random suffix when the tests are not run by Jenkins,
+ * created for each test suite and deleted after it. If $TELEMETRY_PROVIDERS of the frontend configuration
  * contains ClickHouse provider, its credentials are stored in Vault and testVaultMacros_telemetryQuery checks that
  * server queries ClickHouse with them, otherwise fake credentials are stored and ClickHouse is not needed.
  *
@@ -425,12 +426,18 @@ class testVaultMacros extends CIntegrationTest {
 	/**
 	 * Directory of secrets of the current test suite, relative to the mount point.
 	 * Configuration providers are called before prepareData(), so the name is generated on first use.
+	 * Jenkins build number is used when set, so that secrets left in Vault can be traced back to the build.
 	 *
 	 * @return string
 	 */
 	protected static function getVaultDir() {
 		if (self::$vault_dir === null) {
-			self::$vault_dir = self::VAULT_DIR_PREFIX.PHPUNIT_PORT_PREFIX.'_'.bin2hex(random_bytes(8));
+			$build_number = (string) getenv('BUILD_NUMBER');
+
+			self::$vault_dir = self::VAULT_DIR_PREFIX.PHPUNIT_PORT_PREFIX.'_'.($build_number !== ''
+				? $build_number
+				: bin2hex(random_bytes(8))
+			);
 		}
 
 		return self::$vault_dir;
@@ -507,7 +514,8 @@ class testVaultMacros extends CIntegrationTest {
 	}
 
 	/**
-	 * Deletes secrets written by prepareData(), next test suite uses a new directory.
+	 * Deletes secrets written by prepareData() with all their versions, so the next test suite starts with an empty
+	 * directory, even if it gets the same name.
 	 */
 	private static function deleteVaultSecrets() {
 		if (self::$vault_dir === null) {
