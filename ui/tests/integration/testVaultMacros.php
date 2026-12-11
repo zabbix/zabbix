@@ -149,7 +149,12 @@ class testVaultMacros extends CIntegrationTest {
 		'query' =>					'secret/%1$s/database?version=%2$d',
 		'fragment' =>				'secret/%s/database#foo',
 		'encoded_slash_segment' =>	'secret/%s/foo%%2Fbar/../database',
-		'encoded_null_segment' =>	'secret/%s/foo%%00/../database'
+		'encoded_null_segment' =>	'secret/%s/foo%%00/../database',
+		'encoded_null_suffix' =>	'secret/%s/database%%00foo',
+		'encoded_query_segment' =>	'secret/%s/foo%%3F/../database',
+		'encoded_hash_segment' =>	'secret/%s/foo%%23/../database',
+		'key_separator_segment' =>	'secret/%s/foo:/../database',
+		'query_fragment' =>			'secret/%s/database?foo#bar'
 	];
 
 	/**
@@ -178,7 +183,12 @@ class testVaultMacros extends CIntegrationTest {
 		'query' =>					'database?version=%2$d',
 		'fragment' =>				'database#foo',
 		'encoded_slash_segment' =>	'foo%%2Fbar/../database',
-		'encoded_null_segment' =>	'foo%%00/../database'
+		'encoded_null_segment' =>	'foo%%00/../database',
+		'encoded_null_suffix' =>	'database%%00foo',
+		'encoded_query_segment' =>	'foo%%3F/../database',
+		'encoded_hash_segment' =>	'foo%%23/../database',
+		'key_separator_segment' =>	'foo:/../database',
+		'query_fragment' =>			'database?foo#bar'
 	];
 
 	/**
