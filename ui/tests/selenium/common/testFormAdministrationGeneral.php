@@ -177,7 +177,8 @@ class testFormAdministrationGeneral extends CWebTest {
 			$data['fields']['Default time zone'] = CDateTimeHelper::getTimeZoneFormat($data['fields']['Default time zone']);
 		}
 		$form->fill($data['fields']);
-
+		// Leave the last filled field first: its inline validation on leaving can swallow the submit click.
+		$this->page->removeFocus();
 		$form->submit();
 		$this->page->waitUntilReady();
 
