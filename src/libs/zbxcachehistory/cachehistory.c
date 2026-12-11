@@ -2393,8 +2393,8 @@ static int	dc_local_check_value_size(dc_item_value_t *item_value)
 				size += zbx_shmem_required_chunk_size(item_value->value.value_str.len);
 				break;
 			default:
-				THIS_SHOULD_NEVER_HAPPEN_MSG("unexpected value type: %u",
-						(unsigned char)item_value->value_type);
+				THIS_SHOULD_NEVER_HAPPEN;
+				zbx_error("unexpected value type: %u", (unsigned char)item_value->value_type);
 				break;
 		}
 	}
