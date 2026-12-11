@@ -3622,6 +3622,7 @@ const SUBJECT_INTERNAL = "Internal";
 
 	private static array $target_host_ids = [];
 	private static array $target_script_ids = [];
+	private static ?string $target_actionid = null;
 
 	/**
 	 * Component configuration provider for remote command tests.
@@ -3736,6 +3737,7 @@ const SUBJECT_INTERNAL = "Internal";
 		$this->assertArrayHasKey('actionids', $response['result']);
 		$actionid = $response['result']['actionids'][0];
 		self::$action_ids[] = $actionid;
+		self::$target_actionid = $actionid;
 
 		$this->reloadConfigurationCacheAndWaitForLogLine();
 
@@ -3753,10 +3755,7 @@ const SUBJECT_INTERNAL = "Internal";
 
 		$this->assertStringNotContainsString('{HOST.TARGET.', $message);
 
-		/*
-		 * The escalator does not read the target host visible name, so {HOST.TARGET.NAME} is only checked for
-		 * being substituted.
-		 */
+		// The value of {HOST.TARGET.NAME} is checked in testMacros_TriggerActionCommandTargetHostName.
 		$expected = '/^'.preg_quote(self::TARGET_HOST_NAME.':echo -n H='.self::TARGET_SOURCE_HOST_NAME.
 				' TH='.self::TARGET_HOST_NAME.' TN=', '/').'[^{]*'.
 				preg_quote(' TI='.self::TARGET_HOST_IP.' TD='.self::TARGET_HOST_DNS.' TC='.self::TARGET_HOST_IP,
@@ -3764,23 +3763,69 @@ const SUBJECT_INTERNAL = "Internal";
 		$this->assertRegExp($expected, $message);
 	}
 
+	/**
+	 * {HOST.TARGET.NAME} must resolve to the visible name of the host the command is executed on. Uses the command
+	 * executed in testMacros_TriggerActionCommandTargetHost.
+	 *
+	 * @configurationDataProvider remoteCommandConfigurationProvider
+	 * @required-components server
+	 */
+	public function testMacros_TriggerActionCommandTargetHostName() {
+		$this->assertNotNull(self::$target_actionid, 'The target host command was not executed.');
+
+		$response = $this->call('alert.get', [
+			'output' => ['message'],
+			'actionids' => [self::$target_actionid]
+		]);
+		$this->assertCount(1, $response['result']);
+
+		$this->assertRegExp('/ TN=(.*) TI=/', $response['result'][0]['message']);
+		preg_match('/ TN=(.*) TI=/', $response['result'][0]['message'], $match);
+		$this->assertEquals(self::TARGET_HOST_VISIBLE_NAME, $match[1]);
+	}
+
 	/***************************************************************************************************************
 
-		Test masking of secret user macros resolved through other macros.
+		Test masking of secret user macros referenced indirectly through other macros.
 
 	***************************************************************************************************************/
 	const SECRET_HOST_NAME = 'test_macros_secret';
 	const SECRET_TRAPPER_ITEM_KEY = 'trap_secret';
+	const SECRET_LLD_RULE_KEY = 'lld_secret';
 	const SECRET_HOST_MACRO = '{$TEST_MACROS_HOST_SECRET}';
 	const SECRET_HOST_MACRO_VALUE = 'host_secret_value';
 	const SECRET_GLOBAL_MACRO = '{$TEST_MACROS_GLOBAL_SECRET}';
 	const SECRET_GLOBAL_MACRO_VALUE = 'global_secret_value';
-	const SECRET_ACTION_SCRIPT_NAME = 'test macros secret action script';
-	const SECRET_EVENT_SCRIPT_NAME = 'test macros secret event script';
+	const SECRET_ITEM_SCRIPT_NAME = 'test macros secret item description script';
+	const SECRET_TRIGGER_SCRIPT_NAME = 'test macros secret trigger fields script';
+	const SECRET_EXPRESSION_SCRIPT_NAME = 'test macros secret expression macro script';
+	const SECRET_ITEM_EVENT_SCRIPT_NAME = 'test macros secret item description event script';
+	const SECRET_TRIGGER_EVENT_SCRIPT_NAME = 'test macros secret trigger fields event script';
+	const SECRET_MEDIA_TYPE_NAME = 'test macros secret webhook';
+	const SECRET_USER_NAME = 'test_macros_secret_user';
+	const SECRET_USER_PASSWORD = 'Zx9#kLm2vQw7';
 	const SECRET_ACTION_NAME = 'test macros secret action';
+	const SECRET_INTERNAL_ACTION_NAME = 'test macros secret internal action';
 	const SECRET_MASK = '******';
 	const AUDIT_ACTION_EXECUTE = 7;
 	const AUDIT_RESOURCE_SCRIPT = 25;
+
+	/*
+	 * Commands that reference the secret macros only indirectly. The direct reference (S=) is masked in the stored
+	 * copy of the command and shows how indirect references must look.
+	 */
+	const SECRET_ITEM_COMMAND = 'echo -n D={ITEM.DESCRIPTION} S='.self::SECRET_HOST_MACRO;
+	const SECRET_TRIGGER_COMMAND = 'echo -n N={TRIGGER.NAME} C={TRIGGER.DESCRIPTION} O={EVENT.OPDATA}'.
+			' U={TRIGGER.URL} UN={TRIGGER.URL.NAME}';
+	const SECRET_EXPRESSION_COMMAND = 'echo -n E={?concat("expression ",'.self::SECRET_HOST_MACRO.')}';
+
+	private static ?string $secret_eventid = null;
+	private static array $secret_scriptids = [];
+	private static ?string $secret_actionid = null;
+	private static ?string $secret_hostid = null;
+	private static ?string $secret_mediatypeid = null;
+	private static ?string $secret_userid = null;
+	private static array $secret_command_output_files = [];
 
 	/**
 	 * Creates a global secret macro and remembers it for cleanup.
@@ -3799,14 +3844,38 @@ const SUBJECT_INTERNAL = "Internal";
 	}
 
 	/**
-	 * Secret user macros must stay masked wherever a masked value is stored or returned, also when they are
-	 * resolved indirectly - inside the item description, trigger name, trigger description, operational data
-	 * and trigger URL.
+	 * Creates a script and remembers it for cleanup.
 	 *
-	 * @configurationDataProvider remoteCommandConfigurationProvider
-	 * @required-components server
+	 * @param string $name
+	 * @param string $command
+	 * @param int    $scope
+	 *
+	 * @return string
 	 */
-	public function testMacros_SecretMacrosNestedInScripts() {
+	private function createServerScript(string $name, string $command, int $scope): string {
+		$response = $this->call('script.create', [
+			'name' => $name,
+			'command' => $command,
+			'execute_on' => ZBX_SCRIPT_EXECUTE_ON_SERVER,
+			'scope' => $scope,
+			'type' => ZBX_SCRIPT_TYPE_CUSTOM_SCRIPT
+		]);
+		$this->assertArrayHasKey('scriptids', $response['result']);
+		self::$target_script_ids[] = $response['result']['scriptids'][0];
+
+		return $response['result']['scriptids'][0];
+	}
+
+	/**
+	 * Creates the data shared by the secret macro tests and fires the trigger once. The host, item, trigger and LLD
+	 * rule reference the secret macros, the action runs one command for each kind of indirect reference and sends
+	 * a webhook notification.
+	 */
+	private function prepareSecretMacroData(): void {
+		if (self::$secret_eventid !== null) {
+			return;
+		}
+
 		$this->createGlobalSecretMacro(self::SECRET_GLOBAL_MACRO, self::SECRET_GLOBAL_MACRO_VALUE);
 
 		$response = $this->call('host.create', [
@@ -3831,16 +3900,25 @@ const SUBJECT_INTERNAL = "Internal";
 			]
 		]);
 		$this->assertArrayHasKey('hostids', $response['result']);
-		$hostid = $response['result']['hostids'][0];
-		self::$target_host_ids[] = $hostid;
+		self::$secret_hostid = $response['result']['hostids'][0];
+		self::$target_host_ids[] = self::$secret_hostid;
 
 		$response = $this->call('item.create', [
-			'hostid' => $hostid,
+			'hostid' => self::$secret_hostid,
 			'name' => self::SECRET_TRAPPER_ITEM_KEY,
 			'key_' => self::SECRET_TRAPPER_ITEM_KEY,
 			'description' => 'item description '.self::SECRET_HOST_MACRO.' '.self::SECRET_GLOBAL_MACRO,
 			'type' => ITEM_TYPE_TRAPPER,
 			'value_type' => ITEM_VALUE_TYPE_UINT64
+		]);
+		$this->assertArrayHasKey('itemids', $response['result']);
+
+		$response = $this->call('discoveryrule.create', [
+			'hostid' => self::$secret_hostid,
+			'name' => self::SECRET_LLD_RULE_KEY,
+			'key_' => self::SECRET_LLD_RULE_KEY,
+			'description' => 'lld description '.self::SECRET_HOST_MACRO.' '.self::SECRET_GLOBAL_MACRO,
+			'type' => ITEM_TYPE_TRAPPER
 		]);
 		$this->assertArrayHasKey('itemids', $response['result']);
 
@@ -3859,28 +3937,84 @@ const SUBJECT_INTERNAL = "Internal";
 		 * Scripts executed on server can be created only after the server has published that global scripts are
 		 * enabled.
 		 */
-		$response = $this->call('script.create', [
-			'name' => self::SECRET_ACTION_SCRIPT_NAME,
-			'command' => 'echo -n D={ITEM.DESCRIPTION} S='.self::SECRET_HOST_MACRO,
-			'execute_on' => ZBX_SCRIPT_EXECUTE_ON_SERVER,
-			'scope' => ZBX_SCRIPT_SCOPE_ACTION,
-			'type' => ZBX_SCRIPT_TYPE_CUSTOM_SCRIPT
-		]);
-		$this->assertArrayHasKey('scriptids', $response['result']);
-		$action_scriptid = $response['result']['scriptids'][0];
-		self::$target_script_ids[] = $action_scriptid;
+		// The output of the action commands is written to files to see what was executed.
+		foreach (['item', 'trigger'] as $name) {
+			self::$secret_command_output_files[$name] = PHPUNIT_COMPONENT_DIR.'test_macros_secret_'.$name.'_'.
+					getmypid().'.out';
+			@unlink(self::$secret_command_output_files[$name]);
+		}
 
-		$response = $this->call('script.create', [
-			'name' => self::SECRET_EVENT_SCRIPT_NAME,
-			'command' => 'echo -n N={TRIGGER.NAME} C={TRIGGER.DESCRIPTION} O={EVENT.OPDATA} U={TRIGGER.URL}'.
-					' UN={TRIGGER.URL.NAME} D={ITEM.DESCRIPTION}',
-			'execute_on' => ZBX_SCRIPT_EXECUTE_ON_SERVER,
-			'scope' => ZBX_SCRIPT_SCOPE_EVENT,
-			'type' => ZBX_SCRIPT_TYPE_CUSTOM_SCRIPT
+		$action_scriptids = [];
+		foreach ([
+			self::SECRET_ITEM_SCRIPT_NAME => self::SECRET_ITEM_COMMAND.' > '.self::$secret_command_output_files['item'],
+			self::SECRET_TRIGGER_SCRIPT_NAME => self::SECRET_TRIGGER_COMMAND.' > '.
+					self::$secret_command_output_files['trigger'],
+			self::SECRET_EXPRESSION_SCRIPT_NAME => self::SECRET_EXPRESSION_COMMAND
+		] as $name => $command) {
+			$action_scriptids[] = $this->createServerScript($name, $command, ZBX_SCRIPT_SCOPE_ACTION);
+		}
+
+		self::$secret_scriptids = [
+			'item' => $this->createServerScript(self::SECRET_ITEM_EVENT_SCRIPT_NAME, self::SECRET_ITEM_COMMAND,
+				ZBX_SCRIPT_SCOPE_EVENT
+			),
+			'trigger' => $this->createServerScript(self::SECRET_TRIGGER_EVENT_SCRIPT_NAME,
+				self::SECRET_TRIGGER_COMMAND, ZBX_SCRIPT_SCOPE_EVENT
+			)
+		];
+
+		// The webhook fails on purpose, so the resolved parameter is returned in the alert error.
+		$response = $this->call('mediatype.create', [
+			'name' => self::SECRET_MEDIA_TYPE_NAME,
+			'type' => MEDIA_TYPE_WEBHOOK,
+			'script' => 'throw "P=" + JSON.parse(value).p;',
+			'parameters' => [
+				['name' => 'p', 'value' => 'N={TRIGGER.NAME} O={EVENT.OPDATA}']
+			],
+			'maxattempts' => 1,
+			'status' => MEDIA_TYPE_STATUS_ACTIVE
 		]);
-		$this->assertArrayHasKey('scriptids', $response['result']);
-		$event_scriptid = $response['result']['scriptids'][0];
-		self::$target_script_ids[] = $event_scriptid;
+		$this->assertArrayHasKey('mediatypeids', $response['result']);
+		self::$secret_mediatypeid = $response['result']['mediatypeids'][0];
+		self::$target_mediatype_ids[] = self::$secret_mediatypeid;
+
+		$response = $this->call('user.create', [
+			'username' => self::SECRET_USER_NAME,
+			'passwd' => self::SECRET_USER_PASSWORD,
+			'roleid' => 3,
+			'usrgrps' => [['usrgrpid' => 7]],
+			'medias' => [['mediatypeid' => self::$secret_mediatypeid, 'sendto' => 'secret']]
+		]);
+		$this->assertArrayHasKey('userids', $response['result']);
+		self::$secret_userid = $response['result']['userids'][0];
+		self::$target_user_ids[] = self::$secret_userid;
+
+		$operations = [];
+		foreach ($action_scriptids as $scriptid) {
+			$operations[] = [
+				'operationtype' => OPERATION_TYPE_COMMAND,
+				'esc_period' => '0s',
+				'esc_step_from' => 1,
+				'esc_step_to' => 1,
+				'evaltype' => CONDITION_EVAL_TYPE_AND_OR,
+				'opcommand_hst' => [['hostid' => self::$secret_hostid]],
+				'opcommand' => ['scriptid' => $scriptid]
+			];
+		}
+		$operations[] = [
+			'operationtype' => OPERATION_TYPE_MESSAGE,
+			'esc_period' => '0s',
+			'esc_step_from' => 1,
+			'esc_step_to' => 1,
+			'evaltype' => CONDITION_EVAL_TYPE_AND_OR,
+			'opmessage' => [
+				'default_msg' => 0,
+				'mediatypeid' => self::$secret_mediatypeid,
+				'subject' => 'secret subject',
+				'message' => 'secret message'
+			],
+			'opmessage_usr' => [['userid' => self::$secret_userid]]
+		];
 
 		$response = $this->call('action.create', [
 			'esc_period' => '1m',
@@ -3897,58 +4031,97 @@ const SUBJECT_INTERNAL = "Internal";
 				'evaltype' => CONDITION_EVAL_TYPE_AND_OR
 			],
 			'name' => self::SECRET_ACTION_NAME,
-			'operations' => [
-				[
-					'operationtype' => OPERATION_TYPE_COMMAND,
-					'esc_period' => '0s',
-					'esc_step_from' => 1,
-					'esc_step_to' => 1,
-					'evaltype' => CONDITION_EVAL_TYPE_AND_OR,
-					'opcommand_hst' => [['hostid' => $hostid]],
-					'opcommand' => ['scriptid' => $action_scriptid]
-				]
-			],
+			'operations' => $operations,
 			'pause_suppressed' => 0
 		]);
 		$this->assertArrayHasKey('actionids', $response['result']);
-		$actionid = $response['result']['actionids'][0];
-		self::$action_ids[] = $actionid;
+		self::$secret_actionid = $response['result']['actionids'][0];
+		self::$action_ids[] = self::$secret_actionid;
 
 		$this->reloadConfigurationCacheAndWaitForLogLine();
 
 		$this->sendSenderValue(self::SECRET_HOST_NAME, self::SECRET_TRAPPER_ITEM_KEY, 1);
 
-		// The alert keeps the masked copy of the executed command.
 		$response = $this->callUntilDataIsPresent('alert.get', [
-			'output' => ['eventid', 'message'],
-			'actionids' => [$actionid],
-			'sortfield' => 'alertid'
+			'output' => ['eventid'],
+			'actionids' => [self::$secret_actionid],
+			'filter' => ['status' => [ALERT_STATUS_SENT, ALERT_STATUS_FAILED]]
 		], 30, 2);
-		$this->assertCount(1, $response['result']);
-		$eventid = $response['result'][0]['eventid'];
-		self::$eventids[] = $eventid;
+		self::$secret_eventid = $response['result'][0]['eventid'];
+		self::$eventids[] = self::$secret_eventid;
+	}
 
-		$this->assertEquals(self::SECRET_HOST_NAME.':echo -n D=item description '.self::SECRET_MASK.' '.
-				self::SECRET_MASK.' S='.self::SECRET_MASK, $response['result'][0]['message']);
+	/**
+	 * Returns the stored copy of the command that starts with the given text, as executed by the secret action.
+	 *
+	 * @param string $prefix
+	 *
+	 * @return string
+	 */
+	private function getSecretActionCommand(string $prefix): string {
+		$prefix = self::SECRET_HOST_NAME.':'.$prefix;
 
+		for ($i = 0; $i < 15; $i++) {
+			$response = $this->call('alert.get', [
+				'output' => ['message'],
+				'actionids' => [self::$secret_actionid]
+			]);
+
+			foreach ($response['result'] as $alert) {
+				if (strpos($alert['message'], $prefix) === 0) {
+					return $alert['message'];
+				}
+			}
+
+			sleep(2);
+		}
+
+		$this->fail('No command alert starting with "'.$prefix.'".');
+	}
+
+	/**
+	 * Returns the output written by an action command of the secret action.
+	 *
+	 * @param string $name  'item' or 'trigger'.
+	 *
+	 * @return string
+	 */
+	private function getSecretActionCommandOutput(string $name): string {
+		$file = self::$secret_command_output_files[$name];
+
+		for ($i = 0; $i < 15 && !file_exists($file); $i++) {
+			sleep(2);
+		}
+		$this->assertFileExists($file);
+
+		return file_get_contents($file);
+	}
+
+	/**
+	 * Executes an event script on the secret event and returns its output and the details of its audit record.
+	 *
+	 * @param string $scriptid
+	 * @param string $command_prefix  Start of the command, to find the audit record of the script.
+	 *
+	 * @return array
+	 */
+	private function executeSecretEventScript(string $scriptid, string $command_prefix): array {
 		$response = $this->call('script.execute', [
-			'scriptid' => $event_scriptid,
-			'eventid' => $eventid
+			'scriptid' => $scriptid,
+			'eventid' => self::$secret_eventid
 		]);
 		$this->assertArrayHasKey('result', $response);
 		$this->assertEquals('success', $response['result']['response']);
+		$output = $response['result']['value'];
 
-		$this->assertEquals('N=trigger name '.self::SECRET_MASK.' '.self::SECRET_MASK.
-				' C=trigger description '.self::SECRET_MASK.' O=operational data '.self::SECRET_MASK.
-				' U=http://localhost/'.self::SECRET_MASK.' UN=url name '.self::SECRET_MASK.
-				' D=item description '.self::SECRET_MASK.' '.self::SECRET_MASK,
-				$response['result']['value']
-		);
-
-		// The audit log keeps the masked copy of the executed command.
 		$response = $this->call('auditlog.get', [
 			'output' => ['details'],
-			'filter' => ['action' => self::AUDIT_ACTION_EXECUTE, 'resourcetype' => self::AUDIT_RESOURCE_SCRIPT],
+			'filter' => [
+				'action' => self::AUDIT_ACTION_EXECUTE,
+				'resourcetype' => self::AUDIT_RESOURCE_SCRIPT,
+				'resourceid' => self::$secret_hostid
+			],
+			'search' => ['details' => $command_prefix],
 			'sortfield' => 'clock',
 			'sortorder' => ZBX_SORT_DOWN,
 			'limit' => 1
@@ -3956,13 +4129,205 @@ const SUBJECT_INTERNAL = "Internal";
 		$this->assertArrayHasKey(0, $response['result']);
 		$details = json_decode($response['result'][0]['details'], true);
 		$this->assertArrayHasKey('script.command', $details);
+		$this->assertArrayHasKey('script.output', $details);
 
-		$this->assertEquals('echo -n N=trigger name '.self::SECRET_MASK.' '.self::SECRET_MASK.
-				' C=trigger description '.self::SECRET_MASK.' O=operational data '.self::SECRET_MASK.
-				' U=http://localhost/'.self::SECRET_MASK.' UN=url name '.self::SECRET_MASK.
-				' D=item description '.self::SECRET_MASK.' '.self::SECRET_MASK,
-				$details['script.command'][1]
+		return [$output, $details['script.command'][1], $details['script.output'][1]];
+	}
+
+	/**
+	 * Secret macros in the item description must stay masked in an executed action command and in its stored copy.
+	 *
+	 * @configurationDataProvider remoteCommandConfigurationProvider
+	 * @required-components server
+	 */
+	public function testMacros_SecretMacroInItemDescriptionActionCommand() {
+		$this->prepareSecretMacroData();
+
+		// The secret macro referenced directly (S=) is resolved for execution and masked in the stored command.
+		$masked = 'D=item description '.self::SECRET_MASK.' '.self::SECRET_MASK;
+		$this->assertEquals([
+			'stored' => self::SECRET_HOST_NAME.':echo -n '.$masked.' S='.self::SECRET_MASK.' > '.
+					self::$secret_command_output_files['item'],
+			'executed' => $masked.' S='.self::SECRET_HOST_MACRO_VALUE
+		], [
+			'stored' => $this->getSecretActionCommand('echo -n D='),
+			'executed' => $this->getSecretActionCommandOutput('item')
+		]);
+	}
+
+	/**
+	 * Secret macros in the item description must stay masked in the output of a manual event script and in its
+	 * audit record.
+	 *
+	 * @configurationDataProvider remoteCommandConfigurationProvider
+	 * @required-components server
+	 */
+	public function testMacros_SecretMacroInItemDescriptionEventScript() {
+		$this->prepareSecretMacroData();
+
+		[$output, $command, $audit_output] = $this->executeSecretEventScript(self::$secret_scriptids['item'],
+				'echo -n D='
 		);
+
+		// The secret macro referenced directly (S=) is resolved for execution and masked in the stored command.
+		$masked = 'D=item description '.self::SECRET_MASK.' '.self::SECRET_MASK;
+		$this->assertEquals([
+			'command' => 'echo -n '.$masked.' S='.self::SECRET_MASK,
+			'output' => $masked.' S='.self::SECRET_HOST_MACRO_VALUE,
+			'audit output' => $masked.' S='.self::SECRET_HOST_MACRO_VALUE
+		], [
+			'command' => $command,
+			'output' => $output,
+			'audit output' => $audit_output
+		]);
+	}
+
+	/**
+	 * Secret macros in trigger fields must stay masked in an executed action command and in its stored copy.
+	 *
+	 * @configurationDataProvider remoteCommandConfigurationProvider
+	 * @required-components server
+	 */
+	public function testMacros_SecretMacroInTriggerFieldsActionCommand() {
+		$this->prepareSecretMacroData();
+
+		$this->assertEquals([
+			'stored' => self::SECRET_HOST_NAME.':echo -n '.self::getMaskedTriggerFields().' > '.
+					self::$secret_command_output_files['trigger'],
+			'executed' => self::getMaskedTriggerFields()
+		], [
+			'stored' => $this->getSecretActionCommand('echo -n N='),
+			'executed' => $this->getSecretActionCommandOutput('trigger')
+		]);
+	}
+
+	/**
+	 * Secret macros in trigger fields must stay masked in the output of a manual event script and in its audit
+	 * record.
+	 *
+	 * @configurationDataProvider remoteCommandConfigurationProvider
+	 * @required-components server
+	 */
+	public function testMacros_SecretMacroInTriggerFieldsEventScript() {
+		$this->prepareSecretMacroData();
+
+		[$output, $command, $audit_output] = $this->executeSecretEventScript(self::$secret_scriptids['trigger'],
+				'echo -n N='
+		);
+
+		$this->assertEquals([
+			'command' => 'echo -n '.self::getMaskedTriggerFields(),
+			'output' => self::getMaskedTriggerFields(),
+			'audit output' => self::getMaskedTriggerFields()
+		], [
+			'command' => $command,
+			'output' => $output,
+			'audit output' => $audit_output
+		]);
+	}
+
+	/**
+	 * Secret macros in trigger fields must stay masked in webhook media type parameters.
+	 *
+	 * @configurationDataProvider remoteCommandConfigurationProvider
+	 * @required-components server
+	 */
+	public function testMacros_SecretMacroInTriggerFieldsWebhookParameters() {
+		$this->prepareSecretMacroData();
+
+		$response = $this->callUntilDataIsPresent('alert.get', [
+			'output' => ['error'],
+			'actionids' => [self::$secret_actionid],
+			'mediatypeids' => [self::$secret_mediatypeid],
+			'filter' => ['status' => ALERT_STATUS_FAILED]
+		], 30, 2);
+
+		$this->assertStringContainsString('P=N=trigger name '.self::SECRET_MASK.' '.self::SECRET_MASK.
+				' O=operational data '.self::SECRET_MASK, $response['result'][0]['error']
+		);
+	}
+
+	/**
+	 * Secret macros in an expression macro must stay masked in the stored copy of an executed action command.
+	 *
+	 * @configurationDataProvider remoteCommandConfigurationProvider
+	 * @required-components server
+	 */
+	public function testMacros_SecretMacroInExpressionMacroActionCommand() {
+		$this->prepareSecretMacroData();
+
+		$this->assertEquals(self::SECRET_HOST_NAME.':echo -n E=expression '.self::SECRET_MASK,
+				$this->getSecretActionCommand('echo -n E=')
+		);
+	}
+
+	/**
+	 * Secret macros in the LLD rule description must stay masked in internal LLD rule notifications.
+	 *
+	 * @configurationDataProvider remoteCommandConfigurationProvider
+	 * @required-components server
+	 */
+	public function testMacros_SecretMacroInLldRuleDescriptionNotification() {
+		$this->prepareSecretMacroData();
+
+		$response = $this->call('action.create', [
+			'eventsource' => EVENT_SOURCE_INTERNAL,
+			'status' => ACTION_STATUS_ENABLED,
+			'name' => self::SECRET_INTERNAL_ACTION_NAME,
+			'filter' => [
+				'conditions' => [
+					[
+						'conditiontype' => ZBX_CONDITION_TYPE_EVENT_TYPE,
+						'operator' => CONDITION_OPERATOR_EQUAL,
+						'value' => EVENT_TYPE_LLDRULE_NOTSUPPORTED
+					],
+					[
+						'conditiontype' => ZBX_CONDITION_TYPE_HOST,
+						'operator' => CONDITION_OPERATOR_EQUAL,
+						'value' => self::$secret_hostid
+					]
+				],
+				'evaltype' => CONDITION_EVAL_TYPE_AND
+			],
+			'operations' => [
+				[
+					'operationtype' => OPERATION_TYPE_MESSAGE,
+					'opmessage' => [
+						'default_msg' => 0,
+						'mediatypeid' => self::$secret_mediatypeid,
+						'subject' => 'lld subject',
+						'message' => 'L={LLDRULE.DESCRIPTION}'
+					],
+					'opmessage_usr' => [['userid' => self::$secret_userid]]
+				]
+			]
+		]);
+		$this->assertArrayHasKey('actionids', $response['result']);
+		$actionid = $response['result']['actionids'][0];
+		self::$action_ids[] = $actionid;
+
+		$this->reloadConfigurationCacheAndWaitForLogLine();
+
+		// A value that is not valid JSON makes the LLD rule not supported.
+		$this->sendSenderValue(self::SECRET_HOST_NAME, self::SECRET_LLD_RULE_KEY, 'not json');
+
+		$response = $this->callUntilDataIsPresent('alert.get', [
+			'output' => ['eventid', 'message'],
+			'actionids' => [$actionid],
+			'eventsource' => EVENT_SOURCE_INTERNAL,
+			'eventobject' => EVENT_OBJECT_LLDRULE
+		], 30, 2);
+		self::$eventids[] = $response['result'][0]['eventid'];
+
+		$this->assertEquals('L=lld description '.self::SECRET_MASK.' '.self::SECRET_MASK,
+				$response['result'][0]['message']
+		);
+	}
+
+	private static function getMaskedTriggerFields(): string {
+		return 'N=trigger name '.self::SECRET_MASK.' '.self::SECRET_MASK.
+				' C=trigger description '.self::SECRET_MASK.' O=operational data '.self::SECRET_MASK.
+				' U=http://localhost/'.self::SECRET_MASK.' UN=url name '.self::SECRET_MASK;
 	}
 
 	/***************************************************************************************************************
@@ -4187,6 +4552,10 @@ const SUBJECT_INTERNAL = "Internal";
 
 		if (self::$target_host_ids) {
 			CDataHelper::call('host.delete', self::$target_host_ids);
+		}
+
+		foreach (self::$secret_command_output_files as $file) {
+			@unlink($file);
 		}
 
 		if (!empty(self::$globalmacro_ids)) {
