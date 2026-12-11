@@ -14,6 +14,7 @@ A......PS. [ZBXNEXT-10796] updated maximum supported MariaDB version to 13.0 (mp
 A.......S. [ZBXNEXT-10786] updated maximum supported TimescaleDB version to 2.30 (mprihodko)
 
 Bug fixes:
+.........T [ZBX-28292] fixed ClickHouse config example root tag (kflorowski)
 .......P.. [ZBX-28424] fixed proxy not resolving template user macros until restart after hosts linked to the template were moved away from the proxy and back (vso)
 .......PS. [ZBX-28119] added StartInternalPollers configuration parameter (mkorotkov)
 ....I..... [ZBX-27178] fixed build in separate directory (arimdjonoks, MVekslers)
