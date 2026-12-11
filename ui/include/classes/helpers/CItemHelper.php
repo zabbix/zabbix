@@ -321,14 +321,18 @@ class CItemHelper extends CItemGeneralHelper {
 
 		if ($hk_history_global) {
 			foreach ($items as &$item) {
-				$item['history'] = $hk_history_time;
+				if ($item['history'] != 0) {
+					$item['history'] = $hk_history_time;
+				}
 			}
 			unset($item);
 		}
 
 		if ($hk_trends_global) {
 			foreach ($items as &$item) {
-				$item['trends'] = $hk_trends_time;
+				if ($item['trends'] != 0) {
+					$item['trends'] = $hk_trends_time;
+				}
 			}
 			unset($item);
 		}
