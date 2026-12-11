@@ -14,6 +14,7 @@
 **/
 
 require_once dirname(__FILE__).'/../include/CIntegrationTest.php';
+require_once dirname(__FILE__).'/../include/helpers/CReportingMockHelper.php';
 
 define("ALL_PRINTABLE_ASCII", ' !"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~');
 
@@ -3620,8 +3621,8 @@ const SUBJECT_INTERNAL = "Internal";
 	const TARGET_SCRIPT_NAME = 'test macros target script';
 	const TARGET_ACTION_NAME = 'test macros target action';
 
-	private static $target_host_ids = [];
-	private static $target_script_ids = [];
+	private static array $target_host_ids = [];
+	private static array $target_script_ids = [];
 
 	/**
 	 * Component configuration provider for remote command tests.
@@ -3689,7 +3690,10 @@ const SUBJECT_INTERNAL = "Internal";
 		$this->assertArrayHasKey('triggerids', $response['result']);
 		$triggerid = $response['result']['triggerids'][0];
 
-		// Scripts executed on server can be created only after the server has published that global scripts are enabled.
+		/*
+		 * Scripts executed on server can be created only after the server has published that global scripts are
+		 * enabled.
+		 */
 		$response = $this->call('script.create', [
 			'name' => self::TARGET_SCRIPT_NAME,
 			'command' => 'echo -n H={HOST.HOST} TH={HOST.TARGET.HOST} TN={HOST.TARGET.NAME}'.
@@ -3739,8 +3743,8 @@ const SUBJECT_INTERNAL = "Internal";
 		$this->sendSenderValue(self::TARGET_SOURCE_HOST_NAME, self::TARGET_TRAPPER_ITEM_KEY, 1);
 
 		$response = $this->callUntilDataIsPresent('alert.get', [
-			'actionids' => [$actionid],
 			'output' => ['eventid', 'message', 'error'],
+			'actionids' => [$actionid],
 			'sortfield' => 'alertid'
 		], 30, 2);
 		$this->assertCount(1, $response['result']);
@@ -3750,13 +3754,353 @@ const SUBJECT_INTERNAL = "Internal";
 
 		$this->assertStringNotContainsString('{HOST.TARGET.', $message);
 
-		// The escalator does not read the target host visible name, so {HOST.TARGET.NAME} is only checked
-		// for being substituted.
+		/*
+		 * The escalator does not read the target host visible name, so {HOST.TARGET.NAME} is only checked for
+		 * being substituted.
+		 */
 		$expected = '/^'.preg_quote(self::TARGET_HOST_NAME.':echo -n H='.self::TARGET_SOURCE_HOST_NAME.
 				' TH='.self::TARGET_HOST_NAME.' TN=', '/').'[^{]*'.
 				preg_quote(' TI='.self::TARGET_HOST_IP.' TD='.self::TARGET_HOST_DNS.' TC='.self::TARGET_HOST_IP,
 				'/').'$/';
 		$this->assertRegExp($expected, $message);
+	}
+
+	/***************************************************************************************************************
+
+		Test masking of secret user macros resolved through other macros.
+
+	***************************************************************************************************************/
+	const SECRET_HOST_NAME = 'test_macros_secret';
+	const SECRET_TRAPPER_ITEM_KEY = 'trap_secret';
+	const SECRET_HOST_MACRO = '{$TEST_MACROS_HOST_SECRET}';
+	const SECRET_HOST_MACRO_VALUE = 'host_secret_value';
+	const SECRET_GLOBAL_MACRO = '{$TEST_MACROS_GLOBAL_SECRET}';
+	const SECRET_GLOBAL_MACRO_VALUE = 'global_secret_value';
+	const SECRET_ACTION_SCRIPT_NAME = 'test macros secret action script';
+	const SECRET_EVENT_SCRIPT_NAME = 'test macros secret event script';
+	const SECRET_ACTION_NAME = 'test macros secret action';
+	const SECRET_MASK = '******';
+	const AUDIT_ACTION_EXECUTE = 7;
+	const AUDIT_RESOURCE_SCRIPT = 25;
+
+	/**
+	 * Creates a global secret macro and remembers it for cleanup.
+	 *
+	 * @param string $macro
+	 * @param string $value
+	 */
+	private function createGlobalSecretMacro(string $macro, string $value): void {
+		$response = $this->call('usermacro.createglobal', [
+			'macro' => $macro,
+			'value' => $value,
+			'type' => ZBX_MACRO_TYPE_SECRET
+		]);
+		$this->assertArrayHasKey('globalmacroids', $response['result']);
+		self::$globalmacro_ids[] = $response['result']['globalmacroids'][0];
+	}
+
+	/**
+	 * Secret user macros must stay masked wherever a masked value is stored or returned, also when they are
+	 * resolved indirectly - inside the item description, trigger name, trigger description, operational data
+	 * and trigger URL.
+	 *
+	 * @configurationDataProvider remoteCommandConfigurationProvider
+	 * @required-components server
+	 */
+	public function testMacros_SecretMacrosNestedInScripts() {
+		$this->createGlobalSecretMacro(self::SECRET_GLOBAL_MACRO, self::SECRET_GLOBAL_MACRO_VALUE);
+
+		$response = $this->call('host.create', [
+			'host' => self::SECRET_HOST_NAME,
+			'interfaces' => [
+				[
+					'type' => INTERFACE_TYPE_AGENT,
+					'main' => INTERFACE_PRIMARY,
+					'useip' => INTERFACE_USE_IP,
+					'ip' => '127.0.0.1',
+					'dns' => '',
+					'port' => '10050'
+				]
+			],
+			'groups' => [['groupid' => 4]],
+			'macros' => [
+				[
+					'macro' => self::SECRET_HOST_MACRO,
+					'value' => self::SECRET_HOST_MACRO_VALUE,
+					'type' => ZBX_MACRO_TYPE_SECRET
+				]
+			]
+		]);
+		$this->assertArrayHasKey('hostids', $response['result']);
+		$hostid = $response['result']['hostids'][0];
+		self::$target_host_ids[] = $hostid;
+
+		$response = $this->call('item.create', [
+			'hostid' => $hostid,
+			'name' => self::SECRET_TRAPPER_ITEM_KEY,
+			'key_' => self::SECRET_TRAPPER_ITEM_KEY,
+			'description' => 'item description '.self::SECRET_HOST_MACRO.' '.self::SECRET_GLOBAL_MACRO,
+			'type' => ITEM_TYPE_TRAPPER,
+			'value_type' => ITEM_VALUE_TYPE_UINT64
+		]);
+		$this->assertArrayHasKey('itemids', $response['result']);
+
+		$response = $this->call('trigger.create', [
+			'description' => 'trigger name '.self::SECRET_HOST_MACRO.' '.self::SECRET_GLOBAL_MACRO,
+			'expression' => 'last(/'.self::SECRET_HOST_NAME.'/'.self::SECRET_TRAPPER_ITEM_KEY.')>0',
+			'comments' => 'trigger description '.self::SECRET_HOST_MACRO,
+			'opdata' => 'operational data '.self::SECRET_HOST_MACRO,
+			'url' => 'http://localhost/'.self::SECRET_HOST_MACRO,
+			'url_name' => 'url name '.self::SECRET_HOST_MACRO
+		]);
+		$this->assertArrayHasKey('triggerids', $response['result']);
+		$triggerid = $response['result']['triggerids'][0];
+
+		/*
+		 * Scripts executed on server can be created only after the server has published that global scripts are
+		 * enabled.
+		 */
+		$response = $this->call('script.create', [
+			'name' => self::SECRET_ACTION_SCRIPT_NAME,
+			'command' => 'echo -n D={ITEM.DESCRIPTION} S='.self::SECRET_HOST_MACRO,
+			'execute_on' => ZBX_SCRIPT_EXECUTE_ON_SERVER,
+			'scope' => ZBX_SCRIPT_SCOPE_ACTION,
+			'type' => ZBX_SCRIPT_TYPE_CUSTOM_SCRIPT
+		]);
+		$this->assertArrayHasKey('scriptids', $response['result']);
+		$action_scriptid = $response['result']['scriptids'][0];
+		self::$target_script_ids[] = $action_scriptid;
+
+		$response = $this->call('script.create', [
+			'name' => self::SECRET_EVENT_SCRIPT_NAME,
+			'command' => 'echo -n N={TRIGGER.NAME} C={TRIGGER.DESCRIPTION} O={EVENT.OPDATA} U={TRIGGER.URL}'.
+					' UN={TRIGGER.URL.NAME} D={ITEM.DESCRIPTION}',
+			'execute_on' => ZBX_SCRIPT_EXECUTE_ON_SERVER,
+			'scope' => ZBX_SCRIPT_SCOPE_EVENT,
+			'type' => ZBX_SCRIPT_TYPE_CUSTOM_SCRIPT
+		]);
+		$this->assertArrayHasKey('scriptids', $response['result']);
+		$event_scriptid = $response['result']['scriptids'][0];
+		self::$target_script_ids[] = $event_scriptid;
+
+		$response = $this->call('action.create', [
+			'esc_period' => '1m',
+			'eventsource' => EVENT_SOURCE_TRIGGERS,
+			'status' => ACTION_STATUS_ENABLED,
+			'filter' => [
+				'conditions' => [
+					[
+						'conditiontype' => ZBX_CONDITION_TYPE_TRIGGER,
+						'operator' => CONDITION_OPERATOR_EQUAL,
+						'value' => $triggerid
+					]
+				],
+				'evaltype' => CONDITION_EVAL_TYPE_AND_OR
+			],
+			'name' => self::SECRET_ACTION_NAME,
+			'operations' => [
+				[
+					'operationtype' => OPERATION_TYPE_COMMAND,
+					'esc_period' => '0s',
+					'esc_step_from' => 1,
+					'esc_step_to' => 1,
+					'evaltype' => CONDITION_EVAL_TYPE_AND_OR,
+					'opcommand_hst' => [['hostid' => $hostid]],
+					'opcommand' => ['scriptid' => $action_scriptid]
+				]
+			],
+			'pause_suppressed' => 0
+		]);
+		$this->assertArrayHasKey('actionids', $response['result']);
+		$actionid = $response['result']['actionids'][0];
+		self::$action_ids[] = $actionid;
+
+		$this->reloadConfigurationCacheAndWaitForLogLine();
+
+		$this->sendSenderValue(self::SECRET_HOST_NAME, self::SECRET_TRAPPER_ITEM_KEY, 1);
+
+		// The alert keeps the masked copy of the executed command.
+		$response = $this->callUntilDataIsPresent('alert.get', [
+			'output' => ['eventid', 'message'],
+			'actionids' => [$actionid],
+			'sortfield' => 'alertid'
+		], 30, 2);
+		$this->assertCount(1, $response['result']);
+		$eventid = $response['result'][0]['eventid'];
+		self::$eventids[] = $eventid;
+
+		$this->assertEquals(self::SECRET_HOST_NAME.':echo -n D=item description '.self::SECRET_MASK.' '.
+				self::SECRET_MASK.' S='.self::SECRET_MASK, $response['result'][0]['message']);
+
+		$response = $this->call('script.execute', [
+			'scriptid' => $event_scriptid,
+			'eventid' => $eventid
+		]);
+		$this->assertArrayHasKey('result', $response);
+		$this->assertEquals('success', $response['result']['response']);
+
+		$this->assertEquals('N=trigger name '.self::SECRET_MASK.' '.self::SECRET_MASK.
+				' C=trigger description '.self::SECRET_MASK.' O=operational data '.self::SECRET_MASK.
+				' U=http://localhost/'.self::SECRET_MASK.' UN=url name '.self::SECRET_MASK.
+				' D=item description '.self::SECRET_MASK.' '.self::SECRET_MASK,
+				$response['result']['value']
+		);
+
+		// The audit log keeps the masked copy of the executed command.
+		$response = $this->call('auditlog.get', [
+			'output' => ['details'],
+			'filter' => ['action' => self::AUDIT_ACTION_EXECUTE, 'resourcetype' => self::AUDIT_RESOURCE_SCRIPT],
+			'sortfield' => 'clock',
+			'sortorder' => ZBX_SORT_DOWN,
+			'limit' => 1
+		]);
+		$this->assertArrayHasKey(0, $response['result']);
+		$details = json_decode($response['result'][0]['details'], true);
+		$this->assertArrayHasKey('script.command', $details);
+
+		$this->assertEquals('echo -n N=trigger name '.self::SECRET_MASK.' '.self::SECRET_MASK.
+				' C=trigger description '.self::SECRET_MASK.' O=operational data '.self::SECRET_MASK.
+				' U=http://localhost/'.self::SECRET_MASK.' UN=url name '.self::SECRET_MASK.
+				' D=item description '.self::SECRET_MASK.' '.self::SECRET_MASK,
+				$details['script.command'][1]
+		);
+	}
+
+	/***************************************************************************************************************
+
+		Test secret user macros in Email media type credentials.
+
+	***************************************************************************************************************/
+	const SMTP_HOST_NAME = 'test_macros_smtp';
+	const SMTP_TRAPPER_ITEM_KEY = 'trap_smtp';
+	const SMTP_MEDIA_TYPE_NAME = 'test macros smtp';
+	const SMTP_USER_NAME = 'test_macros_smtp_user';
+	const SMTP_ACTION_NAME = 'test macros smtp action';
+	const SMTP_USERNAME = 'smtp_user';
+	const SMTP_PASSWORD_MACRO = '{$TEST_MACROS_SMTP_PASSWORD}';
+	const SMTP_PASSWORD_VALUE = 'smtp_secret_value';
+	const SMTP_USER_PASSWORD = 'Zx9#kLm2vQw7';
+
+	private static array $target_user_ids = [];
+	private static array $target_mediatype_ids = [];
+
+	/**
+	 * The Email media type must authenticate with the real value of a secret macro used as its password.
+	 *
+	 * @configurationDataProvider remoteCommandConfigurationProvider
+	 * @required-components server
+	 */
+	public function testMacros_SecretMacroInEmailCredentials() {
+		CReportingMockHelper::start();
+
+		try {
+			$this->createGlobalSecretMacro(self::SMTP_PASSWORD_MACRO, self::SMTP_PASSWORD_VALUE);
+
+			$response = $this->call('mediatype.create', [
+				'name' => self::SMTP_MEDIA_TYPE_NAME,
+				'type' => MEDIA_TYPE_EMAIL,
+				'smtp_server' => CReportingMockHelper::HOST,
+				'smtp_helo' => 'localhost',
+				'smtp_email' => 'zabbix@example.com',
+				'smtp_port' => CReportingMockHelper::getSmtpPort(),
+				'smtp_security' => SMTP_SECURITY_NONE,
+				'smtp_authentication' => SMTP_AUTHENTICATION_PASSWORD,
+				'username' => self::SMTP_USERNAME,
+				'passwd' => self::SMTP_PASSWORD_MACRO,
+				'maxattempts' => 1,
+				'status' => MEDIA_TYPE_STATUS_ACTIVE
+			]);
+			$this->assertArrayHasKey('mediatypeids', $response['result']);
+			$mediatypeid = $response['result']['mediatypeids'][0];
+			self::$target_mediatype_ids[] = $mediatypeid;
+
+			$response = $this->call('user.create', [
+				'username' => self::SMTP_USER_NAME,
+				'passwd' => self::SMTP_USER_PASSWORD,
+				'roleid' => 3,
+				'usrgrps' => [['usrgrpid' => 7]],
+				'medias' => [['mediatypeid' => $mediatypeid, 'sendto' => ['smtp_recipient@example.com']]]
+			]);
+			$this->assertArrayHasKey('userids', $response['result']);
+			$userid = $response['result']['userids'][0];
+			self::$target_user_ids[] = $userid;
+
+			$response = $this->call('host.create', [
+				'host' => self::SMTP_HOST_NAME,
+				'groups' => [['groupid' => 4]]
+			]);
+			$this->assertArrayHasKey('hostids', $response['result']);
+			$hostid = $response['result']['hostids'][0];
+			self::$target_host_ids[] = $hostid;
+
+			$response = $this->call('item.create', [
+				'hostid' => $hostid,
+				'name' => self::SMTP_TRAPPER_ITEM_KEY,
+				'key_' => self::SMTP_TRAPPER_ITEM_KEY,
+				'type' => ITEM_TYPE_TRAPPER,
+				'value_type' => ITEM_VALUE_TYPE_UINT64
+			]);
+			$this->assertArrayHasKey('itemids', $response['result']);
+
+			$response = $this->call('trigger.create', [
+				'description' => 'trigger_smtp_trap',
+				'expression' => 'last(/'.self::SMTP_HOST_NAME.'/'.self::SMTP_TRAPPER_ITEM_KEY.')>0'
+			]);
+			$this->assertArrayHasKey('triggerids', $response['result']);
+			$triggerid = $response['result']['triggerids'][0];
+
+			$response = $this->call('action.create', [
+				'esc_period' => '1m',
+				'eventsource' => EVENT_SOURCE_TRIGGERS,
+				'status' => ACTION_STATUS_ENABLED,
+				'filter' => [
+					'conditions' => [
+						[
+							'conditiontype' => ZBX_CONDITION_TYPE_TRIGGER,
+							'operator' => CONDITION_OPERATOR_EQUAL,
+							'value' => $triggerid
+						]
+					],
+					'evaltype' => CONDITION_EVAL_TYPE_AND_OR
+				],
+				'name' => self::SMTP_ACTION_NAME,
+				'operations' => [
+					[
+						'operationtype' => OPERATION_TYPE_MESSAGE,
+						'esc_step_from' => 1,
+						'esc_step_to' => 1,
+						'opmessage' => [
+							'default_msg' => 0,
+							'mediatypeid' => $mediatypeid,
+							'subject' => 'smtp subject',
+							'message' => 'smtp message'
+						],
+						'opmessage_usr' => [['userid' => $userid]]
+					]
+				],
+				'pause_suppressed' => 0
+			]);
+			$this->assertArrayHasKey('actionids', $response['result']);
+			$actionid = $response['result']['actionids'][0];
+			self::$action_ids[] = $actionid;
+
+			$this->reloadConfigurationCacheAndWaitForLogLine();
+
+			$this->sendSenderValue(self::SMTP_HOST_NAME, self::SMTP_TRAPPER_ITEM_KEY, 1);
+
+			$response = $this->callUntilDataIsPresent('alert.get', [
+				'output' => ['eventid'],
+				'actionids' => [$actionid],
+				'filter' => ['status' => [ALERT_STATUS_SENT, ALERT_STATUS_FAILED]]
+			], 30, 2);
+			self::$eventids[] = $response['result'][0]['eventid'];
+
+			$auth = preg_grep('/^AUTH /', explode("\n", CReportingMockHelper::getLog()));
+			$this->assertEquals(['AUTH '.self::SMTP_USERNAME.' '.self::SMTP_PASSWORD_VALUE], array_values($auth));
+		}
+		finally {
+			CReportingMockHelper::cleanup();
+		}
 	}
 
 	public static function clearData(): void {
@@ -3765,11 +4109,19 @@ const SUBJECT_INTERNAL = "Internal";
 			CDataHelper::call('action.delete', self::$action_ids);
 		}
 
-		if (!empty(self::$target_script_ids)) {
+		if (self::$target_user_ids) {
+			CDataHelper::call('user.delete', self::$target_user_ids);
+		}
+
+		if (self::$target_mediatype_ids) {
+			CDataHelper::call('mediatype.delete', self::$target_mediatype_ids);
+		}
+
+		if (self::$target_script_ids) {
 			CDataHelper::call('script.delete', self::$target_script_ids);
 		}
 
-		if (!empty(self::$target_host_ids)) {
+		if (self::$target_host_ids) {
 			CDataHelper::call('host.delete', self::$target_host_ids);
 		}
 
