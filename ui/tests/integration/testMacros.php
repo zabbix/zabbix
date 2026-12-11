@@ -14,7 +14,6 @@
 **/
 
 require_once dirname(__FILE__).'/../include/CIntegrationTest.php';
-require_once dirname(__FILE__).'/../include/helpers/CReportingMockHelper.php';
 
 define("ALL_PRINTABLE_ASCII", ' !"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~');
 
@@ -3980,6 +3979,8 @@ const SUBJECT_INTERNAL = "Internal";
 	const SMTP_PASSWORD_MACRO = '{$TEST_MACROS_SMTP_PASSWORD}';
 	const SMTP_PASSWORD_VALUE = 'smtp_secret_value';
 	const SMTP_USER_PASSWORD = 'Zx9#kLm2vQw7';
+	const SMTP_SERVER = '127.0.0.1';
+	const SMTP_TIMEOUT = 60;
 
 	private static array $target_user_ids = [];
 	private static array $target_mediatype_ids = [];
@@ -3991,7 +3992,10 @@ const SUBJECT_INTERNAL = "Internal";
 	 * @required-components server
 	 */
 	public function testMacros_SecretMacroInEmailCredentials() {
-		CReportingMockHelper::start();
+		// The test acts as the SMTP server, so the credentials sent by the server can be checked.
+		$smtp = stream_socket_server('tcp://'.self::SMTP_SERVER.':0', $error_code, $error_message);
+		$this->assertNotFalse($smtp, 'Cannot open SMTP listening socket: '.$error_message);
+		$smtp_port = (int) substr(strrchr(stream_socket_get_name($smtp, false), ':'), 1);
 
 		try {
 			$this->createGlobalSecretMacro(self::SMTP_PASSWORD_MACRO, self::SMTP_PASSWORD_VALUE);
@@ -3999,10 +4003,10 @@ const SUBJECT_INTERNAL = "Internal";
 			$response = $this->call('mediatype.create', [
 				'name' => self::SMTP_MEDIA_TYPE_NAME,
 				'type' => MEDIA_TYPE_EMAIL,
-				'smtp_server' => CReportingMockHelper::HOST,
+				'smtp_server' => self::SMTP_SERVER,
 				'smtp_helo' => 'localhost',
 				'smtp_email' => 'zabbix@example.com',
-				'smtp_port' => CReportingMockHelper::getSmtpPort(),
+				'smtp_port' => $smtp_port,
 				'smtp_security' => SMTP_SECURITY_NONE,
 				'smtp_authentication' => SMTP_AUTHENTICATION_PASSWORD,
 				'username' => self::SMTP_USERNAME,
@@ -4088,6 +4092,8 @@ const SUBJECT_INTERNAL = "Internal";
 
 			$this->sendSenderValue(self::SMTP_HOST_NAME, self::SMTP_TRAPPER_ITEM_KEY, 1);
 
+			$credentials = self::acceptSmtpCredentials($smtp);
+
 			$response = $this->callUntilDataIsPresent('alert.get', [
 				'output' => ['eventid'],
 				'actionids' => [$actionid],
@@ -4095,12 +4101,70 @@ const SUBJECT_INTERNAL = "Internal";
 			], 30, 2);
 			self::$eventids[] = $response['result'][0]['eventid'];
 
-			$auth = preg_grep('/^AUTH /', explode("\n", CReportingMockHelper::getLog()));
-			$this->assertEquals(['AUTH '.self::SMTP_USERNAME.' '.self::SMTP_PASSWORD_VALUE], array_values($auth));
+			$this->assertEquals([self::SMTP_USERNAME, self::SMTP_PASSWORD_VALUE], $credentials);
 		}
 		finally {
-			CReportingMockHelper::cleanup();
+			fclose($smtp);
 		}
+	}
+
+	/**
+	 * Accepts one SMTP connection, offers PLAIN authentication and returns the received user name and password.
+	 * The connection is closed right after authentication, so the alert is not delivered.
+	 *
+	 * @param resource $smtp  Listening socket.
+	 *
+	 * @return array
+	 */
+	private static function acceptSmtpCredentials($smtp): array {
+		$conn = stream_socket_accept($smtp, self::SMTP_TIMEOUT);
+
+		if ($conn === false) {
+			throw new Exception('Server did not connect to the SMTP server.');
+		}
+
+		try {
+			stream_set_timeout($conn, self::SMTP_TIMEOUT);
+
+			fwrite($conn, "220 localhost ESMTP\r\n");
+			self::readSmtpLine($conn);
+			fwrite($conn, "250-localhost\r\n250 AUTH PLAIN\r\n");
+
+			$auth = explode(' ', self::readSmtpLine($conn));
+
+			if (strtoupper($auth[0]) !== 'AUTH' || !array_key_exists(1, $auth) || strtoupper($auth[1]) !== 'PLAIN') {
+				throw new Exception('Unexpected SMTP command: '.implode(' ', $auth));
+			}
+
+			// The initial response can be sent with the AUTH command or after the server asks for it.
+			if (array_key_exists(2, $auth)) {
+				$response = $auth[2];
+			}
+			else {
+				fwrite($conn, "334 \r\n");
+				$response = self::readSmtpLine($conn);
+			}
+
+			fwrite($conn, "535 Authentication failed\r\n");
+
+			// PLAIN response is: authorization identity, user name and password separated by NUL bytes.
+			$fields = explode("\0", base64_decode($response));
+
+			return array_slice($fields, -2);
+		}
+		finally {
+			fclose($conn);
+		}
+	}
+
+	private static function readSmtpLine($conn): string {
+		$line = fgets($conn);
+
+		if ($line === false) {
+			throw new Exception('Cannot read from the SMTP connection.');
+		}
+
+		return rtrim($line, "\r\n");
 	}
 
 	public static function clearData(): void {

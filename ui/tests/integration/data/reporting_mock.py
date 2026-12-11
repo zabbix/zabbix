@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 
 import argparse
-import base64
 import http.server
 import os
 import signal
@@ -10,13 +9,6 @@ import threading
 
 
 PDF = b"%PDF-1.4\n%%EOF\n"
-
-
-def decode_credentials(value):
-    try:
-        return base64.b64decode(value).decode("utf-8", errors="replace")
-    except ValueError:
-        return value
 
 
 class ThreadingTCPServer(socketserver.ThreadingMixIn, socketserver.TCPServer):
@@ -46,30 +38,6 @@ class ReportHandler(http.server.BaseHTTPRequestHandler):
 
 
 class SMTPHandler(socketserver.StreamRequestHandler):
-    def read_auth_line(self, prompt):
-        self.wfile.write(prompt)
-        return self.rfile.readline().decode("utf-8", errors="replace").rstrip("\r\n")
-
-    def handle_auth(self, command):
-        params = command.split(" ")
-        mechanism = params[1].upper() if len(params) > 1 else ""
-
-        if mechanism == "PLAIN":
-            value = params[2] if len(params) > 2 else self.read_auth_line(b"334 \r\n")
-            # authorization identity, authentication identity and password are separated by NUL bytes
-            credentials = decode_credentials(value).split("\0")
-            username, password = credentials[-2:] if len(credentials) >= 2 else ("", "")
-        elif mechanism == "LOGIN":
-            value = params[2] if len(params) > 2 else self.read_auth_line(b"334 VXNlcm5hbWU6\r\n")
-            username = decode_credentials(value)
-            password = decode_credentials(self.read_auth_line(b"334 UGFzc3dvcmQ6\r\n"))
-        else:
-            self.wfile.write(b"504 5.5.4 unrecognized authentication type\r\n")
-            return
-
-        self.server.log("AUTH " + username + " " + password)
-        self.wfile.write(b"235 2.7.0 authentication successful\r\n")
-
     def handle(self):
         self.wfile.write(b"220 reporting-mock ESMTP\r\n")
 
@@ -91,9 +59,7 @@ class SMTPHandler(socketserver.StreamRequestHandler):
             verb = command.split(" ", 1)[0].upper()
 
             if verb in ("EHLO", "HELO"):
-                self.wfile.write(b"250-reporting-mock\r\n250-AUTH PLAIN LOGIN\r\n250 SIZE 10485760\r\n")
-            elif verb == "AUTH":
-                self.handle_auth(command)
+                self.wfile.write(b"250-reporting-mock\r\n250 SIZE 10485760\r\n")
             elif verb == "MAIL":
                 self.wfile.write(b"250 2.1.0 sender accepted\r\n")
             elif verb == "RCPT":
