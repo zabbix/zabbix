@@ -153,6 +153,175 @@ in:
 out:
   path: '/v1/secret/data/zabbix/db'
 ---
+test case: 'HashiCorp: encoded slash in mount'
+in:
+  vault: HashiCorp
+  path: 'kv%2Fteam/zabbix'
+out:
+  path: '/v1/kv/team/data/zabbix'
+---
+test case: 'HashiCorp: encoded slash in mount, lowercase hex'
+in:
+  vault: HashiCorp
+  path: 'kv%2fteam/zabbix'
+out:
+  path: '/v1/kv/team/data/zabbix'
+---
+test case: 'HashiCorp: encoded trailing slash in mount is removed'
+in:
+  vault: HashiCorp
+  path: 'kv%2F/zabbix'
+out:
+  path: '/v1/kv/data/zabbix'
+---
+test case: 'HashiCorp: encoded leading slash in mount is merged'
+in:
+  vault: HashiCorp
+  path: '%2Fkv/zabbix'
+out:
+  path: '/v1/kv/data/zabbix'
+---
+test case: 'HashiCorp: encoded parent directory segment in mount'
+in:
+  vault: HashiCorp
+  path: 'kv%2Fx%2F..%2Fteam/zabbix'
+out:
+  path: '/v1/kv/team/data/zabbix'
+---
+test case: 'HashiCorp: double encoded slash in mount is kept'
+in:
+  vault: HashiCorp
+  path: 'kv%252Fteam/zabbix'
+out:
+  path: '/v1/kv%252Fteam/data/zabbix'
+---
+test case: 'HashiCorp: encoded slash in mount moves data segment'
+in:
+  vault: HashiCorp
+  path: 'secret%2Fdata%2Fzabbix/db'
+out:
+  path: '/v1/secret/data/zabbix/data/db'
+---
+test case: 'HashiCorp: parent directory segments cannot leave mount to other secrets engine'
+in:
+  vault: HashiCorp
+  path: 'secret/../../cubbyhole/zabbix'
+out:
+  path: '/v1/secret/data/cubbyhole/zabbix'
+---
+test case: 'HashiCorp: encoded parent directory segments cannot leave mount to other secrets engine'
+in:
+  vault: HashiCorp
+  path: 'secret/%2E%2E/%2E%2E/cubbyhole/zabbix'
+out:
+  path: '/v1/secret/data/cubbyhole/zabbix'
+---
+test case: 'HashiCorp: parent directory segments joined by encoded slashes cannot leave mount'
+in:
+  vault: HashiCorp
+  path: 'secret/..%2F..%2Fcubbyhole%2Fzabbix'
+out:
+  path: '/v1/secret/data/cubbyhole/zabbix'
+---
+test case: 'HashiCorp: parent directory segments cannot go above v1 segment to system backend'
+in:
+  vault: HashiCorp
+  path: 'secret/../../../sys/mounts'
+out:
+  path: '/v1/secret/data/sys/mounts'
+---
+test case: 'HashiCorp: parent directory segments cannot leave API'
+in:
+  vault: HashiCorp
+  path: 'secret/../../../../../ui/zabbix'
+out:
+  path: '/v1/secret/data/ui/zabbix'
+---
+test case: 'HashiCorp: parent directory segments cannot leave mount with encoded slash'
+in:
+  vault: HashiCorp
+  path: 'kv%2Fteam/../../cubbyhole/zabbix'
+out:
+  path: '/v1/kv/team/data/cubbyhole/zabbix'
+---
+test case: 'HashiCorp: parent directory segments in encoded mount cannot go above v1 segment'
+in:
+  vault: HashiCorp
+  path: 'kv%2F..%2F..%2Fcubbyhole/zabbix'
+out:
+  path: '/v1/cubbyhole/data/zabbix'
+---
+test case: 'HashiCorp: parent directory segments in mount cannot go above v1 segment'
+in:
+  vault: HashiCorp
+  path: '..%2F..%2Fsys/zabbix'
+out:
+  path: '/v1/sys/data/zabbix'
+---
+test case: 'HashiCorp: encoded slash in mount of prefix is kept as is'
+in:
+  vault: HashiCorp
+  prefix: '/v1/kv%2Fteam/data/'
+  path: 'zabbix'
+out:
+  path: '/v1/kv%2Fteam/data/zabbix'
+---
+test case: 'HashiCorp: prefix, parent directory segment cannot go above prefix to sibling'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data/zabbix/'
+  path: '../other/db'
+out:
+  path: '/v1/secret/data/zabbix/other/db'
+---
+test case: 'HashiCorp: prefix, encoded parent directory segment cannot go above prefix'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data/zabbix/'
+  path: '%2E%2E/other/db'
+out:
+  path: '/v1/secret/data/zabbix/other/db'
+---
+test case: 'HashiCorp: prefix, parent directory segment joined by encoded slash cannot go above prefix'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data/zabbix/'
+  path: '..%2Fother%2Fdb'
+out:
+  path: '/v1/secret/data/zabbix/other/db'
+---
+test case: 'HashiCorp: prefix without trailing slash, parent directory segment cannot go to sibling with same name start'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data/zabbix'
+  path: '../zabbix_other/db'
+out:
+  path: '/v1/secret/data/zabbix/zabbix_other/db'
+---
+test case: 'HashiCorp: prefix, parent directory segments cannot go to other secrets engine'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data/zabbix/'
+  path: '../../../../v1/cubbyhole/db'
+out:
+  path: '/v1/secret/data/zabbix/v1/cubbyhole/db'
+---
+test case: 'HashiCorp: prefix, parent directory segments cannot leave API'
+in:
+  vault: HashiCorp
+  prefix: '/v1/secret/data/zabbix/'
+  path: '../../../../../sys/health'
+out:
+  path: '/v1/secret/data/zabbix/sys/health'
+---
+test case: 'HashiCorp: prefix with encoded slash in mount, parent directory segments cannot go above prefix'
+in:
+  vault: HashiCorp
+  prefix: '/v1/kv%2Fteam/data/zabbix/'
+  path: '../../../../../v1/kv/data/zabbix'
+out:
+  path: '/v1/kv%2Fteam/data/zabbix/v1/kv/data/zabbix'
+---
 test case: 'HashiCorp: encoded current directory segment'
 in:
   vault: HashiCorp
@@ -497,6 +666,13 @@ in:
   db_path: 'secret/./x/..//zabbix/'
 out:
   db_path: '/v1/secret/data/zabbix'
+---
+test case: 'HashiCorp: VaultDBPath with encoded slash in mount'
+in:
+  vault: HashiCorp
+  db_path: 'kv%2Fteam/zabbix'
+out:
+  db_path: '/v1/kv/team/data/zabbix'
 ---
 test case: 'HashiCorp: VaultDBPath with prefix is normalized'
 in:
