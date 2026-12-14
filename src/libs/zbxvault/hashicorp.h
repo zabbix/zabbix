@@ -26,7 +26,6 @@ int	zbx_vault_get_kvs_hashicorp(const char *vault_url, const char *token, const 
 		int *vault_ret, char **error);
 
 char	*zbx_hashicorp_path_build(const char *prefix, const char *path, char **error);
-char	*zbx_hashicorp_path_normalize(const char *path);
 int	zbx_hashicorp_dbcredid_compare(const char *path, const zbx_config_vault_t *config_vault, zbx_kvs_t *kvs);
 
 void	zbx_vault_renew_token_hashicorp(const char *vault_url, const char *app_role_id, const char *app_secret_id,

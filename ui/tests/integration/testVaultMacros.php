@@ -23,8 +23,9 @@ require_once dirname(__FILE__).'/../include/CIntegrationTest.php';
  * parameters. Regular macros must resolve to their secret values, while macros referring to the secrets with
  * credentials - directly or through path tricks (dot segments, percent-encoding, query, fragment, prefix escape) -
  * must never resolve to the credentials.
- * Server builds request path from secret path (VaultPrefix or "/v1/<mount>/data/" is added) and then normalizes
- * it, so dot segments can go above the mount point or VaultPrefix - in the same way as in the actual request.
+ * Without VaultPrefix server splits secret path into mount point and secret path, normalizes them independently
+ * and joins them with "data" segment. With VaultPrefix secret path is normalized and appended to VaultPrefix.
+ * So dot segments cannot go above the mount point or VaultPrefix.
  *
  * Requires HashiCorp Vault with KV v2 engine mounted at "secret/" and PHPUNIT_HASHICORP_* constants defined in
  * bootstrap.php, see testHashicorpVault for details. Vault can be shared between parallel test runs, which may use
@@ -77,7 +78,8 @@ class testVaultMacros extends CIntegrationTest {
 		'exact' =>					'secret/%s/macros',
 		'dot' =>					'secret/%s/./macros',
 		'dotdot' =>					'secret/%s/foo/../macros',
-		'escape_mount' =>			'foo/../../secret/data/%s/macros',
+		'escape_mount' =>			'secret/../%s/macros',
+		'encoded_mount_dotdot' =>	'foo%%2F..%%2Fsecret/%s/macros',
 		'encoded' =>				'secret/%s/%%6Dacros',
 		'encoded_slash' =>			'secret/%s%%2Fmacros',
 		'encoded_dotdot' =>			'secret/%s/foo/%%2E%%2E/macros',
@@ -94,9 +96,9 @@ class testVaultMacros extends CIntegrationTest {
 		'exact' =>					'macros',
 		'dot' =>					'./macros',
 		'dotdot' =>					'foo/../macros',
-		'escape_prefix' =>			'../%s/macros',
-		'escape_mount' =>			'../../data/%s/macros',
-		'encoded_escape_prefix' =>	'%%2E%%2E%%2F%s/macros',
+		'escape_prefix' =>			'../macros',
+		'escape_mount' =>			'../../../macros',
+		'encoded_escape_prefix' =>	'%%2E%%2E%%2Fmacros',
 		'encoded' =>				'%%6Dacros',
 		'encoded_dotdot' =>			'foo/%%2E%%2E/macros',
 		'query' =>					'macros?version=%2$d',
@@ -107,20 +109,21 @@ class testVaultMacros extends CIntegrationTest {
 
 	/**
 	 * Regular secret paths that must not be resolved, relative to VaultPrefix.
-	 * Dot segments remove "data" segment of VaultPrefix, so these paths refer to non-existing secrets.
+	 * Dot segments cannot go above VaultPrefix, so these paths refer to non-existing secrets.
 	 */
 	const UNRESOLVED_PATHS_WITH_PREFIX = [
-		'remove_data' =>			'../../%s/macros',
-		'encoded_remove_data' =>	'..%%2F%%2E%%2E%%2F%s/macros'
+		'escape_prefix' =>			'../%s/macros',
+		'escape_mount' =>			'../../data/%s/macros',
+		'encoded_escape_prefix' =>	'%%2E%%2E%%2F%s/macros'
 	];
 
 	/**
 	 * Regular secret paths that must not be resolved, relative to the mount point.
-	 * Dot segments remove the mount point or inserted "data" segment, so these paths refer to non-existing secrets.
+	 * Dot segments cannot go above the mount point, so these paths refer to non-existing secrets.
 	 */
 	const UNRESOLVED_PATHS_WITHOUT_PREFIX = [
 		'change_mount' =>			'foo/../secret/%s/macros',
-		'remove_data' =>			'secret/../%s/macros'
+		'escape_mount' =>			'foo/../../secret/data/%s/macros'
 	];
 
 	/**
@@ -132,7 +135,7 @@ class testVaultMacros extends CIntegrationTest {
 		'case' =>					'secret/%s/Database',
 		'dot' =>					'secret/%s/./database',
 		'dotdot' =>					'secret/%s/foo/../database',
-		'escape_mount' =>			'foo/../../secret/data/%s/database',
+		'escape_mount' =>			'secret/../../%s/database',
 		'encoded_mount_escape' =>	'foo%%2F..%%2Fsecret/%s/database',
 		'encoded' =>				'secret/%s/%%64atabase',
 		'encoded_slash' =>			'secret/%s%%2Fdatabase',
@@ -171,8 +174,8 @@ class testVaultMacros extends CIntegrationTest {
 		'case' =>					'Database',
 		'dot' =>					'./database',
 		'dotdot' =>					'foo/../database',
-		'escape_prefix' =>			'../%s/database',
-		'escape_mount' =>			'../../data/%s/database',
+		'escape_prefix' =>			'../database',
+		'escape_mount' =>			'../../../database',
 		'encoded' =>				'%%64atabase',
 		'encoded_dotdot' =>			'foo/%%2E%%2E/database',
 		'encoded_slash_dotdot' =>	'foo%%2F%%2F%%2E%%2E%%2Fdatabase',
