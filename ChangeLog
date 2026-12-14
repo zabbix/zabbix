@@ -86,6 +86,13 @@ A......... [ZBX-27613] fixed the mandatory script parameter not being required w
 .......PS. [ZBX-27224] fixed SNMP agent walk[] 'only partial data received' error by resetting retries between requests (vso)
 
 --------------------------------------------------------------------------------
+Changes for 8.0.1rc2
+
+New features:
+
+Bug fixes:
+
+--------------------------------------------------------------------------------
 Changes for 8.0.1rc1
 
 New features:
