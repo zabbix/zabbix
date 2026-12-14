@@ -32,7 +32,7 @@ static char	*get_optional_parameter(const char *path)
 void	zbx_mock_test_entry(void **state)
 {
 	zbx_config_vault_t	config_vault = {0};
-	char			*error = NULL, *path, *path_full, *path_twice;
+	char			*error = NULL, *path;
 	int			expected_init = SUCCEED, expected_build = SUCCEED, ret;
 
 	ZBX_UNUSED(state);
@@ -76,32 +76,24 @@ void	zbx_mock_test_entry(void **state)
 
 	if (0 == strcmp(config_vault.name, "HashiCorp"))
 	{
-		path_full = zbx_hashicorp_path_build(config_vault.prefix, zbx_mock_get_parameter_string("in.path"),
+		path = zbx_hashicorp_path_build(config_vault.prefix, zbx_mock_get_parameter_string("in.path"),
 				&error);
 	}
 	else
 	{
-		path_full = zbx_cyberark_path_build(config_vault.prefix, zbx_mock_get_parameter_string("in.path"),
+		path = zbx_cyberark_path_build(config_vault.prefix, zbx_mock_get_parameter_string("in.path"),
 				&error);
 	}
 
-	zbx_mock_assert_result_eq("path build", expected_build, NULL == path_full ? FAIL : SUCCEED);
+	zbx_mock_assert_result_eq("path build", expected_build, NULL == path ? FAIL : SUCCEED);
 
-	if (NULL == path_full)
+	if (NULL == path)
 	{
 		zbx_mock_assert_ptr_ne("error message", NULL, error);
 		goto out;
 	}
 
-	path = zbx_vault_path_normalize(path_full);
-	zbx_free(path_full);
 	zbx_mock_assert_str_eq("normalized path", zbx_mock_get_parameter_string("out.path"), path);
-
-	/* normalized path must not change after repeated normalization */
-	path_twice = zbx_vault_path_normalize(path);
-	zbx_mock_assert_str_eq("repeatedly normalized path", path, path_twice);
-
-	zbx_free(path_twice);
 	zbx_free(path);
 out:
 	zbx_free(error);

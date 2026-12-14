@@ -48,12 +48,12 @@ in:
 out:
   path: '/v1/secret/data/zabbix'
 ---
-test case: 'HashiCorp: leading parent directory segment as mount removes v1 segment'
+test case: 'HashiCorp: parent directory segment as mount point is empty mount point'
 in:
   vault: HashiCorp
   path: '../zabbix'
 out:
-  path: '/data/zabbix'
+  build: FAIL
 ---
 test case: 'HashiCorp: parent directory segment'
 in:
@@ -62,26 +62,26 @@ in:
 out:
   path: '/v1/secret/data/zabbix'
 ---
-test case: 'HashiCorp: parent directory segments go above v1 segment'
+test case: 'HashiCorp: encoded parent directory segments in mount point are normalized independently'
 in:
   vault: HashiCorp
-  path: '../../secret/zabbix'
+  path: 'foo%2F..%2F..%2Fsecret/zabbix'
 out:
-  path: '/secret/zabbix'
+  path: '/v1/secret/data/zabbix'
 ---
-test case: 'HashiCorp: parent directory segment removes data segment'
+test case: 'HashiCorp: parent directory segment cannot go above mount point'
 in:
   vault: HashiCorp
   path: 'secret/../other/zabbix'
 out:
-  path: '/v1/secret/other/zabbix'
+  path: '/v1/secret/data/other/zabbix'
 ---
-test case: 'HashiCorp: trailing parent directory segment removes secret'
+test case: 'HashiCorp: trailing parent directory segment makes secret path empty'
 in:
   vault: HashiCorp
   path: 'secret/zabbix/..'
 out:
-  path: '/v1/secret/data'
+  build: FAIL
 ---
 test case: 'HashiCorp: dots that are not dot segments'
 in:
@@ -451,13 +451,13 @@ in:
 out:
   path: '/v1/secret/data/zabbix'
 ---
-test case: 'HashiCorp: prefix without trailing slash, parent directory segment after leading slash goes above prefix'
+test case: 'HashiCorp: prefix without trailing slash, parent directory segment cannot go above prefix'
 in:
   vault: HashiCorp
   prefix: '/v1/secret/data'
   path: '/../zabbix'
 out:
-  path: '/v1/secret/zabbix'
+  path: '/v1/secret/data/zabbix'
 ---
 test case: 'HashiCorp: prefix without trailing slash, path without leading slash'
 in:
@@ -475,13 +475,13 @@ in:
 out:
   path: '/v1/secret/data/zabbix'
 ---
-test case: 'HashiCorp: prefix, parent directory segment goes above prefix'
+test case: 'HashiCorp: prefix, parent directory segment cannot go above prefix'
 in:
   vault: HashiCorp
   prefix: '/v1/secret/data/'
   path: '../zabbix'
 out:
-  path: '/v1/secret/zabbix'
+  path: '/v1/secret/data/zabbix'
 ---
 test case: 'HashiCorp: prefix, empty path'
 in:
@@ -513,12 +513,19 @@ in:
 out:
   init: FAIL
 ---
-test case: 'HashiCorp: VaultDBPath with current directory segment as mount'
+test case: 'HashiCorp: VaultDBPath with current directory segment as mount point'
 in:
   vault: HashiCorp
-  db_path: '/./'
+  db_path: '/./zabbix'
 out:
-  db_path: '/v1/data'
+  init: FAIL
+---
+test case: 'HashiCorp: VaultDBPath with empty secret path'
+in:
+  vault: HashiCorp
+  db_path: 'secret/'
+out:
+  init: FAIL
 ---
 test case: 'HashiCorp: VaultDBPath contains only query'
 in:
@@ -534,12 +541,12 @@ in:
 out:
   init: FAIL
 ---
-test case: 'HashiCorp: VaultDBPath parent directory segment removes data segment'
+test case: 'HashiCorp: VaultDBPath parent directory segment cannot go above mount point'
 in:
   vault: HashiCorp
   db_path: 'secret/../zabbix'
 out:
-  db_path: '/v1/secret/zabbix'
+  db_path: '/v1/secret/data/zabbix'
 ---
 test case: 'HashiCorp: VaultDBPath separator only in query'
 in:
@@ -564,13 +571,13 @@ in:
 out:
   init: FAIL
 ---
-test case: 'HashiCorp: VaultDBPath with prefix, parent directory segment goes above prefix'
+test case: 'HashiCorp: VaultDBPath with prefix is empty after normalization'
 in:
   vault: HashiCorp
   prefix: '/v1/secret/data/'
   db_path: '..'
 out:
-  db_path: '/v1/secret'
+  init: FAIL
 ---
 test case: 'HashiCorp: VaultDBPath with prefix without trailing slash is only slash'
 in:
