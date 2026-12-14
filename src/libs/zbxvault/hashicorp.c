@@ -343,7 +343,7 @@ static int	hashicorp_path_part_empty(const char *part)
 char	*zbx_hashicorp_path_build(const char *prefix, const char *path, char **error)
 {
 	const char	*separator;
-	char		*mount = NULL, *secret = NULL, *out = NULL;
+	char		*mount = NULL, *secret = NULL, *vault_path = NULL;
 	size_t		len;
 
 	while ('/' == *path)
@@ -372,7 +372,7 @@ char	*zbx_hashicorp_path_build(const char *prefix, const char *path, char **erro
 		if ('/' == prefix[prefix_len - 1])
 			prefix_len--;
 
-		out = zbx_dsprintf(NULL, "%.*s%s", (int)prefix_len, prefix, secret);
+		vault_path = zbx_dsprintf(NULL, "%.*s%s", (int)prefix_len, prefix, secret);
 		goto out;
 	}
 
@@ -399,10 +399,10 @@ char	*zbx_hashicorp_path_build(const char *prefix, const char *path, char **erro
 		goto out;
 	}
 
-	out = zbx_dsprintf(NULL, "/v1%s/data%s", mount, secret);
+	vault_path = zbx_dsprintf(NULL, "/v1%s/data%s", mount, secret);
 out:
 	zbx_free(secret);
 	zbx_free(mount);
 
-	return out;
+	return vault_path;
 }
