@@ -321,7 +321,7 @@ class testFormItemHttpAgent extends CLegacyWebTest {
 				$sql_hash = 'SELECT * FROM items ORDER BY itemid';
 				$old_hash = CDBHelper::getHash($sql_hash);
 				$this->zbxTestClickLinkTextWait($clone_item);
-				$this->zbxTestClickWait('clone');
+				$this->query('button:Clone')->waitUntilClickable()->one()->click()->waitUntilNotVisible();
 				break;
 		}
 
@@ -1257,7 +1257,7 @@ class testFormItemHttpAgent extends CLegacyWebTest {
 
 		$this->zbxTestLogin('items.php?filter_set=1&filter_hostids[0]='.self::HOSTID.'&context=host');
 		$this->zbxTestClickLinkTextWait($clone_item);
-		$this->zbxTestClickWait('clone');
+		$this->query('button:Clone')->waitUntilClickable()->one()->click()->waitUntilNotVisible();
 
 		$this->query('id:item-form')->asForm()->one()->fill($data['fields']);
 		if (array_key_exists('request_type', $data)) {

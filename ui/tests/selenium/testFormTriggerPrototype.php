@@ -261,11 +261,11 @@ class testFormTriggerPrototype extends CLegacyWebTest {
 		if (isset($data['constructor'])) {
 			switch ($data['constructor']) {
 				case 'open':
-					$this->zbxTestClickButtonText('Expression constructor');
+					$this->query('button:Expression constructor')->one()->click()->waitUntilStalled();
 					break;
 				case 'open_close':
-					$this->zbxTestClickButtonText('Expression constructor');
-					$this->zbxTestClickButtonText('Close expression constructor');
+					$this->query('button:Expression constructor')->one()->click()->waitUntilStalled();
+					$this->query('button:Close expression constructor')->one()->click()->waitUntilStalled();
 					break;
 			}
 		}
