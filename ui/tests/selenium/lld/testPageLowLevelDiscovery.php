@@ -451,7 +451,8 @@ class testPageLowLevelDiscovery extends CWebTest {
 					],
 					'context' => 'template',
 					'expected' => [
-						'Computers discovery'
+						'Computers discovery',
+						'Jobs discovery'
 					]
 				]
 			],
