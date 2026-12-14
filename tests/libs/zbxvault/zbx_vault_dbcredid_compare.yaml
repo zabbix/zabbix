@@ -228,4 +228,67 @@ in:
   path: 'secret/zabbix?a=/../../other'
 out:
   return: SUCCEED
+---
+test case: 'encoded slash in mount'
+in:
+  db_path: 'kv%2Fteam/zabbix/db'
+  path: 'kv%2Fteam/zabbix/db'
+out:
+  return: SUCCEED
+---
+test case: 'encoded slash in mount, lowercase hex'
+in:
+  db_path: 'kv%2Fteam/zabbix/db'
+  path: 'kv%2fteam/zabbix/db'
+out:
+  return: SUCCEED
+---
+test case: 'encoded parent directory segment in mount'
+in:
+  db_path: 'kv%2Fteam/zabbix/db'
+  path: 'kv%2Fx%2F..%2Fteam/zabbix/db'
+out:
+  return: SUCCEED
+---
+test case: 'literal slash in mount is separator, other secret'
+in:
+  db_path: 'kv%2Fteam/zabbix/db'
+  path: 'kv/team/zabbix/db'
+out:
+  return: FAIL
+---
+test case: 'double encoded slash in mount is other mount'
+in:
+  db_path: 'kv%2Fteam/zabbix/db'
+  path: 'kv%252Fteam/zabbix/db'
+out:
+  return: FAIL
+---
+test case: 'directory moved into encoded mount is other secret'
+in:
+  db_path: 'kv%2Fteam/zabbix/db'
+  path: 'kv%2Fteam%2Fzabbix/db'
+out:
+  return: FAIL
+---
+test case: 'data segment moved into encoded mount is same secret'
+in:
+  db_path: 'secret/zabbix/data/db'
+  path: 'secret%2Fdata%2Fzabbix/db'
+out:
+  return: SUCCEED
+---
+test case: 'data segment moved out of encoded mount is same secret'
+in:
+  db_path: 'secret%2Fdata%2Fzabbix/db'
+  path: 'secret/zabbix/data/db'
+out:
+  return: SUCCEED
+---
+test case: 'data segment moved into encoded mount with dot segments is same secret'
+in:
+  db_path: 'secret/zabbix/data/db'
+  path: 'secret%2Fdata%2Fzabbix%2Fx%2F../db'
+out:
+  return: SUCCEED
 ...

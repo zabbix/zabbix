@@ -131,6 +131,96 @@ in:
 out:
   path: '/v1/secret/data/zabbix/db'
 ---
+test case: 'encoded slash in mount'
+in:
+  path: 'kv%2Fteam/zabbix'
+out:
+  path: '/v1/kv/team/data/zabbix'
+---
+test case: 'encoded slash in mount, lowercase hex'
+in:
+  path: 'kv%2fteam/zabbix'
+out:
+  path: '/v1/kv/team/data/zabbix'
+---
+test case: 'encoded trailing slash in mount is removed'
+in:
+  path: 'kv%2F/zabbix'
+out:
+  path: '/v1/kv/data/zabbix'
+---
+test case: 'encoded leading slash in mount is merged'
+in:
+  path: '%2Fkv/zabbix'
+out:
+  path: '/v1/kv/data/zabbix'
+---
+test case: 'encoded parent directory segment in mount'
+in:
+  path: 'kv%2Fx%2F..%2Fteam/zabbix'
+out:
+  path: '/v1/kv/team/data/zabbix'
+---
+test case: 'double encoded slash in mount is kept'
+in:
+  path: 'kv%252Fteam/zabbix'
+out:
+  path: '/v1/kv%252Fteam/data/zabbix'
+---
+test case: 'encoded slash in mount moves data segment'
+in:
+  path: 'secret%2Fdata%2Fzabbix/db'
+out:
+  path: '/v1/secret/data/zabbix/data/db'
+---
+test case: 'parent directory segments cannot leave mount to other secrets engine'
+in:
+  path: 'secret/../../cubbyhole/zabbix'
+out:
+  path: '/v1/secret/data/cubbyhole/zabbix'
+---
+test case: 'encoded parent directory segments cannot leave mount to other secrets engine'
+in:
+  path: 'secret/%2E%2E/%2E%2E/cubbyhole/zabbix'
+out:
+  path: '/v1/secret/data/cubbyhole/zabbix'
+---
+test case: 'parent directory segments joined by encoded slashes cannot leave mount'
+in:
+  path: 'secret/..%2F..%2Fcubbyhole%2Fzabbix'
+out:
+  path: '/v1/secret/data/cubbyhole/zabbix'
+---
+test case: 'parent directory segments cannot go above v1 segment to system backend'
+in:
+  path: 'secret/../../../sys/mounts'
+out:
+  path: '/v1/secret/data/sys/mounts'
+---
+test case: 'parent directory segments cannot leave API'
+in:
+  path: 'secret/../../../../../ui/zabbix'
+out:
+  path: '/v1/secret/data/ui/zabbix'
+---
+test case: 'parent directory segments cannot leave mount with encoded slash'
+in:
+  path: 'kv%2Fteam/../../cubbyhole/zabbix'
+out:
+  path: '/v1/kv/team/data/cubbyhole/zabbix'
+---
+test case: 'parent directory segments in encoded mount cannot go above v1 segment'
+in:
+  path: 'kv%2F..%2F..%2Fcubbyhole/zabbix'
+out:
+  path: '/v1/cubbyhole/data/zabbix'
+---
+test case: 'parent directory segments in mount cannot go above v1 segment'
+in:
+  path: '..%2F..%2Fsys/zabbix'
+out:
+  path: '/v1/sys/data/zabbix'
+---
 test case: 'encoded current directory segment'
 in:
   path: 'secret/%2e/zabbix'
@@ -352,6 +442,12 @@ in:
   db_path: 'secret/./x/..//zabbix/'
 out:
   db_path: '/v1/secret/data/zabbix'
+---
+test case: 'VaultDBPath with encoded slash in mount'
+in:
+  db_path: 'kv%2Fteam/zabbix'
+out:
+  db_path: '/v1/kv/team/data/zabbix'
 ---
 test case: 'VaultDBPath is empty'
 in:

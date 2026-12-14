@@ -167,7 +167,7 @@ static int	vault_path_part_empty(const char *part)
 char	*zbx_vault_path_build(const char *path, char **error)
 {
 	const char	*separator;
-	char		*mount = NULL, *secret = NULL, *out = NULL;
+	char		*mount = NULL, *secret = NULL, *vault_path = NULL;
 	size_t		len;
 
 	while ('/' == *path)
@@ -204,12 +204,12 @@ char	*zbx_vault_path_build(const char *path, char **error)
 		goto out;
 	}
 
-	out = zbx_dsprintf(NULL, "/v1%s/data%s", mount, secret);
+	vault_path = zbx_dsprintf(NULL, "/v1%s/data%s", mount, secret);
 out:
 	zbx_free(secret);
 	zbx_free(mount);
 
-	return out;
+	return vault_path;
 }
 
 /******************************************************************************
@@ -331,16 +331,16 @@ fail:
  ******************************************************************************/
 int	zbx_vault_kvs_get(const char *path, zbx_hashset_t *kvs, char **error)
 {
-	char	*path_full;
+	char	*vault_path;
 	int	ret = FAIL;
 
-	if (NULL == (path_full = zbx_vault_path_build(path, error)))
+	if (NULL == (vault_path = zbx_vault_path_build(path, error)))
 		return FAIL;
 
-	if (SUCCEED != vault_kvs_get(path_full, kvs, error))
+	if (SUCCEED != vault_kvs_get(vault_path, kvs, error))
 		goto out;
 
-	if (SUCCEED == zbx_vault_dbcredid_compare(path_full))
+	if (SUCCEED == zbx_vault_dbcredid_compare(vault_path))
 	{
 		*error = zbx_strdup(*error, "database credentials should not be used with Vault macros");
 		zbx_hashset_clear(kvs);
@@ -349,7 +349,7 @@ int	zbx_vault_kvs_get(const char *path, zbx_hashset_t *kvs, char **error)
 
 	ret = SUCCEED;
 out:
-	zbx_free(path_full);
+	zbx_free(vault_path);
 
 	return ret;
 }
