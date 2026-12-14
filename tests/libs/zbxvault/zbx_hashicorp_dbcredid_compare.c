@@ -31,7 +31,7 @@ static char	*get_optional_parameter(const char *path)
 void	zbx_mock_test_entry(void **state)
 {
 	zbx_config_vault_t	config_vault = {0};
-	char			*error = NULL, *path;
+	char			*error = NULL, *path, *path_full;
 	int			expected;
 
 	ZBX_UNUSED(state);
@@ -46,11 +46,18 @@ void	zbx_mock_test_entry(void **state)
 	config_vault.db_path = get_optional_parameter("in.db_path");
 	config_vault.prefix = get_optional_parameter("in.prefix");
 
-	/* normalizes VaultDBPath */
+	/* builds and normalizes VaultDBPath */
 	if (SUCCEED != zbx_vault_init(&config_vault, &error))
 		fail_msg("cannot initialize vault: %s", error);
 
-	path = zbx_vault_path_normalize(zbx_mock_get_parameter_string("in.path"));
+	if (NULL == (path_full = zbx_hashicorp_path_build(config_vault.prefix,
+			zbx_mock_get_parameter_string("in.path"), &error)))
+	{
+		fail_msg("cannot build path: %s", error);
+	}
+
+	path = zbx_vault_path_normalize(path_full);
+	zbx_free(path_full);
 	expected = zbx_mock_str_to_return_code(zbx_mock_get_parameter_string("out.return"));
 
 	zbx_mock_assert_result_eq("zbx_hashicorp_dbcredid_compare()", expected,
