@@ -1,0 +1,328 @@
+---
+test case: 'no VaultDBPath'
+in:
+  path: 'secret/zabbix'
+out:
+  return: FAIL
+---
+test case: 'same path'
+in:
+  db_path: 'secret/zabbix'
+  path: 'secret/zabbix'
+out:
+  return: SUCCEED
+---
+test case: 'path case-insensitive'
+in:
+  db_path: 'secret/zabbix'
+  path: 'Secret/Zabbix'
+out:
+  return: SUCCEED
+---
+test case: 'current directory segment'
+in:
+  db_path: 'secret/zabbix'
+  path: 'secret/./zabbix'
+out:
+  return: SUCCEED
+---
+test case: 'parent directory segment'
+in:
+  db_path: 'secret/zabbix'
+  path: 'secret/other/../zabbix'
+out:
+  return: SUCCEED
+---
+test case: 'repeated and trailing slashes'
+in:
+  db_path: 'secret/zabbix'
+  path: 'secret//zabbix/'
+out:
+  return: SUCCEED
+---
+test case: 'encoded characters'
+in:
+  db_path: 'secret/zabbix'
+  path: 'secret/%7aabbix'
+out:
+  return: SUCCEED
+---
+test case: 'double encoded parent directory segment is a regular segment'
+in:
+  db_path: 'secret/zabbix'
+  path: 'secret/other/%252e%252e/zabbix'
+out:
+  return: FAIL
+---
+test case: 'query is ignored'
+in:
+  db_path: 'secret/zabbix'
+  path: 'secret/zabbix?version=1'
+out:
+  return: SUCCEED
+---
+test case: 'fragment is ignored'
+in:
+  db_path: 'secret/zabbix'
+  path: 'secret/zabbix#x'
+out:
+  return: SUCCEED
+---
+test case: 'different path'
+in:
+  db_path: 'secret/zabbix'
+  path: 'secret/zabbix2'
+out:
+  return: FAIL
+---
+test case: 'different mount'
+in:
+  db_path: 'secret/zabbix'
+  path: 'kv/zabbix'
+out:
+  return: FAIL
+---
+test case: 'literal dot segments are removed before decoding'
+in:
+  db_path: 'secret/zabbix'
+  path: 'secret/%2e%2e/../zabbix'
+out:
+  return: SUCCEED
+---
+test case: 'encoded slash'
+in:
+  db_path: 'secret/zabbix/db'
+  path: 'secret/zabbix%2Fdb'
+out:
+  return: SUCCEED
+---
+test case: 'leading slash'
+in:
+  db_path: 'secret/zabbix'
+  path: '/secret/zabbix'
+out:
+  return: SUCCEED
+---
+test case: 'VaultDBPath is normalized'
+in:
+  db_path: '/secret//./zabbix/'
+  path: 'secret/zabbix'
+out:
+  return: SUCCEED
+---
+test case: 'VaultDBPath with encoded characters'
+in:
+  db_path: 'secret/my%20db'
+  path: 'secret/my db'
+out:
+  return: SUCCEED
+---
+test case: 'parent directory segment changes mount'
+in:
+  db_path: 'secret/zabbix'
+  path: 'other/../secret/zabbix'
+out:
+  return: SUCCEED
+---
+test case: 'encoded null character truncates path'
+in:
+  db_path: 'secret/zabbix'
+  path: 'secret/zabbix%00x'
+out:
+  return: SUCCEED
+---
+test case: 'prefix, same path'
+in:
+  prefix: '/v1/secret/data/'
+  db_path: 'zabbix'
+  path: 'x/../zabbix'
+out:
+  return: SUCCEED
+---
+test case: 'prefix, parent directory segments cannot go above prefix'
+in:
+  prefix: '/v1/secret/data/'
+  db_path: 'zabbix'
+  path: '../../secret/data/zabbix'
+out:
+  return: FAIL
+---
+test case: 'VaultDBPath with query, path without it'
+in:
+  db_path: 'secret/zabbix?version=2'
+  path: 'secret/zabbix'
+out:
+  return: SUCCEED
+---
+test case: 'both with different queries'
+in:
+  db_path: 'secret/zabbix?version=2'
+  path: 'secret/zabbix?version=1'
+out:
+  return: SUCCEED
+---
+test case: 'query after normalized path'
+in:
+  db_path: 'secret/zabbix'
+  path: 'secret//x/../zabbix/?version=1'
+out:
+  return: SUCCEED
+---
+test case: 'query and fragment'
+in:
+  db_path: 'secret/zabbix#a'
+  path: 'secret/zabbix?version=1#b'
+out:
+  return: SUCCEED
+---
+test case: 'empty query'
+in:
+  db_path: 'secret/zabbix'
+  path: 'secret/zabbix?'
+out:
+  return: SUCCEED
+---
+test case: 'query of different path'
+in:
+  db_path: 'secret/zabbix'
+  path: 'secret/zabbix2?version=1'
+out:
+  return: FAIL
+---
+test case: 'path is prefix of VaultDBPath before query'
+in:
+  db_path: 'secret/zabbix2'
+  path: 'secret/zabbix?2'
+out:
+  return: FAIL
+---
+test case: 'encoded question mark is part of path'
+in:
+  db_path: 'secret/zabbix'
+  path: 'secret/zabbix%3Fversion=1'
+out:
+  return: FAIL
+---
+test case: 'encoded number sign is part of path'
+in:
+  db_path: 'secret/zabbix'
+  path: 'secret/zabbix%23x'
+out:
+  return: FAIL
+---
+test case: 'dot segments in query do not change path'
+in:
+  db_path: 'secret/zabbix'
+  path: 'secret/zabbix?a=/../../other'
+out:
+  return: SUCCEED
+---
+test case: 'prefix, query is ignored'
+in:
+  prefix: '/v1/secret/data/'
+  db_path: 'zabbix'
+  path: './zabbix?version=1'
+out:
+  return: SUCCEED
+---
+test case: 'prefix with trailing slash, leading slash in path'
+in:
+  prefix: '/v1/secret/data/'
+  db_path: 'zabbix'
+  path: '/zabbix'
+out:
+  return: SUCCEED
+---
+test case: 'prefix without trailing slash, repeated leading slashes in path'
+in:
+  prefix: '/v1/secret/data'
+  db_path: '/zabbix'
+  path: '//zabbix'
+out:
+  return: SUCCEED
+---
+test case: 'prefix without trailing slash, path without leading slash is same secret'
+in:
+  prefix: '/v1/secret/data'
+  db_path: '/zabbix'
+  path: 'zabbix'
+out:
+  return: SUCCEED
+---
+test case: 'telemetry path, no VaultDBPath'
+in:
+  telemetry_paths: ['secret/clickhouse']
+  path: 'secret/clickhouse'
+out:
+  return: SUCCEED
+---
+test case: 'telemetry path with VaultDBPath set'
+in:
+  db_path: 'secret/zabbix'
+  telemetry_paths: ['secret/clickhouse']
+  path: 'secret/clickhouse'
+out:
+  return: SUCCEED
+---
+test case: 'telemetry path normalized'
+in:
+  db_path: 'secret/zabbix'
+  telemetry_paths: ['secret/clickhouse']
+  path: 'secret//apm/../Clickhouse/?version=1'
+out:
+  return: SUCCEED
+---
+test case: 'second telemetry path'
+in:
+  telemetry_paths: ['secret/clickhouse', 'secret/elastic']
+  path: 'secret/elastic'
+out:
+  return: SUCCEED
+---
+test case: 'other path with telemetry paths'
+in:
+  db_path: 'secret/zabbix'
+  telemetry_paths: ['secret/clickhouse', 'secret/elastic']
+  path: 'secret/macros'
+out:
+  return: FAIL
+---
+test case: 'telemetry path encoded in configuration'
+in:
+  db_path: 'secret/zabbix'
+  telemetry_paths: ['secret/%63lickhouse']
+  path: 'secret/clickhouse'
+out:
+  return: SUCCEED
+---
+test case: 'encoded path of telemetry secret'
+in:
+  telemetry_paths: ['secret/clickhouse']
+  path: 'secret/foo%2F..%2F%63lickhouse'
+out:
+  return: SUCCEED
+---
+test case: 'VaultDBPath with telemetry path set'
+in:
+  db_path: 'secret/zabbix'
+  telemetry_paths: ['secret/clickhouse']
+  path: 'secret/zabbix'
+out:
+  return: SUCCEED
+---
+test case: 'telemetry path relative to prefix'
+in:
+  prefix: '/v1/secret/data/'
+  telemetry_paths: ['clickhouse']
+  path: '/./clickhouse#foo'
+out:
+  return: SUCCEED
+---
+test case: 'telemetry path, prefix without trailing slash'
+in:
+  prefix: '/v1/secret/data'
+  telemetry_paths: ['/clickhouse']
+  path: 'clickhouse'
+out:
+  return: SUCCEED
+...

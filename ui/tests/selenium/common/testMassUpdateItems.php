@@ -1168,6 +1168,129 @@ class testMassUpdateItems extends CWebTest{
 						]
 					]
 				]
+			],
+			// #55.
+			[
+				[
+					'expected' => TEST_BAD,
+					'names' => [
+						'1_Item',
+						'2_Item'
+					],
+					'change' => [
+						'Type' => ['id' => 'type', 'value' => 'Zabbix agent'],
+						'Update interval' => [
+							'Delay' => '1000ms'
+						]
+					],
+					'details' => 'Invalid parameter "/1/delay": a time unit is expected.'
+				]
+			],
+			// #56.
+			[
+				[
+					'expected' => TEST_BAD,
+					'names' => [
+						'1_Item',
+						'2_Item'
+					],
+					'change' => [
+						'Type' => ['id' => 'type', 'value' => 'Zabbix agent'],
+						'Update interval' => [
+							'Delay' => '1000000us'
+						]
+					],
+					'details' => 'Invalid parameter "/1/delay": a time unit is expected.'
+				]
+			],
+			// #57.
+			[
+				[
+					'expected' => TEST_BAD,
+					'names' => [
+						'1_Item',
+						'2_Item'
+					],
+					'change' => [
+						'Type' => ['id' => 'type', 'value' => 'Zabbix agent'],
+						'Update interval' => [
+							'Delay' => '1000000000ns'
+						]
+					],
+					'details' => 'Invalid parameter "/1/delay": a time unit is expected.'
+				]
+			],
+			// #58.
+			[
+				[
+					'expected' => TEST_BAD,
+					'names' => [
+						'1_Item',
+						'2_Item'
+					],
+					'change' => [
+						'Type' => ['id' => 'type', 'value' => 'Zabbix agent'],
+						'Update interval' => [
+							'Delay' => '1m',
+							'Custom intervals' => [
+								[
+									'type' => 'Flexible',
+									'delay' => '1000ms',
+									'period' => '1-5,09:00-18:00'
+								]
+							]
+						]
+					],
+					'details' => 'Invalid interval "1000ms".'
+				]
+			],
+			// #59.
+			[
+				[
+					'expected' => TEST_BAD,
+					'names' => [
+						'1_Item',
+						'2_Item'
+					],
+					'change' => [
+						'Type' => ['id' => 'type', 'value' => 'Zabbix agent'],
+						'Update interval' => [
+							'Delay' => '1m',
+							'Custom intervals' => [
+								[
+									'type' => 'Flexible',
+									'delay' => '1000000us',
+									'period' => '1-5,09:00-18:00'
+								]
+							]
+						]
+					],
+					'details' => 'Invalid interval "1000000us".'
+				]
+			],
+			// #60.
+			[
+				[
+					'expected' => TEST_BAD,
+					'names' => [
+						'1_Item',
+						'2_Item'
+					],
+					'change' => [
+						'Type' => ['id' => 'type', 'value' => 'Zabbix agent'],
+						'Update interval' => [
+							'Delay' => '1m',
+							'Custom intervals' => [
+								[
+									'type' => 'Flexible',
+									'delay' => '1000000000ns',
+									'period' => '1-5,09:00-18:00'
+								]
+							]
+						]
+					],
+					'details' => 'Invalid interval "1000000000ns".'
+				]
 			]
 		];
 	}
