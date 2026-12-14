@@ -1166,7 +1166,7 @@ class testMacros extends CIntegrationTest {
 		return [
 			self::COMPONENT_SERVER => [
 				'DebugLevel' => 4,
-				'LogFileSize' => 20,
+				'LogFileSize' => 0,
 				'EnableGlobalScripts' => 1
 			]
 		];
@@ -1195,32 +1195,30 @@ class testMacros extends CIntegrationTest {
 	}
 
 	/**
-	 * Waits until the action has at least the given number of sent or failed alerts and returns them.
+	 * Waits for the end of the given escalation step, then returns the sent or failed alerts of the action once
+	 * there are at least the given number of them. Alerts are committed after the escalation step is logged.
 	 *
 	 * @param string $actionid
+	 * @param string $escalation_step  Escalator function that runs the step, e.g. "escalation_execute".
 	 * @param int    $count
 	 *
 	 * @return array
 	 */
-	private function waitForActionAlerts(string $actionid, int $count): array {
-		$alerts = [];
+	private function waitForActionAlerts(string $actionid, string $escalation_step, int $count): array {
+		$this->waitForLogLineToBePresent(self::COMPONENT_SERVER, 'End of '.$escalation_step.'()', true, 60, 1);
 
-		for ($i = 0; $i < 30; $i++) {
-			$alerts = $this->call('alert.get', [
-				'output' => ['eventid', 'message', 'error'],
-				'actionids' => [$actionid],
-				'filter' => ['status' => [ALERT_STATUS_SENT, ALERT_STATUS_FAILED]],
-				'sortfield' => 'alertid'
-			])['result'];
+		$response = $this->callUntilDataIsPresent('alert.get', [
+			'output' => ['eventid', 'message', 'error'],
+			'actionids' => [$actionid],
+			'filter' => ['status' => [ALERT_STATUS_SENT, ALERT_STATUS_FAILED]],
+			'sortfield' => 'alertid'
+		], 10, 1, function (array $response) use ($count) {
+			return count($response['result']) >= $count
+				? true
+				: 'Expected '.$count.' alerts, got '.json_encode($response['result']);
+		});
 
-			if (count($alerts) >= $count) {
-				return $alerts;
-			}
-
-			sleep(2);
-		}
-
-		$this->fail('Expected '.$count.' alerts of action '.$actionid.', got: '.json_encode($alerts));
+		return $response['result'];
 	}
 
 	/**
@@ -1366,7 +1364,7 @@ class testMacros extends CIntegrationTest {
 		$this->reloadConfigurationCacheAndWaitForLogLine();
 
 		$this->sendSenderValue(self::TARGET_SOURCE_HOST_NAME, self::TARGET_TRAPPER_ITEM_KEY, 1);
-		$alerts = $this->waitForActionAlerts($actionid, 4);
+		$alerts = $this->waitForActionAlerts($actionid, 'escalation_execute', 4);
 
 		$response = $this->call('event.acknowledge', [
 			'eventids' => [$alerts[0]['eventid']],
@@ -1374,12 +1372,12 @@ class testMacros extends CIntegrationTest {
 			'message' => 'test macros target update'
 		]);
 		$this->assertArrayHasKey('eventids', $response['result']);
-		$this->waitForActionAlerts($actionid, 5);
+		$this->waitForActionAlerts($actionid, 'escalation_acknowledge', 5);
 
 		$this->sendSenderValue(self::TARGET_SOURCE_HOST_NAME, self::TARGET_TRAPPER_ITEM_KEY, 0);
 
 		$results = [];
-		foreach ($this->waitForActionAlerts($actionid, 6) as $alert) {
+		foreach ($this->waitForActionAlerts($actionid, 'escalation_recover', 6) as $alert) {
 			self::$eventids[] = $alert['eventid'];
 
 			// The webhook alert has no command text; its error holds the thrown parameter.

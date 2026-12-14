@@ -1275,6 +1275,7 @@ static void	execute_commands(const zbx_db_event *event, const zbx_db_event *r_ev
 				",h.ipmi_authtype,h.ipmi_privilege,h.ipmi_username,h.ipmi_password"
 #endif
 				",h.tls_issuer,h.tls_subject,h.tls_psk_identity,h.tls_psk,h.monitored_by,hp.proxyid"
+				",h.name"
 				);
 
 		zbx_snprintf_alloc(&buffer, &buffer_alloc, &buffer_offset,
@@ -1303,7 +1304,7 @@ static void	execute_commands(const zbx_db_event *event, const zbx_db_event *r_ev
 #ifdef HAVE_OPENIPMI
 			",h.ipmi_authtype,h.ipmi_privilege,h.ipmi_username,h.ipmi_password"
 #endif
-			",h.tls_issuer,h.tls_subject,h.tls_psk_identity,h.tls_psk,h.monitored_by,hp.proxyid"
+			",h.tls_issuer,h.tls_subject,h.tls_psk_identity,h.tls_psk,h.monitored_by,hp.proxyid,h.name"
 			);
 	zbx_snprintf_alloc(&buffer, &buffer_alloc, &buffer_offset,
 			" from opcommand o,opcommand_hst oh,scripts s,hosts h"
@@ -1324,7 +1325,7 @@ static void	execute_commands(const zbx_db_event *event, const zbx_db_event *r_ev
 				",0,2,null,null");
 #endif
 	zbx_strcpy_alloc(&buffer, &buffer_alloc, &buffer_offset,
-				",null,null,null,null,0,null");
+				",null,null,null,null,0,null,null");
 	if (EVENT_SOURCE_SERVICE == event->source)
 	{
 		zbx_snprintf_alloc(&buffer, &buffer_alloc, &buffer_offset,
@@ -1459,6 +1460,7 @@ static void	execute_commands(const zbx_db_event *event, const zbx_db_event *r_ev
 				/* target is from "Host" list or "Host group" list */
 
 				zbx_strscpy(host.host, row[2]);
+				zbx_strlcpy_utf8(host.name, row[24 + ZBX_IPMI_FIELDS_NUM], sizeof(host.name));
 				host.tls_connect = (unsigned char)atoi(row[17]);
 #ifdef HAVE_OPENIPMI
 				host.ipmi_authtype = (signed char)atoi(row[18]);
