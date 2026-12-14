@@ -113,7 +113,50 @@ int	zbx_vault_json_kvs_get(const char *path, const struct zbx_json_parse *jp_kvs
 
 /******************************************************************************
  *                                                                            *
- * Purpose: builds secret request path from secret path                       *
+ * Purpose: converts part of secret path to canonical form                    *
+ *                                                                            *
+ * Parameters: part - [IN] part of secret path                                *
+ *             len  - [IN] length of part                                     *
+ *                                                                            *
+ * Return value: allocated normalized part with leading slash                 *
+ *                                                                            *
+ ******************************************************************************/
+static char	*vault_path_part_normalize(const char *part, size_t len)
+{
+	char	*tmp;
+#ifdef HAVE_LIBCURL
+	char	*out;
+#endif
+	tmp = zbx_dsprintf(NULL, "/%.*s", (int)len, part);
+#ifdef HAVE_LIBCURL
+	out = zbx_url_path_normalize(tmp);
+	zbx_free(tmp);
+
+	return out;
+#else
+	return tmp;
+#endif
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose: checks if normalized part of secret path has empty path before    *
+ *          query and fragment                                                *
+ *                                                                            *
+ * Parameters: part - [IN] normalized part with leading slash                 *
+ *                                                                            *
+ * Return value: SUCCEED - path is empty                                      *
+ *               FAIL    - otherwise                                          *
+ *                                                                            *
+ ******************************************************************************/
+static int	vault_path_part_empty(const char *part)
+{
+	return 1 >= strcspn(part, "?#") ? SUCCEED : FAIL;
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose: builds normalized secret request path from secret path            *
  *                                                                            *
  * Parameters: path  - [IN] secret path as defined in macro or VaultDBPath    *
  *             error - [OUT] error message                                    *
@@ -124,6 +167,7 @@ int	zbx_vault_json_kvs_get(const char *path, const struct zbx_json_parse *jp_kvs
 char	*zbx_vault_path_build(const char *path, char **error)
 {
 	const char	*separator;
+	char		*mount = NULL, *secret = NULL, *out = NULL;
 	size_t		len;
 
 	while ('/' == *path)
@@ -140,28 +184,32 @@ char	*zbx_vault_path_build(const char *path, char **error)
 	if (NULL == (separator = memchr(path, '/', len)))
 	{
 		*error = zbx_strdup(*error, "cannot find separator \"/\" in path");
-		return NULL;
+		goto out;
 	}
 
-	return zbx_dsprintf(NULL, "/v1/%.*s/data/%s", (int)(separator - path), path, separator + 1);
-}
+	mount = vault_path_part_normalize(path, (size_t)(separator - path));
 
-/******************************************************************************
- *                                                                            *
- * Purpose: converts secret request path to canonical form                    *
- *                                                                            *
- * Parameters: path - [IN] secret request path                                *
- *                                                                            *
- * Return value: allocated normalized path                                    *
- *                                                                            *
- ******************************************************************************/
-char	*zbx_vault_path_normalize(const char *path)
-{
-#ifdef HAVE_LIBCURL
-	return zbx_url_path_normalize(path);
-#else
-	return zbx_strdup(NULL, path);
-#endif
+	if (SUCCEED == vault_path_part_empty(mount))
+	{
+		*error = zbx_strdup(*error, "empty mount point");
+		goto out;
+	}
+
+	separator++;
+	secret = vault_path_part_normalize(separator, strlen(separator));
+
+	if (SUCCEED == vault_path_part_empty(secret))
+	{
+		*error = zbx_strdup(*error, "empty secret path");
+		goto out;
+	}
+
+	out = zbx_dsprintf(NULL, "/v1%s/data%s", mount, secret);
+out:
+	zbx_free(secret);
+	zbx_free(mount);
+
+	return out;
 }
 
 /******************************************************************************
@@ -283,19 +331,16 @@ fail:
  ******************************************************************************/
 int	zbx_vault_kvs_get(const char *path, zbx_hashset_t *kvs, char **error)
 {
-	char	*path_full, *path_norm;
+	char	*path_full;
 	int	ret = FAIL;
 
 	if (NULL == (path_full = zbx_vault_path_build(path, error)))
 		return FAIL;
 
-	path_norm = zbx_vault_path_normalize(path_full);
-	zbx_free(path_full);
-
-	if (SUCCEED != vault_kvs_get(path_norm, kvs, error))
+	if (SUCCEED != vault_kvs_get(path_full, kvs, error))
 		goto out;
 
-	if (SUCCEED == zbx_vault_dbcredid_compare(path_norm))
+	if (SUCCEED == zbx_vault_dbcredid_compare(path_full))
 	{
 		*error = zbx_strdup(*error, "database credentials should not be used with Vault macros");
 		zbx_hashset_clear(kvs);
@@ -304,7 +349,7 @@ int	zbx_vault_kvs_get(const char *path, zbx_hashset_t *kvs, char **error)
 
 	ret = SUCCEED;
 out:
-	zbx_free(path_norm);
+	zbx_free(path_full);
 
 	return ret;
 }
@@ -356,8 +401,7 @@ int	zbx_vault_init_db_path(char **error)
 	}
 
 	zbx_free(CONFIG_VAULTDBPATH);
-	CONFIG_VAULTDBPATH = zbx_vault_path_normalize(db_path);
-	zbx_free(db_path);
+	CONFIG_VAULTDBPATH = db_path;
 
 	return SUCCEED;
 }

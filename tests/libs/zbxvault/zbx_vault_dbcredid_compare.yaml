@@ -124,24 +124,31 @@ in:
 out:
   return: SUCCEED
 ---
-test case: 'parent directory segment removes data segment'
+test case: 'parent directory segment in secret path cannot change mount point'
 in:
   db_path: 'secret/zabbix'
   path: 'other/../secret/zabbix'
 out:
   return: FAIL
 ---
-test case: 'parent directory segments change mount'
+test case: 'parent directory segments cannot change mount point'
 in:
   db_path: 'secret/zabbix'
   path: 'other/../../secret/data/zabbix'
 out:
-  return: SUCCEED
+  return: FAIL
 ---
-test case: 'parent directory segments go above v1 segment'
+test case: 'parent directory segments cannot go above mount point'
 in:
   db_path: 'secret/zabbix'
-  path: '../../v1/secret/data/zabbix'
+  path: 'secret/../../zabbix'
+out:
+  return: SUCCEED
+---
+test case: 'encoded parent directory segments in mount point'
+in:
+  db_path: 'secret/zabbix'
+  path: 'foo%2F..%2Fsecret/zabbix'
 out:
   return: SUCCEED
 ---

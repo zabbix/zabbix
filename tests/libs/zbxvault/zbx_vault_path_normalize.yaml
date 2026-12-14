@@ -41,11 +41,11 @@ in:
 out:
   path: '/v1/secret/data/zabbix'
 ---
-test case: 'leading parent directory segment as mount removes v1 segment'
+test case: 'parent directory segment as mount point is empty mount point'
 in:
   path: '../zabbix'
 out:
-  path: '/data/zabbix'
+  build: FAIL
 ---
 test case: 'parent directory segment'
 in:
@@ -53,23 +53,23 @@ in:
 out:
   path: '/v1/secret/data/zabbix'
 ---
-test case: 'parent directory segments go above v1 segment'
+test case: 'encoded parent directory segments in mount point are normalized independently'
 in:
-  path: '../../secret/zabbix'
+  path: 'foo%2F..%2F..%2Fsecret/zabbix'
 out:
-  path: '/secret/zabbix'
+  path: '/v1/secret/data/zabbix'
 ---
-test case: 'parent directory segment removes data segment'
+test case: 'parent directory segment cannot go above mount point'
 in:
   path: 'secret/../other/zabbix'
 out:
-  path: '/v1/secret/other/zabbix'
+  path: '/v1/secret/data/other/zabbix'
 ---
-test case: 'trailing parent directory segment removes secret'
+test case: 'trailing parent directory segment makes secret path empty'
 in:
   path: 'secret/zabbix/..'
 out:
-  path: '/v1/secret/data'
+  build: FAIL
 ---
 test case: 'dots that are not dot segments'
 in:
@@ -359,11 +359,17 @@ in:
 out:
   init: FAIL
 ---
-test case: 'VaultDBPath with current directory segment as mount'
+test case: 'VaultDBPath with current directory segment as mount point'
 in:
-  db_path: '/./'
+  db_path: '/./zabbix'
 out:
-  db_path: '/v1/data'
+  init: FAIL
+---
+test case: 'VaultDBPath with empty secret path'
+in:
+  db_path: 'secret/'
+out:
+  init: FAIL
 ---
 test case: 'VaultDBPath contains only query'
 in:
@@ -377,11 +383,11 @@ in:
 out:
   init: FAIL
 ---
-test case: 'VaultDBPath parent directory segment removes data segment'
+test case: 'VaultDBPath parent directory segment cannot go above mount point'
 in:
   db_path: 'secret/../zabbix'
 out:
-  db_path: '/v1/secret/zabbix'
+  db_path: '/v1/secret/data/zabbix'
 ---
 test case: 'VaultDBPath separator only in query'
 in:

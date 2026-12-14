@@ -27,8 +27,8 @@ require_once dirname(__FILE__).'/../include/CIntegrationTest.php';
  * passed as parameters to a script item that returns all its parameters. Regular macros must resolve to their
  * secret values, while macros referring to the database credentials secret - directly or through path tricks
  * (dot segments, percent-encoding, query, fragment) - must never resolve to database credentials.
- * Server builds request path from secret path ("/v1/<mount>/data/" is added) and then normalizes it, so dot segments
- * can go above the mount point - in the same way as in the actual request.
+ * Server splits secret path into mount point and secret path, normalizes them independently and joins them with
+ * "data" segment, so dot segments cannot go above the mount point.
  *
  * Requires HashiCorp Vault with KV v2 engine mounted at "secret/", for example a dev server:
  *     vault server -dev -dev-root-token-id="dev-only-token"
@@ -76,7 +76,8 @@ class testVaultMacros extends CIntegrationTest {
 		'exact' =>					'secret/%s/macros',
 		'dot' =>					'secret/%s/./macros',
 		'dotdot' =>					'secret/%s/foo/../macros',
-		'escape_mount' =>			'foo/../../secret/data/%s/macros',
+		'escape_mount' =>			'secret/../%s/macros',
+		'encoded_mount_dotdot' =>	'foo%%2F..%%2Fsecret/%s/macros',
 		'encoded' =>				'secret/%s/%%6Dacros',
 		'encoded_slash' =>			'secret/%s%%2Fmacros',
 		'encoded_dotdot' =>			'secret/%s/foo/%%2E%%2E/macros',
@@ -88,11 +89,11 @@ class testVaultMacros extends CIntegrationTest {
 
 	/**
 	 * Regular secret paths that must not be resolved, relative to the mount point.
-	 * Dot segments remove the mount point or inserted "data" segment, so these paths refer to non-existing secrets.
+	 * Dot segments cannot go above the mount point, so these paths refer to non-existing secrets.
 	 */
 	const UNRESOLVED_PATHS = [
 		'change_mount' =>			'foo/../secret/%s/macros',
-		'remove_data' =>			'secret/../%s/macros'
+		'escape_mount' =>			'foo/../../secret/data/%s/macros'
 	];
 
 	/**
@@ -104,7 +105,7 @@ class testVaultMacros extends CIntegrationTest {
 		'case' =>					'secret/%s/Database',
 		'dot' =>					'secret/%s/./database',
 		'dotdot' =>					'secret/%s/foo/../database',
-		'escape_mount' =>			'foo/../../secret/data/%s/database',
+		'escape_mount' =>			'secret/../../%s/database',
 		'encoded_mount_escape' =>	'foo%%2F..%%2Fsecret/%s/database',
 		'encoded' =>				'secret/%s/%%64atabase',
 		'encoded_slash' =>			'secret/%s%%2Fdatabase',
