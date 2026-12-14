@@ -1141,17 +1141,21 @@ class testMacros extends CIntegrationTest {
 
 	***************************************************************************************************************/
 	const TARGET_SOURCE_HOST_NAME = 'test_macros_target_source';
+	const TARGET_SOURCE_HOST_VISIBLE_NAME = 'test macros target source visible';
+	const TARGET_SOURCE_HOST_IP = '127.0.0.1';
 	const TARGET_HOST_NAME = 'test_macros_target';
 	const TARGET_HOST_VISIBLE_NAME = 'test macros target visible';
 	const TARGET_HOST_IP = '127.0.0.2';
 	const TARGET_HOST_DNS = 'test-macros-target.local';
+	const TARGET_GROUP_NAME = 'test macros target group';
 	const TARGET_TRAPPER_ITEM_KEY = 'trap_target';
-	const TARGET_SCRIPT_NAME = 'test macros target script';
 	const TARGET_ACTION_NAME = 'test macros target action';
+	const TARGET_MACROS = 'TH={HOST.TARGET.HOST} TN={HOST.TARGET.NAME} TI={HOST.TARGET.IP}'.
+			' TD={HOST.TARGET.DNS} TC={HOST.TARGET.CONN}';
 
 	private static array $target_host_ids = [];
 	private static array $target_script_ids = [];
-	private static ?string $target_actionid = null;
+	private static array $target_group_ids = [];
 
 	/**
 	 * Component configuration provider for remote command tests.
@@ -1169,181 +1173,19 @@ class testMacros extends CIntegrationTest {
 	}
 
 	/**
-	 * The command runs on a host other than the trigger host, so {HOST.*} must resolve to the trigger host
-	 * and {HOST.TARGET.*} to the host the command is executed on.
-	 *
-	 * @configurationDataProvider remoteCommandConfigurationProvider
-	 * @required-components server
-	 */
-	public function testMacros_TriggerActionCommandTargetHost() {
-		$response = $this->call('host.create', [
-			'host' => self::TARGET_SOURCE_HOST_NAME,
-			'groups' => [['groupid' => 4]]
-		]);
-		$this->assertArrayHasKey('hostids', $response['result']);
-		$source_hostid = $response['result']['hostids'][0];
-		self::$target_host_ids[] = $source_hostid;
-
-		$response = $this->call('host.create', [
-			'host' => self::TARGET_HOST_NAME,
-			'name' => self::TARGET_HOST_VISIBLE_NAME,
-			'interfaces' => [
-				[
-					'type' => INTERFACE_TYPE_AGENT,
-					'main' => INTERFACE_PRIMARY,
-					'useip' => INTERFACE_USE_IP,
-					'ip' => self::TARGET_HOST_IP,
-					'dns' => self::TARGET_HOST_DNS,
-					'port' => '10050'
-				]
-			],
-			'groups' => [['groupid' => 4]]
-		]);
-		$this->assertArrayHasKey('hostids', $response['result']);
-		$target_hostid = $response['result']['hostids'][0];
-		self::$target_host_ids[] = $target_hostid;
-
-		$response = $this->call('item.create', [
-			'hostid' => $source_hostid,
-			'name' => self::TARGET_TRAPPER_ITEM_KEY,
-			'key_' => self::TARGET_TRAPPER_ITEM_KEY,
-			'type' => ITEM_TYPE_TRAPPER,
-			'value_type' => ITEM_VALUE_TYPE_UINT64
-		]);
-		$this->assertArrayHasKey('itemids', $response['result']);
-
-		$response = $this->call('trigger.create', [
-			'description' => 'trigger_target_trap',
-			'expression' => 'last(/'.self::TARGET_SOURCE_HOST_NAME.'/'.self::TARGET_TRAPPER_ITEM_KEY.')>0'
-		]);
-		$this->assertArrayHasKey('triggerids', $response['result']);
-		$triggerid = $response['result']['triggerids'][0];
-
-		/*
-		 * Scripts executed on server can be created only after the server has published that global scripts are
-		 * enabled.
-		 */
-		$response = $this->call('script.create', [
-			'name' => self::TARGET_SCRIPT_NAME,
-			'command' => 'echo -n H={HOST.HOST} TH={HOST.TARGET.HOST} TN={HOST.TARGET.NAME}'.
-					' TI={HOST.TARGET.IP} TD={HOST.TARGET.DNS} TC={HOST.TARGET.CONN}',
-			'execute_on' => ZBX_SCRIPT_EXECUTE_ON_SERVER,
-			'scope' => ZBX_SCRIPT_SCOPE_ACTION,
-			'type' => ZBX_SCRIPT_TYPE_CUSTOM_SCRIPT
-		]);
-		$this->assertArrayHasKey('scriptids', $response['result']);
-		$scriptid = $response['result']['scriptids'][0];
-		self::$target_script_ids[] = $scriptid;
-
-		$response = $this->call('action.create', [
-			'esc_period' => '1m',
-			'eventsource' => EVENT_SOURCE_TRIGGERS,
-			'status' => ACTION_STATUS_ENABLED,
-			'filter' => [
-				'conditions' => [
-					[
-						'conditiontype' => ZBX_CONDITION_TYPE_TRIGGER,
-						'operator' => CONDITION_OPERATOR_EQUAL,
-						'value' => $triggerid
-					]
-				],
-				'evaltype' => CONDITION_EVAL_TYPE_AND_OR
-			],
-			'name' => self::TARGET_ACTION_NAME,
-			'operations' => [
-				[
-					'operationtype' => OPERATION_TYPE_COMMAND,
-					'esc_period' => '0s',
-					'esc_step_from' => 1,
-					'esc_step_to' => 1,
-					'evaltype' => CONDITION_EVAL_TYPE_AND_OR,
-					'opcommand_hst' => [['hostid' => $target_hostid]],
-					'opcommand' => ['scriptid' => $scriptid]
-				]
-			],
-			'pause_suppressed' => 0
-		]);
-		$this->assertArrayHasKey('actionids', $response['result']);
-		$actionid = $response['result']['actionids'][0];
-		self::$action_ids[] = $actionid;
-		self::$target_actionid = $actionid;
-
-		$this->reloadConfigurationCacheAndWaitForLogLine();
-
-		$this->sendSenderValue(self::TARGET_SOURCE_HOST_NAME, self::TARGET_TRAPPER_ITEM_KEY, 1);
-
-		$response = $this->callUntilDataIsPresent('alert.get', [
-			'output' => ['eventid', 'message', 'error'],
-			'actionids' => [$actionid],
-			'sortfield' => 'alertid'
-		], 30, 2);
-		$this->assertCount(1, $response['result']);
-		self::$eventids[] = $response['result'][0]['eventid'];
-
-		$message = $response['result'][0]['message'];
-
-		$this->assertStringNotContainsString('{HOST.TARGET.', $message);
-
-		// The value of {HOST.TARGET.NAME} is checked in testMacros_TriggerActionCommandTargetHostName.
-		$expected = '/^'.preg_quote(self::TARGET_HOST_NAME.':echo -n H='.self::TARGET_SOURCE_HOST_NAME.
-				' TH='.self::TARGET_HOST_NAME.' TN=', '/').'[^{]*'.
-				preg_quote(' TI='.self::TARGET_HOST_IP.' TD='.self::TARGET_HOST_DNS.
-				' TC='.self::TARGET_HOST_IP, '/').'$/';
-		$this->assertRegExp($expected, $message);
-	}
-
-	/**
-	 * {HOST.TARGET.NAME} must resolve to the visible name of the host the command is executed on. Uses the command
-	 * executed in testMacros_TriggerActionCommandTargetHost.
-	 *
-	 * @configurationDataProvider remoteCommandConfigurationProvider
-	 * @required-components server
-	 */
-	public function testMacros_TriggerActionCommandTargetHostName() {
-		$this->assertNotNull(self::$target_actionid, 'The target host command was not executed.');
-
-		$response = $this->call('alert.get', [
-			'output' => ['message'],
-			'actionids' => [self::$target_actionid]
-		]);
-		$this->assertCount(1, $response['result']);
-
-		$this->assertRegExp('/ TN=(.*) TI=/', $response['result'][0]['message']);
-		preg_match('/ TN=(.*) TI=/', $response['result'][0]['message'], $match);
-		$this->assertEquals(self::TARGET_HOST_VISIBLE_NAME, $match[1]);
-	}
-
-	const TARGET_OPS_SOURCE_HOST_NAME = 'test_macros_target_ops_source';
-	const TARGET_OPS_SOURCE_HOST_VISIBLE_NAME = 'test macros target ops source visible';
-	const TARGET_OPS_SOURCE_HOST_IP = '127.0.0.1';
-	const TARGET_OPS_HOST_NAME = 'test_macros_target_ops';
-	const TARGET_OPS_HOST_VISIBLE_NAME = 'test macros target ops visible';
-	const TARGET_OPS_HOST_IP = '127.0.0.3';
-	const TARGET_OPS_HOST_DNS = 'test-macros-target-ops.local';
-	const TARGET_OPS_GROUP_NAME = 'test macros target ops group';
-	const TARGET_OPS_TRAPPER_ITEM_KEY = 'trap_target_ops';
-	const TARGET_OPS_ACTION_NAME = 'test macros target ops action';
-	const TARGET_MACROS = 'TH={HOST.TARGET.HOST} TN={HOST.TARGET.NAME} TI={HOST.TARGET.IP}'.
-			' TD={HOST.TARGET.DNS} TC={HOST.TARGET.CONN}';
-
-	private static array $target_group_ids = [];
-	private static ?array $target_ops_alerts = null;
-
-	/**
 	 * Creates a server script and remembers it for cleanup.
 	 *
 	 * @param string $name
 	 * @param string $command
-	 * @param int    $scope
 	 *
 	 * @return string
 	 */
-	private function createServerScript(string $name, string $command, int $scope): string {
+	private function createServerScript(string $name, string $command): string {
 		$response = $this->call('script.create', [
 			'name' => $name,
 			'command' => $command,
 			'execute_on' => ZBX_SCRIPT_EXECUTE_ON_SERVER,
-			'scope' => $scope,
+			'scope' => ZBX_SCRIPT_SCOPE_ACTION,
 			'type' => ZBX_SCRIPT_TYPE_CUSTOM_SCRIPT
 		]);
 		$this->assertArrayHasKey('scriptids', $response['result']);
@@ -1382,44 +1224,40 @@ class testMacros extends CIntegrationTest {
 	}
 
 	/**
-	 * Returns the first alert whose message contains the given text.
+	 * Returns the expected values of TARGET_MACROS for a target host.
 	 *
-	 * @param array  $alerts
-	 * @param string $text
+	 * @param string $host
+	 * @param string $name
+	 * @param string $ip
+	 * @param string $dns
 	 *
-	 * @return array
+	 * @return string
 	 */
-	private function findAlertByMessage(array $alerts, string $text): array {
-		foreach ($alerts as $alert) {
-			if (strpos($alert['message'], $text) !== false) {
-				return $alert;
-			}
-		}
-
-		$this->fail('No alert with "'.$text.'" in the message: '.json_encode($alerts));
+	private static function getExpectedTargetMacros(string $host, string $name, string $ip, string $dns): string {
+		return 'TH='.$host.' TN='.$name.' TI='.$ip.' TD='.$dns.' TC='.$ip;
 	}
 
 	/**
-	 * Creates a trigger action whose commands use {HOST.TARGET.*} for each kind of target and operation, fires the
-	 * trigger, updates the problem and recovers it. The alerts are kept for the tests below.
+	 * {HOST.TARGET.*} must resolve to the host the command is executed on, and {HOST.HOST} to the trigger host, for
+	 * every kind of command target (host, host group, current host), for problem, update and recovery operations,
+	 * and in parameters of a webhook-type command.
+	 *
+	 * @configurationDataProvider remoteCommandConfigurationProvider
+	 * @required-components server
 	 */
-	private function prepareTargetOperationsData(): void {
-		if (self::$target_ops_alerts !== null) {
-			return;
-		}
-
-		$response = $this->call('hostgroup.create', ['name' => self::TARGET_OPS_GROUP_NAME]);
+	public function testMacros_TriggerActionCommandTargetHost() {
+		$response = $this->call('hostgroup.create', ['name' => self::TARGET_GROUP_NAME]);
 		$this->assertArrayHasKey('groupids', $response['result']);
 		$groupid = $response['result']['groupids'][0];
 		self::$target_group_ids[] = $groupid;
 
 		$hostids = [];
 		foreach ([
-			[self::TARGET_OPS_SOURCE_HOST_NAME, self::TARGET_OPS_SOURCE_HOST_VISIBLE_NAME,
-				self::TARGET_OPS_SOURCE_HOST_IP, '', 4
+			[self::TARGET_SOURCE_HOST_NAME, self::TARGET_SOURCE_HOST_VISIBLE_NAME,
+				self::TARGET_SOURCE_HOST_IP, '', 4
 			],
-			[self::TARGET_OPS_HOST_NAME, self::TARGET_OPS_HOST_VISIBLE_NAME, self::TARGET_OPS_HOST_IP,
-				self::TARGET_OPS_HOST_DNS, $groupid
+			[self::TARGET_HOST_NAME, self::TARGET_HOST_VISIBLE_NAME, self::TARGET_HOST_IP,
+				self::TARGET_HOST_DNS, $groupid
 			]
 		] as [$host, $name, $ip, $dns, $host_groupid]) {
 			$response = $this->call('host.create', [
@@ -1445,31 +1283,34 @@ class testMacros extends CIntegrationTest {
 
 		$response = $this->call('item.create', [
 			'hostid' => $source_hostid,
-			'name' => self::TARGET_OPS_TRAPPER_ITEM_KEY,
-			'key_' => self::TARGET_OPS_TRAPPER_ITEM_KEY,
+			'name' => self::TARGET_TRAPPER_ITEM_KEY,
+			'key_' => self::TARGET_TRAPPER_ITEM_KEY,
 			'type' => ITEM_TYPE_TRAPPER,
 			'value_type' => ITEM_VALUE_TYPE_UINT64
 		]);
 		$this->assertArrayHasKey('itemids', $response['result']);
 
 		$response = $this->call('trigger.create', [
-			'description' => 'trigger_target_ops_trap',
-			'expression' => 'last(/'.self::TARGET_OPS_SOURCE_HOST_NAME.'/'.
-					self::TARGET_OPS_TRAPPER_ITEM_KEY.')>0'
+			'description' => 'trigger_target_trap',
+			'expression' => 'last(/'.self::TARGET_SOURCE_HOST_NAME.'/'.self::TARGET_TRAPPER_ITEM_KEY.')>0'
 		]);
 		$this->assertArrayHasKey('triggerids', $response['result']);
 		$triggerid = $response['result']['triggerids'][0];
 
+		/*
+		 * Scripts executed on server can be created only after the server has published that global scripts are
+		 * enabled. Each kind of command has its own script, so its alert can be told apart.
+		 */
 		$scriptids = [];
-		foreach (['group', 'current', 'update', 'recovery'] as $kind) {
-			$scriptids[$kind] = $this->createServerScript('test macros target ops '.$kind,
-				'echo -n G='.$kind.' '.self::TARGET_MACROS, ZBX_SCRIPT_SCOPE_ACTION
+		foreach (['host', 'group', 'current', 'update', 'recovery'] as $kind) {
+			$scriptids[$kind] = $this->createServerScript('test macros target '.$kind,
+				'echo -n G='.$kind.' H={HOST.HOST} '.self::TARGET_MACROS
 			);
 		}
 
 		// The webhook fails on purpose, so the resolved parameter is returned in the alert error.
 		$response = $this->call('script.create', [
-			'name' => 'test macros target ops webhook',
+			'name' => 'test macros target webhook',
 			'type' => ZBX_SCRIPT_TYPE_WEBHOOK,
 			'scope' => ZBX_SCRIPT_SCOPE_ACTION,
 			'command' => 'throw "T=" + JSON.parse(value).t;',
@@ -1487,11 +1328,11 @@ class testMacros extends CIntegrationTest {
 		self::$target_script_ids[] = $scriptids['webhook'];
 
 		$on_target_host = ['opcommand_hst' => [['hostid' => $target_hostid]]];
+		$step = ['esc_period' => '0s', 'esc_step_from' => 1, 'esc_step_to' => 1];
 		$command = function (string $scriptid, array $target): array {
 			return ['operationtype' => OPERATION_TYPE_COMMAND, 'opcommand' => ['scriptid' => $scriptid]] +
 					$target;
 		};
-		$step = ['esc_period' => '0s', 'esc_step_from' => 1, 'esc_step_to' => 1];
 
 		$response = $this->call('action.create', [
 			'esc_period' => '1h',
@@ -1507,8 +1348,9 @@ class testMacros extends CIntegrationTest {
 				],
 				'evaltype' => CONDITION_EVAL_TYPE_AND_OR
 			],
-			'name' => self::TARGET_OPS_ACTION_NAME,
+			'name' => self::TARGET_ACTION_NAME,
 			'operations' => [
+				$command($scriptids['host'], $on_target_host) + $step,
 				$command($scriptids['group'], ['opcommand_grp' => [['groupid' => $groupid]]]) + $step,
 				$command($scriptids['current'], ['opcommand_hst' => [['hostid' => 0]]]) + $step,
 				$command($scriptids['webhook'], $on_target_host) + $step
@@ -1523,124 +1365,54 @@ class testMacros extends CIntegrationTest {
 
 		$this->reloadConfigurationCacheAndWaitForLogLine();
 
-		$this->sendSenderValue(self::TARGET_OPS_SOURCE_HOST_NAME, self::TARGET_OPS_TRAPPER_ITEM_KEY, 1);
-		$alerts = $this->waitForActionAlerts($actionid, 3);
-		$eventid = $alerts[0]['eventid'];
-		self::$eventids[] = $eventid;
+		$this->sendSenderValue(self::TARGET_SOURCE_HOST_NAME, self::TARGET_TRAPPER_ITEM_KEY, 1);
+		$alerts = $this->waitForActionAlerts($actionid, 4);
 
 		$response = $this->call('event.acknowledge', [
-			'eventids' => [$eventid],
+			'eventids' => [$alerts[0]['eventid']],
 			'action' => ZBX_PROBLEM_UPDATE_MESSAGE,
-			'message' => 'test macros target ops update'
+			'message' => 'test macros target update'
 		]);
 		$this->assertArrayHasKey('eventids', $response['result']);
-		$this->waitForActionAlerts($actionid, 4);
+		$this->waitForActionAlerts($actionid, 5);
 
-		$this->sendSenderValue(self::TARGET_OPS_SOURCE_HOST_NAME, self::TARGET_OPS_TRAPPER_ITEM_KEY, 0);
-		self::$target_ops_alerts = $this->waitForActionAlerts($actionid, 5);
+		$this->sendSenderValue(self::TARGET_SOURCE_HOST_NAME, self::TARGET_TRAPPER_ITEM_KEY, 0);
 
-		foreach (self::$target_ops_alerts as $alert) {
+		$results = [];
+		foreach ($this->waitForActionAlerts($actionid, 6) as $alert) {
 			self::$eventids[] = $alert['eventid'];
+
+			// The webhook alert has no command text; its error holds the thrown parameter.
+			if (strpos($alert['message'], ':echo -n G=') !== false) {
+				$results[] = $alert['message'];
+			}
+			else {
+				$error = trim($alert['error']);
+				$thrown = strstr($error, 'T=');
+				$results[] = 'webhook: '.($thrown !== false ? $thrown : $error);
+			}
 		}
-	}
+		sort($results);
 
-	/**
-	 * Returns the stored command of the target operations action that starts with "echo -n G=<kind> ".
-	 *
-	 * @param string $kind
-	 *
-	 * @return string
-	 */
-	private function getTargetOperationCommand(string $kind): string {
-		$this->prepareTargetOperationsData();
-
-		return $this->findAlertByMessage(self::$target_ops_alerts, ':echo -n G='.$kind.' ')['message'];
-	}
-
-	/**
-	 * Returns the expected stored command for a target host.
-	 *
-	 * @param string $kind
-	 * @param string $host
-	 * @param string $name
-	 * @param string $ip
-	 * @param string $dns
-	 *
-	 * @return string
-	 */
-	private static function getExpectedTargetCommand(string $kind, string $host, string $name, string $ip,
-			string $dns): string {
-		return $host.':echo -n G='.$kind.' TH='.$host.' TN='.$name.' TI='.$ip.' TD='.$dns.' TC='.$ip;
-	}
-
-	/**
-	 * {HOST.TARGET.*} must resolve to the host the command is executed on when it is selected through a host group.
-	 *
-	 * @configurationDataProvider remoteCommandConfigurationProvider
-	 * @required-components server
-	 */
-	public function testMacros_TriggerActionCommandTargetHostGroup() {
-		$this->assertEquals(self::getExpectedTargetCommand('group', self::TARGET_OPS_HOST_NAME,
-				self::TARGET_OPS_HOST_VISIBLE_NAME, self::TARGET_OPS_HOST_IP, self::TARGET_OPS_HOST_DNS
-			), $this->getTargetOperationCommand('group')
+		$target_macros = self::getExpectedTargetMacros(self::TARGET_HOST_NAME, self::TARGET_HOST_VISIBLE_NAME,
+			self::TARGET_HOST_IP, self::TARGET_HOST_DNS
 		);
-	}
+		$expected = [
+			self::TARGET_SOURCE_HOST_NAME.':echo -n G=current H='.self::TARGET_SOURCE_HOST_NAME.' '.
+					self::getExpectedTargetMacros(self::TARGET_SOURCE_HOST_NAME,
+						self::TARGET_SOURCE_HOST_VISIBLE_NAME, self::TARGET_SOURCE_HOST_IP, ''
+					),
+			'webhook: T='.implode('|', [self::TARGET_HOST_NAME, self::TARGET_HOST_VISIBLE_NAME,
+				self::TARGET_HOST_IP, self::TARGET_HOST_DNS, self::TARGET_HOST_IP
+			])
+		];
+		foreach (['host', 'group', 'update', 'recovery'] as $kind) {
+			$expected[] = self::TARGET_HOST_NAME.':echo -n G='.$kind.' H='.self::TARGET_SOURCE_HOST_NAME.
+					' '.$target_macros;
+		}
+		sort($expected);
 
-	/**
-	 * {HOST.TARGET.*} must resolve to the trigger host when the command target is "Current host".
-	 *
-	 * @configurationDataProvider remoteCommandConfigurationProvider
-	 * @required-components server
-	 */
-	public function testMacros_TriggerActionCommandTargetCurrentHost() {
-		$this->assertEquals(self::getExpectedTargetCommand('current', self::TARGET_OPS_SOURCE_HOST_NAME,
-				self::TARGET_OPS_SOURCE_HOST_VISIBLE_NAME, self::TARGET_OPS_SOURCE_HOST_IP, ''
-			), $this->getTargetOperationCommand('current')
-		);
-	}
-
-	/**
-	 * {HOST.TARGET.*} must resolve in commands of problem update operations.
-	 *
-	 * @configurationDataProvider remoteCommandConfigurationProvider
-	 * @required-components server
-	 */
-	public function testMacros_TriggerActionCommandTargetUpdateOperation() {
-		$this->assertEquals(self::getExpectedTargetCommand('update', self::TARGET_OPS_HOST_NAME,
-				self::TARGET_OPS_HOST_VISIBLE_NAME, self::TARGET_OPS_HOST_IP, self::TARGET_OPS_HOST_DNS
-			), $this->getTargetOperationCommand('update')
-		);
-	}
-
-	/**
-	 * {HOST.TARGET.*} must resolve in commands of recovery operations.
-	 *
-	 * @configurationDataProvider remoteCommandConfigurationProvider
-	 * @required-components server
-	 */
-	public function testMacros_TriggerActionCommandTargetRecoveryOperation() {
-		$this->assertEquals(self::getExpectedTargetCommand('recovery', self::TARGET_OPS_HOST_NAME,
-				self::TARGET_OPS_HOST_VISIBLE_NAME, self::TARGET_OPS_HOST_IP, self::TARGET_OPS_HOST_DNS
-			), $this->getTargetOperationCommand('recovery')
-		);
-	}
-
-	/**
-	 * {HOST.TARGET.*} must resolve in parameters of a webhook-type command.
-	 *
-	 * @configurationDataProvider remoteCommandConfigurationProvider
-	 * @required-components server
-	 */
-	public function testMacros_TriggerActionCommandTargetWebhook() {
-		$this->prepareTargetOperationsData();
-
-		$errors = implode("\n", array_column(self::$target_ops_alerts, 'error'));
-
-		$expected = 'T='.implode('|', [self::TARGET_OPS_HOST_NAME, self::TARGET_OPS_HOST_VISIBLE_NAME,
-			self::TARGET_OPS_HOST_IP, self::TARGET_OPS_HOST_DNS, self::TARGET_OPS_HOST_IP
-		]);
-
-		$this->assertStringContainsString($expected, $errors);
+		$this->assertEquals(implode("\n", $expected), implode("\n", $results));
 	}
 
 	/***************************************************************************************************************
@@ -4176,7 +3948,7 @@ const SUBJECT_INTERNAL = "Internal";
 		self::$target_host_ids[] = $target_hostid;
 
 		$scriptid = $this->createServerScript('test macros autoreg target',
-			'echo -n G=autoreg '.self::TARGET_MACROS, ZBX_SCRIPT_SCOPE_ACTION
+			'echo -n G=autoreg '.self::TARGET_MACROS
 		);
 
 		$response = $this->call('action.create', [
@@ -4223,10 +3995,11 @@ const SUBJECT_INTERNAL = "Internal";
 		], 60, 2);
 		self::$eventids[] = $response['result'][0]['eventid'];
 
-		$this->assertEquals(self::getExpectedTargetCommand('autoreg', self::AUTOREG_TARGET_HOST_NAME,
-				self::AUTOREG_TARGET_HOST_VISIBLE_NAME, self::AUTOREG_TARGET_HOST_IP,
-				self::AUTOREG_TARGET_HOST_DNS
-			), $response['result'][0]['message']
+		$this->assertEquals(self::AUTOREG_TARGET_HOST_NAME.':echo -n G=autoreg '.
+				self::getExpectedTargetMacros(self::AUTOREG_TARGET_HOST_NAME,
+					self::AUTOREG_TARGET_HOST_VISIBLE_NAME, self::AUTOREG_TARGET_HOST_IP,
+					self::AUTOREG_TARGET_HOST_DNS
+				), $response['result'][0]['message']
 		);
 	}
 
