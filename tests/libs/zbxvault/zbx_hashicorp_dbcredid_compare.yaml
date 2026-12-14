@@ -103,9 +103,16 @@ in:
 out:
   return: SUCCEED
 ---
+test case: 'both with leading slash'
+in:
+  db_path: '/secret/zabbix'
+  path: '//secret/zabbix'
+out:
+  return: SUCCEED
+---
 test case: 'VaultDBPath is normalized'
 in:
-  db_path: '/secret//./zabbix/'
+  db_path: 'secret//./zabbix/'
   path: 'secret/zabbix'
 out:
   return: SUCCEED
@@ -117,10 +124,24 @@ in:
 out:
   return: SUCCEED
 ---
-test case: 'parent directory segment changes mount'
+test case: 'parent directory segment removes data segment'
 in:
   db_path: 'secret/zabbix'
   path: 'other/../secret/zabbix'
+out:
+  return: FAIL
+---
+test case: 'parent directory segments change mount'
+in:
+  db_path: 'secret/zabbix'
+  path: 'other/../../secret/data/zabbix'
+out:
+  return: SUCCEED
+---
+test case: 'parent directory segments go above v1 segment'
+in:
+  db_path: 'secret/zabbix'
+  path: '../../v1/secret/data/zabbix'
 out:
   return: SUCCEED
 ---
@@ -139,11 +160,19 @@ in:
 out:
   return: SUCCEED
 ---
-test case: 'prefix, parent directory segments cannot go above prefix'
+test case: 'prefix, parent directory segments go above prefix to same secret'
 in:
   prefix: '/v1/secret/data/'
   db_path: 'zabbix'
   path: '../../secret/data/zabbix'
+out:
+  return: SUCCEED
+---
+test case: 'prefix, parent directory segments go above prefix to other secret'
+in:
+  prefix: '/v1/secret/data/'
+  db_path: 'zabbix'
+  path: '../zabbix'
 out:
   return: FAIL
 ---

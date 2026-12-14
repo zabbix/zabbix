@@ -24,7 +24,7 @@
 #define ZBX_HASHICORP_NAME	"HashiCorp"
 #define ZBX_CYBERARK_NAME	"CyberArk"
 
-typedef	int (*zbx_vault_get_kvs_cb_t)(const char *vault_url, const char *prefix, const char *token, const char *approle,
+typedef	int (*zbx_vault_get_kvs_cb_t)(const char *vault_url, const char *token, const char *approle,
 		const char *ssl_cert_file, const char *ssl_key_file, const char *config_source_ip,
 		const char *config_ssl_ca_location, const char *config_ssl_cert_location,
 		const char *config_ssl_key_location, const char *path, long timeout, zbx_kvs_t *kvs,
@@ -35,16 +35,16 @@ typedef	void (*zbx_vault_renew_token_cb_t)(const char *vault_url, const char *ap
 		const char *config_ssl_ca_location, const char *config_ssl_cert_location,
 		const char *config_ssl_key_location, long timeout, int force, char **token);
 
+typedef	char *(*zbx_vault_path_build_cb_t)(const char *prefix, const char *path, char **error);
 typedef	char *(*zbx_vault_path_normalize_cb_t)(const char *path);
-typedef	int (*zbx_vault_path_validate_cb_t)(const char *prefix, const char *path, char **error);
 typedef	void (*zbx_vault_dbcredid_add_cb_t)(zbx_config_vault_t *config_vault, zbx_kvs_t *kvs);
 typedef	int (*zbx_vault_dbcredid_compare_cb_t)(const char *path, const zbx_config_vault_t *config_vault,
 		zbx_kvs_t *kvs);
 
 static zbx_vault_get_kvs_cb_t		zbx_vault_get_kvs_cb = NULL;
 static zbx_vault_renew_token_cb_t	zbx_vault_renew_token_cb = NULL;
+static zbx_vault_path_build_cb_t	zbx_vault_path_build_cb = NULL;
 static zbx_vault_path_normalize_cb_t	zbx_vault_path_normalize_cb = NULL;
-static zbx_vault_path_validate_cb_t	zbx_vault_path_validate_cb = NULL;
 static zbx_vault_dbcredid_add_cb_t	zbx_vault_dbcredid_add_cb = NULL;
 static zbx_vault_dbcredid_compare_cb_t	zbx_vault_dbcredid_compare_cb = NULL;
 static const char			*zbx_vault_dbuser_key = NULL, *zbx_vault_dbpassword_key = NULL;
@@ -210,32 +210,33 @@ int	zbx_vault_validate_config(const zbx_config_vault_t *conf, const char *dbuser
 
 /******************************************************************************
  *                                                                            *
- * Purpose: normalizes path of secret with database credentials and checks    *
- *          that it can be used in vault requests                             *
+ * Purpose: builds request path of secret with database credentials and      *
+ *          normalizes it                                                     *
  *                                                                            *
  * Parameters: prefix - [IN] vault prefix                                     *
  *             path   - [IN] secret path                                      *
  *             error  - [OUT] error message                                   *
  *                                                                            *
- * Return value: allocated normalized path or NULL if path is not valid       *
+ * Return value: allocated normalized request path or NULL if path is not     *
+ *               valid                                                        *
  *                                                                            *
  ******************************************************************************/
 static char	*vault_dbcredid_path_prepare(const char *prefix, const char *path, char **error)
 {
-	char	*path_norm = zbx_vault_path_normalize(path);
+	char	*path_full, *path_norm;
 
-	if (NULL != zbx_vault_path_validate_cb &&
-			SUCCEED != zbx_vault_path_validate_cb(prefix, path_norm, error))
-	{
-		zbx_free(path_norm);
-	}
+	if (NULL == (path_full = zbx_vault_path_build_cb(prefix, path, error)))
+		return NULL;
+
+	path_norm = zbx_vault_path_normalize(path_full);
+	zbx_free(path_full);
 
 	return path_norm;
 }
 
 /******************************************************************************
  *                                                                            *
- * Purpose: initializes vault, normalizes and validates VaultDBPath           *
+ * Purpose: initializes vault, builds and normalizes VaultDBPath request path *
  *                                                                            *
  * Parameters: config_vault - [IN/OUT]                                        *
  *             error        - [OUT] error message                             *
@@ -256,8 +257,8 @@ int	zbx_vault_init(zbx_config_vault_t *config_vault, char **error)
 	{
 		zbx_vault_get_kvs_cb = zbx_vault_get_kvs_hashicorp;
 		zbx_vault_renew_token_cb = zbx_vault_renew_token_hashicorp;
+		zbx_vault_path_build_cb = zbx_hashicorp_path_build;
 		zbx_vault_path_normalize_cb = zbx_hashicorp_path_normalize;
-		zbx_vault_path_validate_cb = zbx_hashicorp_path_validate;
 		zbx_vault_dbcredid_compare_cb = zbx_hashicorp_dbcredid_compare;
 		zbx_vault_dbuser_key = ZBX_HASHICORP_DBUSER_KEY;
 		zbx_vault_dbpassword_key = ZBX_HASHICORP_DBPASSWORD_KEY;
@@ -265,6 +266,7 @@ int	zbx_vault_init(zbx_config_vault_t *config_vault, char **error)
 	else	/* CyberArk */
 	{
 		zbx_vault_get_kvs_cb = zbx_vault_get_kvs_cyberark;
+		zbx_vault_path_build_cb = zbx_cyberark_path_build;
 		zbx_vault_dbcredid_add_cb = zbx_cyberark_dbcredid_add;
 		zbx_vault_dbcredid_compare_cb = zbx_cyberark_dbcredid_compare;
 		zbx_vault_dbuser_key = ZBX_CYBERARK_DBUSER_KEY;
@@ -311,9 +313,9 @@ void	zbx_vault_renew_token(const zbx_config_vault_t *config_vault, const char *c
 
 /******************************************************************************
  *                                                                            *
- * Purpose: converts secret path to the form used in vault requests           *
+ * Purpose: converts secret request path to canonical form                    *
  *                                                                            *
- * Parameters: path - [IN] secret path                                        *
+ * Parameters: path - [IN] request path                                       *
  *                                                                            *
  * Return value: allocated normalized path                                    *
  *                                                                            *
@@ -350,7 +352,7 @@ int	zbx_vault_get_kvs(const char *path, zbx_kvs_t *kvs, const zbx_config_vault_t
 		const char *config_ssl_cert_location, const char *config_ssl_key_location, int *vault_ret,
 		char **error)
 {
-	char	*path_norm;
+	char	*path_full, *path_norm;
 	int	ret = FAIL;
 
 	if (NULL == zbx_vault_get_kvs_cb)
@@ -359,12 +361,16 @@ int	zbx_vault_get_kvs(const char *path, zbx_kvs_t *kvs, const zbx_config_vault_t
 		return FAIL;
 	}
 
-	path_norm = zbx_vault_path_normalize(path);
+	if (NULL == (path_full = zbx_vault_path_build_cb(config_vault->prefix, path, error)))
+		return FAIL;
 
-	if (SUCCEED != zbx_vault_get_kvs_cb(config_vault->url, config_vault->prefix, config_vault->token,
-			config_vault->app_role_id, config_vault->tls_cert_file, config_vault->tls_key_file,
-			config_source_ip, config_ssl_ca_location, config_ssl_cert_location, config_ssl_key_location,
-			path_norm, ZBX_VAULT_TIMEOUT, kvs, vault_ret, error))
+	path_norm = zbx_vault_path_normalize(path_full);
+	zbx_free(path_full);
+
+	if (SUCCEED != zbx_vault_get_kvs_cb(config_vault->url, config_vault->token, config_vault->app_role_id,
+			config_vault->tls_cert_file, config_vault->tls_key_file, config_source_ip,
+			config_ssl_ca_location, config_ssl_cert_location, config_ssl_key_location, path_norm,
+			ZBX_VAULT_TIMEOUT, kvs, vault_ret, error))
 	{
 		goto out;
 	}
@@ -388,7 +394,7 @@ out:
  * Purpose: retrieves database credentials from vault                         *
  *                                                                            *
  * Parameters: config_vault             - [IN/OUT]                            *
- *             path                     - [IN] normalized secret path         *
+ *             path                     - [IN] normalized request path        *
  *             username                 - [OUT]                               *
  *             password                 - [OUT]                               *
  *             config_source_ip         - [IN]                                *
@@ -412,10 +418,10 @@ static int	vault_credentials_get(zbx_config_vault_t *config_vault, const char *p
 
 	zbx_kvs_create(&kvs, 2);
 
-	if (SUCCEED != zbx_vault_get_kvs_cb(config_vault->url, config_vault->prefix, config_vault->token,
-			config_vault->app_role_id, config_vault->tls_cert_file, config_vault->tls_key_file,
-			config_source_ip, config_ssl_ca_location, config_ssl_cert_location, config_ssl_key_location,
-			path, ZBX_VAULT_TIMEOUT, &kvs, NULL, error))
+	if (SUCCEED != zbx_vault_get_kvs_cb(config_vault->url, config_vault->token, config_vault->app_role_id,
+			config_vault->tls_cert_file, config_vault->tls_key_file, config_source_ip,
+			config_ssl_ca_location, config_ssl_cert_location, config_ssl_key_location, path,
+			ZBX_VAULT_TIMEOUT, &kvs, NULL, error))
 	{
 		goto fail;
 	}

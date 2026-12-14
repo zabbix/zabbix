@@ -23,8 +23,8 @@ require_once dirname(__FILE__).'/../include/CIntegrationTest.php';
  * parameters. Regular macros must resolve to their secret values, while macros referring to the secrets with
  * credentials - directly or through path tricks (dot segments, percent-encoding, query, fragment, prefix escape) -
  * must never resolve to the credentials.
- * Secret paths are normalized by server and requested from Vault only in normalized form, so dot segments cannot
- * go above the mount point or VaultPrefix.
+ * Server builds request path from secret path (VaultPrefix or "/v1/<mount>/data/" is added) and then normalizes
+ * it, so dot segments can go above the mount point or VaultPrefix - in the same way as in the actual request.
  *
  * Requires HashiCorp Vault with KV v2 engine mounted at "secret/" and PHPUNIT_HASHICORP_* constants defined in
  * bootstrap.php, see testHashicorpVault for details. Vault can be shared between parallel test runs, so names of
@@ -74,7 +74,7 @@ class testVaultMacros extends CIntegrationTest {
 		'exact' =>					'secret/%s/macros',
 		'dot' =>					'secret/%s/./macros',
 		'dotdot' =>					'secret/%s/foo/../macros',
-		'change_mount' =>			'foo/../secret/%s/macros',
+		'escape_mount' =>			'foo/../../secret/data/%s/macros',
 		'encoded' =>				'secret/%s/%%6Dacros',
 		'encoded_slash' =>			'secret/%s%%2Fmacros',
 		'encoded_dotdot' =>			'secret/%s/foo/%%2E%%2E/macros',
@@ -91,6 +91,9 @@ class testVaultMacros extends CIntegrationTest {
 		'exact' =>					'macros',
 		'dot' =>					'./macros',
 		'dotdot' =>					'foo/../macros',
+		'escape_prefix' =>			'../%s/macros',
+		'escape_mount' =>			'../../data/%s/macros',
+		'encoded_escape_prefix' =>	'%%2E%%2E%%2F%s/macros',
 		'encoded' =>				'%%6Dacros',
 		'encoded_dotdot' =>			'foo/%%2E%%2E/macros',
 		'query' =>					'macros?version=%2$d',
@@ -101,20 +104,20 @@ class testVaultMacros extends CIntegrationTest {
 
 	/**
 	 * Regular secret paths that must not be resolved, relative to VaultPrefix.
-	 * Dot segments cannot go above VaultPrefix, so these paths refer to non-existing secrets.
+	 * Dot segments remove "data" segment of VaultPrefix, so these paths refer to non-existing secrets.
 	 */
 	const UNRESOLVED_PATHS_WITH_PREFIX = [
-		'escape_prefix' =>			'../%s/macros',
-		'escape_mount' =>			'../../data/%s/macros',
-		'encoded_escape_prefix' =>	'%%2E%%2E%%2F%s/macros'
+		'remove_data' =>			'../../%s/macros',
+		'encoded_remove_data' =>	'..%%2F%%2E%%2E%%2F%s/macros'
 	];
 
 	/**
 	 * Regular secret paths that must not be resolved, relative to the mount point.
-	 * Dot segments cannot go above the mount point, so "data" becomes part of the secret path.
+	 * Dot segments remove the mount point or inserted "data" segment, so these paths refer to non-existing secrets.
 	 */
 	const UNRESOLVED_PATHS_WITHOUT_PREFIX = [
-		'escape_mount' =>			'foo/../../secret/data/%s/macros'
+		'change_mount' =>			'foo/../secret/%s/macros',
+		'remove_data' =>			'secret/../%s/macros'
 	];
 
 	/**
