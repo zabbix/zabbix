@@ -1134,6 +1134,184 @@ class testMacros extends CIntegrationTest {
 			unset($array[$key]);
 		}
 	}
+
+	/***************************************************************************************************************
+
+		Test macro resolution (source: trigger, remote commands).
+
+	***************************************************************************************************************/
+	const TARGET_SOURCE_HOST_NAME = 'test_macros_target_source';
+	const TARGET_HOST_NAME = 'test_macros_target';
+	const TARGET_HOST_VISIBLE_NAME = 'test macros target visible';
+	const TARGET_HOST_IP = '127.0.0.2';
+	const TARGET_HOST_DNS = 'test-macros-target.local';
+	const TARGET_TRAPPER_ITEM_KEY = 'trap_target';
+	const TARGET_SCRIPT_NAME = 'test macros target script';
+	const TARGET_ACTION_NAME = 'test macros target action';
+
+	private static array $target_host_ids = [];
+	private static array $target_script_ids = [];
+	private static ?string $target_actionid = null;
+
+	/**
+	 * Component configuration provider for remote command tests.
+	 *
+	 * @return array
+	 */
+	public function remoteCommandConfigurationProvider() {
+		return [
+			self::COMPONENT_SERVER => [
+				'DebugLevel' => 4,
+				'LogFileSize' => 20,
+				'EnableGlobalScripts' => 1
+			]
+		];
+	}
+
+	/**
+	 * The command runs on a host other than the trigger host, so {HOST.*} must resolve to the trigger host
+	 * and {HOST.TARGET.*} to the host the command is executed on.
+	 *
+	 * @configurationDataProvider remoteCommandConfigurationProvider
+	 * @required-components server
+	 */
+	public function testMacros_TriggerActionCommandTargetHost() {
+		$response = $this->call('host.create', [
+			'host' => self::TARGET_SOURCE_HOST_NAME,
+			'groups' => [['groupid' => 4]]
+		]);
+		$this->assertArrayHasKey('hostids', $response['result']);
+		$source_hostid = $response['result']['hostids'][0];
+		self::$target_host_ids[] = $source_hostid;
+
+		$response = $this->call('host.create', [
+			'host' => self::TARGET_HOST_NAME,
+			'name' => self::TARGET_HOST_VISIBLE_NAME,
+			'interfaces' => [
+				[
+					'type' => INTERFACE_TYPE_AGENT,
+					'main' => INTERFACE_PRIMARY,
+					'useip' => INTERFACE_USE_IP,
+					'ip' => self::TARGET_HOST_IP,
+					'dns' => self::TARGET_HOST_DNS,
+					'port' => '10050'
+				]
+			],
+			'groups' => [['groupid' => 4]]
+		]);
+		$this->assertArrayHasKey('hostids', $response['result']);
+		$target_hostid = $response['result']['hostids'][0];
+		self::$target_host_ids[] = $target_hostid;
+
+		$response = $this->call('item.create', [
+			'hostid' => $source_hostid,
+			'name' => self::TARGET_TRAPPER_ITEM_KEY,
+			'key_' => self::TARGET_TRAPPER_ITEM_KEY,
+			'type' => ITEM_TYPE_TRAPPER,
+			'value_type' => ITEM_VALUE_TYPE_UINT64
+		]);
+		$this->assertArrayHasKey('itemids', $response['result']);
+
+		$response = $this->call('trigger.create', [
+			'description' => 'trigger_target_trap',
+			'expression' => 'last(/'.self::TARGET_SOURCE_HOST_NAME.'/'.self::TARGET_TRAPPER_ITEM_KEY.')>0'
+		]);
+		$this->assertArrayHasKey('triggerids', $response['result']);
+		$triggerid = $response['result']['triggerids'][0];
+
+		/*
+		 * Scripts executed on server can be created only after the server has published that global scripts are
+		 * enabled.
+		 */
+		$response = $this->call('script.create', [
+			'name' => self::TARGET_SCRIPT_NAME,
+			'command' => 'echo -n H={HOST.HOST} TH={HOST.TARGET.HOST} TN={HOST.TARGET.NAME}'.
+					' TI={HOST.TARGET.IP} TD={HOST.TARGET.DNS} TC={HOST.TARGET.CONN}',
+			'execute_on' => ZBX_SCRIPT_EXECUTE_ON_SERVER,
+			'scope' => ZBX_SCRIPT_SCOPE_ACTION,
+			'type' => ZBX_SCRIPT_TYPE_CUSTOM_SCRIPT
+		]);
+		$this->assertArrayHasKey('scriptids', $response['result']);
+		$scriptid = $response['result']['scriptids'][0];
+		self::$target_script_ids[] = $scriptid;
+
+		$response = $this->call('action.create', [
+			'esc_period' => '1m',
+			'eventsource' => EVENT_SOURCE_TRIGGERS,
+			'status' => ACTION_STATUS_ENABLED,
+			'filter' => [
+				'conditions' => [
+					[
+						'conditiontype' => ZBX_CONDITION_TYPE_TRIGGER,
+						'operator' => CONDITION_OPERATOR_EQUAL,
+						'value' => $triggerid
+					]
+				],
+				'evaltype' => CONDITION_EVAL_TYPE_AND_OR
+			],
+			'name' => self::TARGET_ACTION_NAME,
+			'operations' => [
+				[
+					'operationtype' => OPERATION_TYPE_COMMAND,
+					'esc_period' => '0s',
+					'esc_step_from' => 1,
+					'esc_step_to' => 1,
+					'evaltype' => CONDITION_EVAL_TYPE_AND_OR,
+					'opcommand_hst' => [['hostid' => $target_hostid]],
+					'opcommand' => ['scriptid' => $scriptid]
+				]
+			],
+			'pause_suppressed' => 0
+		]);
+		$this->assertArrayHasKey('actionids', $response['result']);
+		$actionid = $response['result']['actionids'][0];
+		self::$action_ids[] = $actionid;
+		self::$target_actionid = $actionid;
+
+		$this->reloadConfigurationCacheAndWaitForLogLine();
+
+		$this->sendSenderValue(self::TARGET_SOURCE_HOST_NAME, self::TARGET_TRAPPER_ITEM_KEY, 1);
+
+		$response = $this->callUntilDataIsPresent('alert.get', [
+			'output' => ['eventid', 'message', 'error'],
+			'actionids' => [$actionid],
+			'sortfield' => 'alertid'
+		], 30, 2);
+		$this->assertCount(1, $response['result']);
+		self::$eventids[] = $response['result'][0]['eventid'];
+
+		$message = $response['result'][0]['message'];
+
+		$this->assertStringNotContainsString('{HOST.TARGET.', $message);
+
+		// The value of {HOST.TARGET.NAME} is checked in testMacros_TriggerActionCommandTargetHostName.
+		$expected = '/^'.preg_quote(self::TARGET_HOST_NAME.':echo -n H='.self::TARGET_SOURCE_HOST_NAME.
+				' TH='.self::TARGET_HOST_NAME.' TN=', '/').'[^{]*'.
+				preg_quote(' TI='.self::TARGET_HOST_IP.' TD='.self::TARGET_HOST_DNS.
+				' TC='.self::TARGET_HOST_IP, '/').'$/';
+		$this->assertRegExp($expected, $message);
+	}
+
+	/**
+	 * {HOST.TARGET.NAME} must resolve to the visible name of the host the command is executed on. Uses the command
+	 * executed in testMacros_TriggerActionCommandTargetHost.
+	 *
+	 * @configurationDataProvider remoteCommandConfigurationProvider
+	 * @required-components server
+	 */
+	public function testMacros_TriggerActionCommandTargetHostName() {
+		$this->assertNotNull(self::$target_actionid, 'The target host command was not executed.');
+
+		$response = $this->call('alert.get', [
+			'output' => ['message'],
+			'actionids' => [self::$target_actionid]
+		]);
+		$this->assertCount(1, $response['result']);
+
+		$this->assertRegExp('/ TN=(.*) TI=/', $response['result'][0]['message']);
+		preg_match('/ TN=(.*) TI=/', $response['result'][0]['message'], $match);
+		$this->assertEquals(self::TARGET_HOST_VISIBLE_NAME, $match[1]);
+	}
 	/***************************************************************************************************************
 
 		Test macro resolution (source: internal event).
@@ -3604,184 +3782,6 @@ const SUBJECT_INTERNAL = "Internal";
 			"HOST.PORT[\s\S]*/";
 
 		$this->assertRegExp($inconsistent_macros_resolved, $macros[1]);
-	}
-
-	/***************************************************************************************************************
-
-		Test {HOST.TARGET.*} macro resolution in trigger action remote commands.
-
-	***************************************************************************************************************/
-	const TARGET_SOURCE_HOST_NAME = 'test_macros_target_source';
-	const TARGET_HOST_NAME = 'test_macros_target';
-	const TARGET_HOST_VISIBLE_NAME = 'test macros target visible';
-	const TARGET_HOST_IP = '127.0.0.2';
-	const TARGET_HOST_DNS = 'test-macros-target.local';
-	const TARGET_TRAPPER_ITEM_KEY = 'trap_target';
-	const TARGET_SCRIPT_NAME = 'test macros target script';
-	const TARGET_ACTION_NAME = 'test macros target action';
-
-	private static array $target_host_ids = [];
-	private static array $target_script_ids = [];
-	private static ?string $target_actionid = null;
-
-	/**
-	 * Component configuration provider for remote command tests.
-	 *
-	 * @return array
-	 */
-	public function remoteCommandConfigurationProvider() {
-		return [
-			self::COMPONENT_SERVER => [
-				'DebugLevel' => 4,
-				'LogFileSize' => 20,
-				'EnableGlobalScripts' => 1
-			]
-		];
-	}
-
-	/**
-	 * The command runs on a host other than the trigger host, so {HOST.*} must resolve to the trigger host
-	 * and {HOST.TARGET.*} to the host the command is executed on.
-	 *
-	 * @configurationDataProvider remoteCommandConfigurationProvider
-	 * @required-components server
-	 */
-	public function testMacros_TriggerActionCommandTargetHost() {
-		$response = $this->call('host.create', [
-			'host' => self::TARGET_SOURCE_HOST_NAME,
-			'groups' => [['groupid' => 4]]
-		]);
-		$this->assertArrayHasKey('hostids', $response['result']);
-		$source_hostid = $response['result']['hostids'][0];
-		self::$target_host_ids[] = $source_hostid;
-
-		$response = $this->call('host.create', [
-			'host' => self::TARGET_HOST_NAME,
-			'name' => self::TARGET_HOST_VISIBLE_NAME,
-			'interfaces' => [
-				[
-					'type' => INTERFACE_TYPE_AGENT,
-					'main' => INTERFACE_PRIMARY,
-					'useip' => INTERFACE_USE_IP,
-					'ip' => self::TARGET_HOST_IP,
-					'dns' => self::TARGET_HOST_DNS,
-					'port' => '10050'
-				]
-			],
-			'groups' => [['groupid' => 4]]
-		]);
-		$this->assertArrayHasKey('hostids', $response['result']);
-		$target_hostid = $response['result']['hostids'][0];
-		self::$target_host_ids[] = $target_hostid;
-
-		$response = $this->call('item.create', [
-			'hostid' => $source_hostid,
-			'name' => self::TARGET_TRAPPER_ITEM_KEY,
-			'key_' => self::TARGET_TRAPPER_ITEM_KEY,
-			'type' => ITEM_TYPE_TRAPPER,
-			'value_type' => ITEM_VALUE_TYPE_UINT64
-		]);
-		$this->assertArrayHasKey('itemids', $response['result']);
-
-		$response = $this->call('trigger.create', [
-			'description' => 'trigger_target_trap',
-			'expression' => 'last(/'.self::TARGET_SOURCE_HOST_NAME.'/'.self::TARGET_TRAPPER_ITEM_KEY.')>0'
-		]);
-		$this->assertArrayHasKey('triggerids', $response['result']);
-		$triggerid = $response['result']['triggerids'][0];
-
-		/*
-		 * Scripts executed on server can be created only after the server has published that global scripts are
-		 * enabled.
-		 */
-		$response = $this->call('script.create', [
-			'name' => self::TARGET_SCRIPT_NAME,
-			'command' => 'echo -n H={HOST.HOST} TH={HOST.TARGET.HOST} TN={HOST.TARGET.NAME}'.
-					' TI={HOST.TARGET.IP} TD={HOST.TARGET.DNS} TC={HOST.TARGET.CONN}',
-			'execute_on' => ZBX_SCRIPT_EXECUTE_ON_SERVER,
-			'scope' => ZBX_SCRIPT_SCOPE_ACTION,
-			'type' => ZBX_SCRIPT_TYPE_CUSTOM_SCRIPT
-		]);
-		$this->assertArrayHasKey('scriptids', $response['result']);
-		$scriptid = $response['result']['scriptids'][0];
-		self::$target_script_ids[] = $scriptid;
-
-		$response = $this->call('action.create', [
-			'esc_period' => '1m',
-			'eventsource' => EVENT_SOURCE_TRIGGERS,
-			'status' => ACTION_STATUS_ENABLED,
-			'filter' => [
-				'conditions' => [
-					[
-						'conditiontype' => ZBX_CONDITION_TYPE_TRIGGER,
-						'operator' => CONDITION_OPERATOR_EQUAL,
-						'value' => $triggerid
-					]
-				],
-				'evaltype' => CONDITION_EVAL_TYPE_AND_OR
-			],
-			'name' => self::TARGET_ACTION_NAME,
-			'operations' => [
-				[
-					'operationtype' => OPERATION_TYPE_COMMAND,
-					'esc_period' => '0s',
-					'esc_step_from' => 1,
-					'esc_step_to' => 1,
-					'evaltype' => CONDITION_EVAL_TYPE_AND_OR,
-					'opcommand_hst' => [['hostid' => $target_hostid]],
-					'opcommand' => ['scriptid' => $scriptid]
-				]
-			],
-			'pause_suppressed' => 0
-		]);
-		$this->assertArrayHasKey('actionids', $response['result']);
-		$actionid = $response['result']['actionids'][0];
-		self::$action_ids[] = $actionid;
-		self::$target_actionid = $actionid;
-
-		$this->reloadConfigurationCacheAndWaitForLogLine();
-
-		$this->sendSenderValue(self::TARGET_SOURCE_HOST_NAME, self::TARGET_TRAPPER_ITEM_KEY, 1);
-
-		$response = $this->callUntilDataIsPresent('alert.get', [
-			'output' => ['eventid', 'message', 'error'],
-			'actionids' => [$actionid],
-			'sortfield' => 'alertid'
-		], 30, 2);
-		$this->assertCount(1, $response['result']);
-		self::$eventids[] = $response['result'][0]['eventid'];
-
-		$message = $response['result'][0]['message'];
-
-		$this->assertStringNotContainsString('{HOST.TARGET.', $message);
-
-		// The value of {HOST.TARGET.NAME} is checked in testMacros_TriggerActionCommandTargetHostName.
-		$expected = '/^'.preg_quote(self::TARGET_HOST_NAME.':echo -n H='.self::TARGET_SOURCE_HOST_NAME.
-				' TH='.self::TARGET_HOST_NAME.' TN=', '/').'[^{]*'.
-				preg_quote(' TI='.self::TARGET_HOST_IP.' TD='.self::TARGET_HOST_DNS.
-				' TC='.self::TARGET_HOST_IP, '/').'$/';
-		$this->assertRegExp($expected, $message);
-	}
-
-	/**
-	 * {HOST.TARGET.NAME} must resolve to the visible name of the host the command is executed on. Uses the command
-	 * executed in testMacros_TriggerActionCommandTargetHost.
-	 *
-	 * @configurationDataProvider remoteCommandConfigurationProvider
-	 * @required-components server
-	 */
-	public function testMacros_TriggerActionCommandTargetHostName() {
-		$this->assertNotNull(self::$target_actionid, 'The target host command was not executed.');
-
-		$response = $this->call('alert.get', [
-			'output' => ['message'],
-			'actionids' => [self::$target_actionid]
-		]);
-		$this->assertCount(1, $response['result']);
-
-		$this->assertRegExp('/ TN=(.*) TI=/', $response['result'][0]['message']);
-		preg_match('/ TN=(.*) TI=/', $response['result'][0]['message'], $match);
-		$this->assertEquals(self::TARGET_HOST_VISIBLE_NAME, $match[1]);
 	}
 
 	public static function clearData(): void {
