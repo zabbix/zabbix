@@ -42,8 +42,9 @@ require_once dirname(__FILE__).'/../include/CIntegrationTest.php';
  * The Vault instance itself is shared between parallel test runs (e.g. concurrent Jenkins
  * executors), unlike the Zabbix components and database, which get a fresh instance per run.
  * PHPUNIT_PORT_PREFIX is not enough to tell such runs apart (runs in separate containers use the
- * same ports), so the role/policy/secret names get a suffix with the Jenkins build number
- * (BUILD_NUMBER environment variable), or a random one when the tests are not run by Jenkins
+ * same ports), and neither is the Jenkins build number (parallel branches of the same build, e.g.
+ * with different databases, share it), so the role/policy/secret names get a suffix with a random
+ * part, preceded by the Jenkins build number (BUILD_NUMBER environment variable) when it is set
  * (see getVaultSuffix()) - concurrent runs never read, write or revoke each other's Vault objects.
  * The objects are deleted after the suite.
  *
@@ -97,8 +98,8 @@ class testHashicorpVault extends CIntegrationTest {
 
 	/**
 	 * Suffix of Vault object names, unique for each run of the suite, so that parallel runs sharing
-	 * the same Vault instance and the same PHPUNIT_PORT_PREFIX do not collide.
-	 * Jenkins build number is used when set, so that objects left in Vault can be traced back to the build.
+	 * the same Vault instance, the same PHPUNIT_PORT_PREFIX and even the same Jenkins build do not collide.
+	 * Jenkins build number is added when set, so that objects left in Vault can be traced back to the build.
 	 *
 	 * @return string
 	 */
@@ -106,10 +107,8 @@ class testHashicorpVault extends CIntegrationTest {
 		if (self::$vault_suffix === null) {
 			$build_number = (string) getenv('BUILD_NUMBER');
 
-			self::$vault_suffix = PHPUNIT_PORT_PREFIX.'-'.($build_number !== ''
-				? $build_number
-				: bin2hex(random_bytes(8))
-			);
+			self::$vault_suffix = PHPUNIT_PORT_PREFIX.($build_number !== '' ? '-'.$build_number : '').'-'.
+					bin2hex(random_bytes(8));
 		}
 
 		return self::$vault_suffix;
