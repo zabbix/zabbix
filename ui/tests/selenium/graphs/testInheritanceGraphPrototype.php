@@ -22,6 +22,16 @@ require_once __DIR__.'/../../include/CLegacyWebTest.php';
  * @backup graphs
  */
 class testInheritanceGraphPrototype extends CLegacyWebTest {
+
+	/**
+	 * Attach MessageBehavior to the test.
+	 *
+	 * @return array
+	 */
+	public function getBehaviors() {
+		return [CMessageBehavior::class];
+	}
+
 	private $templateid = 15000;	// 'Inheritance test template'
 	private $template = 'Inheritance test template';
 
@@ -117,16 +127,16 @@ class testInheritanceGraphPrototype extends CLegacyWebTest {
 
 		switch ($data['expected']) {
 			case TEST_GOOD:
+				$this->assertMessage(TEST_GOOD, 'Graph prototype added');
 				$this->zbxTestCheckTitle('Configuration of graph prototypes');
 				$this->zbxTestCheckHeader('Graph prototypes');
-				$this->zbxTestWaitUntilMessageTextPresent('msg-good', 'Graph prototype added');
 				$this->zbxTestTextPresent($data['name']);
 				break;
 
 			case TEST_BAD:
+				$this->assertMessage(TEST_BAD, 'Cannot add graph prototype');
 				$this->zbxTestCheckTitle('Configuration of graph prototypes');
 				$this->zbxTestCheckHeader('Graph prototypes');
-				$this->zbxTestWaitUntilMessageTextPresent('msg-bad', 'Cannot add graph prototype');
 				$this->zbxTestTextPresent($data['errors']);
 				$this->zbxTestTextNotPresent('Graph prototype added');
 				break;

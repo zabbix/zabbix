@@ -58,7 +58,8 @@ class testFormUserProfile extends CLegacyWebTest {
 		$this->zbxTestCheckTitle('User profile');
 
 		$this->zbxTestClickWait('update');
-		$this->zbxTestCheckHeader('Global view');
+		$this->assertMessage(TEST_GOOD, 'User updated');
+		$this->page->assertHeader('Global view');
 
 		$this->assertEquals($oldHashUsers, CDBHelper::getHash($sqlHashUsers));
 	}
@@ -154,8 +155,8 @@ class testFormUserProfile extends CLegacyWebTest {
 
 		switch ($data['expected']) {
 			case TEST_GOOD:
+				$this->assertTrue($this->query('button:Sign in')->waitUntilVisible()->one()->isClickable());
 				$this->page->assertTitle('Zabbix');
-				$this->assertTrue($this->query('button:Sign in')->one()->isClickable());
 				$this->page->userLogin('Admin', $data['password1']);
 				$this->assertTrue($this->query('xpath://a[@title="Admin (Zabbix Administrator)" and text()='.
 						'"User settings"]')->exists()
