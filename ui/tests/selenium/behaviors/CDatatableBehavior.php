@@ -306,7 +306,7 @@ class CDatatableBehavior extends CBehavior {
 
 		// Click on customize datatable button to close the popup.
 		$table->query(self::CUSTOMIZE_TABLE_SELECTOR)->waitUntilClickable()->one()->click();
-		$this->test->query('class:datatable-options-popup')->waitUntilNotVisible();
+		$popup_dialog->waitUntilNotVisible();
 	}
 
 	/**
