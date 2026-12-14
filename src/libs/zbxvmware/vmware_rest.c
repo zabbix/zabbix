@@ -379,7 +379,7 @@ static int	vmware_rest_response_open(const char *data, struct zbx_json_parse *jp
 		struct zbx_json_parse	jp_row;
 
 		if (SUCCEED != zbx_json_value_by_name(jp, "name", err, sizeof(err), NULL))
-			zbx_json_value_by_name(jp, "majorErrorCode", err, sizeof(err), NULL);
+			(void)zbx_json_value_by_name(jp, "majorErrorCode", err, sizeof(err), NULL);
 
 		if (SUCCEED != zbx_json_brackets_by_name(jp, "localizableMessages", &jp_data) ||
 				NULL == (p = zbx_json_next(&jp_data, p)) ||
