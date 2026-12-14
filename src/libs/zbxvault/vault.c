@@ -113,26 +113,52 @@ int	zbx_vault_json_kvs_get(const char *path, const struct zbx_json_parse *jp_kvs
 
 /******************************************************************************
  *                                                                            *
- * Purpose: converts secret path to the form used in vault requests           *
+ * Purpose: builds secret request path from secret path                       *
  *                                                                            *
- * Parameters: path - [IN] secret path                                        *
+ * Parameters: path  - [IN] secret path as defined in macro or VaultDBPath    *
+ *             error - [OUT] error message                                    *
  *                                                                            *
- * Return value: allocated normalized path without leading slash              *
+ * Return value: allocated request path or NULL if secret path is invalid     *
+ *                                                                            *
+ ******************************************************************************/
+char	*zbx_vault_path_build(const char *path, char **error)
+{
+	const char	*separator;
+	size_t		len;
+
+	while ('/' == *path)
+		path++;
+
+	len = strcspn(path, "?#");
+
+	if (0 == len)
+	{
+		*error = zbx_strdup(*error, "empty path");
+		return NULL;
+	}
+
+	if (NULL == (separator = memchr(path, '/', len)))
+	{
+		*error = zbx_strdup(*error, "cannot find separator \"/\" in path");
+		return NULL;
+	}
+
+	return zbx_dsprintf(NULL, "/v1/%.*s/data/%s", (int)(separator - path), path, separator + 1);
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose: converts secret request path to canonical form                    *
+ *                                                                            *
+ * Parameters: path - [IN] secret request path                                *
+ *                                                                            *
+ * Return value: allocated normalized path                                    *
  *                                                                            *
  ******************************************************************************/
 char	*zbx_vault_path_normalize(const char *path)
 {
 #ifdef HAVE_LIBCURL
-	char	*tmp, *out;
-
-	tmp = zbx_dsprintf(NULL, "/%s", path);
-	out = zbx_url_path_normalize(tmp);
-	zbx_free(tmp);
-
-	if ('/' == *out)
-		memmove(out, out + 1, strlen(out));
-
-	return out;
+	return zbx_url_path_normalize(path);
 #else
 	return zbx_strdup(NULL, path);
 #endif
@@ -140,40 +166,10 @@ char	*zbx_vault_path_normalize(const char *path)
 
 /******************************************************************************
  *                                                                            *
- * Purpose: checks if normalized secret path can be used in vault requests    *
- *                                                                            *
- * Parameters: path  - [IN] normalized secret path                            *
- *             error - [OUT] error message                                    *
- *                                                                            *
- * Return value: SUCCEED - path is valid                                      *
- *               FAIL    - otherwise                                          *
- *                                                                            *
- ******************************************************************************/
-static int	vault_path_validate(const char *path, char **error)
-{
-	size_t	len = strcspn(path, "?#");
-
-	if (0 == len)
-	{
-		*error = zbx_strdup(*error, "empty path");
-		return FAIL;
-	}
-
-	if (NULL == memchr(path, '/', len))
-	{
-		*error = zbx_strdup(*error, "cannot find separator \"/\" in path");
-		return FAIL;
-	}
-
-	return SUCCEED;
-}
-
-/******************************************************************************
- *                                                                            *
  * Purpose: checks if secret path refers to database credentials configured   *
  *          by VaultDBPath parameter, ignoring URL query and fragment         *
  *                                                                            *
- * Parameters: path - [IN] normalized secret path                             *
+ * Parameters: path - [IN] normalized secret request path                     *
  *                                                                            *
  * Return value: SUCCEED - path refers to database credentials                *
  *               FAIL    - otherwise                                          *
@@ -201,7 +197,7 @@ int	zbx_vault_dbcredid_compare(const char *path)
  *                                                                            *
  * Purpose: retrieves secrets from vault                                      *
  *                                                                            *
- * Parameters: path  - [IN] normalized secret path                            *
+ * Parameters: path  - [IN] normalized secret request path                    *
  *             kvs   - [OUT] retrieved secrets                                *
  *             error - [OUT] error message                                    *
  *                                                                            *
@@ -217,7 +213,7 @@ static int	vault_kvs_get(const char *path, zbx_hashset_t *kvs, char **error)
 	*error = zbx_dsprintf(*error, "missing cURL library");
 	return FAIL;
 #else
-	char			*out = NULL, *url, header[MAX_STRING_LEN], *left, *right;
+	char			*out = NULL, *url, header[MAX_STRING_LEN];
 	struct zbx_json_parse	jp, jp_data, jp_data_data;
 	int			ret = FAIL;
 	long			response_code;
@@ -229,13 +225,7 @@ static int	vault_kvs_get(const char *path, zbx_hashset_t *kvs, char **error)
 		return FAIL;
 	}
 
-	if (SUCCEED != vault_path_validate(path, error))
-		return FAIL;
-
-	zbx_strsplit(path, '/', &left, &right);
-	url = zbx_dsprintf(NULL, "%s/v1/%s/data/%s", CONFIG_VAULTURL, left, right);
-	zbx_free(right);
-	zbx_free(left);
+	url = zbx_dsprintf(NULL, "%s%s", CONFIG_VAULTURL, path);
 
 	zbx_snprintf(header, sizeof(header), "X-Vault-Token: %s", CONFIG_VAULTTOKEN);
 
@@ -293,10 +283,14 @@ fail:
  ******************************************************************************/
 int	zbx_vault_kvs_get(const char *path, zbx_hashset_t *kvs, char **error)
 {
-	char	*path_norm;
+	char	*path_full, *path_norm;
 	int	ret = FAIL;
 
-	path_norm = zbx_vault_path_normalize(path);
+	if (NULL == (path_full = zbx_vault_path_build(path, error)))
+		return FAIL;
+
+	path_norm = zbx_vault_path_normalize(path_full);
+	zbx_free(path_full);
 
 	if (SUCCEED != vault_kvs_get(path_norm, kvs, error))
 		goto out;
@@ -338,7 +332,7 @@ int	zbx_vault_init_token_from_env(char **error)
 
 /******************************************************************************
  *                                                                            *
- * Purpose: normalizes and validates VaultDBPath                              *
+ * Purpose: builds and normalizes VaultDBPath request path                    *
  *                                                                            *
  * Parameters: error - [OUT] error message                                    *
  *                                                                            *
@@ -353,19 +347,17 @@ int	zbx_vault_init_db_path(char **error)
 	if (NULL == CONFIG_VAULTDBPATH)
 		return SUCCEED;
 
-	db_path = zbx_vault_path_normalize(CONFIG_VAULTDBPATH);
-
-	if (SUCCEED != vault_path_validate(db_path, &err))
+	if (NULL == (db_path = zbx_vault_path_build(CONFIG_VAULTDBPATH, &err)))
 	{
 		*error = zbx_dsprintf(*error, "invalid \"VaultDBPath\" configuration parameter \"%s\": %s",
 				CONFIG_VAULTDBPATH, err);
 		zbx_free(err);
-		zbx_free(db_path);
 		return FAIL;
 	}
 
 	zbx_free(CONFIG_VAULTDBPATH);
-	CONFIG_VAULTDBPATH = db_path;
+	CONFIG_VAULTDBPATH = zbx_vault_path_normalize(db_path);
+	zbx_free(db_path);
 
 	return SUCCEED;
 }

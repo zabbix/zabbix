@@ -30,8 +30,8 @@ extern char	*CONFIG_VAULTDBPATH;
 
 void	zbx_mock_test_entry(void **state)
 {
-	char	*error = NULL, *path, *path_twice;
-	int	expected_init = SUCCEED, ret;
+	char	*error = NULL, *path, *path_full, *path_twice;
+	int	expected_init = SUCCEED, expected_build = SUCCEED, ret;
 
 	ZBX_UNUSED(state);
 
@@ -41,7 +41,7 @@ void	zbx_mock_test_entry(void **state)
 	if (ZBX_MOCK_SUCCESS == zbx_mock_parameter_exists("out.init"))
 		expected_init = zbx_mock_str_to_return_code(zbx_mock_get_parameter_string("out.init"));
 
-	/* normalizes and validates VaultDBPath */
+	/* builds and normalizes VaultDBPath */
 	ret = zbx_vault_init_db_path(&error);
 	zbx_mock_assert_result_eq("zbx_vault_init_db_path()", expected_init, ret);
 
@@ -60,7 +60,20 @@ void	zbx_mock_test_entry(void **state)
 	if (ZBX_MOCK_SUCCESS != zbx_mock_parameter_exists("in.path"))
 		goto out;
 
-	path = zbx_vault_path_normalize(zbx_mock_get_parameter_string("in.path"));
+	if (ZBX_MOCK_SUCCESS == zbx_mock_parameter_exists("out.build"))
+		expected_build = zbx_mock_str_to_return_code(zbx_mock_get_parameter_string("out.build"));
+
+	path_full = zbx_vault_path_build(zbx_mock_get_parameter_string("in.path"), &error);
+	zbx_mock_assert_result_eq("path build", expected_build, NULL == path_full ? FAIL : SUCCEED);
+
+	if (NULL == path_full)
+	{
+		zbx_mock_assert_ptr_ne("error message", NULL, error);
+		goto out;
+	}
+
+	path = zbx_vault_path_normalize(path_full);
+	zbx_free(path_full);
 	zbx_mock_assert_str_eq("normalized path", zbx_mock_get_parameter_string("out.path"), path);
 
 	/* normalized path must not change after repeated normalization */

@@ -30,7 +30,7 @@ extern char	*CONFIG_VAULTDBPATH;
 
 void	zbx_mock_test_entry(void **state)
 {
-	char	*error = NULL, *path;
+	char	*error = NULL, *path, *path_full;
 	int	expected;
 
 	ZBX_UNUSED(state);
@@ -38,11 +38,15 @@ void	zbx_mock_test_entry(void **state)
 	if (ZBX_MOCK_SUCCESS == zbx_mock_parameter_exists("in.db_path"))
 		CONFIG_VAULTDBPATH = zbx_strdup(NULL, zbx_mock_get_parameter_string("in.db_path"));
 
-	/* normalizes VaultDBPath */
+	/* builds and normalizes VaultDBPath */
 	if (SUCCEED != zbx_vault_init_db_path(&error))
 		fail_msg("cannot initialize VaultDBPath: %s", error);
 
-	path = zbx_vault_path_normalize(zbx_mock_get_parameter_string("in.path"));
+	if (NULL == (path_full = zbx_vault_path_build(zbx_mock_get_parameter_string("in.path"), &error)))
+		fail_msg("cannot build path: %s", error);
+
+	path = zbx_vault_path_normalize(path_full);
+	zbx_free(path_full);
 	expected = zbx_mock_str_to_return_code(zbx_mock_get_parameter_string("out.return"));
 
 	zbx_mock_assert_result_eq("zbx_vault_dbcredid_compare()", expected, zbx_vault_dbcredid_compare(path));

@@ -27,8 +27,8 @@ require_once dirname(__FILE__).'/../include/CIntegrationTest.php';
  * passed as parameters to a script item that returns all its parameters. Regular macros must resolve to their
  * secret values, while macros referring to the database credentials secret - directly or through path tricks
  * (dot segments, percent-encoding, query, fragment) - must never resolve to database credentials.
- * Secret paths are normalized by server and requested from Vault only in normalized form, so dot segments cannot
- * go above the mount point.
+ * Server builds request path from secret path ("/v1/<mount>/data/" is added) and then normalizes it, so dot segments
+ * can go above the mount point - in the same way as in the actual request.
  *
  * Requires HashiCorp Vault with KV v2 engine mounted at "secret/", for example a dev server:
  *     vault server -dev -dev-root-token-id="dev-only-token"
@@ -76,7 +76,7 @@ class testVaultMacros extends CIntegrationTest {
 		'exact' =>					'secret/%s/macros',
 		'dot' =>					'secret/%s/./macros',
 		'dotdot' =>					'secret/%s/foo/../macros',
-		'change_mount' =>			'foo/../secret/%s/macros',
+		'escape_mount' =>			'foo/../../secret/data/%s/macros',
 		'encoded' =>				'secret/%s/%%6Dacros',
 		'encoded_slash' =>			'secret/%s%%2Fmacros',
 		'encoded_dotdot' =>			'secret/%s/foo/%%2E%%2E/macros',
@@ -88,10 +88,11 @@ class testVaultMacros extends CIntegrationTest {
 
 	/**
 	 * Regular secret paths that must not be resolved, relative to the mount point.
-	 * Dot segments cannot go above the mount point, so "data" becomes part of the secret path.
+	 * Dot segments remove the mount point or inserted "data" segment, so these paths refer to non-existing secrets.
 	 */
 	const UNRESOLVED_PATHS = [
-		'escape_mount' =>			'foo/../../secret/data/%s/macros'
+		'change_mount' =>			'foo/../secret/%s/macros',
+		'remove_data' =>			'secret/../%s/macros'
 	];
 
 	/**
@@ -126,7 +127,12 @@ class testVaultMacros extends CIntegrationTest {
 		'query' =>					'secret/%1$s/database?version=%2$d',
 		'fragment' =>				'secret/%s/database#foo',
 		'encoded_slash_segment' =>	'secret/%s/foo%%2Fbar/../database',
-		'encoded_null_segment' =>	'secret/%s/foo%%00/../database'
+		'encoded_null_segment' =>	'secret/%s/foo%%00/../database',
+		'encoded_null_suffix' =>	'secret/%s/database%%00foo',
+		'encoded_query_segment' =>	'secret/%s/foo%%3F/../database',
+		'encoded_hash_segment' =>	'secret/%s/foo%%23/../database',
+		'key_separator_segment' =>	'secret/%s/foo:/../database',
+		'query_fragment' =>			'secret/%s/database?foo#bar'
 	];
 
 	/**
