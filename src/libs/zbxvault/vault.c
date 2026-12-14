@@ -307,7 +307,7 @@ int	zbx_vault_get_kvs(const char *path, zbx_kvs_t *kvs, const zbx_config_vault_t
 		const char *config_ssl_cert_location, const char *config_ssl_key_location, int *vault_ret,
 		char **error)
 {
-	char	*path_full;
+	char	*vault_path;
 	int	ret = FAIL;
 
 	if (NULL == zbx_vault_get_kvs_cb)
@@ -316,18 +316,18 @@ int	zbx_vault_get_kvs(const char *path, zbx_kvs_t *kvs, const zbx_config_vault_t
 		return FAIL;
 	}
 
-	if (NULL == (path_full = zbx_vault_path_build_cb(config_vault->prefix, path, error)))
+	if (NULL == (vault_path = zbx_vault_path_build_cb(config_vault->prefix, path, error)))
 		return FAIL;
 
 	if (SUCCEED != zbx_vault_get_kvs_cb(config_vault->url, config_vault->token, config_vault->app_role_id,
 			config_vault->tls_cert_file, config_vault->tls_key_file, config_source_ip,
-			config_ssl_ca_location, config_ssl_cert_location, config_ssl_key_location, path_full,
+			config_ssl_ca_location, config_ssl_cert_location, config_ssl_key_location, vault_path,
 			ZBX_VAULT_TIMEOUT, kvs, vault_ret, error))
 	{
 		goto out;
 	}
 
-	if (SUCCEED == zbx_vault_dbcredid_compare_cb(path_full, config_vault, kvs))
+	if (SUCCEED == zbx_vault_dbcredid_compare_cb(vault_path, config_vault, kvs))
 	{
 		*error = zbx_strdup(*error, "database credentials should not be used with Vault macros");
 		zbx_kvs_clear(kvs);
@@ -336,7 +336,7 @@ int	zbx_vault_get_kvs(const char *path, zbx_kvs_t *kvs, const zbx_config_vault_t
 
 	ret = SUCCEED;
 out:
-	zbx_free(path_full);
+	zbx_free(vault_path);
 
 	return ret;
 }
