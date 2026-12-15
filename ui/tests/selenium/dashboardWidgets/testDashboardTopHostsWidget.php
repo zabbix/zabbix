@@ -1436,7 +1436,7 @@ class testDashboardTopHostsWidget extends testWidgets {
 		$this->page->waitUntilReady();
 
 		// Trim trailing and leading spaces in expected values before comparison.
-		if (CTestArrayHelper::get($data, 'trim', false)) {
+		if (CTestArrayHelper::get($data, 'trim')) {
 			$data = $this->trimData($data);
 		}
 
@@ -2079,7 +2079,7 @@ class testDashboardTopHostsWidget extends testWidgets {
 		}
 
 		// Trim trailing and leading spaces in expected values before comparison.
-		if (CTestArrayHelper::get($data, 'trim', false)) {
+		if (CTestArrayHelper::get($data, 'trim')) {
 			$data = $this->trimData($data);
 		}
 
@@ -5679,19 +5679,13 @@ class testDashboardTopHostsWidget extends testWidgets {
 	 */
 	protected function trimData($data) {
 		foreach (['main_fields', 'column_fields'] as $key) {
-			if (array_key_exists($key, $data)) {
-				$data[$key] = CTestArrayHelper::trim($data[$key]);
-			}
+			$data[$key] = CTestArrayHelper::trim($data[$key]);
 		}
 
-		if (array_key_exists('tags', $data)) {
-			foreach ($data['tags'] as &$tag) {
-				if (array_key_exists('name', $tag)) {
-					$tag['name'] = trim($tag['name']);
-				}
-			}
-			unset($tag);
+		foreach ($data['tags'] as &$tag) {
+			$tag['name'] = trim($tag['name']);
 		}
+		unset($tag);
 
 		return $data;
 	}

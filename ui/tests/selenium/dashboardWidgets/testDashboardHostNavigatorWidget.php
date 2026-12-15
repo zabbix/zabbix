@@ -779,15 +779,13 @@ class testDashboardHostNavigatorWidget extends testWidgets {
 		$form->submit();
 
 		// Trim leading and trailing spaces from expected results if necessary.
-		if (CTestArrayHelper::get($data, 'trim', false)) {
+		if (CTestArrayHelper::get($data, 'trim')) {
 			$data['fields'] = CTestArrayHelper::trim($data['fields']);
 
-			if (array_key_exists('tags', $data)) {
-				foreach ($data['tags'] as &$tag) {
-					$tag['name'] = trim($tag['name']);
-				}
-				unset($tag);
+			foreach ($data['tags'] as &$tag) {
+				$tag['name'] = trim($tag['name']);
 			}
+			unset($tag);
 		}
 
 		if ($data['expected'] === TEST_BAD) {
