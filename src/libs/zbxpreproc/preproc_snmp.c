@@ -106,8 +106,6 @@ static int	snmp_hex_to_utf8(unsigned char *value, unsigned char *out, int size)
 {
 	int	len;
 
-	zbx_remove_chars((char *)value, " ");
-
 	if (FAIL == (len = zbx_hex2bin(value, out, size)))
 		return FAIL;
 
@@ -119,21 +117,34 @@ static int	snmp_hex_to_utf8(unsigned char *value, unsigned char *out, int size)
 
 static int	snmp_hex_to_utf8_dyn(char *value, char **out)
 {
+	int	ret = SUCCEED;
 	size_t	len;
+	char	*buf;
 
 	if ('\0' == *value)
 		return FAIL;
 
-	len = strlen(value) / 3 + 2;
-	*out = (char *)zbx_malloc(NULL, len);
+	buf = zbx_strdup(NULL, value);
+	zbx_remove_chars(buf, " ");
+	len = strlen(buf);
 
-	if (FAIL == snmp_hex_to_utf8((unsigned char *)value, (unsigned char *)*out, (int)len))
+	if (0 != len % 2)
 	{
-		zbx_free(*out);
-		return FAIL;
+		ret = FAIL;
+		goto out;
 	}
 
-	return SUCCEED;
+	len /= 2;
+	*out = (char *)zbx_malloc(NULL, len + 1);
+
+	if (FAIL == (ret = snmp_hex_to_utf8((unsigned char *)buf, (unsigned char *)*out, (int)len)))
+	{
+		zbx_free(*out);
+	}
+out:
+	zbx_free(buf);
+
+	return ret;
 }
 
 static int	snmp_hex_to_mac(char *out)
