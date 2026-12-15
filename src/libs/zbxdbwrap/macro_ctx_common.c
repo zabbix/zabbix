@@ -1454,7 +1454,7 @@ static const char	*zbx_dobject_status2str(int st)
  *               FAIL    - interface IP, DNS or address is not valid          *
  *                                                                            *
  ******************************************************************************/
-int	zbx_resolve_host_target_macros(const char *m, const zbx_dc_host_t *dc_host, char **replace_to)
+int	zbx_macro_host_target_resolv(const char *m, const zbx_dc_host_t *dc_host, char **replace_to)
 {
 	int	ret = SUCCEED;
 
@@ -2494,7 +2494,7 @@ int	zbx_macro_message_common_resolv(zbx_macro_resolv_data_t *p, zbx_dc_um_handle
 		}
 		else
 		{
-			ret = zbx_resolve_host_target_macros(p->macro, dc_host, replace_to);
+			ret = zbx_macro_host_target_resolv(p->macro, dc_host, replace_to);
 		}
 	}
 	else if (0 == p->indexed && EVENT_SOURCE_AUTOREGISTRATION == c_event->source)
@@ -2588,7 +2588,7 @@ int	zbx_macro_message_common_resolv(zbx_macro_resolv_data_t *p, zbx_dc_um_handle
 		}
 		else
 		{
-			ret = zbx_resolve_host_target_macros(p->macro, dc_host, replace_to);
+			ret = zbx_macro_host_target_resolv(p->macro, dc_host, replace_to);
 		}
 	}
 	else if (0 == p->indexed && EVENT_SOURCE_INTERNAL == c_event->source &&

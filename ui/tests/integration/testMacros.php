@@ -906,7 +906,8 @@ class testMacros extends CIntegrationTest {
 		return [
 			self::COMPONENT_SERVER => [
 				'DebugLevel' => 4,
-				'LogFileSize' => 20
+				'LogFileSize' => 20,
+				'EnableGlobalScripts' => 1
 			]
 		];
 	}
@@ -3825,6 +3826,59 @@ const SUBJECT_INTERNAL = "Internal";
 		self::$autoregistration_action_id = $response['result']['actionids'][0];
 		self::$action_ids = array_merge(self::$action_ids, [$response['result']['actionids'][0]]);
 
+		// {HOST.TARGET.*} in autoregistration commands must resolve to the target host and its visible name.
+		$response = $this->call('host.create', [
+			'host' => self::AUTOREG_TARGET_HOST_NAME,
+			'name' => self::AUTOREG_TARGET_HOST_VISIBLE_NAME,
+			'interfaces' => [
+				[
+					'type' => INTERFACE_TYPE_AGENT,
+					'main' => INTERFACE_PRIMARY,
+					'useip' => INTERFACE_USE_IP,
+					'ip' => self::AUTOREG_TARGET_HOST_IP,
+					'dns' => self::AUTOREG_TARGET_HOST_DNS,
+					'port' => '10050'
+				]
+			],
+			'groups' => [['groupid' => 4]]
+		]);
+		$this->assertArrayHasKey('hostids', $response['result']);
+		$target_hostid = $response['result']['hostids'][0];
+		self::$target_host_ids[] = $target_hostid;
+
+		$scriptid = $this->createServerScript('test macros autoreg target',
+			'echo -n G=autoreg '.self::TARGET_MACROS
+		);
+
+		$response = $this->call('action.create', [
+			'eventsource' => EVENT_SOURCE_AUTOREGISTRATION,
+			'status' => ACTION_STATUS_ENABLED,
+			'name' => self::AUTOREG_TARGET_ACTION_NAME,
+			'filter' => [
+				'conditions' => [
+					[
+						'conditiontype' => ZBX_CONDITION_TYPE_HOST_NAME,
+						'operator' => CONDITION_OPERATOR_LIKE,
+						'value' => self::HOST_NAME
+					]
+				],
+				'evaltype' => CONDITION_EVAL_TYPE_AND_OR
+			],
+			'operations' => [
+				[
+					'operationtype' => OPERATION_TYPE_COMMAND,
+					'opcommand_hst' => [['hostid' => $target_hostid]],
+					'opcommand' => ['scriptid' => $scriptid]
+				]
+			]
+		]);
+		$this->assertArrayHasKey('actionids', $response['result']);
+		$target_actionid = $response['result']['actionids'][0];
+		self::$action_ids[] = $target_actionid;
+
+		// Both actions must be in the configuration cache before the agent registers.
+		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
+
 		$this->startComponent(self::COMPONENT_AGENT);
 		// "In ..." is not a mistake here and "End ..." should not be used here because result of
 		// zbx_substitute_macros_args() can contain secret data and must not be logged.
@@ -3883,110 +3937,10 @@ const SUBJECT_INTERNAL = "Internal";
 			"HOST.PORT[\s\S]*/";
 
 		$this->assertRegExp($inconsistent_macros_resolved, $macros[1]);
-	}
-
-	const AUTOREG_TARGET_AGENT_HOST_NAME = 'test_macros_autoreg_target_agent';
-	const AUTOREG_TARGET_METADATA = 'test_macros_autoreg_target';
-	const AUTOREG_TARGET_HOST_NAME = 'test_macros_autoreg_target';
-	const AUTOREG_TARGET_HOST_VISIBLE_NAME = 'test macros autoreg target visible';
-	const AUTOREG_TARGET_HOST_IP = '127.0.0.4';
-	const AUTOREG_TARGET_HOST_DNS = 'test-macros-autoreg-target.local';
-	const AUTOREG_TARGET_ACTION_NAME = 'test macros autoreg target action';
-
-	private static ?string $autoreg_metadata_file = null;
-
-	/**
-	 * Component configuration provider for the autoregistration command test.
-	 *
-	 * @return array
-	 */
-	public function autoregCommandConfigurationProvider() {
-		self::$autoreg_metadata_file = PHPUNIT_COMPONENT_DIR.'test_macros_autoreg_target_metadata_'.getmypid().
-				'.txt';
-
-		return [
-			self::COMPONENT_SERVER => [
-				'DebugLevel' => 4,
-				'LogFileSize' => 20,
-				'EnableGlobalScripts' => 1
-			],
-			self::COMPONENT_AGENT => [
-				'Hostname' => self::AUTOREG_TARGET_AGENT_HOST_NAME,
-				'ServerActive' => '127.0.0.1:'.
-						self::getConfigurationValue(self::COMPONENT_SERVER, 'ListenPort'),
-				'HostMetadataItem' => 'vfs.file.contents['.self::$autoreg_metadata_file.']'
-			]
-		];
-	}
-
-	/**
-	 * {HOST.TARGET.*} must resolve to the target host, including its visible name, in autoregistration commands.
-	 *
-	 * @configurationDataProvider autoregCommandConfigurationProvider
-	 * @required-components server, agent
-	 */
-	public function testMacros_AutoregistrationCommandTargetHost() {
-		$response = $this->call('host.create', [
-			'host' => self::AUTOREG_TARGET_HOST_NAME,
-			'name' => self::AUTOREG_TARGET_HOST_VISIBLE_NAME,
-			'interfaces' => [
-				[
-					'type' => INTERFACE_TYPE_AGENT,
-					'main' => INTERFACE_PRIMARY,
-					'useip' => INTERFACE_USE_IP,
-					'ip' => self::AUTOREG_TARGET_HOST_IP,
-					'dns' => self::AUTOREG_TARGET_HOST_DNS,
-					'port' => '10050'
-				]
-			],
-			'groups' => [['groupid' => 4]]
-		]);
-		$this->assertArrayHasKey('hostids', $response['result']);
-		$target_hostid = $response['result']['hostids'][0];
-		self::$target_host_ids[] = $target_hostid;
-
-		$scriptid = $this->createServerScript('test macros autoreg target',
-			'echo -n G=autoreg '.self::TARGET_MACROS
-		);
-
-		$response = $this->call('action.create', [
-			'eventsource' => EVENT_SOURCE_AUTOREGISTRATION,
-			'status' => ACTION_STATUS_ENABLED,
-			'name' => self::AUTOREG_TARGET_ACTION_NAME,
-			'filter' => [
-				'conditions' => [
-					[
-						'conditiontype' => ZBX_CONDITION_TYPE_HOST_METADATA,
-						'operator' => CONDITION_OPERATOR_LIKE,
-						'value' => self::AUTOREG_TARGET_METADATA
-					]
-				],
-				'evaltype' => CONDITION_EVAL_TYPE_AND_OR
-			],
-			'operations' => [
-				[
-					'operationtype' => OPERATION_TYPE_COMMAND,
-					'opcommand_hst' => [['hostid' => $target_hostid]],
-					'opcommand' => ['scriptid' => $scriptid]
-				]
-			]
-		]);
-		$this->assertArrayHasKey('actionids', $response['result']);
-		$actionid = $response['result']['actionids'][0];
-		self::$action_ids[] = $actionid;
-
-		$this->reloadConfigurationCacheAndWaitForLogLine();
-
-		// New metadata makes the server generate an autoregistration event after the action exists.
-		$this->assertNotFalse(file_put_contents(self::$autoreg_metadata_file,
-			self::AUTOREG_TARGET_METADATA.' '.microtime()
-		));
-		$this->stopComponent(self::COMPONENT_AGENT);
-		$this->startComponent(self::COMPONENT_AGENT);
 
 		$response = $this->callUntilDataIsPresent('alert.get', [
 			'output' => ['eventid', 'message'],
-			'actionids' => [$actionid],
+			'actionids' => [$target_actionid],
 			'eventsource' => EVENT_SOURCE_AUTOREGISTRATION,
 			'eventobject' => EVENT_OBJECT_AUTOREGHOST,
 			'filter' => ['status' => [ALERT_STATUS_SENT, ALERT_STATUS_FAILED]]
@@ -4001,6 +3955,12 @@ const SUBJECT_INTERNAL = "Internal";
 		);
 	}
 
+	const AUTOREG_TARGET_HOST_NAME = 'test_macros_autoreg_target';
+	const AUTOREG_TARGET_HOST_VISIBLE_NAME = 'test macros autoreg target visible';
+	const AUTOREG_TARGET_HOST_IP = '127.0.0.4';
+	const AUTOREG_TARGET_HOST_DNS = 'test-macros-autoreg-target.local';
+	const AUTOREG_TARGET_ACTION_NAME = 'test macros autoreg target action';
+
 	public static function clearData(): void {
 
 		if (!empty(self::$action_ids)) {
@@ -4011,22 +3971,12 @@ const SUBJECT_INTERNAL = "Internal";
 			CDataHelper::call('script.delete', self::$target_script_ids);
 		}
 
-		$autoreg_hosts = CDataHelper::call('host.get', [
-			'output' => ['hostid'],
-			'filter' => ['host' => self::AUTOREG_TARGET_AGENT_HOST_NAME]
-		]);
-		$target_host_ids = array_merge(self::$target_host_ids, array_column($autoreg_hosts, 'hostid'));
-
-		if ($target_host_ids) {
-			CDataHelper::call('host.delete', $target_host_ids);
+		if (self::$target_host_ids) {
+			CDataHelper::call('host.delete', self::$target_host_ids);
 		}
 
 		if (self::$target_group_ids) {
 			CDataHelper::call('hostgroup.delete', self::$target_group_ids);
-		}
-
-		if (self::$autoreg_metadata_file !== null) {
-			@unlink(self::$autoreg_metadata_file);
 		}
 
 		if (!empty(self::$globalmacro_ids)) {
