@@ -2110,6 +2110,66 @@ class testFormItem extends CLegacyWebTest {
 					'dbCheck' => true,
 					'formCheck' => true
 				]
+			],
+			// #82 Set time intervals in milliseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'name' => 'Item delay',
+					'key' => 'item-delay-test',
+					'delay' => '1000ms',
+					'flexPeriod' => [
+						['flexDelay' => '50000ms', 'flexTime' => '1,09:00-18:00']
+					],
+					'history' => '3600000ms',
+					'trends' => '86400000ms',
+					'inline_errors' => [
+						'Update interval' => 'A time unit is expected.',
+						'id:delay_flex_0_delay' => 'Interval: Invalid interval.',
+						'id:history' => 'A time unit is expected.',
+						'id:trends' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #83 Set time intervals in microseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'name' => 'Item delay',
+					'key' => 'item-delay-test',
+					'delay' => '1000000us',
+					'flexPeriod' => [
+						['flexDelay' => '50000000us', 'flexTime' => '1,09:00-18:00']
+					],
+					'history' => '3600000000us',
+					'trends' => '86400000000us',
+					'inline_errors' => [
+						'Update interval' => 'A time unit is expected.',
+						'id:delay_flex_0_delay' => 'Interval: Invalid interval.',
+						'id:history' => 'A time unit is expected.',
+						'id:trends' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #84 Set time intervals in nanoseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'name' => 'Item delay',
+					'key' => 'item-delay-test',
+					'delay' => '1000000000ns',
+					'flexPeriod' => [
+						['flexDelay' => '50000000000ns', 'flexTime' => '1,09:00-18:00']
+					],
+					'history' => '3600000000000ns',
+					'trends' => '86400000000000ns',
+					'inline_errors' => [
+						'Update interval' => 'A time unit is expected.',
+						'id:delay_flex_0_delay' => 'Interval: Invalid interval.',
+						'id:history' => 'A time unit is expected.',
+						'id:trends' => 'A time unit is expected.'
+					]
+				]
 			]
 		];
 	}

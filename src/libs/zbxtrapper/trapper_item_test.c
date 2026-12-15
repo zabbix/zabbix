@@ -309,6 +309,7 @@ int	zbx_trapper_item_test_run(const struct zbx_json_parse *jp_data, zbx_uint64_t
 	zabbix_log(LOG_LEVEL_DEBUG, "In %s()", __func__);
 
 	memset(&item, 0, sizeof(item));
+	zbx_init_agent_result(&result);
 
 	/* item JSON object presence is checked in the calling function */
 	if (FAIL == zbx_json_brackets_by_name(jp_data, ZBX_PROTO_TAG_ITEM, &jp_item))
@@ -520,8 +521,6 @@ int	zbx_trapper_item_test_run(const struct zbx_json_parse *jp_data, zbx_uint64_t
 	}
 	else if (ITEM_TYPE_IPMI == item.type)
 	{
-		zbx_init_agent_result(&result);
-
 		if (FAIL == zbx_is_ushort(item.interface.port_orig, &item.interface.port))
 		{
 			*info = zbx_dsprintf(NULL, "Invalid port number [%s]", item.interface.port_orig);

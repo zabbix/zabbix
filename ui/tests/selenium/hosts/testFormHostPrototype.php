@@ -1096,8 +1096,9 @@ class testFormHostPrototype extends CLegacyWebTest {
 				case 'clone':
 					$name .= ' (cloned)';
 					$this->zbxTestInputTypeOverwrite('host', $name);
-					$dialog_footer->query('button:Clone')->one()->click();
-					$dialog_footer->query('button:Cancel')->one()->click();
+					$dialog_footer->query('button:Clone')->one()->click()->waitUntilNotVisible();
+					COverlayDialogElement::find()->waitUntilReady()->one()->getFooter()->query('button:Cancel')->one()
+							->click();
 					break;
 
 				case 'delete':

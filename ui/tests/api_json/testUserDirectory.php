@@ -534,7 +534,7 @@ uwMrOBKatg7CZ1Uenv1K3ioD5w==
 		return [
 			'Test host update' => [
 				'userdirectories' => [
-					['userdirectoryid' => 'LDAP #1', 'host' => 'localhost']
+					['userdirectoryid' => 'LDAP #1', 'host' => 'localhost', 'bind_password' => 'bind_password']
 				],
 				'expected_error' => null
 			],
@@ -658,7 +658,7 @@ uwMrOBKatg7CZ1Uenv1K3ioD5w==
 				],
 				'expected_error' => 'No permissions to referred object or it does not exist!'
 			],
-			'Test host changes requires bind_password when db bind_password is not empty' => [
+			'Test host changes requires bind_password' => [
 				'userdirectories' => [
 					['userdirectoryid' => 'API LDAP #4', 'host' => 'test.host.com']
 				],

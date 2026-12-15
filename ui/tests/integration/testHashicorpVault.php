@@ -55,9 +55,9 @@ class testHashicorpVault extends CIntegrationTest {
 	const VAULT_DB_PATH = 'secret/'.self::VAULT_SECRET_PATH;
 
 	// Deliberately a *different* Vault path than VAULT_SECRET_PATH/VAULT_DB_PATH: Zabbix refuses to
-	// register a Vault macro whose path equals "VaultDBPath" with key "username"/"password" (see
-	// um_macro_register_kvs() in user_macro.c) - that combination is reserved for DB credentials and
-	// silently never gets fetched, so a macro pointing at it would always resolve to "*UNKNOWN*".
+	// retrieve secrets for a Vault macro whose path equals "VaultDBPath" (see zbx_vault_get_kvs() in
+	// vault.c) - that path is reserved for DB credentials, so a macro pointing at it would always
+	// resolve to "*UNKNOWN*".
 	const VAULT_MACRO_SECRET_PATH = 'zabbix/'.PHPUNIT_PORT_PREFIX.'/macro';
 	const VAULT_MACRO_SECRET_KEY = 'value';
 	const VAULT_MACRO_SECRET_VALUE = 'vault-macro-secret-'.PHPUNIT_PORT_PREFIX;
