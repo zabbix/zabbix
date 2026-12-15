@@ -160,7 +160,7 @@ static int	zbx_vault_token_lookup_self(const char *vault_url, const char *token,
 
 #endif
 
-int	zbx_vault_get_kvs_hashicorp(const char *vault_url, const char *prefix, const char *token, const char *approle,
+int	zbx_vault_get_kvs_hashicorp(const char *vault_url, const char *token, const char *approle,
 		const char *ssl_cert_file, const char *ssl_key_file, const char *config_source_ip,
 		const char *config_ssl_ca_location, const char *config_ssl_cert_location,
 		const char *config_ssl_key_location, const char *path, long timeout, zbx_kvs_t *kvs,
@@ -168,7 +168,6 @@ int	zbx_vault_get_kvs_hashicorp(const char *vault_url, const char *prefix, const
 {
 #ifndef HAVE_LIBCURL
 	ZBX_UNUSED(vault_url);
-	ZBX_UNUSED(prefix);
 	ZBX_UNUSED(token);
 	ZBX_UNUSED(approle);
 	ZBX_UNUSED(ssl_cert_file);
@@ -185,7 +184,7 @@ int	zbx_vault_get_kvs_hashicorp(const char *vault_url, const char *prefix, const
 	*error = zbx_dsprintf(*error, "missing cURL library");
 	return FAIL;
 #else
-	char			*out = NULL, *url, header[MAX_STRING_LEN], *left, *right;
+	char			*out = NULL, *url, header[MAX_STRING_LEN];
 	struct zbx_json_parse	jp, jp_data, jp_data_data;
 	int			ret = FAIL;
 	long			response_code;
@@ -207,27 +206,7 @@ int	zbx_vault_get_kvs_hashicorp(const char *vault_url, const char *prefix, const
 		return FAIL;
 	}
 
-	if (NULL == prefix || '\0' == *prefix)
-	{
-		zbx_strsplit_first(path, '/', &left, &right);
-
-		if (NULL == right)
-		{
-			*error = zbx_dsprintf(*error, "cannot find separator \"\\\" in path");
-			zbx_free(left);
-			return FAIL;
-		}
-		url = zbx_dsprintf(NULL, "%s/v1/%s/data/%s", vault_url, left, right);
-
-		zbx_free(right);
-		zbx_free(left);
-	}
-	else
-	{
-		const char	*separator = '/' == prefix[strlen(prefix) - 1] ? "" : "/";
-
-		url = zbx_dsprintf(NULL, "%s%s%s%s", vault_url, prefix, separator, path);
-	}
+	url = zbx_dsprintf(NULL, "%s%s", vault_url, path);
 
 	zbx_snprintf(header, sizeof(header), "X-Vault-Token: %s", token);
 
@@ -547,64 +526,6 @@ out:
 
 /******************************************************************************
  *                                                                            *
- * Purpose: converts secret path to canonical form                            *
- *                                                                            *
- * Parameters: path - [IN] secret path                                        *
- *                                                                            *
- * Return value: allocated normalized path without leading slash              *
- *                                                                            *
- ******************************************************************************/
-char	*zbx_hashicorp_path_normalize(const char *path)
-{
-#ifdef HAVE_LIBCURL
-	char	*tmp, *out;
-
-	tmp = zbx_dsprintf(NULL, "/%s", path);
-	out = zbx_url_path_normalize(tmp);
-	zbx_free(tmp);
-
-	if ('/' == *out)
-		memmove(out, out + 1, strlen(out));
-
-	return out;
-#else
-	return zbx_strdup(NULL, path);
-#endif
-}
-
-/******************************************************************************
- *                                                                            *
- * Purpose: checks if normalized secret path can be used in vault requests    *
- *                                                                            *
- * Parameters: prefix - [IN] vault prefix (optional)                          *
- *             path   - [IN] normalized secret path                           *
- *             error  - [OUT] error message                                   *
- *                                                                            *
- * Return value: SUCCEED - path is valid                                      *
- *               FAIL    - otherwise                                          *
- *                                                                            *
- ******************************************************************************/
-int	zbx_hashicorp_path_validate(const char *prefix, const char *path, char **error)
-{
-	size_t	len = strcspn(path, "?#");
-
-	if (0 == len)
-	{
-		*error = zbx_strdup(*error, "empty path");
-		return FAIL;
-	}
-
-	if ((NULL == prefix || '\0' == *prefix) && NULL == memchr(path, '/', len))
-	{
-		*error = zbx_strdup(*error, "cannot find separator \"/\" in path");
-		return FAIL;
-	}
-
-	return SUCCEED;
-}
-
-/******************************************************************************
- *                                                                            *
  * Purpose: compares secret paths ignoring URL query and fragment             *
  *                                                                            *
  * Parameters: path1 - [IN] normalized secret path                            *
@@ -630,7 +551,7 @@ static int	hashicorp_path_compare(const char *path1, const char *path2)
  *          by VaultDBPath parameter or by TelemetryProvider vault_path,      *
  *          ignoring URL query and fragment                                   *
  *                                                                            *
- * Parameters: path         - [IN] normalized secret path                     *
+ * Parameters: path         - [IN] normalized secret request path             *
  *             config_vault - [IN]                                            *
  *             kvs          - [IN] not used                                   *
  *                                                                            *
@@ -652,4 +573,126 @@ int	zbx_hashicorp_dbcredid_compare(const char *path, const zbx_config_vault_t *c
 	}
 
 	return FAIL;
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose: converts part of secret path to canonical form                    *
+ *                                                                            *
+ * Parameters: part - [IN] part of secret path                                *
+ *             len  - [IN] length of part                                     *
+ *                                                                            *
+ * Return value: allocated normalized part with leading slash                 *
+ *                                                                            *
+ ******************************************************************************/
+static char	*hashicorp_path_part_normalize(const char *part, size_t len)
+{
+	char	*tmp;
+#ifdef HAVE_LIBCURL
+	char	*out;
+#endif
+	tmp = zbx_dsprintf(NULL, "/%.*s", (int)len, part);
+#ifdef HAVE_LIBCURL
+	out = zbx_url_path_normalize(tmp);
+	zbx_free(tmp);
+
+	return out;
+#else
+	return tmp;
+#endif
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose: checks if normalized part of secret path has empty path before    *
+ *          query and fragment                                                *
+ *                                                                            *
+ * Parameters: part - [IN] normalized part with leading slash                 *
+ *                                                                            *
+ * Return value: SUCCEED - path is empty                                      *
+ *               FAIL    - otherwise                                          *
+ *                                                                            *
+ ******************************************************************************/
+static int	hashicorp_path_part_empty(const char *part)
+{
+	return 1 >= strcspn(part, "?#") ? SUCCEED : FAIL;
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose: builds normalized secret request path from vault prefix and       *
+ *          secret path                                                       *
+ *                                                                            *
+ * Parameters: prefix - [IN] vault prefix (optional)                          *
+ *             path   - [IN] secret path as defined in macro or VaultDBPath   *
+ *             error  - [OUT] error message                                   *
+ *                                                                            *
+ * Return value: allocated request path or NULL if secret path is invalid     *
+ *                                                                            *
+ ******************************************************************************/
+char	*zbx_hashicorp_path_build(const char *prefix, const char *path, char **error)
+{
+	const char	*separator;
+	char		*mount = NULL, *secret = NULL, *vault_path = NULL;
+	size_t		len;
+
+	while ('/' == *path)
+		path++;
+
+	len = strcspn(path, "?#");
+
+	if (0 == len)
+	{
+		*error = zbx_strdup(*error, "empty path");
+		return NULL;
+	}
+
+	if (NULL != prefix && '\0' != *prefix)
+	{
+		size_t	prefix_len = strlen(prefix);
+
+		secret = hashicorp_path_part_normalize(path, strlen(path));
+
+		if (SUCCEED == hashicorp_path_part_empty(secret))
+		{
+			*error = zbx_strdup(*error, "empty path");
+			goto out;
+		}
+
+		if ('/' == prefix[prefix_len - 1])
+			prefix_len--;
+
+		vault_path = zbx_dsprintf(NULL, "%.*s%s", (int)prefix_len, prefix, secret);
+		goto out;
+	}
+
+	if (NULL == (separator = memchr(path, '/', len)))
+	{
+		*error = zbx_strdup(*error, "cannot find separator \"/\" in path");
+		goto out;
+	}
+
+	mount = hashicorp_path_part_normalize(path, (size_t)(separator - path));
+
+	if (SUCCEED == hashicorp_path_part_empty(mount))
+	{
+		*error = zbx_strdup(*error, "empty mount point");
+		goto out;
+	}
+
+	separator++;
+	secret = hashicorp_path_part_normalize(separator, strlen(separator));
+
+	if (SUCCEED == hashicorp_path_part_empty(secret))
+	{
+		*error = zbx_strdup(*error, "empty secret path");
+		goto out;
+	}
+
+	vault_path = zbx_dsprintf(NULL, "/v1%s/data%s", mount, secret);
+out:
+	zbx_free(secret);
+	zbx_free(mount);
+
+	return vault_path;
 }
