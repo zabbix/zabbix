@@ -271,6 +271,7 @@ tests/libs/zbxcomms/zbx_tcp_check_allowed_peers_ipv4
 tests/libs/zbxexpr/zbx_calculate_macro_function
 tests/libs/zbxdbwrap/zbx_db_get_expression_macro_result
 tests/libs/zbxcalc/evaluate_value_by_map
+tests/libs/zbxcurl/zbx_url_path_normalize
 tests/libs/zbxfile/zbx_buf_readln
 tests/libs/zbxhistory/history_clickhouse_parse_response
 tests/libs/zbxhistory/history_provider_parse_options
@@ -385,6 +386,9 @@ tests/libs/zbxvariant/zbx_variant_compare
 tests/libs/zbxvariant/zbx_variant_to_value_type
 tests/libs/zbxxml/zbx_json_to_xml
 tests/libs/zbxxml/zbx_xml_to_json
+tests/libs/zbxtelemetry/tq_sql_dyn_escape_string_unquoted
+tests/libs/zbxtelemetry/zbx_tq_validate_numeric_condition_value
+tests/libs/zbxtelemetry/tq_sql_dyn_normalize_numeric_condition_value
 tests/zabbix_server/lld/lld_compare_entries
 tests/zabbix_server/lld/lld_entry_create
 tests/zabbix_server/lld/zbx_lld_hgsets_test
@@ -414,3 +418,13 @@ ui/tests/composer.*
 ui/tests/vendor
 ui/tests/.phpunit.result.cache
 .cache
+tests/libs/zbxproxybuffer/zbx_pb_parse_mode
+tests/libs/zbxsysinfo/common/cpus_test
+tests/libs/zbxproxybuffer/zbx_pb_autoreg_write_host
+tests/libs/zbxproxybuffer/zbx_pb_create_error
+tests/libs/zbxproxybuffer/zbx_pb_discovery_close
+tests/libs/zbxproxybuffer/zbx_pb_discovery_write_host
+tests/libs/zbxvault/zbx_cyberark_dbcredid_compare
+tests/libs/zbxvault/zbx_hashicorp_dbcredid_compare
+tests/libs/zbxvault/zbx_vault_get_kvs
+tests/libs/zbxvault/zbx_vault_path_normalize

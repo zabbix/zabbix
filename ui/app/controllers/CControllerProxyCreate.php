@@ -128,7 +128,7 @@ class CControllerProxyCreate extends CController {
 					]
 				],
 				'when' => [['data_collection_status', 'in' => [PROXY_APM_DATA_COLLECTION_ENABLED]]],
-				'messages' => ['uniq' => _('Attribute name and type is not unique.')]
+				'messages' => ['uniq' => _('Attribute key and category are not unique.')]
 			],
 			'custom_timeouts' => ['db proxy.custom_timeouts',
 				'in' => [ZBX_PROXY_CUSTOM_TIMEOUTS_DISABLED, ZBX_PROXY_CUSTOM_TIMEOUTS_ENABLED]
@@ -248,7 +248,8 @@ class CControllerProxyCreate extends CController {
 					| ($this->hasInput('tls_accept_psk') ? HOST_ENCRYPTION_PSK : 0)
 					| ($this->hasInput('tls_accept_certificate') ? HOST_ENCRYPTION_CERTIFICATE : 0);
 
-				if ($this->hasInput('clone_proxyid') && $this->hasInput('tls_accept_psk')) {
+				if ($this->hasInput('clone_proxyid') && $this->getInput('update_psk', 0) == 0
+						&& $this->hasInput('tls_accept_psk')) {
 					$proxy['tls_psk_identity'] = $this->clone_proxy['tls_psk_identity'];
 					$proxy['tls_psk'] = $this->clone_proxy['tls_psk'];
 				}
@@ -259,7 +260,8 @@ class CControllerProxyCreate extends CController {
 				$proxy['address'] = $this->getInput('address','');
 				$proxy['port'] = $this->getInput('port','');
 
-				if ($this->hasInput('clone_proxyid') && $this->getInput('tls_connect', 0) == HOST_ENCRYPTION_PSK) {
+				if ($this->hasInput('clone_proxyid') && $this->getInput('update_psk', 0) == 0
+						&& $this->getInput('tls_connect', 0) == HOST_ENCRYPTION_PSK) {
 					$proxy['tls_psk_identity'] = $this->clone_proxy['tls_psk_identity'];
 					$proxy['tls_psk'] = $this->clone_proxy['tls_psk'];
 				}

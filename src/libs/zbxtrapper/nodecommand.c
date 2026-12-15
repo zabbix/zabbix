@@ -645,7 +645,8 @@ fail:
  ******************************************************************************/
 int	node_process_command(zbx_socket_t *sock, const char *data, const struct zbx_json_parse *jp, int config_timeout,
 		int config_trapper_timeout, const char *config_source_ip, const char *config_ssh_key_location,
-		zbx_get_config_forks_f get_config_forks, int config_enable_global_scripts, unsigned char program_type)
+		zbx_get_config_forks_f get_config_forks, int config_enable_global_scripts, unsigned char program_type,
+		const zbx_config_tls_t *config_tls, const char *config_frontend_allowed_ip)
 {
 	char			*result = NULL, *send = NULL, *debug = NULL, *manualinput = NULL, tmp[64],
 				tmp_hostid[64], tmp_eventid[64], clientip[MAX_STRING_LEN],
@@ -657,6 +658,9 @@ int	node_process_command(zbx_socket_t *sock, const char *data, const struct zbx_
 
 	zabbix_log(LOG_LEVEL_DEBUG, "In %s(): data:%s ", __func__, data);
 
+	if (SUCCEED != zbx_check_frontend_conn_accept(sock, config_tls, config_frontend_allowed_ip))
+		goto out;
+
 	zbx_json_init(&j, ZBX_JSON_STAT_BUF_LEN);
 	zbx_user_init(&user);
 
@@ -665,11 +669,6 @@ int	node_process_command(zbx_socket_t *sock, const char *data, const struct zbx_
 	if (FAIL == zbx_get_user_from_json(jp, &user, &result))
 		goto finish;
 
-	if (SUCCEED != zbx_db_check_user_perm2system(user.userid))
-	{
-		result = zbx_strdup(result, "Permission denied. User is a member of group with disabled access.");
-		goto finish;
-	}
 #define ZBX_USER_ROLE_PERMISSION_ACTIONS_DEFAULT_ACCESS		"actions.default_access"
 #define ZBX_USER_ROLE_PERMISSION_ACTIONS_EXECUTE_SCRIPTS	"actions.execute_scripts"
 	if (SUCCEED != zbx_db_user_has_administration_actions_permissions(&user,
@@ -781,7 +780,7 @@ finish:
 	zbx_free(result);
 	zbx_free(debug);
 	zbx_user_free(&user);
-
+out:
 	zabbix_log(LOG_LEVEL_DEBUG, "End of %s():%s", __func__, zbx_result_string(ret));
 
 	return ret;

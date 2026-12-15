@@ -1,5 +1,5 @@
 zabbix_export:
-  version: '8.0'
+  version: '8.2'
   template_groups:
     - uuid: a571c0d144b14fd4a87a9d9b2aa9fcd6
       name: Templates/Applications
@@ -33,7 +33,7 @@ zabbix_export:
         tested_on: Claude API
       vendor:
         name: Zabbix
-        version: 8.0-1
+        version: 8.2-1
       groups:
         - name: Templates/Applications
       items:
@@ -150,8 +150,8 @@ zabbix_export:
             			separator = params ? '&' : '?',
             			uri = ClaudeAPI.params.api_url + endpoint + params;
             
-            		if (typeof ClaudeAPI.params.proxy !== 'undefined' && ClaudeAPI.params.proxy !== '') {
-            			request.setProxy(ClaudeAPI.params.proxy);
+            		if (typeof ClaudeAPI.params.http_proxy !== 'undefined' && ClaudeAPI.params.http_proxy !== '') {
+            			request.setProxy(ClaudeAPI.params.http_proxy);
             		}
             
             		request.addHeader('anthropic-version: 2023-06-01');
@@ -324,8 +324,8 @@ zabbix_export:
             			separator = params ? '&' : '?',
             			uri = ClaudeAPI.params.api_url + endpoint + params;
             
-            		if (typeof ClaudeAPI.params.proxy !== 'undefined' && ClaudeAPI.params.proxy !== '') {
-            			request.setProxy(ClaudeAPI.params.proxy);
+            		if (typeof ClaudeAPI.params.http_proxy !== 'undefined' && ClaudeAPI.params.http_proxy !== '') {
+            			request.setProxy(ClaudeAPI.params.http_proxy);
             		}
             
             		request.addHeader('anthropic-version: 2023-06-01');
@@ -494,8 +494,8 @@ zabbix_export:
             			separator = params ? '&' : '?',
             			uri = ClaudeAPI.params.api_url + endpoint + params;
             
-            		if (typeof ClaudeAPI.params.proxy !== 'undefined' && ClaudeAPI.params.proxy !== '') {
-            			request.setProxy(ClaudeAPI.params.proxy);
+            		if (typeof ClaudeAPI.params.http_proxy !== 'undefined' && ClaudeAPI.params.http_proxy !== '') {
+            			request.setProxy(ClaudeAPI.params.http_proxy);
             		}
             
             		request.addHeader('anthropic-version: 2023-06-01');
@@ -664,8 +664,8 @@ zabbix_export:
             			separator = params ? '&' : '?',
             			uri = ClaudeAPI.params.api_url + endpoint + params;
             
-            		if (typeof ClaudeAPI.params.proxy !== 'undefined' && ClaudeAPI.params.proxy !== '') {
-            			request.setProxy(ClaudeAPI.params.proxy);
+            		if (typeof ClaudeAPI.params.http_proxy !== 'undefined' && ClaudeAPI.params.http_proxy !== '') {
+            			request.setProxy(ClaudeAPI.params.http_proxy);
             		}
             
             		request.addHeader('anthropic-version: 2023-06-01');
@@ -923,8 +923,8 @@ zabbix_export:
             			separator = params ? '&' : '?',
             			uri = ClaudeAPI.params.api_url + endpoint + params;
             
-            		if (typeof ClaudeAPI.params.proxy !== 'undefined' && ClaudeAPI.params.proxy !== '') {
-            			request.setProxy(ClaudeAPI.params.proxy);
+            		if (typeof ClaudeAPI.params.http_proxy !== 'undefined' && ClaudeAPI.params.http_proxy !== '') {
+            			request.setProxy(ClaudeAPI.params.http_proxy);
             		}
             
             		request.addHeader('anthropic-version: 2023-06-01');
@@ -1094,8 +1094,8 @@ zabbix_export:
             			separator = params ? '&' : '?',
             			uri = ClaudeAPI.params.api_url + endpoint + params;
             
-            		if (typeof ClaudeAPI.params.proxy !== 'undefined' && ClaudeAPI.params.proxy !== '') {
-            			request.setProxy(ClaudeAPI.params.proxy);
+            		if (typeof ClaudeAPI.params.http_proxy !== 'undefined' && ClaudeAPI.params.http_proxy !== '') {
+            			request.setProxy(ClaudeAPI.params.http_proxy);
             		}
             
             		request.addHeader('anthropic-version: 2023-06-01');
@@ -1378,8 +1378,8 @@ zabbix_export:
             			separator = params ? '&' : '?',
             			uri = ClaudeAPI.params.api_url + endpoint + params;
             
-            		if (typeof ClaudeAPI.params.proxy !== 'undefined' && ClaudeAPI.params.proxy !== '') {
-            			request.setProxy(ClaudeAPI.params.proxy);
+            		if (typeof ClaudeAPI.params.http_proxy !== 'undefined' && ClaudeAPI.params.http_proxy !== '') {
+            			request.setProxy(ClaudeAPI.params.http_proxy);
             		}
             
             		request.addHeader('anthropic-version: 2023-06-01');
@@ -1607,8 +1607,8 @@ zabbix_export:
             			separator = params ? '&' : '?',
             			uri = ClaudeAPI.params.api_url + endpoint + params;
             
-            		if (typeof ClaudeAPI.params.proxy !== 'undefined' && ClaudeAPI.params.proxy !== '') {
-            			request.setProxy(ClaudeAPI.params.proxy);
+            		if (typeof ClaudeAPI.params.http_proxy !== 'undefined' && ClaudeAPI.params.http_proxy !== '') {
+            			request.setProxy(ClaudeAPI.params.http_proxy);
             		}
             
             		request.addHeader('anthropic-version: 2023-06-01');
@@ -2985,13 +2985,13 @@ zabbix_export:
             description: 'Code usage costs warning threshold. No less than 0.'
             regex: '^-?([0-9]+|(([0-9]+)\.([0-9]+)))$'
         - macro: '{$CLAUDE.API.HTTP_PROXY}'
-          description: 'HTTP proxy for API requests. You can specify it using the format [protocol://][username[:password]@]proxy.example.com[:port]. See the documentation at https://www.zabbix.com/documentation/8.0/manual/config/items/itemtypes/http'
+          description: 'HTTP proxy for API requests. You can specify it using the format [protocol://][username[:password]@]proxy.example.com[:port]. See the documentation at https://www.zabbix.com/documentation/8.2/manual/config/items/itemtypes/http'
           config:
             type: TEXT
             priority: '5'
             section_name: Other
             label: 'HTTP proxy for API requests'
-            description: 'HTTP proxy for API requests. You can specify it using the format [protocol://][username[:password]@]proxy.example.com[:port]. See the documentation at https://www.zabbix.com/documentation/8.0/manual/config/items/itemtypes/http'
+            description: 'HTTP proxy for API requests. You can specify it using the format [protocol://][username[:password]@]proxy.example.com[:port]. See the documentation at https://www.zabbix.com/documentation/8.2/manual/config/items/itemtypes/http'
         - macro: '{$CLAUDE.API.INTERVAL}'
           value: 1h
           description: 'Update interval for raw items.'

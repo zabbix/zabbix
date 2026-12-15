@@ -28,7 +28,8 @@ SUBDIRS = \
 	rtc \
 	ha \
 	proxyconfigread \
-	pgmanager
+	pgmanager \
+	permissions
 
 sbin_PROGRAMS = zabbix_server
 
@@ -71,6 +72,7 @@ zabbix_server_LDADD = \
 	proxyconfigread/libzbxproxyconfigread.a \
 	$(top_builddir)/src/libs/zbxvmware/libzbxvmware.a \
 	taskmanager/libzbxtaskmanager_server.a \
+	permissions/libzbxpermissions.a \
 	connector/libconnector.a \
 	service/libservice_server.a \
 	$(top_builddir)/src/libs/zbxscripts/libzbxscripts.a \
@@ -202,4 +204,4 @@ install-data-hook:
 	$(MKDIR_P) "$(DESTDIR)$(EXTERNAL_SCRIPTS_PATH)"
 	$(MKDIR_P) "$(DESTDIR)$(ALERT_SCRIPTS_PATH)"
 	$(MKDIR_P) "$(DESTDIR)$(LOAD_MODULE_PATH)"
-	test -f "$(DESTDIR)$(SERVER_CONFIG_FILE)" || cp "../../conf/zabbix_server.conf" "$(DESTDIR)$(SERVER_CONFIG_FILE)"
+	test -f "$(DESTDIR)$(SERVER_CONFIG_FILE)" || cp "$(srcdir)/../../conf/zabbix_server.conf" "$(DESTDIR)$(SERVER_CONFIG_FILE)"

@@ -3,13 +3,14 @@
 
 ## Overview
 
-- This template is designed to monitor Microsoft 365 by HTTP. It works without any external scripts and uses script items.
+- This template monitors Microsoft 365 by HTTP: service health and usage reports for Teams, Outlook, OneDrive, SharePoint, Microsoft 365 apps, and Copilot. It works without any external scripts and uses script items.
 - The template uses endpoints in the Microsoft Graph API to gather daily metrics from weekly reports.
 - The template is meant to be used as a long-term trend monitoring tool.
+- The template tracks Copilot adoption: enabled vs. active users in Copilot Chat, Word, Excel, PowerPoint, Outlook, Teams, OneNote, and Loop, as well as the last Copilot activity date per user.
 
 ## Requirements
 
-Zabbix version: 8.0 and higher.
+Zabbix version: 8.2 and higher.
 
 ## Tested versions
 
@@ -18,7 +19,7 @@ This template has been tested on:
 
 ## Configuration
 
-> Zabbix should be configured according to the instructions in the [Templates out of the box](https://www.zabbix.com/documentation/8.0/manual/config/templates_out_of_the_box) section.
+> Zabbix should be configured according to the instructions in the [Templates out of the box](https://www.zabbix.com/documentation/8.2/manual/config/templates_out_of_the_box) section.
 
 ## Setup
 

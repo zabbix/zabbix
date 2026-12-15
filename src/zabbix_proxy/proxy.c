@@ -254,7 +254,7 @@ int	config_forks[ZBX_PROCESS_TYPE_COUNT] = {
 	1, /* ZBX_PROCESS_TYPE_HTTPAGENT_POLLER */
 	1, /* ZBX_PROCESS_TYPE_AGENT_POLLER */
 	1, /* ZBX_PROCESS_TYPE_SNMP_POLLER */
-	1, /* ZBX_PROCESS_TYPE_INTERNAL_POLLER */
+	3, /* ZBX_PROCESS_TYPE_INTERNAL_POLLER */
 	0, /* ZBX_PROCESS_TYPE_DBCONFIGWORKER */
 	0, /* ZBX_PROCESS_TYPE_PG_MANAGER */
 	1, /* ZBX_PROCESS_TYPE_BROWSERPOLLER */
@@ -908,22 +908,11 @@ static void	zbx_validate_config(ZBX_TASK_EX *task)
 		err = 1;
 	}
 
-	if ((NULL != config_apm_cert_file || NULL != config_apm_key_file) && NULL == config_apm_ca_file)
+	if ((NULL != config_apm_cert_file || NULL != config_apm_key_file || NULL != config_apm_ca_file) &&
+			(NULL == config_apm_cert_file || NULL == config_apm_key_file || NULL == config_apm_ca_file))
 	{
-		zabbix_log(LOG_LEVEL_CRIT, "APMTLSCertFile and APMTLSKeyFile configuration parameters must be used with"
-				" APMTLSCAFile configuration parameter");
-		err = 1;
-	}
-	if (NULL == config_apm_cert_file && NULL != config_apm_key_file)
-	{
-		zabbix_log(LOG_LEVEL_CRIT, "APMTLSKeyFile configuration parameter must be used with APMTLSCertFile"
-				" configuration parameter");
-		err = 1;
-	}
-	if (NULL != config_apm_cert_file && NULL == config_apm_key_file)
-	{
-		zabbix_log(LOG_LEVEL_CRIT, "APMTLSCertFile configuration parameter must be used with APMTLSKeyFile"
-				" configuration parameter");
+		zabbix_log(LOG_LEVEL_CRIT, "APMTLSCAFile, APMTLSCertFile and APMTLSKeyFile configuration parameters"
+				" must be used together");
 		err = 1;
 	}
 #else
@@ -1221,7 +1210,10 @@ static void	zbx_load_config(ZBX_TASK_EX *task)
 				ZBX_CONF_PARM_OPT,	0,			1000},
 		{"WebDriverURL",		&config_webdriver_url,			ZBX_CFG_TYPE_STRING,
 				ZBX_CONF_PARM_OPT,	0,			0},
-		{"StartAPMCollectors",		&config_forks[ZBX_PROCESS_TYPE_APM_MANAGER],	ZBX_CFG_TYPE_INT,
+		{"StartInternalPollers",	&config_forks[ZBX_PROCESS_TYPE_INTERNAL_POLLER],
+											ZBX_CFG_TYPE_INT,
+				ZBX_CONF_PARM_OPT,	1,			1000},
+		{"StartAPMCollector",		&config_forks[ZBX_PROCESS_TYPE_APM_MANAGER],	ZBX_CFG_TYPE_INT,
 				ZBX_CONF_PARM_OPT,	0,			1},
 		{"TelemetryProvider",			&config_telemetry_providers,	ZBX_CFG_TYPE_MULTISTRING,
 				ZBX_CONF_PARM_OPT,	0,			0},
@@ -1287,17 +1279,37 @@ static void	zbx_free_config(void)
 	zbx_strarr_free(&config_telemetry_providers);
 }
 
+/******************************************************************************
+ *                                                                            *
+ * Purpose: writes data left in history cache and proxy buffer to database    *
+ *                                                                            *
+ ******************************************************************************/
+static void	proxy_sync_database_cache(void)
+{
+	zbx_db_connect(ZBX_DB_CONNECT_EXIT);
+
+	if (0 != proxy_has_started)
+		zbx_sync_database_cache(&events_cbs);
+
+	zbx_pb_flush();
+	zbx_db_close();
+}
+
 static void	zbx_on_exit(int ret, void *on_exit_args)
 {
-	zabbix_log(LOG_LEVEL_DEBUG, "zbx_on_exit() called with ret:%d", ret);
+	int	sync_mode = ZBX_SYNC_ALL, unsynced_num;
 
-	zbx_pb_disable();
+	zabbix_log(LOG_LEVEL_DEBUG, "zbx_on_exit() called with ret:%d", ret);
 
 	if (NULL != zbx_threads)
 	{
-		/* wait for all child processes to exit */
-		zbx_threads_kill_and_wait(zbx_threads, threads_flags, zbx_threads_num,
-				SUCCEED == ret ? 0 : SEC_PER_MIN);
+		/* wait for all child processes to exit, do not touch database if processes had to be killed */
+		if (SUCCEED != zbx_threads_kill_and_wait(zbx_threads, threads_flags, zbx_threads_num,
+				SUCCEED == ret ? ZBX_THREADS_STOP_TIMEOUT : SEC_PER_MIN, zbx_hc_get_unsynced_num))
+		{
+			zabbix_log(LOG_LEVEL_WARNING, "history cache and proxy buffer will not be synced to database");
+			sync_mode = ZBX_SYNC_NONE;
+		}
 
 		zbx_free(zbx_threads);
 		zbx_free(threads_flags);
@@ -1305,18 +1317,21 @@ static void	zbx_on_exit(int ret, void *on_exit_args)
 #ifdef HAVE_PTHREAD_PROCESS_SHARED
 	zbx_locks_disable();
 #endif
+	/* child process can hold proxy buffer lock while waiting for database, disable buffer after they exit */
+	zbx_pb_disable();
 	zbx_free_metrics();
 	zbx_ipc_service_free_env();
 
-	zbx_db_connect(ZBX_DB_CONNECT_EXIT);
+	/* synchronize in child process, so that unavailable database cannot hang main process */
+	if (ZBX_SYNC_ALL == sync_mode)
+		zbx_thread_exec_and_wait(proxy_sync_database_cache, ZBX_THREADS_STOP_TIMEOUT, zbx_hc_get_unsynced_num);
 
-	int	sync_mode = (0 == proxy_has_started ? ZBX_SYNC_NONE : ZBX_SYNC_ALL);
+	if (0 != (unsynced_num = zbx_hc_get_unsynced_num()))
+		zabbix_log(LOG_LEVEL_WARNING, "%d unsynced values left in history cache", unsynced_num);
 
-	zbx_free_database_cache(sync_mode, &events_cbs);
-	zbx_pb_flush();
+	zbx_free_database_cache(ZBX_SYNC_NONE, &events_cbs);
 	zbx_pb_destroy();
 	zbx_free_configuration_cache();
-	zbx_db_close();
 
 	zbx_db_deinit();
 
@@ -2175,7 +2190,12 @@ int	MAIN_ZABBIX_ENTRY(int flags)
 			zbx_exit(EXIT_FAILURE);
 		}
 
-		zbx_vault_init(zbx_config_vault.name);
+		if (SUCCEED != zbx_vault_init(&zbx_config_vault, &error))
+		{
+			zabbix_log(LOG_LEVEL_CRIT, "cannot initialize vault: %s", error);
+			zbx_free(error);
+			zbx_exit(EXIT_FAILURE);
+		}
 
 		zbx_vault_renew_token(&zbx_config_vault, zbx_config_source_ip, config_ssl_ca_location,
 				config_ssl_cert_location, config_ssl_key_location, ZBX_VAULT_RENEW_TOKEN_NORMAL,

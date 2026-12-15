@@ -92,6 +92,16 @@ class testFormUser extends CWebTest {
 				'pages' => [[]]
 			]
 		]);
+
+		// Enabled media type that is selected by default in the New media dialog (first enabled one by name).
+		CDataHelper::call('mediatype.create', [
+			[
+				'type' => MEDIA_TYPE_WEBHOOK,
+				'name' => 'Reference webhook',
+				'status' => MEDIA_TYPE_STATUS_ACTIVE,
+				'script' => 'return 0;'
+			]
+		]);
 	}
 
 	public function getLayoutData() {
@@ -620,7 +630,64 @@ class testFormUser extends CWebTest {
 					]
 				]
 			],
-			// #15 'Rows per page' field equal to '0'.
+			// #15 Milliseconds in value of the 'Default maintenance period' and 'Refresh' field.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Username' => 'Negative_Test_ms',
+						'Groups' => 'Zabbix administrators',
+						'Password' => 'test5678',
+						'Password (once again)' => 'test5678',
+						'Default maintenance period' => '300000ms',
+						'Refresh' => '30000ms'
+					],
+					'role' => 'Super admin role',
+					'inline_errors' => [
+						'Default maintenance period' => 'A time unit is expected.',
+						'Refresh' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #16 Microseconds in value of the 'Default maintenance period' and 'Refresh' field.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Username' => 'Negative_Test_ms',
+						'Groups' => 'Zabbix administrators',
+						'Password' => 'test5678',
+						'Password (once again)' => 'test5678',
+						'Default maintenance period' => '300000000us',
+						'Refresh' => '30000000us'
+					],
+					'role' => 'Super admin role',
+					'inline_errors' => [
+						'Default maintenance period' => 'A time unit is expected.',
+						'Refresh' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #17 Nanoseconds in value of the 'Default maintenance period' and 'Refresh' field.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Username' => 'Negative_Test_ms',
+						'Groups' => 'Zabbix administrators',
+						'Password' => 'test5678',
+						'Password (once again)' => 'test5678',
+						'Default maintenance period' => '300000000000ns',
+						'Refresh' => '30000000000ns'
+					],
+					'role' => 'Super admin role',
+					'inline_errors' => [
+						'Default maintenance period' => 'A time unit is expected.',
+						'Refresh' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #18 'Rows per page' field equal to '0'.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -637,7 +704,7 @@ class testFormUser extends CWebTest {
 					]
 				]
 			],
-			// #16 Non-numeric value of 'Rows per page' field.
+			// #19 Non-numeric value of 'Rows per page' field.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -654,7 +721,7 @@ class testFormUser extends CWebTest {
 					]
 				]
 			],
-			// #17 'Autologout' below minimal value.
+			// #20 'Autologout' below minimal value.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -674,7 +741,7 @@ class testFormUser extends CWebTest {
 					]
 				]
 			],
-			// #18.
+			// #21.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -694,7 +761,7 @@ class testFormUser extends CWebTest {
 					]
 				]
 			],
-			// #19 'Autologout' above maximal value.
+			// #22 'Autologout' above maximal value.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -714,7 +781,7 @@ class testFormUser extends CWebTest {
 					]
 				]
 			],
-			// #20.
+			// #23.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -734,7 +801,7 @@ class testFormUser extends CWebTest {
 					]
 				]
 			],
-			// #21.
+			// #24.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -754,7 +821,7 @@ class testFormUser extends CWebTest {
 					]
 				]
 			],
-			// #22 'Autologout' with a non-numeric value.
+			// #25 'Autologout' with a non-numeric value.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -774,7 +841,7 @@ class testFormUser extends CWebTest {
 					]
 				]
 			],
-			// #23 'Autologout' with an empty value.
+			// #26 'Autologout' with an empty value.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -794,7 +861,7 @@ class testFormUser extends CWebTest {
 					]
 				]
 			],
-			// #24 URL unacceptable.
+			// #27 URL unacceptable.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -811,7 +878,7 @@ class testFormUser extends CWebTest {
 					]
 				]
 			],
-			// #25 Incorrect URL protocol.
+			// #28 Incorrect URL protocol.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -828,7 +895,7 @@ class testFormUser extends CWebTest {
 					]
 				]
 			],
-			// #26 Creating user by specifying only mandatory parameters.
+			// #29 Creating user by specifying only mandatory parameters.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -841,7 +908,7 @@ class testFormUser extends CWebTest {
 					'role' => 'Guest role'
 				]
 			],
-			// #27 Creating a user with optional parameters specified (including autologout) using Cyrillic characters.
+			// #30 Creating a user with optional parameters specified (including autologout) using Cyrillic characters.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -862,7 +929,7 @@ class testFormUser extends CWebTest {
 					'check_form' => true
 				]
 			],
-			// #28 Creating a user with punctuation symbols in password and optional parameters specified.
+			// #31 Creating a user with punctuation symbols in password and optional parameters specified.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -892,7 +959,7 @@ class testFormUser extends CWebTest {
 					'check_user' => true
 				]
 			],
-			// #29 Creating user without a user group.
+			// #32 Creating user without a user group.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -904,7 +971,7 @@ class testFormUser extends CWebTest {
 					'role' => 'Super admin role'
 				]
 			],
-			// #30 Verification that field password is not mandatory for users with LDAP authentication.
+			// #33 Verification that field password is not mandatory for users with LDAP authentication.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -915,7 +982,7 @@ class testFormUser extends CWebTest {
 					'role' => 'Super admin role'
 				]
 			],
-			// #31 Verification that field password is not mandatory for users with no access to frontend.
+			// #34 Verification that field password is not mandatory for users with no access to frontend.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -979,7 +1046,7 @@ class testFormUser extends CWebTest {
 	/**
 	 * Check the field values after creating or updating user.
 	 */
-	private function assertFormFields($data) {
+	protected function assertFormFields($data) {
 		$userid = CDBHelper::getValue('SELECT userid FROM users WHERE username='.zbx_dbstr($data['fields']['Username']));
 		$this->page->open('zabbix.php?action=user.edit&userid='.$userid);
 		$form_update = $this->query('name:user_form')->asForm()->waitUntilVisible()->one();
@@ -1010,7 +1077,7 @@ class testFormUser extends CWebTest {
 	/**
 	 * Login as user and check user profile parameters in UI.
 	 */
-	private function assertUserParameters($data) {
+	protected function assertUserParameters($data) {
 		try {
 			$this->page->logout();
 			// Log in with the created or updated user.
@@ -1373,7 +1440,49 @@ class testFormUser extends CWebTest {
 					]
 				]
 			],
-			// #25 URL unacceptable.
+			// #25 'Autologout' with a milliseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [],
+					'auto_logout' => [
+						'checked' => true,
+						'value' => '90000ms'
+					],
+					'inline_errors' => [
+						'Auto-logout' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #26 'Autologout' with a microseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [],
+					'auto_logout' => [
+						'checked' => true,
+						'value' => '90000000us'
+					],
+					'inline_errors' => [
+						'Auto-logout' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #27 'Autologout' with a nanoseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [],
+					'auto_logout' => [
+						'checked' => true,
+						'value' => '90000000000ns'
+					],
+					'inline_errors' => [
+						'Auto-logout' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #28 URL unacceptable.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -1385,7 +1494,7 @@ class testFormUser extends CWebTest {
 					]
 				]
 			],
-			// #26 Incorrect URL protocol.
+			// #29 Incorrect URL protocol.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -1397,7 +1506,7 @@ class testFormUser extends CWebTest {
 					]
 				]
 			],
-			// #27 Updating LDAP user with empty password fields.
+			// #30 Updating LDAP user with empty password fields.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1409,7 +1518,7 @@ class testFormUser extends CWebTest {
 					]
 				]
 			],
-			// #28 Updating user from "No access to the frontend" group using empty password fields.
+			// #31 Updating user from "No access to the frontend" group using empty password fields.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1421,7 +1530,7 @@ class testFormUser extends CWebTest {
 					]
 				]
 			],
-			// #29 Updating user from "LDAP" group.
+			// #32 Updating user from "LDAP" group.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1431,7 +1540,7 @@ class testFormUser extends CWebTest {
 					]
 				]
 			],
-			// #30 Updating all fields (except password) of an existing user.
+			// #33 Updating all fields (except password) of an existing user.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1457,7 +1566,7 @@ class testFormUser extends CWebTest {
 					'check_form' => true
 				]
 			],
-			// #31.
+			// #34.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -1787,7 +1896,7 @@ class testFormUser extends CWebTest {
 		$this->assertEquals($user_hash, CDBHelper::getHash($sql_users));
 	}
 
-	private function setAutoLogout($data) {
+	protected function setAutoLogout($data) {
 		$form = $this->query('name:user_form')->asForm()->one();
 		$auto_logout = $form->getFieldContainer('Auto-logout');
 		$auto_logout->query('id:autologout_visible')->asCheckbox()->one()->set($data['checked']);

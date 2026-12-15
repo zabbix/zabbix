@@ -34,6 +34,9 @@ SUBDIRS = \
 	zbxfile \
 	zbxodbc \
 	zbxhttp \
+	zbxcurl \
+	zbxvault \
 	zbxip \
 	zbxproxybuffer \
-	zbxhttppoller
+	zbxhttppoller \
+	zbxtelemetry

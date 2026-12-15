@@ -846,6 +846,42 @@ class testFormWebScenarioStep extends CWebTest {
 					],
 					'trim' => true
 				]
+			],
+			// #28 Timeout with unaccepted time suffix.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' =>  [
+						'Name' => 'Negative timeout',
+						'id:url' => 'http://zabbix.com',
+						'Timeout' => '1000ms'
+					],
+					'error' => 'Incorrect value for field "timeout": a time unit is expected.'
+				]
+			],
+			// #29 Timeout with unaccepted time suffix.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' =>  [
+						'Name' => 'Negative timeout',
+						'id:url' => 'http://zabbix.com',
+						'Timeout' => '1000000us'
+					],
+					'error' => 'Incorrect value for field "timeout": a time unit is expected.'
+				]
+			],
+			// #30 Timeout with unaccepted time suffix.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' =>  [
+						'Name' => 'Negative timeout',
+						'id:url' => 'http://zabbix.com',
+						'Timeout' => '1000000000ns'
+					],
+					'error' => 'Incorrect value for field "timeout": a time unit is expected.'
+				]
 			]
 		];
 	}

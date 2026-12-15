@@ -3,13 +3,15 @@
 
 ## Overview
 
-This template is designed for the effortless deployment of GitHub organization monitoring by Zabbix via GitHub REST API and doesn't require any external scripts.
+This template monitors a GitHub organization by HTTP using the GitHub REST API: repositories, repository security settings, and, optionally, GitHub Copilot seats and usage. It doesn't require any external scripts.
+
+The template tracks GitHub Copilot adoption: active vs. inactive seats, engaged users per IDE and model, and code acceptance rates per language. To enable Copilot monitoring, set the `{$GITHUB.COPILOT.USED}` macro to `1`.
 
 For more details about GitHub REST API, refer to the [official documentation](https://docs.github.com/en/rest?apiVersion=2022-11-28).
 
 ## Requirements
 
-Zabbix version: 8.0 and higher.
+Zabbix version: 8.2 and higher.
 
 ## Tested versions
 
@@ -18,7 +20,7 @@ This template has been tested on:
 
 ## Configuration
 
-> Zabbix should be configured according to the instructions in the [Templates out of the box](https://www.zabbix.com/documentation/8.0/manual/config/templates_out_of_the_box) section.
+> Zabbix should be configured according to the instructions in the [Templates out of the box](https://www.zabbix.com/documentation/8.2/manual/config/templates_out_of_the_box) section.
 
 ## Setup
 
@@ -81,7 +83,7 @@ Note: Update intervals and timeouts for script items can be changed individually
 |Name|Description|Default|
 |----|-----------|-------|
 |{$GITHUB.API.URL}|<p>Set the API URL here.</p>|`https://api.github.com/`|
-|{$GITHUB.USER_AGENT}|<p>The user agent that is used in headers for HTTP requests.</p>|`Zabbix/8.0`|
+|{$GITHUB.USER_AGENT}|<p>The user agent that is used in headers for HTTP requests.</p>|`Zabbix/8.2`|
 |{$GITHUB.API_VERSION}|<p>The API version that is used in headers for HTTP requests.</p>|`2022-11-28`|
 |{$GITHUB.COPILOT.USED}|<p>The flag for gathering Copilot metrics. If set to a value other than "1", items for Copilot will not be created. If set to "1", the `{$GITHUB.ORG.NAME}` macro is required.</p>|`0`|
 |{$GITHUB.ORG.NAME}|<p>Set the organization name here.</p>||
@@ -298,7 +300,7 @@ For more details about GitHub REST API, refer to the [official documentation](ht
 
 ## Requirements
 
-Zabbix version: 8.0 and higher.
+Zabbix version: 8.2 and higher.
 
 ## Tested versions
 
@@ -307,7 +309,7 @@ This template has been tested on:
 
 ## Configuration
 
-> Zabbix should be configured according to the instructions in the [Templates out of the box](https://www.zabbix.com/documentation/8.0/manual/config/templates_out_of_the_box) section.
+> Zabbix should be configured according to the instructions in the [Templates out of the box](https://www.zabbix.com/documentation/8.2/manual/config/templates_out_of_the_box) section.
 
 ## Setup
 
@@ -363,7 +365,7 @@ Note: Update intervals and timeouts for script items can be changed individually
 |Name|Description|Default|
 |----|-----------|-------|
 |{$GITHUB.API.URL}|<p>Set the API URL here.</p>|`https://api.github.com/`|
-|{$GITHUB.USER_AGENT}|<p>The user agent that is used in headers for HTTP requests.</p>|`Zabbix/8.0`|
+|{$GITHUB.USER_AGENT}|<p>The user agent that is used in headers for HTTP requests.</p>|`Zabbix/8.2`|
 |{$GITHUB.API_VERSION}|<p>The API version that is used in headers for HTTP requests.</p>|`2022-11-28`|
 |{$GITHUB.REPO.OWNER}|<p>Set the repository owner here.</p>||
 |{$GITHUB.REPO.NAME}|<p>Set the repository name here.</p>||

@@ -659,9 +659,7 @@ class testFormItem extends CLegacyWebTest {
 
 			$this->assertTrue($form->isRequired('Script'));
 			$script_field = $form->getField('Script');
-			$this->assertEquals('script', $script_field->query('xpath:.//input[@type="text"]')->one()
-					->getAttribute('placeholder')
-			);
+			$this->assertEquals('script', $script_field->query('tag:span')->one()->getAttribute('data-placeholder'));
 
 			$script_dialog = $script_field->edit();
 			$this->assertEquals('JavaScript', $script_dialog->getTitle());
@@ -1054,8 +1052,8 @@ class testFormItem extends CLegacyWebTest {
 			[
 				[
 					'expected' => TEST_BAD,
-					'name' => 'Checksum of $1',
-					'key' => 'vfs.file.cksum[/sbin/shutdown]',
+					'name' => 'Duplicate - testFromItem',
+					'key' => 'test-item-reuse',
 					'inline_errors' => [
 						'Key' => 'This object already exists.'
 					]
@@ -2015,7 +2013,7 @@ class testFormItem extends CLegacyWebTest {
 					'formCheck' => true
 				]
 			],
-			// #75.
+			// #74.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -2027,7 +2025,7 @@ class testFormItem extends CLegacyWebTest {
 					]
 				]
 			],
-			// #76 Default.
+			// #75 Default.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -2038,7 +2036,7 @@ class testFormItem extends CLegacyWebTest {
 					]
 				]
 			],
-			// #77 Default.
+			// #76 Default.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -2050,7 +2048,7 @@ class testFormItem extends CLegacyWebTest {
 					]
 				]
 			],
-			// #78 Default.
+			// #77 Default.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -2063,7 +2061,7 @@ class testFormItem extends CLegacyWebTest {
 					]
 				]
 			],
-			// #79 Default.
+			// #78 Default.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -2076,7 +2074,7 @@ class testFormItem extends CLegacyWebTest {
 					]
 				]
 			],
-			// #80 Default.
+			// #79 Default.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -2085,6 +2083,91 @@ class testFormItem extends CLegacyWebTest {
 					'username' => 'zabbix',
 					'inline_errors' => [
 						'Key' => 'This field cannot be empty.'
+					]
+				]
+			],
+			// #80 Item with JSON type of information.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'name' => 'Item with JSON value type',
+					'type' => 'Zabbix trapper',
+					'key' => 'json_test',
+					'value_type' => 'JSON',
+					'dbCheck' => true,
+					'formCheck' => true
+				]
+			],
+			// #81 Item with Binary type of information.
+			[
+				[
+					'expected' => TEST_GOOD,
+					'type' => 'Dependent item',
+					'name' => 'Value type - Binary',
+					'value_type' => 'Binary',
+					'key' => 'item-dependent-binary-value',
+					'master_item' => 'testFormItem',
+					'dbCheck' => true,
+					'formCheck' => true
+				]
+			],
+			// #82 Set time intervals in milliseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'name' => 'Item delay',
+					'key' => 'item-delay-test',
+					'delay' => '1000ms',
+					'flexPeriod' => [
+						['flexDelay' => '50000ms', 'flexTime' => '1,09:00-18:00']
+					],
+					'history' => '3600000ms',
+					'trends' => '86400000ms',
+					'inline_errors' => [
+						'Update interval' => 'A time unit is expected.',
+						'id:delay_flex_0_delay' => 'Interval: Invalid interval.',
+						'id:history' => 'A time unit is expected.',
+						'id:trends' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #83 Set time intervals in microseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'name' => 'Item delay',
+					'key' => 'item-delay-test',
+					'delay' => '1000000us',
+					'flexPeriod' => [
+						['flexDelay' => '50000000us', 'flexTime' => '1,09:00-18:00']
+					],
+					'history' => '3600000000us',
+					'trends' => '86400000000us',
+					'inline_errors' => [
+						'Update interval' => 'A time unit is expected.',
+						'id:delay_flex_0_delay' => 'Interval: Invalid interval.',
+						'id:history' => 'A time unit is expected.',
+						'id:trends' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #84 Set time intervals in nanoseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'name' => 'Item delay',
+					'key' => 'item-delay-test',
+					'delay' => '1000000000ns',
+					'flexPeriod' => [
+						['flexDelay' => '50000000000ns', 'flexTime' => '1,09:00-18:00']
+					],
+					'history' => '3600000000000ns',
+					'trends' => '86400000000000ns',
+					'inline_errors' => [
+						'Update interval' => 'A time unit is expected.',
+						'id:delay_flex_0_delay' => 'Interval: Invalid interval.',
+						'id:history' => 'A time unit is expected.',
+						'id:trends' => 'A time unit is expected.'
 					]
 				]
 			]
@@ -2111,6 +2194,10 @@ class testFormItem extends CLegacyWebTest {
 		}
 		else {
 			$type = $this->zbxTestGetSelectedLabel('type');
+		}
+
+		if (isset($data['value_type'])) {
+			$form->getField('Type of information')->select($data['value_type']);
 		}
 
 		if (isset($data['name'])) {
@@ -2293,6 +2380,12 @@ class testFormItem extends CLegacyWebTest {
 					case ITEM_VALUE_TYPE_TEXT:
 						$value_typeDB = 'Text';
 						break;
+					case ITEM_VALUE_TYPE_BINARY:
+						$value_typeDB = 'Binary';
+						break;
+					case ITEM_VALUE_TYPE_JSON:
+						$value_typeDB = 'JSON';
+						break;
 				}
 				$this->assertEquals($value_typeDB, $value_type);
 			}
@@ -2432,6 +2525,8 @@ class testFormItem extends CLegacyWebTest {
 		$form->fill(['Name' => $this->host]);
 		$table = $this->query('class:datatable')->asDatatable()->one()->waitUntilReady();
 		$this->query('button:Apply')->one()->waitUntilClickable()->click();
-		$table->waitUntilReloaded()->findRow('Name', $this->host)->getColumn('Items')->query('link:Items')->one()->click();
+		$table->waitUntilReloaded();
+		$table->waitUntilRowsCount(1);
+		$table->findRow('Name', $this->host)->getColumn('Items')->query('link:Items')->one()->click();
 	}
 }

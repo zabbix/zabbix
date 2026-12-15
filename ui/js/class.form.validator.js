@@ -1542,7 +1542,7 @@ class CFormValidator {
 					});
 
 					if (keep) {
-						counted_fields[key] = true
+						counted_fields[key] = true;
 					}
 				}
 
@@ -1566,7 +1566,7 @@ class CFormValidator {
 							Object.keys(field_names).join(', ')
 						);
 
-					const field_name = Object.keys(field_names).pop();
+					const field_name = count_rule.field_rules[0][0];
 
 					for (let i = count_rule.max; i < valid_count; i++) {
 						this.#addError(`${path}/${counted_fields[i]}/${field_name}`, message,
