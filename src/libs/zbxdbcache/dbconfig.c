@@ -96,7 +96,6 @@ static void	dc_item_reset_triggers(ZBX_DC_ITEM *item, ZBX_DC_TRIGGER *trigger_ex
 
 /* by default the macro environment is non-secure and all secret macros are masked with ****** */
 static unsigned char	macro_env = ZBX_MACRO_ENV_NONSECURE;
-extern char		*CONFIG_VAULTDBPATH;
 extern char		*CONFIG_VAULTTOKEN;
 
 typedef struct
@@ -1864,17 +1863,6 @@ static void	DCsync_gmacros(zbx_dbsync_t *sync)
 						" missing separator \":\"", row[1], row[2]);
 				continue;
 			}
-
-			if (0 != (program_type & ZBX_PROGRAM_TYPE_SERVER) && NULL != CONFIG_VAULTDBPATH &&
-					0 == strcasecmp(CONFIG_VAULTDBPATH, path) &&
-					(0 == strcasecmp(key, ZBX_PROTO_TAG_PASSWORD)
-							|| 0 == strcasecmp(key, ZBX_PROTO_TAG_USERNAME)))
-			{
-				zabbix_log(LOG_LEVEL_WARNING, "cannot parse macro \"%s\" Vault location \"%s\":"
-						" database credentials should not be used with Vault macros",
-						row[1], row[2]);
-				continue;
-			}
 		}
 
 		gmacro = (ZBX_DC_GMACRO *)DCfind_id(&config->gmacros, globalmacroid, sizeof(ZBX_DC_GMACRO), &found);
@@ -2019,17 +2007,6 @@ static void	DCsync_hmacros(zbx_dbsync_t *sync)
 			{
 				zabbix_log(LOG_LEVEL_WARNING, "cannot parse host \"%s\" macro \"%s\" Vault location"
 						" \"%s\": missing separator \":\"", row[1], row[2], row[3]);
-				continue;
-			}
-
-			if (0 != (program_type & ZBX_PROGRAM_TYPE_SERVER) && NULL != CONFIG_VAULTDBPATH &&
-					0 == strcasecmp(CONFIG_VAULTDBPATH, path) &&
-					(0 == strcasecmp(key, ZBX_PROTO_TAG_PASSWORD)
-							|| 0 == strcasecmp(key, ZBX_PROTO_TAG_USERNAME)))
-			{
-				zabbix_log(LOG_LEVEL_WARNING, "cannot parse host \"%s\" macro \"%s\" Vault location"
-						" \"%s\": database credentials should not be used with Vault macros",
-						row[1], row[2], row[3]);
 				continue;
 			}
 		}

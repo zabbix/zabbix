@@ -41,6 +41,8 @@ require_once dirname(__FILE__).'/testUserParametersReload.php';
 require_once dirname(__FILE__).'/testTriggerState.php';
 require_once dirname(__FILE__).'/testFunctionChangeCount.php';
 require_once dirname(__FILE__).'/testInternalJavaItem.php';
+/* require_once dirname(__FILE__).'/testVaultMacros.php'; should be enabled when Vault is available on Jenkins */
+/* require_once dirname(__FILE__).'/testVaultMacrosProxy.php'; should be enabled when Vault is available on Jenkins */
 
 use PHPUnit\Framework\TestSuite;
 
@@ -73,6 +75,8 @@ class IntegrationTests {
 		$suite->addTestSuite('testTriggerState');
 		$suite->addTestSuite('testFunctionChangeCount');
 		$suite->addTestSuite('testInternalJavaItem');
+		/* $suite->addTestSuite('testVaultMacros'); should be enabled when Vault is available on Jenkins */
+		/* $suite->addTestSuite('testVaultMacrosProxy'); should be enabled when Vault is available on Jenkins */
 
 		return $suite;
 	}

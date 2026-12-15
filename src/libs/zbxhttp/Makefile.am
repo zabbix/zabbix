@@ -7,6 +7,7 @@ libzbxhttp_a_SOURCES = \
 	punycode.c \
 	punycode.h \
 	urlencode.c \
-	charset.c
+	charset.c \
+	url.c
 
 
