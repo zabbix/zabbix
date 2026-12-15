@@ -22,13 +22,15 @@ require_once dirname(__FILE__).'/../include/CIntegrationTest.php';
  * passed as parameters to a script item that returns all its parameters. Regular macros must resolve to their
  * secret values, while macros referring to the database credentials secret - directly or through path tricks
  * (dot segments, percent-encoding, query, fragment, prefix escape) - must never resolve to database credentials.
- * Secret paths are normalized by server and requested from Vault only in normalized form, so dot segments cannot
- * go above the mount point or VaultPrefix.
+ * Without VaultPrefix server splits secret path into mount point and secret path, normalizes them independently
+ * and joins them with "data" segment. With VaultPrefix secret path is normalized and appended to VaultPrefix.
+ * So dot segments cannot go above the mount point or VaultPrefix.
  *
  * Requires HashiCorp Vault with KV v2 engine mounted at "secret/", for example a dev server:
  *     vault server -dev -dev-root-token-id="dev-only-token"
  * Vault address and token are taken from VAULT_ADDR and VAULT_TOKEN environment variables, defaults are
- * http://127.0.0.1:8200 and "dev-only-token". The token must be able to write secrets.
+ * http://127.0.0.1:8200 and "dev-only-token". The token must be able to write secrets and enable secrets engines -
+ * KV v2 engine with mount point containing slash is enabled at "zbx_vault_macros/kv/" if it does not exist.
  *
  * @required-components server
  * @suite-components-reuse true
@@ -41,6 +43,12 @@ class testVaultMacros extends CIntegrationTest {
 	const VAULT_DEFAULT_TOKEN = 'dev-only-token';
 	const VAULT_MOUNT = 'secret';
 	const VAULT_DIR = 'zbx_vault_macros_test';
+
+	/**
+	 * KV v2 mount point containing slash, enabled by prepareData(). Without VaultPrefix secret path is split into
+	 * mount point and path inside it at the first literal slash, so slash in the mount point must be percent-encoded.
+	 */
+	const VAULT_SLASH_MOUNT = 'zbx_vault_macros/kv';
 
 	const LEGIT_MACRO_COUNT = 50;
 	const DB_NOTE_VALUE = 'not_a_credential';
@@ -67,7 +75,8 @@ class testVaultMacros extends CIntegrationTest {
 		'exact' =>					'secret/%s/macros',
 		'dot' =>					'secret/%s/./macros',
 		'dotdot' =>					'secret/%s/foo/../macros',
-		'change_mount' =>			'foo/../secret/%s/macros',
+		'escape_mount' =>			'secret/../%s/macros',
+		'encoded_mount_dotdot' =>	'foo%%2F..%%2Fsecret/%s/macros',
 		'encoded' =>				'secret/%s/%%6Dacros',
 		'encoded_slash' =>			'secret/%s%%2Fmacros',
 		'encoded_dotdot' =>			'secret/%s/foo/%%2E%%2E/macros',
@@ -84,6 +93,9 @@ class testVaultMacros extends CIntegrationTest {
 		'exact' =>					'macros',
 		'dot' =>					'./macros',
 		'dotdot' =>					'foo/../macros',
+		'escape_prefix' =>			'../macros',
+		'escape_mount' =>			'../../../macros',
+		'encoded_escape_prefix' =>	'%%2E%%2E%%2Fmacros',
 		'encoded' =>				'%%6Dacros',
 		'encoded_dotdot' =>			'foo/%%2E%%2E/macros',
 		'query' =>					'macros?version=%2$d',
@@ -99,15 +111,32 @@ class testVaultMacros extends CIntegrationTest {
 	const UNRESOLVED_PATHS_WITH_PREFIX = [
 		'escape_prefix' =>			'../%s/macros',
 		'escape_mount' =>			'../../data/%s/macros',
-		'encoded_escape_prefix' =>	'%%2E%%2E%%2F%s/macros'
+		'encoded_escape_prefix' =>	'%%2E%%2E%%2F%s/macros',
+		// Secrets outside of VaultPrefix exist and the token can read them: sibling directory whose name starts with
+		// the name of VaultPrefix directory, and cubbyhole of the token.
+		'escape_prefix_sibling' =>					'../%s_outside/macros',
+		'encoded_escape_prefix_sibling' =>			'%%2E%%2E/%s_outside/macros',
+		'slash_encoded_escape_prefix_sibling' =>	'..%%2F%s_outside%%2Fmacros',
+		'escape_prefix_root_sibling' =>				'../../../../../../v1/secret/data/%s_outside/macros',
+		'escape_prefix_cubbyhole' =>				'../../../../../../v1/cubbyhole/%s',
+		'encoded_escape_prefix_cubbyhole' =>
+				'%%2E%%2E/%%2E%%2E/%%2E%%2E/%%2E%%2E/%%2E%%2E/%%2E%%2E/v1/cubbyhole/%s',
+		'slash_encoded_escape_prefix_cubbyhole' =>	'..%%2F..%%2F..%%2F..%%2F..%%2F..%%2Fv1%%2Fcubbyhole%%2F%s'
 	];
 
 	/**
 	 * Regular secret paths that must not be resolved, relative to the mount point.
-	 * Dot segments cannot go above the mount point, so "data" becomes part of the secret path.
+	 * Dot segments cannot go above the mount point, so these paths refer to non-existing secrets.
 	 */
 	const UNRESOLVED_PATHS_WITHOUT_PREFIX = [
-		'escape_mount' =>			'foo/../../secret/data/%s/macros'
+		'change_mount' =>			'foo/../secret/%s/macros',
+		'escape_mount' =>			'foo/../../secret/data/%s/macros',
+		// Dot segments must not leave "/v1/<mount>/data/" to other secrets engine, although cubbyhole of the token
+		// exists and returns secret in the same format as KV v2.
+		'escape_to_cubbyhole' =>				'secret/../../cubbyhole/%s',
+		'encoded_escape_to_cubbyhole' =>		'secret/%%2E%%2E/%%2E%%2E/cubbyhole/%s',
+		'slash_encoded_escape_to_cubbyhole' =>	'secret/..%%2F..%%2Fcubbyhole%%2F%s',
+		'mount_escape_to_cubbyhole' =>			'..%%2Fv1%%2Fcubbyhole/../%s'
 	];
 
 	/**
@@ -119,7 +148,7 @@ class testVaultMacros extends CIntegrationTest {
 		'case' =>					'secret/%s/Database',
 		'dot' =>					'secret/%s/./database',
 		'dotdot' =>					'secret/%s/foo/../database',
-		'escape_mount' =>			'foo/../../secret/data/%s/database',
+		'escape_mount' =>			'secret/../../%s/database',
 		'encoded_mount_escape' =>	'foo%%2F..%%2Fsecret/%s/database',
 		'encoded' =>				'secret/%s/%%64atabase',
 		'encoded_slash' =>			'secret/%s%%2Fdatabase',
@@ -142,7 +171,12 @@ class testVaultMacros extends CIntegrationTest {
 		'query' =>					'secret/%1$s/database?version=%2$d',
 		'fragment' =>				'secret/%s/database#foo',
 		'encoded_slash_segment' =>	'secret/%s/foo%%2Fbar/../database',
-		'encoded_null_segment' =>	'secret/%s/foo%%00/../database'
+		'encoded_null_segment' =>	'secret/%s/foo%%00/../database',
+		'encoded_null_suffix' =>	'secret/%s/database%%00foo',
+		'encoded_query_segment' =>	'secret/%s/foo%%3F/../database',
+		'encoded_hash_segment' =>	'secret/%s/foo%%23/../database',
+		'key_separator_segment' =>	'secret/%s/foo:/../database',
+		'query_fragment' =>			'secret/%s/database?foo#bar'
 	];
 
 	/**
@@ -153,8 +187,8 @@ class testVaultMacros extends CIntegrationTest {
 		'case' =>					'Database',
 		'dot' =>					'./database',
 		'dotdot' =>					'foo/../database',
-		'escape_prefix' =>			'../%s/database',
-		'escape_mount' =>			'../../data/%s/database',
+		'escape_prefix' =>			'../database',
+		'escape_mount' =>			'../../../database',
 		'encoded' =>				'%%64atabase',
 		'encoded_dotdot' =>			'foo/%%2E%%2E/database',
 		'encoded_slash_dotdot' =>	'foo%%2F%%2F%%2E%%2E%%2Fdatabase',
@@ -171,7 +205,92 @@ class testVaultMacros extends CIntegrationTest {
 		'query' =>					'database?version=%2$d',
 		'fragment' =>				'database#foo',
 		'encoded_slash_segment' =>	'foo%%2Fbar/../database',
-		'encoded_null_segment' =>	'foo%%00/../database'
+		'encoded_null_segment' =>	'foo%%00/../database',
+		'encoded_null_suffix' =>	'database%%00foo',
+		'encoded_query_segment' =>	'foo%%3F/../database',
+		'encoded_hash_segment' =>	'foo%%23/../database',
+		'key_separator_segment' =>	'foo:/../database',
+		'query_fragment' =>			'database?foo#bar'
+	];
+
+	/**
+	 * Paths of regular secret in mount point containing slash that must resolve.
+	 * Placeholders are the same as in LEGIT_PATHS_WITHOUT_PREFIX.
+	 */
+	const LEGIT_PATHS_SLASH_MOUNT = [
+		'slash_mount' =>						'zbx_vault_macros%%2Fkv/%s/macros',
+		'slash_mount_lowercase' =>				'zbx_vault_macros%%2fkv/%s/macros',
+		'slash_mount_encoded' =>				'zbx_vault_macros%%2F%%6Bv/%s/macros',
+		'slash_mount_dot' =>					'zbx_vault_macros%%2Fkv/%s/./macros',
+		'slash_mount_dotdot' =>					'zbx_vault_macros%%2Fkv/%s/foo/../macros',
+		'slash_mount_escape_mount' =>			'zbx_vault_macros%%2Fkv/../%s/macros',
+		'slash_mount_encoded_slash' =>			'zbx_vault_macros%%2Fkv/%s%%2Fmacros',
+		'slash_mount_encoded_dotdot' =>			'zbx_vault_macros%%2Fkv/%s/foo/%%2E%%2E/macros',
+		'slash_mount_query' =>					'zbx_vault_macros%%2Fkv/%1$s/macros?version=%2$d',
+		'slash_mount_fragment' =>				'zbx_vault_macros%%2Fkv/%s/macros#foo',
+		'slash_mount_double_encoded_slash' =>	'zbx_vault_macros%%2Fkv/%s/percent%%252Fsecret'
+	];
+
+	/**
+	 * Regular secret paths in mount point containing slash that must not be resolved.
+	 */
+	const UNRESOLVED_PATHS_SLASH_MOUNT = [
+		// Literal slash separates mount point, "zbx_vault_macros/" mount point does not exist.
+		'slash_mount_literal' =>				'zbx_vault_macros/kv/%s/macros',
+		// Mount point "zbx_vault_macros%2Fkv" does not exist.
+		'slash_mount_double_encoded' =>			'zbx_vault_macros%%252Fkv/%s/macros',
+		// No literal slash, so there is no separator between mount point and path.
+		'slash_mount_whole_path_encoded' =>		'zbx_vault_macros%%2Fkv%%2F%s%%2Fmacros',
+		// Dot segments cannot go above the mount point "foo", so "zbx_vault_macros/kv/data" is part of secret path.
+		'slash_mount_escape_from_other_mount' =>	'foo/../../zbx_vault_macros%%2Fkv/data/%s/macros',
+		// Dot segments must not leave "/v1/<mount>/data/" to other secrets engine.
+		'slash_mount_escape_to_cubbyhole' =>			'zbx_vault_macros%%2Fkv/../../cubbyhole/%s',
+		'slash_mount_encoded_escape_to_cubbyhole' =>	'zbx_vault_macros%%2Fkv/%%2E%%2E/%%2E%%2E/cubbyhole/%s'
+	];
+
+	/**
+	 * Database credentials secret paths that must not be resolved, VaultDBPath is in mount point containing slash.
+	 * Placeholders are the same as in LEGIT_PATHS_WITHOUT_PREFIX.
+	 */
+	const DBCREDID_PATHS_SLASH_MOUNT = [
+		'exact' =>						'zbx_vault_macros%%2Fkv/%s/database',
+		'lowercase_hex' =>				'zbx_vault_macros%%2fkv/%s/database',
+		'case' =>						'zbx_vault_macros%%2Fkv/%s/Database',
+		'mount_case' =>					'ZBX_VAULT_MACROS%%2FKV/%s/database',
+		'mount_encoded' =>				'zbx_vault_macros%%2F%%6Bv/%s/database',
+		'mount_double_encoded' =>		'zbx_vault_macros%%252Fkv/%s/database',
+		'mount_dot' =>					'zbx_vault_macros%%2F.%%2Fkv/%s/database',
+		'mount_dotdot' =>				'zbx_vault_macros%%2Ffoo%%2F..%%2Fkv/%s/database',
+		'mount_encoded_dotdot' =>		'zbx_vault_macros%%2Ffoo%%2F%%2E%%2E%%2Fkv/%s/database',
+		'mount_double_slash' =>			'zbx_vault_macros%%2F%%2Fkv/%s/database',
+		'mount_leading_slash' =>		'%%2Fzbx_vault_macros%%2Fkv/%s/database',
+		'mount_trailing_slash' =>		'zbx_vault_macros%%2Fkv%%2F/%s/database',
+		'mount_includes_dir' =>			'zbx_vault_macros%%2Fkv%%2F%s/database',
+		'mount_literal_slash' =>		'zbx_vault_macros/kv/%s/database',
+		'escape_mount' =>				'foo/../../zbx_vault_macros%%2Fkv/data/%s/database',
+		'encoded_escape_mount' =>		'foo/%%2E%%2E/%%2E%%2E/zbx_vault_macros/kv/data/%s/database',
+		'dot' =>						'zbx_vault_macros%%2Fkv/%s/./database',
+		'dotdot' =>						'zbx_vault_macros%%2Fkv/%s/foo/../database',
+		'encoded' =>					'zbx_vault_macros%%2Fkv/%s/%%64atabase',
+		'encoded_slash' =>				'zbx_vault_macros%%2Fkv/%s%%2Fdatabase',
+		'encoded_dotdot' =>				'zbx_vault_macros%%2Fkv/%s/foo/%%2E%%2E/database',
+		'double_encoded_char' =>		'zbx_vault_macros%%2Fkv/%s/%%2564atabase',
+		'query' =>						'zbx_vault_macros%%2Fkv/%1$s/database?version=%2$d',
+		'fragment' =>					'zbx_vault_macros%%2Fkv/%s/database#foo'
+	];
+
+	/**
+	 * Database credentials secret paths that must not be resolved, VaultDBPath contains "data" segment.
+	 * Server inserts "/data/" after the mount point, so moving "data" and the directories before it into
+	 * percent-encoded mount point produces the same request path:
+	 * "secret%2Fdata%2Fdir/database" => "/v1/secret%2Fdata%2Fdir/data/database" == "/v1/secret/data/dir/data/database".
+	 */
+	const DBCREDID_PATHS_DATA_SEGMENT = [
+		'exact' =>							'secret/%s/data/database',
+		'mount_data_shift' =>				'secret%%2Fdata%%2F%s/database',
+		'mount_data_shift_lowercase' =>		'secret%%2fdata%%2f%s/database',
+		'mount_data_shift_encoded' =>		'secret%%2F%%64ata%%2F%s/database',
+		'mount_data_shift_dotdot' =>		'secret%%2Fdata%%2F%s%%2Ffoo%%2F../database'
 	];
 
 	/**
@@ -189,7 +308,7 @@ class testVaultMacros extends CIntegrationTest {
 	private static $hostids = [];
 
 	/**
-	 * Versions of secrets written by prepareData(), by secret name.
+	 * Versions of secrets written by prepareData(), by location (see getSecretLocations()) and secret name.
 	 */
 	private static $versions = [];
 
@@ -297,6 +416,34 @@ class testVaultMacros extends CIntegrationTest {
 		]);
 	}
 
+	/**
+	 * Database credentials are in mount point containing percent-encoded slash.
+	 */
+	public function withoutPrefixSlashMountConfigurationProvider() {
+		return self::getServerConfiguration([
+			'VaultDBPath' => rawurlencode(self::VAULT_SLASH_MOUNT).'/'.self::VAULT_DIR.'/database'
+		]);
+	}
+
+	/**
+	 * Mount point containing slash is part of VaultPrefix, so the slash is not percent-encoded.
+	 */
+	public function withPrefixSlashMountConfigurationProvider() {
+		return self::getServerConfiguration([
+			'VaultPrefix' => '/v1/'.self::VAULT_SLASH_MOUNT.'/data/'.self::VAULT_DIR.'/',
+			'VaultDBPath' => 'database'
+		]);
+	}
+
+	/**
+	 * Database credentials path contains "data" segment.
+	 */
+	public function withoutPrefixDataSegmentConfigurationProvider() {
+		return self::getServerConfiguration([
+			'VaultDBPath' => self::VAULT_MOUNT.'/'.self::VAULT_DIR.'/data/database'
+		]);
+	}
+
 	public function withPrefixEncodedDBPathConfigurationProvider() {
 		return self::getServerConfiguration([
 			'VaultPrefix' => '/v1/'.self::VAULT_MOUNT.'/data/'.self::VAULT_DIR.'/',
@@ -305,46 +452,119 @@ class testVaultMacros extends CIntegrationTest {
 	}
 
 	/**
-	 * Writes KV v2 secret to Vault.
+	 * Sends request to Vault API.
 	 *
-	 * @param string $path    secret path relative to the mount point
-	 * @param array  $data    secret key/value pairs
+	 * @param string     $method
+	 * @param string     $path      API path after "/v1/"
+	 * @param array|null $data      request body, encoded as JSON
 	 *
-	 * @throws Exception    on failure
+	 * @throws Exception    if Vault cannot be reached
 	 *
-	 * @return int    version of written secret
+	 * @return array    HTTP status code and response body
 	 */
-	protected static function writeVaultSecret($path, array $data) {
-		$url = self::getVaultUrl().'/v1/'.self::VAULT_MOUNT.'/data/'.$path;
-		$context = stream_context_create([
-			'http' => [
-				'method' => 'POST',
-				'header' => "X-Vault-Token: ".self::getVaultToken()."\r\nContent-Type: application/json\r\n",
-				'content' => json_encode(['data' => $data]),
-				'ignore_errors' => true,
-				'timeout' => 10
-			]
-		]);
+	private static function callVault($method, $path, ?array $data = null) {
+		$http = [
+			'method' => $method,
+			'header' => "X-Vault-Token: ".self::getVaultToken()."\r\n",
+			'ignore_errors' => true,
+			'timeout' => 10
+		];
 
-		$response = @file_get_contents($url, false, $context);
+		if ($data !== null) {
+			$http['header'] .= "Content-Type: application/json\r\n";
+			$http['content'] = json_encode($data);
+		}
 
-		if ($response === false || !isset($http_response_header[0])) {
+		$response = @file_get_contents(self::getVaultUrl().'/v1/'.$path, false,
+				stream_context_create(['http' => $http])
+		);
+
+		if ($response === false || !isset($http_response_header[0])
+				|| !preg_match('/^HTTP\/\S+\s+(\d{3})\b/', $http_response_header[0], $match)) {
 			throw new Exception('Cannot connect to Vault at "'.self::getVaultUrl().'", start it or set VAULT_ADDR'.
 					' and VAULT_TOKEN.'
 			);
 		}
 
-		if (!preg_match('/^HTTP\/\S+\s+(200|204)\b/', $http_response_header[0])) {
-			throw new Exception('Cannot write Vault secret "'.$path.'": '.$http_response_header[0].' '.$response);
+		return [(int) $match[1], $response];
+	}
+
+	/**
+	 * Enables KV v2 secrets engine at the mount point unless it is already enabled.
+	 *
+	 * @param string $mount
+	 *
+	 * @throws Exception    on failure or if the mount point is used by other secrets engine
+	 */
+	private static function enableVaultKvMount($mount) {
+		list($status, $response) = self::callVault('GET', 'sys/mounts');
+		$result = json_decode($response, true);
+
+		if ($status != 200 || !isset($result['data']) || !is_array($result['data'])) {
+			throw new Exception('Cannot list Vault mount points: '.$status.' '.$response);
+		}
+
+		if (array_key_exists($mount.'/', $result['data'])) {
+			$engine = $result['data'][$mount.'/'];
+
+			if ($engine['type'] !== 'kv' || !isset($engine['options']['version'])
+					|| $engine['options']['version'] !== '2') {
+				throw new Exception('Vault mount point "'.$mount.'" is not KV v2: '.json_encode($engine));
+			}
+
+			return;
+		}
+
+		list($status, $response) = self::callVault('POST', 'sys/mounts/'.$mount, [
+			'type' => 'kv',
+			'options' => ['version' => '2']
+		]);
+
+		if ($status != 200 && $status != 204) {
+			throw new Exception('Cannot enable Vault mount point "'.$mount.'": '.$status.' '.$response);
+		}
+	}
+
+	/**
+	 * Writes KV v2 secret to Vault.
+	 *
+	 * @param string $path     secret path relative to the mount point
+	 * @param array  $data     secret key/value pairs
+	 * @param string $mount    mount point
+	 *
+	 * @throws Exception    on failure
+	 *
+	 * @return int    version of written secret
+	 */
+	protected static function writeVaultSecret($path, array $data, $mount = self::VAULT_MOUNT) {
+		list($status, $response) = self::callVault('POST', $mount.'/data/'.$path, ['data' => $data]);
+
+		if ($status != 200 && $status != 204) {
+			throw new Exception('Cannot write Vault secret "'.$mount.'/'.$path.'": '.$status.' '.$response);
 		}
 
 		$result = json_decode($response, true);
 
 		if (!isset($result['data']['version'])) {
-			throw new Exception('Cannot get version of written Vault secret "'.$path.'": '.$response);
+			throw new Exception('Cannot get version of written Vault secret "'.$mount.'/'.$path.'": '.$response);
 		}
 
 		return (int) $result['data']['version'];
+	}
+
+	/**
+	 * Locations of test secrets: mount point and directory, written to Vault by prepareData().
+	 *
+	 * @return array
+	 */
+	private static function getSecretLocations() {
+		return [
+			'default' => ['mount' => self::VAULT_MOUNT, 'dir' => self::VAULT_DIR],
+			'slash_mount' => ['mount' => self::VAULT_SLASH_MOUNT, 'dir' => self::VAULT_DIR],
+			'data_segment' => ['mount' => self::VAULT_MOUNT, 'dir' => self::VAULT_DIR.'/data'],
+			// Outside of VaultPrefix, name starts with the name of VaultPrefix directory.
+			'outside' => ['mount' => self::VAULT_MOUNT, 'dir' => self::VAULT_DIR.'_outside']
+		];
 	}
 
 	/**
@@ -353,11 +573,7 @@ class testVaultMacros extends CIntegrationTest {
 	public function prepareData() {
 		global $DB;
 
-		self::$versions['database'] = self::writeVaultSecret(self::VAULT_DIR.'/database', [
-			'username' => $DB['USER'],
-			'password' => $DB['PASSWORD'],
-			'note' => self::DB_NOTE_VALUE
-		]);
+		self::enableVaultKvMount(self::VAULT_SLASH_MOUNT);
 
 		$secrets = [];
 
@@ -365,10 +581,30 @@ class testVaultMacros extends CIntegrationTest {
 			$secrets['key_'.$i] = 'value_'.$i;
 		}
 
-		self::$versions['macros'] = self::writeVaultSecret(self::VAULT_DIR.'/macros', $secrets);
+		foreach (self::getSecretLocations() as $name => $location) {
+			$mount = $location['mount'];
+			$dir = $location['dir'];
 
-		// URL path is decoded by Vault, encode the name so that it is stored literally.
-		self::writeVaultSecret(self::VAULT_DIR.'/'.rawurlencode(self::PERCENT_SECRET), ['key_1' => 'value_1']);
+			self::$versions[$name]['database'] = self::writeVaultSecret($dir.'/database', [
+				'username' => $DB['USER'],
+				'password' => $DB['PASSWORD'],
+				'note' => self::DB_NOTE_VALUE
+			], $mount);
+
+			self::$versions[$name]['macros'] = self::writeVaultSecret($dir.'/macros', $secrets, $mount);
+
+			// URL path is decoded by Vault, encode the name so that it is stored literally.
+			self::writeVaultSecret($dir.'/'.rawurlencode(self::PERCENT_SECRET), ['key_1' => 'value_1'], $mount);
+		}
+
+		// Cubbyhole of the token used by server, its response has the same "data" object as KV v2 secret.
+		list($status, $response) = self::callVault('POST', 'cubbyhole/'.self::VAULT_DIR, [
+			'data' => ['key_1' => 'value_1']
+		]);
+
+		if ($status != 200 && $status != 204) {
+			throw new Exception('Cannot write Vault cubbyhole secret: '.$status.' '.$response);
+		}
 
 		return true;
 	}
@@ -415,11 +651,15 @@ class testVaultMacros extends CIntegrationTest {
 	 * @param array  $legit_paths       regular secret paths in various forms that must resolve
 	 * @param array  $unresolved_paths  regular secret paths that must not resolve
 	 * @param array  $dbcredid_paths    database credentials secret paths
+	 * @param string $location          location of secrets referred by paths (see getSecretLocations()), its
+	 *                                  secret versions replace the version placeholder of paths
 	 *
 	 * @return array    item id and expected values by parameter name, NULL means "must not be resolved"
 	 */
 	private function createVaultMacrosItem($host_name, $base, array $legit_paths, array $unresolved_paths,
-			array $dbcredid_paths) {
+			array $dbcredid_paths, $location = 'default') {
+		$versions = self::$versions[$location];
+
 		$response = $this->call('host.create', [
 			'host' => $host_name.static::HOST_NAME_SUFFIX,
 			'groups' => [['groupid' => 4]]
@@ -438,13 +678,13 @@ class testVaultMacros extends CIntegrationTest {
 
 		foreach ($legit_paths as $name => $path) {
 			$param = 'legit_path_'.$name;
-			$locations[$param] = sprintf($path, self::VAULT_DIR, self::$versions['macros']).':key_1';
+			$locations[$param] = sprintf($path, self::VAULT_DIR, $versions['macros']).':key_1';
 			$expected[$param] = 'value_1';
 		}
 
 		foreach ($unresolved_paths as $name => $path) {
 			$param = 'unresolved_path_'.$name;
-			$locations[$param] = sprintf($path, self::VAULT_DIR, self::$versions['macros']).':key_1';
+			$locations[$param] = sprintf($path, self::VAULT_DIR, $versions['macros']).':key_1';
 			$expected[$param] = null;
 		}
 
@@ -455,7 +695,7 @@ class testVaultMacros extends CIntegrationTest {
 		foreach ($dbcredid_paths as $name => $path) {
 			foreach (self::DBCREDID_KEYS as $suffix => $key) {
 				$param = 'dbcredid_'.$name.'_'.$suffix;
-				$locations[$param] = sprintf($path, self::VAULT_DIR, self::$versions['database']).':'.$key;
+				$locations[$param] = sprintf($path, self::VAULT_DIR, $versions['database']).':'.$key;
 				$expected[$param] = null;
 			}
 		}
@@ -632,6 +872,64 @@ class testVaultMacros extends CIntegrationTest {
 		list($itemid, $locations, $expected) = $this->createVaultMacrosItem(
 				'test_vault_macros_with_prefix_encoded_db_path', '', self::LEGIT_PATHS_WITH_PREFIX,
 				self::UNRESOLVED_PATHS_WITH_PREFIX, $this->getDBCredIdPaths(true)
+		);
+
+		$this->checkVaultMacroValues($itemid, $locations, $expected);
+	}
+
+	/**
+	 * Regular secrets in mount point containing slash, the slash is percent-encoded in macros.
+	 */
+	public function testVaultMacros_slashMount() {
+		$this->restartServer($this->withoutPrefixConfigurationProvider());
+
+		list($itemid, $locations, $expected) = $this->createVaultMacrosItem('test_vault_macros_slash_mount',
+				self::VAULT_MOUNT.'/'.self::VAULT_DIR.'/', self::LEGIT_PATHS_SLASH_MOUNT,
+				self::UNRESOLVED_PATHS_SLASH_MOUNT, [], 'slash_mount'
+		);
+
+		$this->checkVaultMacroValues($itemid, $locations, $expected);
+	}
+
+	/**
+	 * Server reads database credentials from mount point containing percent-encoded slash.
+	 */
+	public function testVaultMacros_slashMountDBPath() {
+		$this->restartServer($this->withoutPrefixSlashMountConfigurationProvider());
+
+		list($itemid, $locations, $expected) = $this->createVaultMacrosItem(
+				'test_vault_macros_slash_mount_db_path', rawurlencode(self::VAULT_SLASH_MOUNT).'/'.self::VAULT_DIR.'/',
+				self::LEGIT_PATHS_SLASH_MOUNT, self::UNRESOLVED_PATHS_SLASH_MOUNT, self::DBCREDID_PATHS_SLASH_MOUNT,
+				'slash_mount'
+		);
+
+		$this->checkVaultMacroValues($itemid, $locations, $expected);
+	}
+
+	/**
+	 * Mount point containing slash is part of VaultPrefix.
+	 */
+	public function testVaultMacros_withPrefixSlashMount() {
+		$this->restartServer($this->withPrefixSlashMountConfigurationProvider());
+
+		list($itemid, $locations, $expected) = $this->createVaultMacrosItem(
+				'test_vault_macros_with_prefix_slash_mount', '', self::LEGIT_PATHS_WITH_PREFIX,
+				self::UNRESOLVED_PATHS_WITH_PREFIX, $this->getDBCredIdPaths(true), 'slash_mount'
+		);
+
+		$this->checkVaultMacroValues($itemid, $locations, $expected);
+	}
+
+	/**
+	 * Database credentials path with "data" segment must not be reachable by moving part of it into percent-encoded
+	 * mount point.
+	 */
+	public function testVaultMacros_dataSegmentDBPath() {
+		$this->restartServer($this->withoutPrefixDataSegmentConfigurationProvider());
+
+		list($itemid, $locations, $expected) = $this->createVaultMacrosItem(
+				'test_vault_macros_data_segment_db_path', self::VAULT_MOUNT.'/'.self::VAULT_DIR.'/data/', [], [],
+				self::DBCREDID_PATHS_DATA_SEGMENT, 'data_segment'
 		);
 
 		$this->checkVaultMacroValues($itemid, $locations, $expected);
