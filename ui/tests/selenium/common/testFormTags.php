@@ -962,11 +962,10 @@ class testFormTags extends CWebTest {
 		}
 
 		$expected = $data['tags'];
-		$trim = (bool) CTestArrayHelper::get($data, 'trim', false);
 		foreach ($expected as &$tag) {
 			unset($tag['action'], $tag['index']);
 
-			if ($trim) {
+			if (CTestArrayHelper::get($data, 'trim', false)) {
 				// Tag values are not trimmed for tags with operators (service problem tags and maintenance), only tags are trimmed.
 				$trim_fields = array_key_exists('operator', $tag) ? ['tag'] : ['tag', 'value'];
 
