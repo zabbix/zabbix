@@ -1,7 +1,5 @@
 Changes for 7.0.33rc2
 
-New features:
-
 Bug fixes:
 .......PS. [ZBX-28501] fixed Vault secrets on nested mounts with URL-encoded '/' (MVekslers)
 .........T [ZBX-28292] fixed ClickHouse config example root tag (kflorowski)
