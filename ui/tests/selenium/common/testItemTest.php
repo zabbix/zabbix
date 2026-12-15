@@ -778,6 +778,9 @@ class testItemTest extends CWebTest {
 		if (CTestArrayHelper::get($data, 'preprocessing')){
 			$item_form->selectTab('Preprocessing');
 			$this->addPreprocessingSteps($data['preprocessing']);
+
+			// Leave the last step field first: its inline validation on leaving can swallow the Test click.
+			$dialog->query('xpath:./div['.CXPathHelper::fromClass('overlay-dialogue-header').']/h4')->one()->click();
 		}
 
 		// Open Test item dialog form. Dialog should not be opened in case if inline validation error persists.

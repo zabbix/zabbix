@@ -26,7 +26,7 @@ zabbix_export:
         Test availability: `zabbix_get -s 127.0.0.1 -k redis.ping[tcp://127.0.0.1:6379]`
       vendor:
         name: Zabbix
-        version: 8.2-0
+        version: 8.2-1
       groups:
         - name: Templates/Databases
       items:
@@ -2234,11 +2234,11 @@ zabbix_export:
                       var repl = JSON.parse(value);
                       var res = Object.keys(repl)
                       	.filter(function (v) {return v.match(/slave\d+/)})
-                      	.filter(function (v) {return (repl[v].ip === "{#SLAVE_IP}" && repl[v].port === "{#SLAVE_PORT}")})
+                      	.filter(function (v) {return (repl[v].ip === "{{#SLAVE_IP}.regsub("^([^\"]*?)\\*(?:\"|$)", "\1")}" && repl[v].port === "{{#SLAVE_PORT}.regsub("^([^\"]*?)\\*(?:\"|$)", "\1")}")})
                       	.map(function (v) {return repl[v].offset})[0];
                       
                       if (res === undefined) {
-                      	throw 'Slave {#SLAVE_IP}:{#SLAVE_PORT} is no longer available.';
+                      	throw 'Slave {{#SLAVE_IP}.regsub("^([^']*?)\\*(?:'|$)", "\1")}:{{#SLAVE_PORT}.regsub("^([^']*?)\\*(?:'|$)", "\1")} is no longer available.';
                       }
                       
                       return res;

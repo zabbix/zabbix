@@ -28,7 +28,7 @@ zabbix_export:
         * Accepts seconds or time unit with suffix (e.g., 30s, 1m, 2h, 1d) and, optionally, one or more custom intervals, all separated by semicolons.
       vendor:
         name: Zabbix
-        version: 8.2-0
+        version: 8.2-1
       groups:
         - name: Templates/Applications
       items:
@@ -251,7 +251,7 @@ zabbix_export:
               key: 'rdap.domain.entity.vcard.entry[{#DOMAIN},{#ENTITY_VCARD_KEY}]'
               delay: '{$RDAP.INTERVAL.DOMAIN.CHECK}'
               value_type: TEXT
-              params: 'return ''{#ENTITY_VCARD_VALUE}'';'
+              params: 'return ''{{#ENTITY_VCARD_VALUE}.regsub("^([^'']*?)\\*(?:''|$)", "\1")}'';'
               description: 'Information about entity `{#ENTITY_ROLE} {#ENTITY_SUB_ROLE}`.'
               preprocessing:
                 - type: DISCARD_UNCHANGED_HEARTBEAT
@@ -290,7 +290,7 @@ zabbix_export:
               key: 'rdap.domain.notice.title[{#DOMAIN},{#NOTICE_TITLE}]'
               delay: '{$RDAP.INTERVAL.DOMAIN.CHECK}'
               value_type: TEXT
-              params: 'return ''{#NOTICE_LINKS}'';'
+              params: 'return ''{{#NOTICE_LINKS}.regsub("^([^'']*?)\\*(?:''|$)", "\1")}'';'
               description: '{#NOTICE_DESCRIPTION}'
               preprocessing:
                 - type: DISCARD_UNCHANGED_HEARTBEAT

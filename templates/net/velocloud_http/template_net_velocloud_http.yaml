@@ -1155,7 +1155,7 @@ zabbix_export:
         3. Set the following fields: `API token`, `API URL`, `Enterprise ID`, `Edge ID`.
       vendor:
         name: Zabbix
-        version: 8.2-0
+        version: 8.2-1
       groups:
         - name: 'Templates/Network devices'
       items:
@@ -1660,7 +1660,7 @@ zabbix_export:
           key: velocloud.edge.site.city
           delay: 15m
           value_type: CHAR
-          params: 'var inventory = JSON.stringify({$VELOCLOUD.EDGE.INVENTORY}), site = JSON.parse(inventory); if (site && site.city) { return site.city; } return '''';'
+          params: 'var site = JSON.parse(JSON.parse(value).inventory); if (site && site.city) { return site.city; } return '''';'
           description: 'Edge site city.'
           inventory_link: SITE_CITY
           preprocessing:
@@ -1668,6 +1668,9 @@ zabbix_export:
               parameters:
                 - 12h
           timeout: 10s
+          parameters:
+            - name: inventory
+              value: '{$VELOCLOUD.EDGE.INVENTORY}'
           tags:
             - tag: component
               value: inventory
@@ -1677,7 +1680,7 @@ zabbix_export:
           key: velocloud.edge.site.contact.email
           delay: 15m
           value_type: CHAR
-          params: 'var inventory = JSON.stringify({$VELOCLOUD.EDGE.INVENTORY}), site = JSON.parse(inventory); if (site && site.contactEmail) { return site.contactEmail; } return '''';'
+          params: 'var site = JSON.parse(JSON.parse(value).inventory); if (site && site.contactEmail) { return site.contactEmail; } return '''';'
           description: 'Edge site contact email.'
           inventory_link: POC_1_EMAIL
           preprocessing:
@@ -1685,6 +1688,9 @@ zabbix_export:
               parameters:
                 - 12h
           timeout: 10s
+          parameters:
+            - name: inventory
+              value: '{$VELOCLOUD.EDGE.INVENTORY}'
           tags:
             - tag: component
               value: inventory
@@ -1694,7 +1700,7 @@ zabbix_export:
           key: velocloud.edge.site.contact.name
           delay: 15m
           value_type: CHAR
-          params: 'var inventory = JSON.stringify({$VELOCLOUD.EDGE.INVENTORY}), site = JSON.parse(inventory); if (site && site.contactName) { return site.contactName; } return '''';'
+          params: 'var site = JSON.parse(JSON.parse(value).inventory); if (site && site.contactName) { return site.contactName; } return '''';'
           description: 'Edge site contact name.'
           inventory_link: POC_1_NAME
           preprocessing:
@@ -1702,6 +1708,9 @@ zabbix_export:
               parameters:
                 - 12h
           timeout: 10s
+          parameters:
+            - name: inventory
+              value: '{$VELOCLOUD.EDGE.INVENTORY}'
           tags:
             - tag: component
               value: inventory
@@ -1711,7 +1720,7 @@ zabbix_export:
           key: velocloud.edge.site.country
           delay: 15m
           value_type: CHAR
-          params: 'var inventory = JSON.stringify({$VELOCLOUD.EDGE.INVENTORY}), site = JSON.parse(inventory); if (site && site.country) { return site.country; } return '''';'
+          params: 'var site = JSON.parse(JSON.parse(value).inventory); if (site && site.country) { return site.country; } return '''';'
           description: 'Edge site country.'
           inventory_link: SITE_COUNTRY
           preprocessing:
@@ -1719,6 +1728,9 @@ zabbix_export:
               parameters:
                 - 12h
           timeout: 10s
+          parameters:
+            - name: inventory
+              value: '{$VELOCLOUD.EDGE.INVENTORY}'
           tags:
             - tag: component
               value: inventory
@@ -1728,7 +1740,7 @@ zabbix_export:
           key: velocloud.edge.site.latitude
           delay: 15m
           value_type: CHAR
-          params: 'var inventory = JSON.stringify({$VELOCLOUD.EDGE.INVENTORY}), site = JSON.parse(inventory); if (site && site.lat) { return site.lat; } return '''';'
+          params: 'var site = JSON.parse(JSON.parse(value).inventory); if (site && site.lat) { return site.lat; } return '''';'
           description: 'Edge site location latitude.'
           inventory_link: LOCATION_LAT
           preprocessing:
@@ -1736,6 +1748,9 @@ zabbix_export:
               parameters:
                 - 12h
           timeout: 10s
+          parameters:
+            - name: inventory
+              value: '{$VELOCLOUD.EDGE.INVENTORY}'
           tags:
             - tag: component
               value: inventory
@@ -1745,7 +1760,7 @@ zabbix_export:
           key: velocloud.edge.site.longitude
           delay: 15m
           value_type: CHAR
-          params: 'var inventory = JSON.stringify({$VELOCLOUD.EDGE.INVENTORY}), site = JSON.parse(inventory); if (site && site.lon) { return site.lon; } return '''';'
+          params: 'var site = JSON.parse(JSON.parse(value).inventory); if (site && site.lon) { return site.lon; } return '''';'
           description: 'Edge site location longitude.'
           inventory_link: LOCATION_LON
           preprocessing:
@@ -1753,6 +1768,9 @@ zabbix_export:
               parameters:
                 - 12h
           timeout: 10s
+          parameters:
+            - name: inventory
+              value: '{$VELOCLOUD.EDGE.INVENTORY}'
           tags:
             - tag: component
               value: inventory
@@ -1762,7 +1780,7 @@ zabbix_export:
           key: velocloud.edge.site.state
           delay: 15m
           value_type: CHAR
-          params: 'var inventory = JSON.stringify({$VELOCLOUD.EDGE.INVENTORY}), site = JSON.parse(inventory); if (site && site.state) { return site.state; } return '''';'
+          params: 'var site = JSON.parse(JSON.parse(value).inventory); if (site && site.state) { return site.state; } return '''';'
           description: 'Edge site state.'
           inventory_link: SITE_STATE
           preprocessing:
@@ -1770,6 +1788,9 @@ zabbix_export:
               parameters:
                 - 12h
           timeout: 10s
+          parameters:
+            - name: inventory
+              value: '{$VELOCLOUD.EDGE.INVENTORY}'
           tags:
             - tag: component
               value: inventory
