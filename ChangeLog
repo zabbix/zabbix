@@ -1,7 +1,5 @@
 Changes for 7.4.17rc2
 
-New features:
-
 Bug fixes:
 .......PS. [ZBX-28501] fixed Vault secrets on nested mounts with URL-encoded '/' (MVekslers)
 
