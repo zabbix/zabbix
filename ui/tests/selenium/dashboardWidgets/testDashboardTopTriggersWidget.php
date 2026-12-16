@@ -388,6 +388,7 @@ class testDashboardTopTriggersWidget extends testWidgets {
 
 	public static function getWidgetData() {
 		return [
+			// #0.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -397,6 +398,7 @@ class testDashboardTopTriggersWidget extends testWidgets {
 					'error' => 'Invalid parameter "Trigger limit": value must be one of 1-1000.'
 				]
 			],
+			// #1.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -406,6 +408,7 @@ class testDashboardTopTriggersWidget extends testWidgets {
 					'error' => 'Invalid parameter "Trigger limit": value must be one of 1-1000.'
 				]
 			],
+			// #2.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -415,6 +418,7 @@ class testDashboardTopTriggersWidget extends testWidgets {
 					'error' => 'Invalid parameter "Trigger limit": value must be one of 1-1000.'
 				]
 			],
+			// #3.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -424,6 +428,7 @@ class testDashboardTopTriggersWidget extends testWidgets {
 					'error' => 'Invalid parameter "Trigger limit": value must be one of 1-1000.'
 				]
 			],
+			// #4.
 			[
 				[
 					'expected' => TEST_BAD,
@@ -433,13 +438,14 @@ class testDashboardTopTriggersWidget extends testWidgets {
 					'error' => 'Invalid parameter "Trigger limit": value must be one of 1-1000.'
 				]
 			],
+			// #5.
 			[
 				[
 					'expected' => TEST_GOOD,
 					'fields' => []
 				]
 			],
-			// Widget name "Top triggers", if no name is given.
+			// #6 Widget name "Top triggers", if no name is given.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -449,6 +455,7 @@ class testDashboardTopTriggersWidget extends testWidgets {
 					]
 				]
 			],
+			// #7.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -458,6 +465,7 @@ class testDashboardTopTriggersWidget extends testWidgets {
 					]
 				]
 			],
+			// #8.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -470,6 +478,7 @@ class testDashboardTopTriggersWidget extends testWidgets {
 					]
 				]
 			],
+			// #9.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -479,6 +488,7 @@ class testDashboardTopTriggersWidget extends testWidgets {
 					]
 				]
 			],
+			// #10.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -491,6 +501,7 @@ class testDashboardTopTriggersWidget extends testWidgets {
 					]
 				]
 			],
+			// #11.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -500,6 +511,7 @@ class testDashboardTopTriggersWidget extends testWidgets {
 					]
 				]
 			],
+			// #12.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -510,6 +522,7 @@ class testDashboardTopTriggersWidget extends testWidgets {
 					]
 				]
 			],
+			// #13.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -522,6 +535,7 @@ class testDashboardTopTriggersWidget extends testWidgets {
 					]
 				]
 			],
+			// #14.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -536,6 +550,7 @@ class testDashboardTopTriggersWidget extends testWidgets {
 					]
 				]
 			],
+			// #15.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -545,6 +560,7 @@ class testDashboardTopTriggersWidget extends testWidgets {
 					]
 				]
 			],
+			// #16.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -554,6 +570,7 @@ class testDashboardTopTriggersWidget extends testWidgets {
 					]
 				]
 			],
+			// #17.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -578,6 +595,7 @@ class testDashboardTopTriggersWidget extends testWidgets {
 					]
 				]
 			],
+			// #18.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -590,9 +608,10 @@ class testDashboardTopTriggersWidget extends testWidgets {
 						'id:tags_0_value' => ' test ',
 						'Problem tags' => 'And/Or'
 					],
-					'trim' => ['Name', 'Problem', 'Trigger limit', 'id:tags_0_tag', 'id:tags_0_value']
+					'trim' => ['Name', 'Problem', 'Trigger limit', 'id:tags_0_tag']
 				]
 			],
+			// #19.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -604,6 +623,7 @@ class testDashboardTopTriggersWidget extends testWidgets {
 					]
 				]
 			],
+			// #20.
 			[
 				[
 					'expected' => TEST_GOOD,
@@ -616,7 +636,7 @@ class testDashboardTopTriggersWidget extends testWidgets {
 					]
 				]
 			],
-			// Check that tags table contains entries with UTF-8 4-byte characters, empty tag/value and all possible operators.
+			// #21 Check that tags table contains entries with UTF-8 4-byte characters, empty tag/value and all possible operators.
 			[
 				[
 					'expected' => TEST_GOOD,
