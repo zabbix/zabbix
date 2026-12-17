@@ -191,10 +191,10 @@ class testAlarmNotification extends CWebTest {
 		]);
 
 		// Enable Alarm Notification display for user.
-		DBexecute('INSERT INTO profiles (profileid, userid, idx, value_str, source, type)'.
-				' VALUES (555,1,'.zbx_dbstr('web.messages').',1,'.zbx_dbstr('enabled').',3)');
-		DBexecute('INSERT INTO profiles (profileid, userid, idx, value_str, source, type)'.
-				' VALUES (556,1,'.zbx_dbstr('web.messages').',180,'.zbx_dbstr('timeout').',3)');
+		DB::insert('profiles', [
+			['userid' => 1, 'idx' => 'web.messages', 'value_str' => '1', 'source' => 'enabled', 'type' => 3],
+			['userid' => 1, 'idx' => 'web.messages', 'value_str' => '180', 'source' => 'timeout', 'type' => 3]
+		]);
 
 		// Create Maintenance and host in maintenance.
 		$maintenance = CDataHelper::call('maintenance.create', [
@@ -320,8 +320,8 @@ class testAlarmNotification extends CWebTest {
 	 * @onAfter deleteEvents
 	 */
 	public function testAlarmNotification_CheckColorChange() {
-		// Trigger problem.
-		self::$eventids = CDBHelper::setTriggerProblem(self::ALL_TRIGGERS);
+		// Problems from the same second as the previously closed notification are not shown, so create them 1 s later.
+		self::$eventids = CDBHelper::setTriggerProblem(self::ALL_TRIGGERS, TRIGGER_VALUE_TRUE, ['clock' => time() + 1]);
 
 		$severity_names = [
 			'Disaster' => '00FF00',
@@ -451,8 +451,10 @@ class testAlarmNotification extends CWebTest {
 	 * @dataProvider getDisplayedProblemsData
 	 */
 	public function testAlarmNotification_DisplayedProblems($data) {
-		// Trigger problem.
-		self::$eventids = CDBHelper::setTriggerProblem($data['trigger_name']);
+		// Problems from the same second as the previously closed notification are not shown, so create them 1 s later.
+		self::$eventids = CDBHelper::setTriggerProblem($data['trigger_name'], TRIGGER_VALUE_TRUE,
+				['clock' => time() + 1]
+		);
 
 		// Open problem page and filter with correct host.
 		$this->page->login()->open('zabbix.php?action=problem.view&acknowledgement_status=1&sort=name&sortorder=ASC&hostids%5B%5D='.
@@ -627,7 +629,10 @@ class testAlarmNotification extends CWebTest {
 
 		// Trigger problem.
 		if (array_key_exists('suppressed_problem', $data)) {
-			self::$eventids = CDBHelper::setTriggerProblem($data['suppressed_problem']);
+			// Problems from the same second as the previously closed notification are not shown, so create them 1 s later.
+			self::$eventids = CDBHelper::setTriggerProblem($data['suppressed_problem'], TRIGGER_VALUE_TRUE,
+					['clock' => time() + 1]
+			);
 			$time = time()+10000;
 
 			// To check that suppressed notification can be visible after profile settings change.
@@ -636,7 +641,7 @@ class testAlarmNotification extends CWebTest {
 					zbx_dbstr(self::$maintenanceid).', '.zbx_dbstr($time).')');
 		}
 		else {
-			self::$eventids = CDBHelper::setTriggerProblem(self::ALL_TRIGGERS);
+			self::$eventids = CDBHelper::setTriggerProblem(self::ALL_TRIGGERS, TRIGGER_VALUE_TRUE, ['clock' => time() + 1]);
 		}
 
 		$this->page->open('zabbix.php?action=problem.view&acknowledgement_status=1&show_suppressed=1&sort=name&sortorder=ASC&hostids%5B%5D='.
@@ -677,11 +682,13 @@ class testAlarmNotification extends CWebTest {
 		DBexecute('DELETE FROM profiles WHERE source='.zbx_dbstr('triggers.severities').' AND userid=1');
 
 		// Insert new row where value_str field means that all severities are checked.
-		DBexecute('INSERT INTO profiles (profileid, userid, idx, value_str, source, type)'.
-				' VALUES (9950, 1, '.zbx_dbstr('web.messages').', '.
-				zbx_dbstr('a:6:{i:0;s:1:"1";i:1;s:1:"1";i:2;s:1:"1";i:3;s:1:"1";i:4;s:1:"1";i:5;s:1:"1";}').', '.
-				zbx_dbstr('triggers.severities').', 3)'
-		);
+		DB::insert('profiles', [[
+			'userid' => 1,
+			'idx' => 'web.messages',
+			'value_str' => 'a:6:{i:0;s:1:"1";i:1;s:1:"1";i:2;s:1:"1";i:3;s:1:"1";i:4;s:1:"1";i:5;s:1:"1";}',
+			'source' => 'triggers.severities',
+			'type' => 3
+		]]);
 	}
 
 	/**
@@ -707,7 +714,8 @@ class testAlarmNotification extends CWebTest {
 	}
 
 	protected function getAlarmOverlay() {
-		return $this->query('xpath://div['.CXPathHelper::fromClass('overlay-dialogue notif').']')->waitUntilVisible()->one();
+		return $this->query('xpath://div['.CXPathHelper::fromClass('overlay-dialogue notif').']')->waitUntilVisible()
+				->one();
 	}
 
 	/**

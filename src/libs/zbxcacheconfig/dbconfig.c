@@ -172,6 +172,7 @@ int	zbx_get_sync_in_progress(void)
 #define ZBX_TRIGGER_POLL_INTERVAL		(SEC_PER_MIN * 10)
 
 #define ZBX_STATUS_LIFETIME		SEC_PER_MIN
+#define ZBX_TRIGGER_TIMER_DELAY		30
 
 /* shorthand macro for calling zbx_in_maintenance_without_data_collection() */
 #define DCin_maintenance_without_data_collection(dc_host, dc_item)			\
@@ -1834,12 +1835,14 @@ static void	DCsync_hosts(zbx_dbsync_t *sync, zbx_uint64_t revision, zbx_vector_u
 	signed char			ipmi_authtype;
 	unsigned char			ipmi_privilege, monitored_by;
 	zbx_vector_dc_host_ptr_t	proxy_hosts;
+	zbx_vector_dc_host_proxy_ptr_t	host_proxy_reindex;
 
 	zabbix_log(LOG_LEVEL_DEBUG, "In %s()", __func__);
 
 	zbx_dcsync_sync_start(sync, dbconfig_used_size());
 
 	zbx_vector_dc_host_ptr_create(&proxy_hosts);
+	zbx_vector_dc_host_proxy_ptr_create(&host_proxy_reindex);
 
 	now = time(NULL);
 
@@ -1885,7 +1888,8 @@ static void	DCsync_hosts(zbx_dbsync_t *sync, zbx_uint64_t revision, zbx_vector_u
 				}
 
 				/* update host proxy index if host was renamed */
-				dc_update_host_proxy(host->host, row[2]);
+				if (NULL == config->proxy_hostname)
+					dc_rename_host_proxy(host->host, row[2], &host_proxy_reindex);
 			}
 
 			host_h_local.host = row[2];
@@ -2038,6 +2042,8 @@ static void	DCsync_hosts(zbx_dbsync_t *sync, zbx_uint64_t revision, zbx_vector_u
 		dc_host_set_proxy_group(host, proxy_groupid, pg_host_reloc);
 	}
 
+	dc_reindex_host_proxies(&host_proxy_reindex);
+
 	for (i = 0; i < proxy_hosts.values_num; i++)
 		dc_host_register_proxy(proxy_hosts.values[i], proxy_hosts.values[i]->proxyid, revision);
 
@@ -2096,6 +2102,7 @@ static void	DCsync_hosts(zbx_dbsync_t *sync, zbx_uint64_t revision, zbx_vector_u
 		zbx_vector_dc_httptest_ptr_destroy(&host->httptests);
 	}
 
+	zbx_vector_dc_host_proxy_ptr_destroy(&host_proxy_reindex);
 	zbx_vector_dc_host_ptr_destroy(&proxy_hosts);
 
 	zbx_dcsync_sync_end(sync, dbconfig_used_size());
@@ -4514,7 +4521,6 @@ out:
 static time_t	dc_function_calculate_nextcheck(const zbx_dc_um_handle_t *um_handle, const zbx_trigger_timer_t *timer,
 		time_t from, zbx_uint64_t seed)
 {
-#define ZBX_TRIGGER_TIMER_DELAY	30
 	if (ZBX_TRIGGER_TIMER_FUNCTION_TIME == timer->type || ZBX_TRIGGER_TIMER_TRIGGER == timer->type)
 	{
 		int	nextcheck;
@@ -4547,7 +4553,6 @@ static time_t	dc_function_calculate_nextcheck(const zbx_dc_um_handle_t *um_handl
 	THIS_SHOULD_NEVER_HAPPEN;
 
 	return 0;
-#undef ZBX_TRIGGER_TIMER_DELAY
 }
 
 /******************************************************************************
@@ -4641,11 +4646,11 @@ static void	dc_trigger_timer_free(zbx_trigger_timer_t *timer)
  *                                                                            *
  * Purpose: schedule trigger timer to be executed at the specified time       *
  *                                                                            *
- * Parameter: timer   - [IN] the timer to schedule                            *
+ * Parameter: timer   - [IN] timer to schedule                                *
  *            now     - [IN] current time                                     *
  *            eval_ts - [IN] the history snapshot time, by default (NULL)     *
  *                           execution time will be used.                     *
- *            exec_ts - [IN] the tiemer execution time                        *
+ *            exec_ts - [IN] timer execution time                             *
  *                                                                            *
  ******************************************************************************/
 static void	dc_schedule_trigger_timer(zbx_trigger_timer_t *timer, int now, const zbx_timespec_t *eval_ts,
@@ -4699,9 +4704,6 @@ static void	dc_update_function_timer(ZBX_DC_FUNCTION *function, zbx_hashset_t *t
 		return;
 
 	if (ZBX_FLAG_DISCOVERY_PROTOTYPE == trigger->flags)
-		return;
-
-	if (TRIGGER_STATUS_ENABLED != trigger->status || TRIGGER_FUNCTIONAL_TRUE != trigger->functional)
 		return;
 
 	if (NULL == (timer = dc_trigger_function_timer_create(function, now)))
@@ -8310,7 +8312,7 @@ zbx_uint64_t	zbx_dc_sync_configuration(unsigned char mode, zbx_synced_new_config
 	START_SYNC;
 
 	config->um_cache = um_cache_sync(config->um_cache, new_revision, &gmacro_sync, &hmacro_sync, &htmpl_sync,
-			config_vault, &um_cache_dup_sec, &um_cache_dup_size,  get_program_type_cb());
+			&um_cache_dup_sec, &um_cache_dup_size);
 
 	DCsync_host_tags(&host_tag_sync);
 
@@ -11205,32 +11207,42 @@ void	zbx_dc_get_triggers_by_timers(zbx_hashset_t *trigger_info, zbx_vector_dc_tr
 	UNLOCK_CACHE;
 }
 
+typedef enum
+{
+	TRIGGER_TIMER_STATE_OK,		/* timer is valid, but trigger might not be functional */
+	TRIGGER_TIMER_STATE_INVALID	/* timer is based on invalid data and must be removed  */
+}
+zbx_trigger_timer_state_t;
+
 /******************************************************************************
  *                                                                            *
  * Purpose: validate trigger timer                                            *
  *                                                                            *
  * Parameters: timer      - [IN] trigger timer                                *
  *             dc_trigger - [OUT] the trigger data                            *
+ *             state      - [OUT] timer state                                 *
+ *                                  OK - keep scheduling                      *
+ *                                  INVALID - remove timer                    *
  *                                                                            *
  * Return value: SUCCEED - the timer is valid                                 *
  *               FAIL    - otherwise                                          *
  *                                                                            *
  ******************************************************************************/
-static int	trigger_timer_validate(zbx_trigger_timer_t *timer, ZBX_DC_TRIGGER **dc_trigger)
+static int	trigger_timer_validate(zbx_trigger_timer_t *timer, ZBX_DC_TRIGGER **dc_trigger,
+		zbx_trigger_timer_state_t *state)
 {
-	ZBX_DC_FUNCTION		*dc_function;
+	*state = TRIGGER_TIMER_STATE_INVALID;
 
 	*dc_trigger = (ZBX_DC_TRIGGER *)zbx_hashset_search(&config->triggers, &timer->triggerid);
 
 	if (0 != (timer->type & ZBX_TRIGGER_TIMER_FUNCTION))
 	{
+		ZBX_DC_FUNCTION	*dc_function;
+
 		if (NULL == (dc_function = (ZBX_DC_FUNCTION *)zbx_hashset_search(&config->functions, &timer->objectid)))
 			return FAIL;
 
-		if (dc_function->revision > timer->revision ||
-				NULL == *dc_trigger ||
-				TRIGGER_STATUS_ENABLED != (*dc_trigger)->status ||
-				TRIGGER_FUNCTIONAL_TRUE != (*dc_trigger)->functional)
+		if (dc_function->revision > timer->revision || NULL == *dc_trigger)
 		{
 			if (dc_function->timer_revision == timer->revision)
 				dc_function->timer_revision = 0;
@@ -11242,15 +11254,20 @@ static int	trigger_timer_validate(zbx_trigger_timer_t *timer, ZBX_DC_TRIGGER **d
 		if (NULL == (*dc_trigger))
 			return FAIL;
 
-		if ((*dc_trigger)->revision > timer->revision ||
-				TRIGGER_STATUS_ENABLED != (*dc_trigger)->status ||
-				TRIGGER_FUNCTIONAL_TRUE != (*dc_trigger)->functional)
+		if ((*dc_trigger)->revision > timer->revision)
 		{
 			if ((*dc_trigger)->timer_revision == timer->revision)
 				(*dc_trigger)->timer_revision = 0;
 			return FAIL;
 		}
 	}
+
+	*state = TRIGGER_TIMER_STATE_OK;
+
+	/* keep timers of disabled and non functional triggers scheduled - */
+	/* their state can change indirectly, e.g. when an item is enabled */
+	if (TRIGGER_STATUS_ENABLED != (*dc_trigger)->status || TRIGGER_FUNCTIONAL_TRUE != (*dc_trigger)->functional)
+		return FAIL;
 
 	return SUCCEED;
 }
@@ -11325,7 +11342,8 @@ void	zbx_dc_get_trigger_timers(zbx_vector_trigger_timer_ptr_t *timers, int now, 
 
 	while (SUCCEED != zbx_binary_heap_empty(&config->trigger_queue) && timers->values_num < hard_limit)
 	{
-		ZBX_DC_TRIGGER	*dc_trigger;
+		ZBX_DC_TRIGGER			*dc_trigger;
+		zbx_trigger_timer_state_t	timer_state;
 
 		elem = zbx_binary_heap_find_min(&config->trigger_queue);
 		timer = (zbx_trigger_timer_t *)elem->data;
@@ -11348,9 +11366,19 @@ void	zbx_dc_get_trigger_timers(zbx_vector_trigger_timer_ptr_t *timers, int now, 
 
 		zbx_binary_heap_remove_min(&config->trigger_queue);
 
-		if (SUCCEED != trigger_timer_validate(timer, &dc_trigger))
+		if (SUCCEED != trigger_timer_validate(timer, &dc_trigger, &timer_state))
 		{
-			dc_remove_invalid_timer(timer);
+			if (TRIGGER_TIMER_STATE_INVALID == timer_state)
+			{
+				dc_remove_invalid_timer(timer);
+			}
+			else
+			{
+				zbx_timespec_t	ts = {.sec = now + ZBX_TRIGGER_TIMER_DELAY, .ns = 0};
+
+				dc_schedule_trigger_timer(timer, now, NULL, &ts);
+			}
+
 			continue;
 		}
 
@@ -17313,12 +17341,13 @@ int	zbx_dc_httptest_next(time_t now, zbx_uint64_t *httptestid, time_t *nextcheck
 
 /******************************************************************************
  *                                                                            *
- * Purpose: queue httptest to be processed according to the delay             *
+ * Purpose: queue httptest to be processed according to supplied delay and    *
+ *          store that delay as its current delay                             *
  *                                                                            *
- * Parameter: now        - [IN] the current timestamp                         *
- *            httptestid - [IN] the id of httptest to be queued               *
- *            delay      - [IN] the number of seconds between httptest        *
- *                              processing                                    *
+ * Parameters: now        - [IN] current timestamp                            *
+ *             httptestid - [IN] ID of httptest to be queued                  *
+ *             delay      - [IN] number of seconds between httptest           *
+ *                               processing                                   *
  *                                                                            *
  ******************************************************************************/
 void	zbx_dc_httptest_queue(time_t now, zbx_uint64_t httptestid, int delay)
@@ -17330,6 +17359,30 @@ void	zbx_dc_httptest_queue(time_t now, zbx_uint64_t httptestid, int delay)
 	if (NULL != (httptest = (zbx_dc_httptest_t *)zbx_hashset_search(&config->httptests, &httptestid)))
 	{
 		httptest->delay = delay;
+		httptest->nextcheck = dc_calculate_nextcheck(httptest->httptestid, httptest->delay, now);
+		dc_httptest_queue(httptest);
+	}
+
+	UNLOCK_CACHE;
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose: queue httptest that could not be processed according to its       *
+ *          current delay                                                     *
+ *                                                                            *
+ * Parameters: now        - [IN] current timestamp                            *
+ *             httptestid - [IN] ID of httptest to be queued                  *
+ *                                                                            *
+ ******************************************************************************/
+void	zbx_dc_httptest_requeue(time_t now, zbx_uint64_t httptestid)
+{
+	zbx_dc_httptest_t	*httptest;
+
+	WRLOCK_CACHE;
+
+	if (NULL != (httptest = (zbx_dc_httptest_t *)zbx_hashset_search(&config->httptests, &httptestid)))
+	{
 		httptest->nextcheck = dc_calculate_nextcheck(httptest->httptestid, httptest->delay, now);
 		dc_httptest_queue(httptest);
 	}

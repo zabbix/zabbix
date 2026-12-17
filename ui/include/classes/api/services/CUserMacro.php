@@ -114,6 +114,7 @@ class CUserMacro extends CApiService {
 				$sqlParts['from'][] = 'permission p';
 				$sqlParts['where'][] = 'hm.hostid=hh.hostid';
 				$sqlParts['where'][] = 'hh.hgsetid=p.hgsetid';
+				$sqlParts['where'][] = 'p.ugsetid='.self::$userData['ugsetid'];
 
 				if ($options['editable']) {
 					$sqlParts['where'][] = 'p.permission='.PERM_READ_WRITE;
@@ -978,8 +979,8 @@ class CUserMacro extends CApiService {
 
 	protected function applyQueryOutputOptions($tableName, $tableAlias, array $options, array $sqlParts) {
 		// Added type to query because it required to check macro is secret or not.
-		if (!$this->outputIsRequested('type', $options['output'])) {
-			$options['output'][] = 'type';
+		if (!$options['countOutput'] && !$this->outputIsRequested('type', $options['output'])) {
+			$options['output'] = $this->outputExtend($options['output'], ['type']);
 		}
 
 		$sqlParts = parent::applyQueryOutputOptions($tableName, $tableAlias, $options, $sqlParts);

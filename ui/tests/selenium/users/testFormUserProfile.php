@@ -18,6 +18,8 @@ require_once __DIR__.'/../../include/CLegacyWebTest.php';
 
 /**
  * @backup users
+ *
+ * @onBefore prepareMediaTypeData
  */
 class testFormUserProfile extends CLegacyWebTest {
 
@@ -32,6 +34,20 @@ class testFormUserProfile extends CLegacyWebTest {
 
 	protected static $old_password = 'zabbix';
 
+	/**
+	 * Enabled media type for the New media dialog - all default media types are disabled.
+	 */
+	public function prepareMediaTypeData() {
+		CDataHelper::call('mediatype.create', [
+			[
+				'type' => MEDIA_TYPE_WEBHOOK,
+				'name' => 'Webhook for user profile',
+				'status' => MEDIA_TYPE_STATUS_ACTIVE,
+				'script' => 'return 0;'
+			]
+		]);
+	}
+
 	public function testFormUserProfile_SimpleUpdate() {
 		$sqlHashUsers = 'select userid,username,name,surname,passwd,url,autologin,lang,refresh,roleid,theme,attempt_failed,attempt_clock,rows_per_page'
 				. ' from users order by userid';
@@ -42,7 +58,8 @@ class testFormUserProfile extends CLegacyWebTest {
 		$this->zbxTestCheckTitle('User profile');
 
 		$this->zbxTestClickWait('update');
-		$this->zbxTestCheckHeader('Global view');
+		$this->assertMessage(TEST_GOOD, 'User updated');
+		$this->page->assertHeader('Global view');
 
 		$this->assertEquals($oldHashUsers, CDBHelper::getHash($sqlHashUsers));
 	}
@@ -138,8 +155,8 @@ class testFormUserProfile extends CLegacyWebTest {
 
 		switch ($data['expected']) {
 			case TEST_GOOD:
+				$this->assertTrue($this->query('button:Sign in')->waitUntilVisible()->one()->isClickable());
 				$this->page->assertTitle('Zabbix');
-				$this->assertTrue($this->query('button:Sign in')->one()->isClickable());
 				$this->page->userLogin('Admin', $data['password1']);
 				$this->assertTrue($this->query('xpath://a[@title="Admin (Zabbix Administrator)" and text()='.
 						'"User settings"]')->exists()

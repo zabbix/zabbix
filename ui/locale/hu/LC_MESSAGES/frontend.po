@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: Zabbix 6.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2023-10-19 13:48+0300\n"
-"PO-Revision-Date: 2026-09-14 12:43+0000\n"
+"PO-Revision-Date: 2026-11-24 12:13+0000\n"
 "Last-Translator: Sergejs <sergejs.maklakovs@zabbix.com>\n"
 "Language-Team: Zabbix <info@zabbix.com>\n"
 "Language: hu\n"
@@ -140,7 +140,7 @@ msgstr[1] "%1$s művelet történt"
 #: jsLoader.php:321
 #, c-format
 msgid "%1$s characters"
-msgstr "%1$s karakterek"
+msgstr "%1$s karakter"
 
 #: jsLoader.php:322
 #, c-format
@@ -158,14 +158,14 @@ msgstr[1] "%1$s események"
 #: app/views/popup.usergroupmapping.edit.php:87
 #, c-format
 msgid "%1$s group pattern"
-msgstr ""
+msgstr "%1$s csoportminta"
 
 #: include/maps.inc.php:416
 #, c-format
 msgid "%1$s host in maintenance"
 msgid_plural "%1$s hosts in maintenance"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%1$s hoszt karbantartás alatt"
+msgstr[1] "%1$s hoszt karbantartás alatt"
 
 #: include/func.inc.php:2647
 #, c-format
@@ -180,8 +180,8 @@ msgstr[1] "%1$s óra"
 #, c-format
 msgid "%1$s item"
 msgid_plural "%1$s items"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%1$s elem"
+msgstr[1] "%1$s elem"
 
 #: include/actions.inc.php:1662
 #, c-format
@@ -205,24 +205,24 @@ msgstr[1] "%1$s perc"
 #, c-format
 msgid "%1$s of %2$s element in problem state"
 msgid_plural "%1$s of %2$s elements in problem state"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%1$s/%2$s elem problémás állapotban"
+msgstr[1] "%1$s/%2$s elem problémás állapotban"
 
 #: app/views/administration.miscconfig.edit.php:127
 #, c-format
 msgid "%1$s or %2$s - allows the page to be displayed only in a frame on the same origin as the page itself"
-msgstr ""
+msgstr "%1$s vagy %2$s – lehetővé teszi, hogy az oldal kizárólag olyan keretben jelenjen meg, amelynek eredete megegyezik az oldaléval"
 
 #: app/views/administration.miscconfig.edit.php:130
 #, c-format
 msgid "%1$s or %2$s - prevents the page from being displayed in a frame, regardless of the site attempting to do so"
-msgstr ""
+msgstr "%1$s vagy %2$s – megakadályozza, hogy az oldal keretben jelenjen meg, függetlenül attól, hogy az adott webhely megpróbálja-e ezt"
 
 #: jsLoader.php:341
 #, c-format
 msgctxt "screen reader"
 msgid "%1$s preselected, use down,up arrow keys and enter to select"
-msgstr ""
+msgstr "%1$s előre kiválasztva, használja a le, fel nyílbillentyűket és az Enter billentyűt a kiválasztáshoz"
 
 #: include/maps.inc.php:341 include/maps.inc.php:345 include/maps.inc.php:352
 #: include/maps.inc.php:401
@@ -270,7 +270,7 @@ msgstr[1] "%1$s nem nyugtázott probléma"
 #, c-format
 msgctxt "screen reader"
 msgid "%1$s, Severity, %2$s"
-msgstr ""
+msgstr "%1$s, súlyosság, %2$s"
 
 #: jsLoader.php:335
 #, c-format
@@ -292,7 +292,7 @@ msgstr "%1$s. %2$s: %3$s. %4$s."
 #: include/classes/core/CModuleManager.php:153
 #, c-format
 msgid "%1$s.php class must extend %2$s for module located at %3$s."
-msgstr ""
+msgstr "A %1$s.php osztálynak ki kell terjesztenie a %2$s-t a %3$s címen található modulhoz."
 
 #: app/controllers/CControllerMediatypeEnable.php:105
 #, c-format
@@ -302,7 +302,7 @@ msgstr "%1$s: %2$s"
 #: include/classes/graph/CSvgGraph.php:1418
 #, c-format
 msgid "%1$sth percentile: %2$s"
-msgstr ""
+msgstr "%1$s-ik százalék: %2$s"
 
 #: include/func.inc.php:2050
 #, c-format
@@ -330,7 +330,7 @@ msgstr "(0 -végtelen)"
 
 #: app/views/popup.operation.edit.php:95
 msgid "(0 - use action default)"
-msgstr ""
+msgstr "(0 - alapértelmezett művelet használata)"
 
 #: app/views/configuration.hostgroup.list.php:38
 #: app/views/configuration.templategroup.list.php:36
@@ -341,20 +341,20 @@ msgstr "(Csak szuper adminok tudnak csoportot létrehozni)"
 #: app/partials/hostmacros.inherited.list.html.php:204
 #: app/partials/hostmacros.list.html.php:105
 msgid "(created by host discovery)"
-msgstr ""
+msgstr "(hoszt felderítés által létrehozva)"
 
 #: include/views/configuration.item.edit.php:648
 #: include/views/configuration.item.prototype.edit.php:619
 msgid "(legacy) to retrieve a single value synchronously, optionally combined with other values"
-msgstr ""
+msgstr "(örökölt) egy érték szinkron módon történő lekérése, opcionálisan más értékekkel kombinálva"
 
 #: include/views/configuration.host.discovery.edit.php:553
 msgid "(legacy) to retrieve a subtree in JSON"
-msgstr ""
+msgstr "(örökölt) egy részfa lekérése JSON-ban"
 
 #: app/partials/configuration.host.edit.html.php:133
 msgid "(linked by host discovery)"
-msgstr ""
+msgstr "(Automatikus felderítés által összekapcsolva)"
 
 #: app/partials/configuration.host.edit.html.php:261
 #: app/views/popup.itemtestedit.view.php:254
@@ -365,7 +365,7 @@ msgstr "(nincs proxy)"
 
 #: include/classes/setup/CSetupWizard.php:541
 msgid "0 - use default port"
-msgstr ""
+msgstr "0 - alapértelmezett port használata"
 
 #: include/triggers.inc.php:1218
 msgid "0 or 1"
@@ -384,16 +384,16 @@ msgstr "10 másodperc"
 #: tests/selenium/modules/clock32/includes/WidgetForm.php:116
 #: widgets/clock/includes/WidgetForm.php:116
 msgid "12-hour"
-msgstr ""
+msgstr "12 óra"
 
 #: tests/selenium/modules/clock32/includes/WidgetForm.php:115
 #: widgets/clock/includes/WidgetForm.php:115
 msgid "24-hour"
-msgstr ""
+msgstr "24 óra"
 
 #: app/views/popup.sla.edit.php:101 include/classes/helpers/CSlaHelper.php:254
 msgid "24x7"
-msgstr ""
+msgstr "24x7"
 
 #: app/views/administration.queue.overview.php:49
 #: app/views/administration.queue.overview.proxy.php:49
@@ -422,92 +422,92 @@ msgstr "500 legfrissebb érték"
 #: app/views/js/popup.itemtestedit.view.js.php:37
 #: app/views/js/popup.itemtestedit.view.js.php:44
 msgid "<empty string>"
-msgstr ""
+msgstr "<üres szöveg>"
 
 #: include/forms.inc.php:1402 include/views/js/item.preprocessing.js.php:364
 msgid "<label name>"
-msgstr ""
+msgstr "<címke neve>"
 
 #: include/views/monitoring.sysmap.edit.php:131
 msgid "<manual>"
-msgstr ""
+msgstr "<manuális>"
 
 #: include/forms.inc.php:1385 include/forms.inc.php:1410
 #: include/views/js/item.preprocessing.js.php:362
 #: include/views/js/item.preprocessing.js.php:371
 msgid "<metric name>{<label name>=\"<label value>\", ...} == <value>"
-msgstr ""
+msgstr "<metrika neve>{<címkenév>=\"<címkeérték>\", ...} == <érték>"
 
 #: app/views/administration.script.edit.php:94
 msgid "<sub-menu/sub-menu/...>"
-msgstr ""
+msgstr "<almenü/almenü/...>"
 
 #: widgets/geomap/Widget.php:48
 msgctxt "abbreviation of severity level"
 msgid "A"
-msgstr ""
+msgstr "A"
 
 #: widgets/svggraph/includes/CWidgetFieldOverrideView.php:199
 msgid "ADD OVERRIDE"
-msgstr ""
+msgstr "FELÜLÍRÁS HOZZÁADÁSA"
 
 #: tests/selenium/modules/clock32/Widget.php:46
 msgid "ALARM CLOCK"
-msgstr ""
+msgstr "ÉBRESZTŐÓRA"
 
 #: app/views/administration.user.list.php:137
 msgid "API access"
-msgstr ""
+msgstr "API hozzáférés"
 
 #: app/views/mfa.edit.php:102
 msgid "API hostname"
-msgstr ""
+msgstr "API hoszt név"
 
 #: app/controllers/CControllerPopupGeneric.php:422
 #: app/views/administration.userrole.edit.php:310
 msgid "API methods"
-msgstr ""
+msgstr "API módszerek"
 
 #: app/controllers/CControllerAuditLogList.php:222
 msgid "API token"
-msgstr ""
+msgstr "API token"
 
 #: include/classes/api/services/CToken.php:287
 #, c-format
 msgid "API token \"%1$s\" already exists for userid \"%2$s\"."
-msgstr ""
+msgstr "A „%1$s” API-token már létezik a „%2$s” felhasználói azonosítóhoz."
 
 #: app/controllers/CControllerTokenCreate.php:116
 #: app/controllers/CControllerTokenCreate.php:129
 msgid "API token added"
-msgstr ""
+msgstr "API token hozzáadva"
 
 #: app/controllers/CControllerTokenDelete.php:64
 msgid "API token deleted"
 msgid_plural "API tokens deleted"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "API token törölve"
+msgstr[1] "API tokenek törölve"
 
 #: app/controllers/CControllerTokenDisable.php:63
 msgid "API token disabled"
 msgid_plural "API tokens disabled"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "API token letiltva"
+msgstr[1] "API tokenek letiltva"
 
 #: app/controllers/CControllerTokenEnable.php:63
 msgid "API token enabled"
 msgid_plural "API tokens enabled"
-msgstr[0] ""
+msgstr[0] "API token engedélyezve"
 msgstr[1] ""
 
 #: include/classes/api/services/CUser.php:1807
 msgid "API token expired."
-msgstr ""
+msgstr "API token lejárt."
 
 #: app/controllers/CControllerTokenUpdate.php:107
 #: app/controllers/CControllerTokenUpdate.php:135
 msgid "API token updated"
-msgstr ""
+msgstr "API token frissítve"
 
 #: app/controllers/CControllerPopupTokenEdit.php:116
 #: app/controllers/CControllerPopupTokenView.php:75
@@ -519,20 +519,20 @@ msgstr ""
 #: include/classes/helpers/CMenuHelper.php:467
 #: include/classes/helpers/CRoleHelper.php:495 include/html.inc.php:848
 msgid "API tokens"
-msgstr ""
+msgstr "API tokenek"
 
 #: widgets/gauge/includes/WidgetForm.php:265
 #: widgets/item/includes/WidgetForm.php:209
 msgid "Above value"
-msgstr ""
+msgstr "Érték feletti"
 
 #: app/controllers/CControllerPopupTriggerExpr.php:370
 msgid "Abscissa"
-msgstr ""
+msgstr "Abszcissza"
 
 #: include/classes/core/ZBase.php:757 include/func.inc.php:1683
 msgid "Access denied"
-msgstr ""
+msgstr "Hozzáférés megtagadva"
 
 #: sysmap.php:78
 msgid "Access denied!"
@@ -541,27 +541,27 @@ msgstr "Hozzáférés megtagadva!"
 #: app/views/administration.user.edit.php:673
 #: app/views/administration.userrole.edit.php:296
 msgid "Access to API"
-msgstr ""
+msgstr "Hozzáférés az API-hoz"
 
 #: app/views/administration.user.edit.php:525
 #: app/views/administration.userrole.edit.php:88
 msgid "Access to UI elements"
-msgstr ""
+msgstr "Hozzáférés a felhasználói felület elemeihez"
 
 #: app/views/administration.user.edit.php:702
 #: app/views/administration.userrole.edit.php:345
 msgid "Access to actions"
-msgstr ""
+msgstr "Hozzáférés a műveletekhez"
 
 #: app/views/administration.user.edit.php:643
 #: app/views/administration.userrole.edit.php:244
 msgid "Access to modules"
-msgstr ""
+msgstr "Hozzáférés a modulokhoz"
 
 #: app/views/administration.user.edit.php:547
 #: app/views/administration.userrole.edit.php:156
 msgid "Access to services"
-msgstr ""
+msgstr "Hozzáférés a szolgáltatásokhoz"
 
 #: include/actions.inc.php:165 include/classes/screens/CScreenProblem.php:1181
 msgid "Ack"
@@ -573,7 +573,7 @@ msgstr "Visszaigazolás"
 
 #: include/classes/helpers/CRoleHelper.php:545
 msgid "Acknowledge problems"
-msgstr ""
+msgstr "Problémák nyugtázása"
 
 #: app/partials/monitoring.problem.filter.php:147
 #: app/views/popup.condition.edit.php:784 include/actions.inc.php:1533
@@ -588,12 +588,12 @@ msgstr "Nyugtázott PROBLEM események"
 
 #: app/views/administration.trigdisplay.edit.php:77
 msgid "Acknowledged RESOLVED events"
-msgstr ""
+msgstr "Nyugtázott megoldott események"
 
 #: app/partials/monitoring.problem.filter.php:142
 #: widgets/problems/views/widget.edit.php:105
 msgid "Acknowledgement status"
-msgstr ""
+msgstr "Nyugtázás állapota"
 
 #: app/controllers/CControllerAuditLogList.php:221
 #: app/partials/action.operations.php:32 app/partials/action.operations.php:35
@@ -669,17 +669,17 @@ msgstr "Eljárás"
 #: widgets/actionlog/views/widget.view.php:38
 msgctxt "compact table header"
 msgid "Action"
-msgstr ""
+msgstr "Művelet"
 
 #: include/classes/api/services/CAction.php:2824
 #, c-format
 msgid "Action \"%1$s\" already exists."
-msgstr ""
+msgstr "A \"%1$s\" művelet már létezik."
 
 #: include/classes/api/services/CRole.php:754
 #, c-format
 msgid "Action \"%2$s\" is not available for user role \"%1$s\"."
-msgstr ""
+msgstr "A \"%2$s” művelet nem érhető el a \"%1$s” felhasználói szerepkörhöz."
 
 #: app/controllers/CControllerActionCreate.php:264
 msgid "Action added"
@@ -688,25 +688,24 @@ msgstr "Eljárás hozzáadva"
 #: include/classes/core/ZBase.php:603
 #, c-format
 msgid "Action class %1$s must extend %2$s class."
-msgstr ""
+msgstr "A(z) %1$s művelet osztálynak ki kell terjesztenie a(z) %2$s osztályt."
 
 #: app/controllers/CControllerActionDelete.php:79
-#, fuzzy
 msgid "Action deleted"
 msgid_plural "Actions deleted"
-msgstr[0] "Eljárás törölve"
-msgstr[1] "Eljárás törölve"
+msgstr[0] "Művelet törölve"
+msgstr[1] "Művelet törölve"
 
 #: app/controllers/CControllerActionDisable.php:84
 msgid "Action disabled"
 msgid_plural "Actions disabled"
-msgstr[0] ""
+msgstr[0] "Művelet letiltva"
 msgstr[1] ""
 
 #: app/controllers/CControllerActionEnable.php:84
 msgid "Action enabled"
 msgid_plural "Actions enabled"
-msgstr[0] ""
+msgstr[0] "Művelet engedélyezve"
 msgstr[1] ""
 
 #: app/controllers/CControllerActionLogList.php:198
@@ -714,13 +713,13 @@ msgstr[1] ""
 #: include/classes/helpers/CMenuHelper.php:150
 #: include/classes/helpers/CRoleHelper.php:430 widgets/actionlog/Widget.php:29
 msgid "Action log"
-msgstr ""
+msgstr "Műveletnapló"
 
 #: app/views/administration.script.edit.php:82
 #: app/views/administration.script.list.php:67
 #: app/views/administration.script.list.php:107
 msgid "Action operation"
-msgstr ""
+msgstr "Művelet végrehajtás"
 
 #: app/controllers/CControllerActionUpdate.php:267
 msgid "Action updated"
@@ -729,7 +728,7 @@ msgstr "Eljárás frissítve"
 #: include/classes/api/services/CDashboardGeneral.php:672
 #, c-format
 msgid "Action with ID \"%1$s\" is not available."
-msgstr ""
+msgstr "A \"%1$s” azonosítójú művelet nem érhető el."
 
 #: app/controllers/CControllerPopupGeneric.php:496
 #: app/controllers/CControllerPopupGeneric.php:504
@@ -755,7 +754,7 @@ msgstr "Eljárások"
 #: widgets/problems/includes/WidgetProblems.php:107
 msgctxt "compact table header"
 msgid "Actions"
-msgstr ""
+msgstr "Műveletek"
 
 #: app/partials/administration.ha.nodes.php:50
 #: app/views/administration.proxy.list.php:54
@@ -771,7 +770,7 @@ msgstr "Aktív"
 
 #: include/hosts.inc.php:497
 msgid "Active checks"
-msgstr ""
+msgstr "Aktív ellenőrzések"
 
 #: app/views/maintenance.edit.php:144 app/views/maintenance.list.php:96
 msgid "Active since"
@@ -954,43 +953,43 @@ msgstr "Hozzáadás"
 #: app/views/js/administration.mediatype.edit.js.php:129
 #: app/views/js/mediatype.edit.js.php:389
 msgid "Add (message type limit reached)"
-msgstr ""
+msgstr "Hozzáadás (elérte az üzenettípusok korlátját)"
 
 #: widgets/tophosts/views/widget.edit.php:63
 msgid "Add a column"
-msgstr ""
+msgstr "Oszlop hozzáadása"
 
 #: jsLoader.php:156
 msgid "Add a new widget"
-msgstr ""
+msgstr "Új widget hozzáadása"
 
 #: widgets/navtree/Widget.php:34
 msgid "Add child element"
-msgstr ""
+msgstr "Gyermek elem hozzáadása"
 
 #: widgets/navtree/Widget.php:39
 msgid "Add child elements"
-msgstr ""
+msgstr "Gyermek elemek hozzáadása"
 
 #: app/partials/service.list.edit.php:117
 msgid "Add child service"
-msgstr ""
+msgstr "Gyermekszolgáltatás hozzáadása"
 
 #: app/views/js/popup.service.edit.js.php:375
 msgid "Add child services"
-msgstr ""
+msgstr "Gyermek szolgáltatások hozzáadása"
 
 #: app/partials/configuration.valuemap.php:57
 msgid "Add from host"
-msgstr ""
+msgstr "Hozzáadás a hosztról"
 
 #: app/partials/configuration.valuemap.php:54
 msgid "Add from template"
-msgstr ""
+msgstr "Hozzáadás a sablonból"
 
 #: app/controllers/CControllerFavoriteDelete.php:65 include/html.inc.php:178
 msgid "Add graph to Favorite graphs widget"
-msgstr ""
+msgstr "Grafikon hozzáadása a Kedvenc grafikonok widgethez"
 
 #: include/actions.inc.php:629 include/actions.inc.php:860
 msgid "Add host"
@@ -998,58 +997,58 @@ msgstr "Új hoszt"
 
 #: include/actions.inc.php:653 include/actions.inc.php:871
 msgid "Add host tags"
-msgstr ""
+msgstr "Hoszt címkék hozzáadása"
 
 #: app/partials/trigger.edit.dependencies.tab.php:65
 #: app/partials/trigger.edit.dependencies.tab.php:91
 #: app/views/trigger.massupdate.php:155
 msgid "Add host trigger"
-msgstr ""
+msgstr "Hoszt eseményindíó hozzáadása"
 
 #: widgets/piechart/includes/CWidgetFieldDataSetView.php:260
 #: widgets/svggraph/includes/CWidgetFieldDataSetView.php:263
 msgid "Add item"
-msgstr ""
+msgstr "Elem hozzáadása"
 
 #: app/controllers/CControllerFavoriteDelete.php:64 include/html.inc.php:177
 msgid "Add map to Favorite maps widget"
-msgstr ""
+msgstr "Térkép hozzáadása a Kedvenc térképek widgethez"
 
 #: app/partials/massupdate.macros.tab.php:96
 #: app/partials/massupdate.valuemaps.tab.php:38
 msgid "Add missing"
-msgstr ""
+msgstr "Hiányzó hozzáadása"
 
 #: widgets/navtree/Widget.php:40
 msgid "Add multiple maps"
-msgstr ""
+msgstr "Több térkép hozzáadása"
 
 #: widgets/piechart/includes/CWidgetFieldDataSetView.php:89
 #: widgets/svggraph/includes/CWidgetFieldDataSetView.php:93
 msgid "Add new data set"
-msgstr ""
+msgstr "Új adatkészlet hozzáadása"
 
 #: app/partials/configuration.host.edit.html.php:242
 #: include/views/configuration.host.prototype.edit.php:286
 msgid "Add new interface"
-msgstr ""
+msgstr "Új felület hozzáadása"
 
 #: widgets/svggraph/includes/CWidgetFieldOverrideView.php:53
 msgid "Add new override"
-msgstr ""
+msgstr "Új felülírás hozzáadása"
 
 #: app/views/js/configuration.dashboard.edit.js.php:239
 #: app/views/js/monitoring.dashboard.view.js.php:366
 msgid "Add page"
-msgstr ""
+msgstr "Oldal hozzáadása"
 
 #: app/views/js/popup.service.edit.js.php:405
 msgid "Add parent services"
-msgstr ""
+msgstr "Szülő szolgáltatások hozzáadása"
 
 #: include/classes/helpers/CRoleHelper.php:543
 msgid "Add problem comments"
-msgstr ""
+msgstr "Megjegyzések hozzáadása a problémához"
 
 #: app/partials/trigger.edit.dependencies.tab.php:77
 #: app/partials/trigger.edit.dependencies.tab.php:87
@@ -1060,68 +1059,68 @@ msgstr "Prototípus hozzáadása"
 
 #: app/controllers/CControllerPopupScheduledReportEdit.php:129
 msgid "Add scheduled report"
-msgstr ""
+msgstr "Ütemezett jelentés hozzáadása"
 
 #: app/views/js/administration.userrole.edit.js.php:232
 msgid "Add services"
-msgstr ""
+msgstr "Szolgáltatások hozzáadása"
 
 #: widgets/navtree/views/navtreeitem.edit.php:80
 msgid "Add submaps"
-msgstr ""
+msgstr "Altérképek hozzáadása"
 
 #: app/controllers/CControllerFavoriteDelete.php:74 include/html.inc.php:177
 msgid "Add to favorites"
-msgstr ""
+msgstr "Hozzáadás a kedvencekhez"
 
 #: include/actions.inc.php:864
 msgid "Add to host group"
-msgstr ""
+msgstr "Hozzáadás hoszt csoporthoz"
 
 #: include/actions.inc.php:684
 msgid "Add to host groups"
-msgstr ""
+msgstr "Hozzáadás hoszt csoportokhoz"
 
 #: app/partials/scheduledreport.subscription.php:42
 msgid "Add user"
-msgstr ""
+msgstr "Felhasználó hozzáadása"
 
 #: app/partials/scheduledreport.subscription.php:45
 msgid "Add user group"
-msgstr ""
+msgstr "Felhasználói csoport hozzáadása"
 
 #: app/controllers/CControllerDashboardWidgetEdit.php:68
 #: app/views/js/configuration.dashboard.edit.js.php:235
 #: app/views/js/monitoring.dashboard.view.js.php:362
 #: include/classes/html/widgets/CWidgetFormView.php:169
 msgid "Add widget"
-msgstr ""
+msgstr "Widget hozzáadása"
 
 #: app/controllers/CControllerAuditLogList.php:379
 #: app/controllers/CControllerPopupImportCompare.php:167
 msgid "Added"
-msgstr ""
+msgstr "Hozzáadva"
 
 #: jsLoader.php:333
 #, c-format
 msgctxt "screen reader"
 msgid "Added, %1$s"
-msgstr ""
+msgstr "Hozzáadva, %1$s"
 
 #: app/views/popup.service.statusrule.edit.php:94
 msgid "Additional rule"
-msgstr ""
+msgstr "Kiegészítő szabály"
 
 #: app/views/popup.service.edit.php:185
 msgid "Additional rules"
-msgstr ""
+msgstr "Kiegészítő szabályok"
 
 #: app/controllers/CControllerProxyCreate.php:82
 #: app/controllers/CControllerProxyUpdate.php:76
 #: app/partials/administration.ha.nodes.php:28
 #: app/views/popup.proxy.edit.php:40
 msgid "Address"
-msgstr ""
+msgstr "Cím"
 
 #: app/controllers/CControllerProxyCreate.php:72
 #: app/controllers/CControllerProxyCreate.php:80
@@ -1129,7 +1128,7 @@ msgstr ""
 #: app/controllers/CControllerProxyUpdate.php:75
 #: app/views/popup.proxy.edit.php:90
 msgid "Address for active agents"
-msgstr ""
+msgstr "Aktív agent-ök címe"
 
 #: include/hosts.inc.php:63 include/users.inc.php:53
 msgid "Admin"
@@ -1146,31 +1145,31 @@ msgstr "Adminisztráció"
 #: widgets/clock/views/widget.edit.php:53
 #: widgets/gauge/views/widget.edit.php:54 widgets/item/views/widget.edit.php:48
 msgid "Advanced configuration"
-msgstr ""
+msgstr "Speciális konfiguráció"
 
 #: include/views/monitoring.sysmap.edit.php:162
 msgid "Advanced labels"
-msgstr ""
+msgstr "Speciális címkék"
 
 #: app/views/popup.import.php:148
 msgid "Advanced options"
-msgstr ""
+msgstr "Speciális beállítások"
 
 #: include/views/configuration.host.discovery.edit.php:721
 #: include/views/configuration.host.discovery.edit.php:737
 #: include/views/configuration.host.discovery.list.php:157
 #: include/views/configuration.host.discovery.list.php:172
 msgid "After"
-msgstr ""
+msgstr "Utána"
 
 #: app/views/js/mfa.edit.js.php:168
 msgid "After this change, users who have already enrolled in this MFA method will have to complete the enrollment process again because TOTP secrets will be reset."
-msgstr ""
+msgstr "A módosítás után azoknak a felhasználóknak, akik már regisztráltak erre az MFA-módszerre, újra el kell végezniük a regisztrációs folyamatot, mert a TOTP-titkok visszaállnak."
 
 #: widgets/gauge/includes/WidgetForm.php:266
 #: widgets/item/includes/WidgetForm.php:210
 msgid "After value"
-msgstr ""
+msgstr "Érték után"
 
 #: include/events.inc.php:339
 msgid "Age"
@@ -1178,7 +1177,7 @@ msgstr "Kor"
 
 #: app/partials/monitoring.problem.filter.php:120
 msgid "Age less than"
-msgstr ""
+msgstr "Kor kevesebb, mint"
 
 #: app/views/administration.script.list.php:196 include/hosts.inc.php:1195
 #: include/items.inc.php:350 include/views/configuration.httpconf.edit.php:109
@@ -1188,27 +1187,27 @@ msgstr "Ügynök"
 
 #: widgets/hostavail/views/widget.view.php:82
 msgid "Agent (active)"
-msgstr ""
+msgstr "Agent (aktív)"
 
 #: widgets/hostavail/views/widget.view.php:83
 msgid "Agent (passive)"
-msgstr ""
+msgstr "Agent (passzív)"
 
 #: include/classes/data/CItemData.php:911
 msgid "Agent availability check. Returns nothing - unavailable; 1 - available"
-msgstr ""
+msgstr "Agent rendelkezésre állás ellenőrzése. Semmit nem ad vissza – nem elérhető; 1 - elérhető"
 
 #: app/views/configuration.host.list.php:213
 msgid "Agent encryption"
-msgstr ""
+msgstr "Agent titkosítás"
 
 #: include/classes/data/CItemData.php:895
 msgid "Agent host metadata. Returns string"
-msgstr ""
+msgstr "Agent hoszt meta adatai. Sztringet ad vissza"
 
 #: include/classes/data/CItemData.php:903
 msgid "Agent host name. Returns string"
-msgstr ""
+msgstr "Agent hoszt neve. Sztringet ad vissza"
 
 #: include/views/inventory.host.view.php:64
 msgid "Agent interfaces"
@@ -1216,47 +1215,47 @@ msgstr "Ügynök interface"
 
 #: include/classes/data/CItemData.php:919
 msgid "Agent variant check. Returns 1 - for Zabbix agent; 2 - for Zabbix agent 2"
-msgstr ""
+msgstr "Agent változat ellenőrzése. 1-et ad vissza - Zabbix agent esetén; 2 - Zabbix agent 2 esetén"
 
 #: widgets/svggraph/includes/CWidgetFieldDataSetView.php:417
 msgid "Aggregate"
-msgstr ""
+msgstr "Kigyűjtés"
 
 #: app/views/popup.triggerexpr.php:126
 msgid "Aggregate functions"
-msgstr ""
+msgstr "Kigyűjtő függvények"
 
 #: widgets/piechart/includes/CWidgetFieldDataSetView.php:283
 msgid "Aggregates each item in the data set."
-msgstr ""
+msgstr "Az adathalmazban lévő összes elemet kigyűjti."
 
 #: widgets/piechart/includes/CWidgetFieldDataSetView.php:305
 msgid "Aggregates the whole data set."
-msgstr ""
+msgstr "Az egész adathalmazt kigyűjti."
 
 #: widgets/piechart/includes/CWidgetFieldDataSetView.php:282
 #: widgets/svggraph/includes/CWidgetFieldDataSetView.php:384
 #: widgets/tophosts/views/column.edit.php:142
 msgid "Aggregation function"
-msgstr ""
+msgstr "Kigyűjtő függvény"
 
 #: widgets/svggraph/includes/CWidgetFieldDataSetView.php:406
 #: widgets/tophosts/views/column.edit.php:165
 msgid "Aggregation interval"
-msgstr ""
+msgstr "Kigyűjtési időköz"
 
 #: include/actions.inc.php:2048
 msgid "Alert message"
-msgstr ""
+msgstr "Riasztási üzenet"
 
 #: include/classes/helpers/CMenuHelper.php:292
 #: include/classes/helpers/CRoleHelper.php:348
 msgid "Alerts"
-msgstr ""
+msgstr "Riasztások"
 
 #: app/controllers/CControllerPopupTriggerExpr.php:1145
 msgid "Algorithm"
-msgstr ""
+msgstr "Algoritmus"
 
 #: include/hosts.inc.php:114
 msgid "Alias"
@@ -1264,7 +1263,7 @@ msgstr "Másodlagos név"
 
 #: include/views/monitoring.sysmap.constructor.php:75
 msgid "Align map elements"
-msgstr ""
+msgstr "A térképelemek igazítása"
 
 #: app/controllers/CControllerAuditLogList.php:187
 #: app/partials/configuration.filter.items.php:134
@@ -1305,69 +1304,69 @@ msgstr "Mind"
 #: app/views/mediatype.list.php:79 app/views/mediatype.list.php:81
 #: app/views/mediatype.list.php:90 app/views/popup.operation.edit.php:160
 msgid "All available"
-msgstr ""
+msgstr "Összes elérhető"
 
 #: app/views/monitoring.dashboard.view.php:189
 msgid "All dashboards"
-msgstr ""
+msgstr "Minden irányítópult"
 
 #: app/views/monitoring.charts.view.php:82
 msgid "All graphs"
-msgstr ""
+msgstr "Minden grafikon"
 
 #: app/views/administration.user.edit.php:483
 #: app/views/administration.user.edit.php:484
 #: app/views/administration.user.edit.php:490
 #: app/views/administration.user.edit.php:503
 msgid "All groups"
-msgstr ""
+msgstr "Minden csoport"
 
 #: app/views/monitoring.host.dashboard.view.php:122 include/html.inc.php:357
 msgid "All hosts"
-msgstr ""
+msgstr "Minden hoszt"
 
 #: jsLoader.php:274
 msgid "All links should have \"Name\" and \"URL\" specified"
-msgstr ""
+msgstr "Minden linknél meg kell adni a \"Név\" és az \"URL\" kifejezést"
 
 #: include/html.inc.php:568
 msgid "All maps"
-msgstr ""
+msgstr "Minden térkép"
 
 #: app/partials/trigger.edit.trigger.tab.php:247
 msgid "All problems"
-msgstr ""
+msgstr "Minden probléma"
 
 #: app/partials/trigger.edit.trigger.tab.php:248
 msgid "All problems if tag values match"
-msgstr ""
+msgstr "Minden probléma, ha a címke értékek egyeznek"
 
 #: app/controllers/CControllerServiceListGeneral.php:150
 msgid "All services"
-msgstr ""
+msgstr "Minden szolgáltatás"
 
 #: app/partials/usergroup.tagfilters.php:43
 #: app/views/usergroup.tagfilter.edit.php:74
 msgid "All tags"
-msgstr ""
+msgstr "Minden címke"
 
 #: include/html.inc.php:318
 msgid "All templates"
-msgstr ""
+msgstr "Minden sablon"
 
 #: app/views/administration.userrole.edit.php:314
 msgid "Allow list"
-msgstr ""
+msgstr "Engedélyezési lista"
 
 #: app/partials/trigger.edit.trigger.tab.php:259
 #: app/views/trigger.massupdate.php:58 include/triggers.inc.php:615
 msgid "Allow manual close"
-msgstr ""
+msgstr "Kézi lezárás engedélyezése"
 
 #: app/views/discovery.check.edit.php:160
 #: app/views/popup.discovery.check.php:128
 msgid "Allow redirect"
-msgstr ""
+msgstr "Átirányítás engedélyezése"
 
 #: app/views/popup.massupdate.item.php:403
 #: include/views/configuration.host.discovery.edit.php:763
@@ -1378,59 +1377,59 @@ msgstr "Engedélyezett hosztok"
 
 #: app/views/administration.user.edit.php:693
 msgid "Allowed methods"
-msgstr ""
+msgstr "Engedélyezett módszerek"
 
 #: widgets/piechart/includes/CWidgetFieldDataSetView.php:326
 #: widgets/svggraph/includes/CWidgetFieldDataSetView.php:450
 msgid "Also used as legend label for aggregated data sets."
-msgstr ""
+msgstr "Kigyűjtött adatsorokhoz is használják jelölőfeliratként."
 
 #: include/classes/setup/CSetupWizard.php:1034
 msgid "Alternatively, you can install it manually:"
-msgstr ""
+msgstr "Alternatív megoldásként manuálisan is telepítheti:"
 
 #: include/classes/data/CItemData.php:2317
 msgid "Amount of guest physical memory that is swapped out to the swap space, \"url\" - VMware service URL, \"uuid\" - VMware virtual machine global unique identifier"
-msgstr ""
+msgstr "A swap-térbe kiírt hoszt fizikai memória mennyisége, \"url\" – a VMware-szolgáltatás URL-címe, \"uuid\" – a VMware virtuális gép globális egyedi azonosítója"
 
 #: include/classes/data/CItemData.php:2352
 msgid "Amount of host physical memory consumed for backing up guest physical memory pages, \"url\" - VMware service URL, \"uuid\" - VMware virtual machine global unique identifier"
-msgstr ""
+msgstr "A hoszt fizikai memóriájának oldalainak biztonsági mentéséhez felhasznált gazdagép fizikai memória mennyisége, \"url\" – a VMware-szolgáltatás URL-címe, \"uuid\" – a VMware virtuális gép globális egyedi azonosítója"
 
 #: include/classes/api/services/CItemGeneral.php:1781
 #, c-format
 msgid "An LLD rule with key \"%1$s\" already exists on the host \"%2$s\"."
-msgstr ""
+msgstr "\"%1$s\" kulccsal már létezik LLD szabály a \"%2$s\" hoszton."
 
 #: include/classes/api/services/CItemGeneral.php:1780
 #, c-format
 msgid "An LLD rule with key \"%1$s\" already exists on the template \"%2$s\"."
-msgstr ""
+msgstr "\"%1$s\" kulccsal már létezik LLD szabály a \"%2$s\" sablonon."
 
 #: include/classes/api/services/CItemGeneral.php:1775
 #, c-format
 msgid "An item prototype with key \"%1$s\" already exists on the host \"%2$s\"."
-msgstr ""
+msgstr "A \"%1$s\" kulccsal rendelkező elem prototípusa már létezik a \"%2$s\" gazdagépen."
 
 #: include/classes/api/services/CItemGeneral.php:1774
 #, c-format
 msgid "An item prototype with key \"%1$s\" already exists on the template \"%2$s\"."
-msgstr ""
+msgstr "A \"%2$s\" sablonon már létezik egy \"%1$s\" kulcsszóval rendelkező elem-prototípus."
 
 #: include/classes/api/services/CItemGeneral.php:1769
 #, c-format
 msgid "An item with key \"%1$s\" already exists on the host \"%2$s\"."
-msgstr ""
+msgstr "\"%1$s\" kulccsal már létezik elem a \"%2$s\" hoszton."
 
 #: include/classes/api/services/CItemGeneral.php:1768
 #, c-format
 msgid "An item with key \"%1$s\" already exists on the template \"%2$s\"."
-msgstr ""
+msgstr "\"%1$s\" kulccsal már létezik elem a \"%2$s\" nevű sablonon."
 
 #: tests/selenium/modules/clock32/includes/WidgetForm.php:74
 #: widgets/clock/includes/WidgetForm.php:74
 msgid "Analog"
-msgstr ""
+msgstr "Analóg"
 
 #: app/partials/trigger.edit.trigger.tab.php:111
 #: app/partials/trigger.edit.trigger.tab.php:191
@@ -1439,7 +1438,7 @@ msgstr ""
 #: include/triggers.inc.php:684
 #: include/views/configuration.host.discovery.edit.php:793
 msgid "And"
-msgstr ""
+msgstr "És"
 
 #: app/partials/monitoring.host.filter.php:32
 #: app/partials/monitoring.latest.filter.php:94
@@ -1461,19 +1460,19 @@ msgstr ""
 #: widgets/trigover/includes/WidgetForm.php:59
 #: widgets/web/includes/WidgetForm.php:56
 msgid "And/Or"
-msgstr ""
+msgstr "És/Vagy"
 
 #: widgets/gauge/includes/WidgetForm.php:170
 msgid "Angle"
-msgstr ""
+msgstr "Szög"
 
 #: app/views/popup.sla.edit.php:79 include/classes/helpers/CSlaHelper.php:43
 msgid "Annually"
-msgstr ""
+msgstr "Évente"
 
 #: jsLoader.php:201
 msgid "Another widget is used as data source."
-msgstr ""
+msgstr "Egy másik widget használatban van adatforrásként."
 
 #: app/partials/monitoring.host.filter.php:134 app/views/action.list.php:95
 #: app/views/administration.proxy.list.php:53
@@ -1498,7 +1497,7 @@ msgstr "Bármely"
 #: app/views/js/trigger.edit.js.php:886
 #: app/views/js/trigger.massupdate.js.php:67
 msgid "Any changes made in the current form will be lost."
-msgstr ""
+msgstr "A jelenlegi űrlapon végzett módosítások elvesznek."
 
 #: app/views/js/administration.regex.edit.js.php:164
 #: include/classes/helpers/CRegexHelper.php:27
@@ -1507,11 +1506,11 @@ msgstr "Bármely szót tartalmaz"
 
 #: app/views/js/popup.import.js.php:109
 msgid "Any existing host entities not present in the import file will be deleted. Click OK to proceed."
-msgstr ""
+msgstr "Az importfájlban nem szereplő meglévő hoszt entitások törlésre kerülnek. A folytatáshoz kattintson az OK gombra."
 
 #: app/views/js/popup.import.js.php:106
 msgid "Any existing template entities not present in the import file will be deleted. Click OK to proceed."
-msgstr ""
+msgstr "Az importfájlban nem szereplő meglévő sablon entitásokat a rendszer törli. A folytatáshoz kattintson az OK gombra."
 
 #: include/classes/core/CJsonRpc.php:225
 msgid "Application error."
@@ -1534,20 +1533,20 @@ msgstr "Alkalmaz"
 
 #: app/partials/configuration.hostgroup.edit.html.php:88
 msgid "Apply permissions and tag filters to all subgroups"
-msgstr ""
+msgstr "Alkalmazza az engedélyeket és címkeszűrőket az összes alcsoportra"
 
 #: app/partials/configuration.templategroup.edit.html.php:47
 msgid "Apply permissions to all subgroups"
-msgstr ""
+msgstr "Engedélyek alkalmazása az összes alcsoportra"
 
 #: app/views/maintenance.list.php:72 app/views/maintenance.list.php:109
 msgctxt "maintenance status"
 msgid "Approaching"
-msgstr ""
+msgstr "Közeledik"
 
 #: widgets/svggraph/includes/CWidgetFieldDataSetView.php:429
 msgid "Approximation"
-msgstr ""
+msgstr "Közelítés"
 
 #: include/func.inc.php:239
 msgid "Apr"
@@ -1559,23 +1558,23 @@ msgstr "Április"
 
 #: widgets/gauge/includes/WidgetForm.php:246
 msgid "Arc background"
-msgstr ""
+msgstr "Ív háttér"
 
 #: widgets/gauge/includes/WidgetForm.php:305
 msgid "Arc size"
-msgstr ""
+msgstr "Ív méret"
 
 #: app/views/popup.tabfilter.edit.php:76
 msgid "Are you sure you want to delete this filter?"
-msgstr ""
+msgstr "Biztosan törli ezt a szűrőt?"
 
 #: app/views/js/administration.macros.edit.js.php:87
 msgid "Are you sure you want to delete?"
-msgstr ""
+msgstr "Biztosan törölni szeretné?"
 
 #: include/classes/html/CButtonQMessage.php:52
 msgid "Are you sure you want to perform this action?"
-msgstr ""
+msgstr "Biztosan végrehajtja ezt a műveletet?"
 
 #: include/views/js/monitoring.sysmaps.js.php:125
 msgid "Area size"
@@ -1587,12 +1586,12 @@ msgstr "Terület típusa"
 
 #: include/items.inc.php:1573
 msgid "Arithmetic"
-msgstr ""
+msgstr "Számtan"
 
 #: include/classes/helpers/CServiceHelper.php:148
 #: widgets/tophosts/views/column.edit.php:182
 msgid "As is"
-msgstr ""
+msgstr "Ahogy van"
 
 #: include/views/monitoring.history.php:97
 msgid "As plain text"
@@ -1601,74 +1600,74 @@ msgstr "Szövegként"
 #: app/views/administration.authentication.edit.php:366
 #: app/views/administration.authentication.edit.php:403
 msgid "Assertions"
-msgstr ""
+msgstr "Megállapítások"
 
 #: include/hosts.inc.php:149
 msgid "Asset tag"
-msgstr ""
+msgstr "Eszközcímke"
 
 #: app/partials/configuration.host.edit.html.php:331
 msgid "Assigned proxy"
-msgstr ""
+msgstr "Hozzárendelt proxy"
 
 #: include/classes/helpers/CMaintenanceHelper.php:86
 #, c-format
 msgid "At %1$s %2$s of every %3$s week"
 msgid_plural "At %1$s %2$s of every %3$s weeks"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Minden %3$s héten %1$s %2$s-kor"
+msgstr[1] "Minden %3$s héten %1$s %2$s-kor"
 
 #: include/classes/helpers/CMaintenanceHelper.php:71
 #, c-format
 msgid "At %1$s every %2$s day"
 msgid_plural "At %1$s every %2$s days"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%1$s-kor, minden %2$s nap"
+msgstr[1] "%1$s-kor, minden %2$s nap"
 
 #: include/classes/helpers/CMaintenanceHelper.php:114
 #, c-format
 msgid "At %1$s on %2$s %3$s of every %4$s"
-msgstr ""
+msgstr "%1$s-kor, %2$s-kor, minden %4$s-ból %3$s-kor"
 
 #: include/classes/helpers/CMaintenanceHelper.php:119
 #, c-format
 msgid "At %1$s on day %2$s of every %3$s"
-msgstr ""
+msgstr "Minden %3$s héten %2$s nap %1$s-kor"
 
 #: app/views/maintenance.timeperiod.edit.php:189
 msgid "At (hour:minute)"
-msgstr ""
+msgstr "(óra:perc)-kor"
 
 #: include/classes/api/services/CAuthentication.php:153
 msgid "At least one LDAP server must exist."
-msgstr ""
+msgstr "Legalább egy LDAP-kiszolgálónak léteznie kell."
 
 #: include/classes/api/services/CAuthentication.php:234
 msgid "At least one MFA method must exist."
-msgstr ""
+msgstr "Legalább egy MFA-módszernek léteznie kell."
 
 #: app/views/administration.userrole.edit.php:137
 msgid "At least one UI element must be checked."
-msgstr ""
+msgstr "Legalább egy felhasználói felület elemet ki kell jelölni."
 
 #: include/classes/api/services/CRole.php:480
 #, c-format
 msgid "At least one UI element must be enabled for user role \"%1$s\"."
-msgstr ""
+msgstr "Legalább egy felhasználói felület elemet engedélyezni kell a \"%1$s\" felhasználói szerepkörhöz."
 
 #: app/controllers/CControllerPopupLldOperation.php:121
 msgid "At least one action is mandatory."
-msgstr ""
+msgstr "Legalább egy művelet kötelező."
 
 #: include/classes/api/services/CUser.php:547
 #: include/classes/api/services/CUser.php:1316
 #, c-format
 msgid "At least one active user must exist with role \"%1$s\"."
-msgstr ""
+msgstr "Legalább egy aktív felhasználónak léteznie kell \"%1$s\" szerepkörrel."
 
 #: include/classes/api/services/CMaintenance.php:686
 msgid "At least one day of the week or day of the month must be specified."
-msgstr ""
+msgstr "A hét legalább egy napját vagy a hónap egy napját meg kell adni."
 
 #: app/controllers/CControllerMaintenanceCreate.php:62
 #: app/controllers/CControllerMaintenanceUpdate.php:63
@@ -1676,66 +1675,66 @@ msgstr ""
 #: include/classes/api/services/CMaintenance.php:385
 #: include/classes/api/services/CMaintenance.php:577
 msgid "At least one host group or host must be selected."
-msgstr ""
+msgstr "Legalább egy hoszt csoportot vagy hosztot ki kell választani."
 
 #: include/classes/setup/CFrontendSetup.php:241
 msgid "At least one of MySQL, PostgreSQL or Oracle should be supported."
-msgstr ""
+msgstr "A MySQL, PostgreSQL vagy Oracle közül legalább az egyiket támogatni kell."
 
 #: app/views/correlation.edit.php:264
 msgid "At least one operation must be selected."
-msgstr ""
+msgstr "Legalább egy műveletet ki kell választani."
 
 #: app/views/popup.action.edit.php:179 app/views/popup.action.edit.php:252
 msgid "At least one operation must exist."
-msgstr ""
+msgstr "Legalább egy műveletnek léteznie kell."
 
 #: include/classes/api/services/CHostGroup.php:1655
 #, c-format
 msgid "At least one parameter \"%1$s\" or \"%2$s\" must be enabled."
-msgstr ""
+msgstr "Legalább egy \"%1$s\" vagy \"%2$s\" paramétert engedélyezni kell."
 
 #: widgets/gauge/views/widget.edit.php:50
 msgid "At least one parameter must be enabled."
-msgstr ""
+msgstr "Legalább egy paramétert engedélyezni kell."
 
 #: app/controllers/CControllerPopupAcknowledgeCreate.php:283
 msgid "At least one update operation or message is mandatory"
-msgstr ""
+msgstr "Legalább egy frissítési művelet vagy üzenet kötelező"
 
 #: app/views/popup.acknowledge.edit.php:147
 msgid "At least one update operation or message must exist."
-msgstr ""
+msgstr "Legalább egy frissítési műveletnek vagy üzenetnek léteznie kell."
 
 #: app/views/popup.operation.edit.php:102
 msgid "At least one user or user group must be selected."
-msgstr ""
+msgstr "Legalább egy felhasználót vagy felhasználói csoportot ki kell választani."
 
 #: include/classes/api/services/CReport.php:363
 msgid "At least one user or user group must be specified."
-msgstr ""
+msgstr "Legalább egy felhasználót vagy felhasználói csoportot meg kell adni."
 
 #: app/views/administration.mediatype.edit.php:354
 #: app/views/mediatype.edit.php:464
 msgid "Attempt interval"
-msgstr ""
+msgstr "Próbálkozási időköz"
 
 #: app/views/administration.mediatype.edit.php:349
 #: app/views/connector.edit.php:186 app/views/mediatype.edit.php:456
 #: httpconf.php:43 include/views/configuration.httpconf.edit.php:85
 #: include/views/configuration.httpconf.list.php:145
 msgid "Attempts"
-msgstr ""
+msgstr "Próbálkozások"
 
 #: app/views/administration.authentication.edit.php:524
 #: app/views/popup.ldap.edit.php:267
 #: app/views/popup.mediatypemapping.edit.php:59
 msgid "Attribute"
-msgstr ""
+msgstr "Attribútum"
 
 #: app/views/administration.geomaps.edit.php:86
 msgid "Attribution text"
-msgstr ""
+msgstr "Attribútum szöveg"
 
 #: app/controllers/CControllerAuditLogList.php:190
 #: app/views/administration.audit.settings.edit.php:29
@@ -1747,11 +1746,11 @@ msgstr ""
 #: include/classes/helpers/CRoleHelper.php:429
 #: include/classes/helpers/CRoleHelper.php:508
 msgid "Audit log"
-msgstr ""
+msgstr "Ellenőrzési napló"
 
 #: app/views/administration.housekeeping.edit.php:242
 msgid "Audit settings"
-msgstr ""
+msgstr "Audit beállítások"
 
 #: include/func.inc.php:243
 msgid "Aug"
@@ -1763,11 +1762,11 @@ msgstr "Augusztus"
 
 #: app/views/popup.token.view.php:45
 msgid "Auth token"
-msgstr ""
+msgstr "Auth token"
 
 #: app/views/administration.authentication.edit.php:372
 msgid "AuthN requests"
-msgstr ""
+msgstr "AuthN kérések"
 
 #: app/controllers/CControllerAuditLogList.php:223
 #: app/views/administration.authentication.edit.php:562
@@ -1789,7 +1788,7 @@ msgstr "Autentikációs algoritmus"
 #: include/classes/api/services/CUser.php:2347
 #, c-format
 msgid "Authentication failed: %1$s."
-msgstr ""
+msgstr "A hitelesítés sikertelen: %1$s."
 
 #: app/views/administration.script.edit.php:122
 #: app/views/popup.massupdate.item.php:162
@@ -1804,31 +1803,31 @@ msgstr "Autentikációs mód"
 #: app/views/popup.discovery.check.php:106
 #: app/views/popup.itemtestedit.view.php:215
 msgid "Authentication passphrase"
-msgstr ""
+msgstr "Hitelesítési jelszó"
 
 #: app/partials/configuration.host.interface.row.php:171
 #: app/views/discovery.check.edit.php:120
 #: app/views/popup.discovery.check.php:99
 #: app/views/popup.itemtestedit.view.php:204
 msgid "Authentication protocol"
-msgstr ""
+msgstr "Hitelesítési protokoll"
 
 #: app/controllers/CControllerAuthenticationUpdate.php:302
 msgid "Authentication settings updated"
-msgstr ""
+msgstr "A hitelesítési beállítások frissítve"
 
 #: app/views/module.edit.php:44 app/views/module.list.php:87
 msgid "Author"
-msgstr ""
+msgstr "Szerző"
 
 #: app/views/administration.miscconfig.edit.php:87
 msgid "Authorization"
-msgstr ""
+msgstr "Engedélyezés"
 
 #: widgets/piechart/includes/WidgetForm.php:154
 #: widgets/tophosts/views/column.edit.php:204
 msgid "Auto"
-msgstr ""
+msgstr "Automatikus"
 
 #: widgets/piechart/includes/WidgetForm.php:114
 #: widgets/svggraph/includes/WidgetForm.php:245
@@ -1836,7 +1835,7 @@ msgstr ""
 #: widgets/svggraph/includes/WidgetForm.php:329
 msgctxt "history source selection method"
 msgid "Auto"
-msgstr ""
+msgstr "Automatikus"
 
 #: app/views/administration.user.edit.php:294
 msgid "Auto-login"
@@ -1844,11 +1843,11 @@ msgstr "Automatikus belépés"
 
 #: include/classes/api/services/CUser.php:1026
 msgid "Auto-login and auto-logout options cannot be enabled together."
-msgstr ""
+msgstr "Az automatikus bejelentkezés és az automatikus kijelentkezés opciói nem engedélyezhetők együtt."
 
 #: app/views/administration.user.edit.php:299
 msgid "Auto-logout"
-msgstr ""
+msgstr "Automatikus kijelentkezés"
 
 #: app/partials/configuration.host.edit.html.php:345
 #: app/views/administration.miscconfig.edit.php:62
@@ -1860,12 +1859,12 @@ msgstr "Automatikus"
 
 #: include/views/monitoring.sysmap.edit.php:142
 msgid "Automatic icon mapping"
-msgstr ""
+msgstr "Automatikus ikon hozzárendelés"
 
 #: include/views/js/monitoring.sysmaps.js.php:250
 #: include/views/js/monitoring.sysmaps.js.php:691
 msgid "Automatic icon selection"
-msgstr ""
+msgstr "Automatikus ikonválasztás"
 
 #: app/controllers/CControllerAuditLogList.php:224
 #: app/controllers/CControllerAutoregEdit.php:67
@@ -1876,16 +1875,16 @@ msgstr ""
 #: include/classes/helpers/CMediatypeHelper.php:300
 #: include/classes/helpers/CMenuHelper.php:342 include/html.inc.php:908
 msgid "Autoregistration"
-msgstr ""
+msgstr "Automatikus regisztráció"
 
 #: app/views/action.list.php:44 include/classes/helpers/CMenuHelper.php:258
 #: include/classes/helpers/CRoleHelper.php:473
 msgid "Autoregistration actions"
-msgstr ""
+msgstr "Automatikus regisztrációs műveletek"
 
 #: app/views/administration.housekeeping.edit.php:87
 msgid "Autoregistration data storage period"
-msgstr ""
+msgstr "Automatikus regisztrációs adattárolási időszak"
 
 #: app/partials/monitoring.host.view.html.php:37
 #: app/views/configuration.host.list.php:212
@@ -1905,7 +1904,7 @@ msgstr "Elérhető"
 #: widgets/hostavail/views/widget.view.php:33
 msgctxt "compact table header"
 msgid "Available"
-msgstr ""
+msgstr "Elérhető"
 
 #: app/views/administration.trigdisplay.edit.php:128
 #: widgets/geomap/Widget.php:42
@@ -1914,28 +1913,28 @@ msgstr "Átlagos"
 
 #: include/classes/data/CItemData.php:2478
 msgid "Average number of outstanding read requests to the virtual disk during the collection interval , \"url\" - VMware service URL, \"uuid\" - VMware virtual machine global unique identifier, \"instance\" - disk device instance"
-msgstr ""
+msgstr "A gyűjtési időszak alatt a virtuális lemezhez érkező feldolgozatlan olvasási kérések átlagos száma, \"url\" – a VMware-szolgáltatás URL-címe, \"uuid\" – a VMware-virtuális gép globális egyedi azonosítója, \"instance\" – a lemez-eszköz példánya"
 
 #: include/classes/data/CItemData.php:2513
 msgid "Average number of outstanding write requests to the virtual disk during the collection interval, \"url\" - VMware service URL, \"uuid\" - VMware virtual machine global unique identifier, \"instance\" - disk device instance"
-msgstr ""
+msgstr "A gyűjtési időszak alatt a virtuális lemezre érkező feldolgozatlan írási kérések átlagos száma; \"url\" – a VMware-szolgáltatás URL-címe; \"uuid\" – a VMware-virtuális gép globális egyedi azonosítója; \"instance\" – a lemezeszköz példánya"
 
 #: app/views/administration.authentication.edit.php:131
 msgid "Avoid easy-to-guess passwords"
-msgstr ""
+msgstr "Kerülje a könnyen kitalálható jelszavakat"
 
 #: jsLoader.php:172
 msgid "Awaiting data"
-msgstr ""
+msgstr "Adatra vár"
 
 #: widgets/svggraph/views/widget.edit.php:51
 msgid "Axes"
-msgstr ""
+msgstr "Tengelyek"
 
 #: include/classes/setup/CSetupWizard.php:381
 #: include/classes/setup/CSetupWizard.php:878
 msgid "Back"
-msgstr ""
+msgstr "Vissza"
 
 #: app/views/administration.image.edit.php:77
 #: app/views/administration.image.list.php:51
@@ -1949,7 +1948,7 @@ msgstr "Háttér"
 #: widgets/clock/includes/WidgetForm.php:88
 #: widgets/item/includes/WidgetForm.php:258
 msgid "Background color"
-msgstr ""
+msgstr "Háttér szín"
 
 #: include/views/monitoring.sysmap.edit.php:125
 msgid "Background image"
@@ -1960,7 +1959,7 @@ msgstr "Háttérkép"
 #: widgets/svggraph/includes/CWidgetFieldOverrideView.php:218
 #: widgets/tophosts/views/column.edit.php:183
 msgid "Bar"
-msgstr ""
+msgstr "Sáv"
 
 #: app/views/popup.ldap.edit.php:67
 msgid "Base DN"
@@ -1969,41 +1968,41 @@ msgstr "Base DN"
 #: widgets/svggraph/includes/CWidgetFieldOverrideView.php:201
 #: widgets/tophosts/views/column.edit.php:213
 msgid "Base color"
-msgstr ""
+msgstr "Alapszín"
 
 #: app/views/connector.edit.php:128 include/httptest.inc.php:28
 msgid "Basic"
-msgstr ""
+msgstr "Alapvető"
 
 #: app/views/connector.edit.php:132
 msgid "Bearer"
-msgstr ""
+msgstr "Birtokos"
 
 #: app/views/connector.edit.php:152
 msgid "Bearer token"
-msgstr ""
+msgstr "Birtokos token"
 
 #: widgets/gauge/includes/WidgetForm.php:264
 #: widgets/item/includes/WidgetForm.php:208
 msgid "Before value"
-msgstr ""
+msgstr "Előbbi érték"
 
 #: widgets/gauge/includes/WidgetForm.php:267
 #: widgets/item/includes/WidgetForm.php:211
 msgid "Below value"
-msgstr ""
+msgstr "Lenti érték"
 
 #: app/partials/configuration.filter.items.php:147
 #: app/views/popup.massupdate.item.php:152 include/items.inc.php:133
 #: include/views/configuration.item.edit.php:127
 #: include/views/configuration.item.prototype.edit.php:112
 msgid "Binary"
-msgstr ""
+msgstr "Bináris"
 
 #: app/controllers/CControllerPopupTriggerExpr.php:1455
 #, c-format
 msgid "Binary item \"%1$s\" cannot be used in trigger"
-msgstr ""
+msgstr "A \"%1$s\" bináris elem nem használható eseményindításhoz"
 
 #: app/views/popup.ldap.edit.php:85
 msgid "Bind DN"
@@ -2011,16 +2010,16 @@ msgstr "Bind DN"
 
 #: app/views/popup.ldap.edit.php:92
 msgid "Bind password"
-msgstr ""
+msgstr "Összekötési jelszó"
 
 #: app/controllers/CControllerPopupTriggerExpr.php:428
 #: app/controllers/CControllerPopupTriggerExpr.php:461
 msgid "Bits to shift"
-msgstr ""
+msgstr "Bitek a váltáshoz"
 
 #: app/views/popup.triggerexpr.php:127
 msgid "Bitwise functions"
-msgstr ""
+msgstr "Bitfeldolgozó függvények"
 
 #: app/views/administration.user.list.php:170
 msgid "Blocked"
@@ -2028,21 +2027,21 @@ msgstr "Zárolva"
 
 #: include/classes/core/ZBase.php:380
 msgid "Blue"
-msgstr ""
+msgstr "Kék"
 
 #: app/views/webscenario.step.edit.php:250
 #: include/views/configuration.host.discovery.edit.php:383
 #: include/views/configuration.item.edit.php:441
 #: include/views/configuration.item.prototype.edit.php:418
 msgid "Body"
-msgstr ""
+msgstr "Törzs"
 
 #: app/views/webscenario.step.edit.php:252
 #: include/views/configuration.host.discovery.edit.php:385
 #: include/views/configuration.item.edit.php:443
 #: include/views/configuration.item.prototype.edit.php:420
 msgid "Body and headers"
-msgstr ""
+msgstr "Törzs és fejlécek"
 
 #: tests/selenium/modules/clock32/includes/WidgetForm.php:95
 #: tests/selenium/modules/clock32/includes/WidgetForm.php:105
@@ -2059,7 +2058,7 @@ msgstr ""
 #: widgets/item/includes/WidgetForm.php:243
 #: widgets/piechart/includes/WidgetForm.php:178
 msgid "Bold"
-msgstr ""
+msgstr "Félkövér"
 
 #: include/graphs.inc.php:59 include/views/js/monitoring.sysmaps.js.php:802
 #: include/views/js/monitoring.sysmaps.js.php:888
@@ -2068,27 +2067,27 @@ msgstr "Vastag vonal"
 
 #: include/items.inc.php:1586
 msgid "Boolean to decimal"
-msgstr ""
+msgstr "Logikait decimálisra"
 
 #: include/views/js/monitoring.sysmaps.js.php:412
 msgid "Border"
-msgstr ""
+msgstr "Szegély"
 
 #: include/views/js/monitoring.sysmaps.js.php:607
 msgid "Border color"
-msgstr ""
+msgstr "Szegély színe"
 
 #: include/views/js/monitoring.sysmaps.js.php:585
 msgid "Border type"
-msgstr ""
+msgstr "Szegély típusa"
 
 #: include/views/js/monitoring.sysmaps.js.php:597
 msgid "Border width"
-msgstr ""
+msgstr "Szegély szélessége"
 
 #: include/classes/api/services/CHost.php:1445
 msgid "Both \"tls_connect\" and \"tls_accept\" fields must be specified when changing settings of connection encryption."
-msgstr ""
+msgstr "A kapcsolat titkosításának beállításainak módosításakor mind a \"tls_connect\", mind a \"tls_accept\" mezőt meg kell adni."
 
 #: include/classes/api/services/CHost.php:1452
 msgid "Both \"tls_psk_identity\" and \"tls_psk\" fields must be specified when changing the PSK for connection encryption."

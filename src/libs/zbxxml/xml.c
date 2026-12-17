@@ -313,7 +313,10 @@ static int	query_xpath(zbx_variant_t *value, const char *params, int *is_empty, 
 	{
 		case XPATH_NODESET:
 			if (NULL == (xmlBufferLocal = xmlBufferCreate()))
+			{
+				*errmsg = zbx_strdup(*errmsg, "cannot allocate xml buffer");
 				break;
+			}
 
 			if (0 == xmlXPathNodeSetIsEmpty(xpathObj->nodesetval))
 			{

@@ -472,12 +472,12 @@ static int	substitute_func_macro(char **data, zbx_token_t *token, const struct z
 			ZBX_TOKEN_SEARCH_EXPRESSION_MACRO) && ZBX_TOKEN_EXPRESSION_MACRO == tok.type &&
 			tok.loc.r <= token->data.func_macro.macro.r)
 	{
-		offset = (int)tok.loc.r;
+		size_t	tok_r = tok.loc.r;
 
 		if (SUCCEED == process_expression_macro_token(data, &tok, jp_row, lld_macro_paths, error,
 				max_error_len))
 		{
-			offset = tok.loc.r - offset;
+			offset = (int)(tok.loc.r - tok_r);
 		}
 	}
 
