@@ -15,22 +15,14 @@
 package udp
 
 import (
-	_ "embed"
-	"os"
-	"path/filepath"
+	"embed"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 )
 
-//go:embed testdata/udp_linux.txt
-var mockUDP4Data []byte
-
-//go:embed testdata/udp6_linux.txt
-var mockUDP6Data []byte
-
-//go:embed testdata/udp_broken.txt
-var mockBrokenData []byte
+//go:embed testdata
+var fixtures embed.FS
 
 func TestPlugin_exportNetUDPListen(t *testing.T) {
 	t.Parallel()
@@ -40,92 +32,92 @@ func TestPlugin_exportNetUDPListen(t *testing.T) {
 	}
 
 	tests := []struct {
-		name          string
-		args          args
-		want          string
-		wantErr       bool
-		mockV4Content []byte
-		mockV6Content []byte
+		name           string
+		args           args
+		want           string
+		wantErr        bool
+		udpListen4Path string
+		udp6ListenPath string
 	}{
 		{
 			name: "+port10051",
 			args: args{
 				params: []string{"10051"},
 			},
-			mockV4Content: mockUDP4Data,
-			mockV6Content: mockUDP6Data,
-			want:          "1",
-			wantErr:       false,
+			udpListen4Path: "testdata/udp_linux.txt",
+			udp6ListenPath: "testdata/udp6_linux.txt",
+			want:           "1",
+			wantErr:        false,
 		},
 		{
 			name: "+port123",
 			args: args{
 				params: []string{"123"},
 			},
-			mockV4Content: mockUDP4Data,
-			mockV6Content: mockUDP6Data,
-			want:          "1",
-			wantErr:       false,
+			udpListen4Path: "testdata/udp_linux.txt",
+			udp6ListenPath: "testdata/udp6_linux.txt",
+			want:           "1",
+			wantErr:        false,
 		},
 		{
 			name: "+noPort9999",
 			args: args{
 				params: []string{"9999"},
 			},
-			mockV4Content: mockUDP4Data,
-			mockV6Content: mockUDP6Data,
-			want:          "0",
-			wantErr:       false,
+			udpListen4Path: "testdata/udp_linux.txt",
+			udp6ListenPath: "testdata/udp6_linux.txt",
+			want:           "0",
+			wantErr:        false,
 		},
 		{
 			name: "+ipv4EmptyIPv6Success",
 			args: args{
 				params: []string{"123"}, // 123 is in IPv6
 			},
-			mockV4Content: []byte{}, // Empty file
-			mockV6Content: mockUDP6Data,
-			want:          "1", // Should skip parsing V4 and find in V6
-			wantErr:       false,
+			udpListen4Path: "testdata/empty.txt", // Empty file
+			udp6ListenPath: "testdata/udp6_linux.txt",
+			want:           "1", // Should skip parsing V4 and find in V6
+			wantErr:        false,
 		},
 		{
 			name: "+ipv4Broken",
 			args: args{
 				params: []string{"10051"},
 			},
-			mockV4Content: mockBrokenData,
-			mockV6Content: mockUDP6Data,
-			want:          "1",   // Found in udp6.
-			wantErr:       false, // Will not fail because we are just searching for a pattern.
+			udpListen4Path: "testdata/udp_broken.txt",
+			udp6ListenPath: "testdata/udp6_linux.txt",
+			want:           "1",   // Found in udp6.
+			wantErr:        false, // Will not fail because we are just searching for a pattern.
 		},
 		{
 			name: "+ipv6Broken",
 			args: args{
 				params: []string{"100510"},
 			},
-			mockV4Content: mockUDP4Data,
-			mockV6Content: mockBrokenData,
-			want:          "",
-			wantErr:       true, // number is out of 16 byte range.
+			udpListen4Path: "testdata/udp_linux.txt",
+			udp6ListenPath: "testdata/udp_broken.txt",
+			want:           "",
+			wantErr:        true, // number is out of 16 byte range.
 		},
 		{
 			name: "-invalidPort",
 			args: args{
 				params: []string{"invalid"},
 			},
-			mockV4Content: mockUDP4Data,
-			mockV6Content: mockUDP6Data,
-			want:          "",
-			wantErr:       true,
+			udpListen4Path: "testdata/udp_linux.txt",
+			udp6ListenPath: "testdata/udp6_linux.txt",
+			want:           "",
+			wantErr:        true,
 		},
 		{
 			name: "-invalidPortOutOfRange",
 			args: args{
 				params: []string{"70000"},
 			},
-			mockV4Content: []byte{},
-			mockV6Content: []byte{},
-			want:          "",
-			wantErr:       true,
+			udpListen4Path: "testdata/empty.txt",
+			udp6ListenPath: "testdata/empty.txt",
+			want:           "",
+			wantErr:        true,
 		},
 	}
 
@@ -134,8 +126,9 @@ func TestPlugin_exportNetUDPListen(t *testing.T) {
 			t.Parallel()
 
 			p := &Plugin{
-				udpListen4Path: createMockFile(t, tt.mockV4Content),
-				udp6ListenPath: createMockFile(t, tt.mockV6Content),
+				reader:         fixtures,
+				udpListen4Path: tt.udpListen4Path,
+				udp6ListenPath: tt.udp6ListenPath,
 			}
 
 			got, err := p.exportNetUDPListen(tt.args.params)
@@ -148,21 +141,4 @@ func TestPlugin_exportNetUDPListen(t *testing.T) {
 			}
 		})
 	}
-}
-
-// Helper to write embedded data to a temp file.
-func createMockFile(t *testing.T, content []byte) string {
-	t.Helper()
-
-	var (
-		tmpDir = t.TempDir()
-		path   = filepath.Join(tmpDir, "mock_udp")
-	)
-
-	err := os.WriteFile(path, content, 0600)
-	if err != nil {
-		t.Fatalf("failed to write temp mock file: %v", err)
-	}
-
-	return path
 }

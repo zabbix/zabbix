@@ -16,6 +16,7 @@ package boottime
 
 import (
 	"fmt"
+	"io/fs"
 	"strconv"
 	"strings"
 
@@ -37,6 +38,9 @@ type Plugin struct {
 	plugin.Base
 
 	procStatFilepath string
+
+	// reader allows unit tests to use an in-memory filesystem.
+	reader fs.FS
 }
 
 //nolint:gochecknoinits
@@ -61,6 +65,7 @@ func (p *Plugin) Export(_ string, params []string, _ plugin.ContextProvider) (an
 	}
 
 	parser := procfs.NewParser().
+		SetReader(p.reader).
 		SetScanStrategy(procfs.StrategyOSReadFile).
 		SetPattern(pattern).
 		SetMatchMode(procfs.ModePrefix).

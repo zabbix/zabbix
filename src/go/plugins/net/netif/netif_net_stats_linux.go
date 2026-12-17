@@ -53,6 +53,7 @@ func (p *Plugin) getNetStats(networkIf, statName string, direction networkDirect
 	}
 
 	parser := procfs.NewParser().
+		SetReader(p.reader).
 		SetScanStrategy(procfs.StrategyOSReadFile).
 		SetMatchMode(procfs.ModeContains).
 		SetPattern(networkIf).

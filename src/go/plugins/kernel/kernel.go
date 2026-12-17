@@ -15,6 +15,8 @@
 package kernel
 
 import (
+	"io/fs"
+
 	"golang.zabbix.com/sdk/errs"
 	"golang.zabbix.com/sdk/plugin"
 	"golang.zabbix.com/sdk/zbxerr"
@@ -33,6 +35,9 @@ type Plugin struct {
 	pidMaxPath  string
 	fileMaxPath string
 	fileNrPath  string
+
+	// reader allows unit tests to use an in-memory filesystem.
+	reader fs.FS
 }
 
 func init() {

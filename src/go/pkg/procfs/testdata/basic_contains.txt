@@ -1,0 +1,3 @@
+line1
+this is an error log
+line3
