@@ -1,6 +1,6 @@
 zabbix_export:
   version: '6.0'
-  date: '2025-02-12T10:00:41Z'
+  date: '2026-12-07T08:58:29Z'
   groups:
     - uuid: 748ad4d098d447d492bb935c907f652f
       name: Templates/Databases
@@ -2436,11 +2436,11 @@ zabbix_export:
                       var repl = JSON.parse(value);
                       var res = Object.keys(repl)
                       	.filter(function (v) {return v.match(/slave\d+/)})
-                      	.filter(function (v) {return (repl[v].ip === "{#SLAVE_IP}" && repl[v].port === "{#SLAVE_PORT}")})
+                      	.filter(function (v) {return (repl[v].ip === "{{#SLAVE_IP}.regsub("^([^\"]*?)\\*(?:\"|$)", "\1")}" && repl[v].port === "{{#SLAVE_PORT}.regsub("^([^\"]*?)\\*(?:\"|$)", "\1")}")})
                       	.map(function (v) {return repl[v].offset})[0];
                       
                       if (res === undefined) {
-                      	throw 'Slave {#SLAVE_IP}:{#SLAVE_PORT} is no longer available.';
+                      	throw 'Slave {{#SLAVE_IP}.regsub("^([^']*?)\\*(?:'|$)", "\1")}:{{#SLAVE_PORT}.regsub("^([^']*?)\\*(?:'|$)", "\1")} is no longer available.';
                       }
                       
                       return res;
