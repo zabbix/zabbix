@@ -1661,7 +1661,7 @@ class testTriggerCEP extends CIntegrationTest {
 		}
 
 		// Resend LLD discovery data to re-instantiate discovered triggers with the new config.
-		$this->dispatchSenderValues([
+		$sent = $this->dispatchSenderValues([
 			[
 				'host' => self::HOST_DISC_VALUE,
 				'key' => self::LLD_RULE_KEY,
@@ -1669,7 +1669,7 @@ class testTriggerCEP extends CIntegrationTest {
 			]
 		]);
 
-		$this->waitForDiscoveredTriggersRecoveryMode(ZBX_RECOVERY_MODE_NONE);
+		$this->waitForDiscoveredTriggersRecoveryMode(ZBX_RECOVERY_MODE_NONE, $sent[0]['clock']);
 
 		// Reload configuration cache so the server is aware of the changed prototypes.
 		$this->reloadConfigurationCacheAndWaitForLogLine();
@@ -1698,7 +1698,7 @@ class testTriggerCEP extends CIntegrationTest {
 		}
 
 		// Resend LLD discovery data to re-instantiate discovered triggers with the restored config.
-		$this->dispatchSenderValues([
+		$sent = $this->dispatchSenderValues([
 			[
 				'host' => self::HOST_DISC_VALUE,
 				'key' => self::LLD_RULE_KEY,
@@ -1706,7 +1706,7 @@ class testTriggerCEP extends CIntegrationTest {
 			]
 		]);
 
-		$this->waitForDiscoveredTriggersRecoveryMode(ZBX_RECOVERY_MODE_EXPRESSION);
+		$this->waitForDiscoveredTriggersRecoveryMode(ZBX_RECOVERY_MODE_EXPRESSION, $sent[0]['clock']);
 
 		// Reload configuration cache so the server is aware of the restored prototypes.
 		$this->reloadConfigurationCacheAndWaitForLogLine();
@@ -1716,10 +1716,12 @@ class testTriggerCEP extends CIntegrationTest {
 
 	/**
 	 * Wait for the LLD rediscovery to bring both discovered triggers to the given recovery mode. On timeout the
-	 * failure also carries the discovered host's LLD rule state and error, telling an LLD value that was processed
-	 * but failed apart from one that never reached LLD processing.
+	 * failure also carries the discovered host's LLD rule state and error and the triggers' discovery lastcheck
+	 * next to the clock the LLD value was sent with. The server moves lastcheck on every LLD run that reaches the
+	 * triggers, even one whose trigger save failed and was rolled back, so a lastcheck older than the sent clock
+	 * means the value never got that far, while a newer one means LLD ran but did not apply the prototype.
 	 */
-	private function waitForDiscoveredTriggersRecoveryMode(int $recovery_mode): void {
+	private function waitForDiscoveredTriggersRecoveryMode(int $recovery_mode, int $sent_clock): void {
 		try {
 			$this->callUntilDataIsPresent('trigger.get', [
 				'triggerids' => [self::$discovered_triggerid, self::$discovered_dep_triggerid],
@@ -1743,8 +1745,15 @@ class testTriggerCEP extends CIntegrationTest {
 				'output' => ['itemid', 'status', 'state', 'error']
 			]);
 
+			$lastchecks = CDBHelper::getAll(
+				'SELECT triggerid,lastcheck FROM trigger_discovery'.
+				' WHERE '.dbConditionId('triggerid', [self::$discovered_triggerid, self::$discovered_dep_triggerid])
+			);
+
 			$this->fail($e->getMessage()."\nExpected recovery_mode: ".$recovery_mode.
-				"\nLLD rule of \"".self::HOST_DISC_VALUE.'": '.json_encode($response['result'])
+				"\nLLD rule of \"".self::HOST_DISC_VALUE.'": '.json_encode($response['result']).
+				"\nLLD value sent at: ".$sent_clock.', now: '.time().
+				"\nTrigger discovery lastcheck: ".json_encode($lastchecks)
 			);
 		}
 	}
