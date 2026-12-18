@@ -937,10 +937,10 @@ func TestVfsDevGetDisksManyDevices(t *testing.T) {
 	devs := make([]*devRecord, 0, deviceCount)
 	rdevs := make(map[string]uint64, deviceCount)
 
-	for i := range deviceCount {
+	for i := range uint32(deviceCount) {
 		name := fmt.Sprintf("sd%d", i)
 		devs = append(devs, &devRecord{Name: name, Type: testDevTypeDisk})
-		rdevs[name] = unix.Mkdev(8, uint32(i))
+		rdevs[name] = unix.Mkdev(8, i)
 	}
 
 	out := vfsDevGetDisks(fsys, devs, rdevs, nil)
