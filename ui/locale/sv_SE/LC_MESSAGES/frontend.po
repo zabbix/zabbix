@@ -4,7 +4,7 @@ msgstr ""
 "Project-Id-Version: Zabbix 6.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2023-10-19 13:48+0300\n"
-"PO-Revision-Date: 2025-10-06 12:01+0000\n"
+"PO-Revision-Date: 2026-11-10 09:41+0000\n"
 "Last-Translator: Daniel Nylander <zabbix@danielnylander.se>\n"
 "Language-Team: Zabbix <info@zabbix.com>\n"
 "Language: sv_SE\n"
@@ -134,8 +134,8 @@ msgstr[1] "%1$s åtgärder"
 msgctxt "screen reader"
 msgid "%1$s action have been taken"
 msgid_plural "%1$s actions have been taken"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "%1$s åtgärd har vidtagits"
+msgstr[1] "%1$s åtgärder har vidtagits"
 
 #: jsLoader.php:321
 #, c-format
@@ -573,7 +573,7 @@ msgstr "Bekräfta"
 
 #: include/classes/helpers/CRoleHelper.php:545
 msgid "Acknowledge problems"
-msgstr "Erkänna problem"
+msgstr "Kvittera problem"
 
 #: app/partials/monitoring.problem.filter.php:147
 #: app/views/popup.condition.edit.php:784 include/actions.inc.php:1533
@@ -693,8 +693,8 @@ msgstr "Åtgärdsklass %1$s måste förlänga %2$s klass."
 #: app/controllers/CControllerActionDelete.php:79
 msgid "Action deleted"
 msgid_plural "Actions deleted"
-msgstr[0] "Åtgärd borttagen"
-msgstr[1] "Åtgärd borttagen"
+msgstr[0] "Åtgärden togs bort"
+msgstr[1] "Åtgärderna togs bort"
 
 #: app/controllers/CControllerActionDisable.php:84
 msgid "Action disabled"
@@ -989,7 +989,7 @@ msgstr "Lägg till från mall"
 
 #: app/controllers/CControllerFavoriteDelete.php:65 include/html.inc.php:178
 msgid "Add graph to Favorite graphs widget"
-msgstr ""
+msgstr "Lägg till diagram i widgeten Favoritdiagram"
 
 #: include/actions.inc.php:629 include/actions.inc.php:860
 msgid "Add host"
@@ -1012,7 +1012,7 @@ msgstr "Lägg till objekt"
 
 #: app/controllers/CControllerFavoriteDelete.php:64 include/html.inc.php:177
 msgid "Add map to Favorite maps widget"
-msgstr ""
+msgstr "Lägg till karta i widgeten Favoritkartor"
 
 #: app/partials/massupdate.macros.tab.php:96
 #: app/partials/massupdate.valuemaps.tab.php:38
@@ -1308,7 +1308,7 @@ msgstr "Alla tillgängliga"
 
 #: app/views/monitoring.dashboard.view.php:189
 msgid "All dashboards"
-msgstr "Alla instrumentpaneler"
+msgstr "Alla kontrollpaneler"
 
 #: app/views/monitoring.charts.view.php:82
 msgid "All graphs"
@@ -1622,7 +1622,7 @@ msgstr[1] "Vid %1$s %2$s av varje %3$s veckor"
 msgid "At %1$s every %2$s day"
 msgid_plural "At %1$s every %2$s days"
 msgstr[0] "Vid %1$s varje %2$s dag"
-msgstr[1] "Vid %1$s varje %2$s dag"
+msgstr[1] "Vid %1$s var %2$s:e dag"
 
 #: include/classes/helpers/CMaintenanceHelper.php:114
 #, c-format
@@ -1913,7 +1913,7 @@ msgstr "Medel"
 
 #: include/classes/data/CItemData.php:2478
 msgid "Average number of outstanding read requests to the virtual disk during the collection interval , \"url\" - VMware service URL, \"uuid\" - VMware virtual machine global unique identifier, \"instance\" - disk device instance"
-msgstr "Genomsnittligt antal utestående läsförfrågningar till den virtuella disken under insamlingsintervallet , \"url\" - URL för VMware-tjänst, \"uuid\" - global unik identifierare för virtuell VMware-maskin, \"instance\" - instans för diskenhet"
+msgstr "Genomsnittligt antal utestående läsförfrågningar till den virtuella disken under insamlingsintervallet, \"url\" - URL för VMware-tjänst, \"uuid\" - global unik identifierare för virtuell VMware-maskin, \"instance\" - instans för diskenhet"
 
 #: include/classes/data/CItemData.php:2513
 msgid "Average number of outstanding write requests to the virtual disk during the collection interval, \"url\" - VMware service URL, \"uuid\" - VMware virtual machine global unique identifier, \"instance\" - disk device instance"
@@ -2114,7 +2114,7 @@ msgstr "Botten N"
 
 #: jsLoader.php:266
 msgid "Bring forward"
-msgstr "Flytta frammåt"
+msgstr "Flytta framåt"
 
 #: jsLoader.php:265
 msgid "Bring to front"
@@ -2289,7 +2289,7 @@ msgstr "Kan inte lägga till åtgärd"
 #: jsLoader.php:133
 #, c-format
 msgid "Cannot add dashboard page: maximum number of %1$d dashboard pages has been added."
-msgstr "Kan inte lägga till instrumentpanelssida: maximalt antal %1$d instrumentpanelssidor har lagts till."
+msgstr "Kan inte lägga till kontrollpanelssida: maximalt antal %1$d kontrollpanelssidor har lagts till."
 
 #: host_discovery.php:540
 msgid "Cannot add discovery rule"
@@ -2434,7 +2434,7 @@ msgstr "Det går inte att lägga till widget: inga widgetar tillgängliga."
 
 #: jsLoader.php:134
 msgid "Cannot add widget: not enough free space on the dashboard."
-msgstr "Det går inte att lägga till widget: inte tillräckligt med ledigt utrymme på instrumentpanelen."
+msgstr "Det går inte att lägga till widget: inte tillräckligt med ledigt utrymme på kontrollpanelen."
 
 #: include/classes/api/services/CItem.php:1542
 #, c-format
@@ -2669,8 +2669,8 @@ msgstr "Det går inte att ta bort Zabbix interna användare \"%1$s\", försök i
 #: app/controllers/CControllerActionDelete.php:87
 msgid "Cannot delete action"
 msgid_plural "Cannot delete actions"
-msgstr[0] "Kan inte ta bort åtgärd"
-msgstr[1] "Kan inte ta bort åtgärd"
+msgstr[0] "Det går inte att ta bort åtgärden"
+msgstr[1] "Det går inte att ta bort åtgärderna"
 
 #: include/classes/api/services/CRole.php:368
 #, c-format
@@ -2687,8 +2687,8 @@ msgstr[1] "Det går inte att ta bort anslutare"
 #: app/controllers/CControllerTemplateDashboardDelete.php:61
 msgid "Cannot delete dashboard"
 msgid_plural "Cannot delete dashboards"
-msgstr[0] "Det går inte att ta bort instrumentpanelen"
-msgstr[1] "Det går inte att ta bort instrumentpaneler"
+msgstr[0] "Det går inte att ta bort kontrollpanelen"
+msgstr[1] "Det går inte att ta bort kontrollpaneler"
 
 #: include/classes/api/services/CMfa.php:446
 msgid "Cannot delete default MFA method."
@@ -2737,8 +2737,8 @@ msgstr[1] "Det går inte att ta bort grafprototyper"
 #: app/controllers/CControllerHostMassDelete.php:76
 msgid "Cannot delete host"
 msgid_plural "Cannot delete hosts"
-msgstr[0] "Kan inte ta bort värd"
-msgstr[1] "Kan inte ta bort värd"
+msgstr[0] "Det går inte att ta bort värden"
+msgstr[1] "Det går inte att ta bort värdarna"
 
 #: include/classes/api/services/CHost.php:1636
 #, c-format
@@ -2867,8 +2867,8 @@ msgstr "Det går inte att ta bort den skrivskyddade användarrollen \"%1$s\"."
 #: app/controllers/CControllerRegExDelete.php:55
 msgid "Cannot delete regular expression"
 msgid_plural "Cannot delete regular expressions"
-msgstr[0] "Det går inte att ta bort reguljära uttryck"
-msgstr[1] "Det går inte att ta bort reguljära uttryck"
+msgstr[0] "Det går inte att ta bort det reguljära uttrycket"
+msgstr[1] "Det går inte att ta bort de reguljära uttrycken"
 
 #: app/controllers/CControllerScheduledReportDelete.php:71
 msgid "Cannot delete scheduled report"
@@ -3010,13 +3010,13 @@ msgstr[1] "Det går inte att inaktivera API-tokens"
 msgid "Cannot disable SLA"
 msgid_plural "Cannot disable SLAs"
 msgstr[0] "Det går inte att inaktivera SLA"
-msgstr[1] "Det går inte att inaktivera SLA"
+msgstr[1] "Det går inte att inaktivera SLA:er"
 
 #: app/controllers/CControllerActionDisable.php:92
 msgid "Cannot disable action"
 msgid_plural "Cannot disable actions"
-msgstr[0] "Kan inte inaktivera åtgärd"
-msgstr[1] "Kan inte inaktivera åtgärder"
+msgstr[0] "Det går inte att inaktivera åtgärden"
+msgstr[1] "Det går inte att inaktivera åtgärderna"
 
 #: app/controllers/CControllerConnectorDisable.php:77
 msgid "Cannot disable connector"
@@ -3100,13 +3100,13 @@ msgstr[1] "Det går inte att aktivera API-tokens"
 msgid "Cannot enable SLA"
 msgid_plural "Cannot enable SLAs"
 msgstr[0] "Det går inte att aktivera SLA"
-msgstr[1] "Det går inte att aktivera SLA"
+msgstr[1] "Det går inte att aktivera SLA:er"
 
 #: app/controllers/CControllerActionEnable.php:92
 msgid "Cannot enable action"
 msgid_plural "Cannot enable actions"
-msgstr[0] "Kan inte aktivera åtgärd"
-msgstr[1] "Kan inte aktivera åtgärder"
+msgstr[0] "Det går inte att aktivera åtgärden"
+msgstr[1] "Det går inte att aktivera åtgärderna"
 
 #: app/controllers/CControllerConnectorEnable.php:77
 msgid "Cannot enable connector"
@@ -3194,12 +3194,12 @@ msgstr "Det går inte att expandera makron."
 #: include/classes/import/importers/CTemplateDashboardImporter.php:217
 #, c-format
 msgid "Cannot find SLA \"%1$s\" used in dashboard \"%2$s\"."
-msgstr "Kan inte hitta SLA \"%1$s\" som används i instrumentpanelen \"%2$s\"."
+msgstr "Kan inte hitta SLA \"%1$s\" som används i kontrollpanelen \"%2$s\"."
 
 #: include/classes/import/importers/CTemplateDashboardImporter.php:241
 #, c-format
 msgid "Cannot find action \"%1$s\" used in dashboard \"%2$s\"."
-msgstr "Kan inte hitta åtgärd \"%1$s\" som används i instrumentpanelen \"%2$s\"."
+msgstr "Kan inte hitta åtgärd \"%1$s\" som används i kontrollpanelen \"%2$s\"."
 
 #: include/classes/import/importers/CMapImporter.php:270
 #, c-format
@@ -3209,7 +3209,7 @@ msgstr "Kan inte hitta bakgrundsbilden \"%1$s\" som används i kartan \"%2$s\"."
 #: include/classes/import/importers/CTemplateDashboardImporter.php:181
 #, c-format
 msgid "Cannot find graph \"%1$s\" used in dashboard \"%2$s\"."
-msgstr "Kan inte hitta grafen \"%1$s\" som används i instrumentpanelen \"%2$s\"."
+msgstr "Kan inte hitta grafen \"%1$s\" som används i kontrollpanelen \"%2$s\"."
 
 #: include/classes/import/importers/CMapImporter.php:152
 #, c-format
@@ -3219,7 +3219,7 @@ msgstr "Kan inte hitta gruppen \"%1$s\" som används i kartan \"%2$s\"."
 #: include/classes/import/importers/CTemplateDashboardImporter.php:151
 #, c-format
 msgid "Cannot find host \"%1$s\" used in dashboard \"%2$s\"."
-msgstr "Kan inte hitta värd \"%1$s\" som används i instrumentpanelen \"%2$s\"."
+msgstr "Kan inte hitta värd \"%1$s\" som används i kontrollpanelen \"%2$s\"."
 
 #: include/classes/import/importers/CMapImporter.php:164
 #, c-format
@@ -3304,12 +3304,12 @@ msgstr "Kan inte hitta objektet \"%1$s\" på \"%2$s\" som används i grafprototy
 #: include/classes/import/importers/CTemplateDashboardImporter.php:166
 #, c-format
 msgid "Cannot find item \"%1$s\" used in dashboard \"%2$s\"."
-msgstr "Kan inte hitta objektet \"%1$s\" som används i instrumentpanelen \"%2$s\"."
+msgstr "Kan inte hitta objektet \"%1$s\" som används i kontrollpanelen \"%2$s\"."
 
 #: include/classes/import/importers/CTemplateDashboardImporter.php:193
 #, c-format
 msgid "Cannot find map \"%1$s\" used in dashboard \"%2$s\"."
-msgstr "Kan inte hitta kartan \"%1$s\" som används i instrumentpanelen \"%2$s\"."
+msgstr "Kan inte hitta kartan \"%1$s\" som används i kontrollpanelen \"%2$s\"."
 
 #: include/classes/import/importers/CMapImporter.php:140
 #, c-format
@@ -3319,12 +3319,12 @@ msgstr "Kan inte hitta karta \"%1$s\" som används i karta \"%2$s\"."
 #: include/classes/import/importers/CTemplateDashboardImporter.php:253
 #, c-format
 msgid "Cannot find media type \"%1$s\" used in dashboard \"%2$s\"."
-msgstr "Kan inte hitta medietyp \"%1$s\" som används i instrumentpanelen \"%2$s\"."
+msgstr "Kan inte hitta medietyp \"%1$s\" som används i kontrollpanelen \"%2$s\"."
 
 #: include/classes/import/importers/CTemplateDashboardImporter.php:205
 #, c-format
 msgid "Cannot find service \"%1$s\" used in dashboard \"%2$s\"."
-msgstr "Kan inte hitta tjänsten \"%1$s\" som används i instrumentpanelen \"%2$s\"."
+msgstr "Kan inte hitta tjänsten \"%1$s\" som används i kontrollpanelen \"%2$s\"."
 
 #: include/classes/import/CConfigurationImport.php:1458
 #, c-format
@@ -3345,7 +3345,7 @@ msgstr "Kan inte hitta utlösaren \"%1$s\" som används i karta \"%2$s\"."
 #: include/classes/import/importers/CTemplateDashboardImporter.php:229
 #, c-format
 msgid "Cannot find user \"%1$s\" used in dashboard \"%2$s\"."
-msgstr "Kan inte hitta användaren \"%1$s\" som används i instrumentpanelen \"%2$s\"."
+msgstr "Kan inte hitta användaren \"%1$s\" som används i kontrollpanelen \"%2$s\"."
 
 #: include/classes/api/services/CUser.php:1543
 msgid "Cannot find user directory for LDAP."
@@ -3843,7 +3843,7 @@ msgstr "Det går inte att ställa in \"Aggregering av datauppsättning\" när ob
 
 #: include/classes/db/MysqlDbBackend.php:197
 msgid "Cannot set charset."
-msgstr ""
+msgstr "Kan inte ställa in teckenuppsättning."
 
 #: include/classes/api/services/CItemGeneral.php:2478
 #, c-format
@@ -4091,8 +4091,8 @@ msgstr "Det går inte att uppdatera grupper för den upptäckta värden \"%1$s\"
 #: app/controllers/CControllerPopupMassupdateHost.php:521
 msgid "Cannot update host"
 msgid_plural "Cannot update hosts"
-msgstr[0] "Kan inte uppdatera värd"
-msgstr[1] "Kan inte uppdatera värd"
+msgstr[0] "Det går inte att uppdatera värden"
+msgstr[1] "Det går inte att uppdatera värdarna"
 
 #: include/classes/api/services/CHost.php:982
 msgid "Cannot update host encryption settings. Connection settings for both directions should be specified."
@@ -4373,7 +4373,7 @@ msgstr "Indikator för förändring"
 
 #: include/classes/html/CMacroValue.php:163
 msgid "Change macro value type"
-msgstr ""
+msgstr "Ändra makrovärdets typ"
 
 #: app/views/administration.mediatype.edit.php:157
 #: app/views/administration.user.edit.php:209 app/views/mediatype.edit.php:214
@@ -4392,7 +4392,7 @@ msgstr "Ändra problemets rangordning"
 #: app/views/popup.acknowledge.edit.php:72
 #: include/classes/helpers/CRoleHelper.php:544
 msgid "Change severity"
-msgstr "Ändra svårighetsgrad"
+msgstr "Ändra allvarlighetsgrad"
 
 #: include/classes/html/CMacroValue.php:168
 msgid "Change type"
@@ -4654,7 +4654,7 @@ msgstr "Konstruktör för stängda uttryck"
 
 #: jsLoader.php:321
 msgid "Close modal window"
-msgstr ""
+msgstr "Stäng modalt fönster"
 
 #: app/views/correlation.edit.php:254
 #: include/classes/helpers/CCorrelationHelper.php:71
@@ -4663,7 +4663,7 @@ msgstr "Stäng ny händelse"
 
 #: include/func.inc.php:1690 jsLoader.php:221
 msgid "Close notification"
-msgstr ""
+msgstr "Stäng avisering"
 
 #: app/views/correlation.edit.php:247
 #: include/classes/helpers/CCorrelationHelper.php:70
@@ -4693,7 +4693,7 @@ msgstr "Fäll in"
 #: include/classes/html/CSectionCollapsible.php:41 jsLoader.php:333
 #: jsLoader.php:338
 msgid "Collapse section"
-msgstr ""
+msgstr "Fäll ihop avsnitt"
 
 #: app/partials/layout.htmlpage.aside.php:40
 msgid "Collapse sidebar"
@@ -4848,7 +4848,7 @@ msgstr "Konfiguration av autentisering"
 #: app/controllers/CControllerTemplateDashboardEdit.php:103
 #: app/controllers/CControllerTemplateDashboardList.php:93
 msgid "Configuration of dashboards"
-msgstr "Konfiguration av instrumentpaneler"
+msgstr "Konfiguration av kontrollpaneler"
 
 #: app/controllers/CControllerDiscoveryEdit.php:144
 #: app/controllers/CControllerDiscoveryList.php:143 host_discovery.php:27
@@ -5365,7 +5365,7 @@ msgstr "Skapa åtgärd"
 
 #: include/classes/helpers/CRoleHelper.php:534
 msgid "Create and edit dashboards"
-msgstr "Skapa och redigera instrumentpaneler"
+msgstr "Skapa och redigera kontrollpaneler"
 
 #: include/classes/helpers/CRoleHelper.php:539
 msgid "Create and edit maintenance"
@@ -5386,7 +5386,7 @@ msgstr "Skapa anslutare"
 #: app/views/configuration.dashboard.list.php:84
 #: app/views/monitoring.dashboard.list.php:42
 msgid "Create dashboard"
-msgstr "Skapa instrumentpanel"
+msgstr "Skapa kontrollpanel"
 
 #: jsLoader.php:353
 msgid "Create dependent discovery rule"
@@ -5817,16 +5817,16 @@ msgstr "Kontrollpanel"
 #: include/classes/api/services/CTemplateDashboard.php:508
 #, c-format
 msgid "Dashboard \"%1$s\" already exists."
-msgstr "Instrumentpanelen \"%1$s\" finns redan."
+msgstr "Kontrollpanelen \"%1$s\" finns redan."
 
 #: include/classes/api/services/CDashboardGeneral.php:94
 #, c-format
 msgid "Dashboard \"%1$s\" is used in report \"%2$s\"."
-msgstr "Instrumentpanelen \"%1$s\" används i rapporten \"%2$s\"."
+msgstr "Kontrollpanelen \"%1$s\" används i rapporten \"%2$s\"."
 
 #: app/views/monitoring.dashboard.view.php:122
 msgid "Dashboard actions"
-msgstr ""
+msgstr "Instrumentpanelsåtgärder"
 
 #: app/controllers/CControllerDashboardUpdate.php:218
 #: app/controllers/CControllerTemplateDashboardUpdate.php:190
@@ -5837,8 +5837,8 @@ msgstr "Dashboard skapad"
 #: app/controllers/CControllerTemplateDashboardDelete.php:58
 msgid "Dashboard deleted"
 msgid_plural "Dashboards deleted"
-msgstr[0] "Instrumentpanelen raderad"
-msgstr[1] "Instrumentpaneler borttagna"
+msgstr[0] "Kontrollpanelen raderad"
+msgstr[1] "Kontrollpaneler borttagna"
 
 #: jsLoader.php:200
 msgid "Dashboard is used as data source."
@@ -5846,7 +5846,7 @@ msgstr "Dashboard används som datakälla."
 
 #: app/views/monitoring.host.dashboard.view.php:144
 msgid "Dashboard list"
-msgstr "Lista över instrumentpaneler"
+msgstr "Lista över kontrollpaneler"
 
 #: app/views/dashboard.page.properties.edit.php:59
 msgid "Dashboard page properties"
@@ -5854,11 +5854,11 @@ msgstr "Egenskaper för Dashboard-sidan"
 
 #: app/views/dashboard.properties.edit.php:87
 msgid "Dashboard properties"
-msgstr "Egenskaper för instrumentpanelen"
+msgstr "Egenskaper för kontrollpanelen"
 
 #: app/views/popup.dashboard.share.edit.php:148
 msgid "Dashboard sharing"
-msgstr "Delning av instrumentpanel"
+msgstr "Delning av kontrollpanel"
 
 #: app/controllers/CControllerDashboardShareUpdate.php:102
 #: app/controllers/CControllerDashboardUpdate.php:217
@@ -5869,7 +5869,7 @@ msgstr "Dashboard uppdaterad"
 #: include/classes/api/services/CReport.php:319
 #, c-format
 msgid "Dashboard with ID \"%1$s\" is not available."
-msgstr "Instrumentpanel med ID \"%1$s\" är inte tillgänglig."
+msgstr "Kontrollpanel med ID \"%1$s\" är inte tillgänglig."
 
 #: app/controllers/CControllerDashboardList.php:120
 #: app/controllers/CControllerHostDashboardView.php:133
@@ -5889,7 +5889,7 @@ msgstr "Instrumentpanel med ID \"%1$s\" är inte tillgänglig."
 #: include/views/inventory.host.view.php:168
 #: include/views/inventory.host.view.php:172 jsLoader.php:354
 msgid "Dashboards"
-msgstr "Instrumentpaneler"
+msgstr "Kontrollpaneler"
 
 #: include/graphs.inc.php:63 include/views/js/monitoring.sysmaps.js.php:804
 #: include/views/js/monitoring.sysmaps.js.php:890
@@ -5905,7 +5905,7 @@ msgstr "Data"
 #: include/classes/helpers/CMenuHelper.php:215
 #: include/classes/helpers/CRoleHelper.php:347
 msgid "Data collection"
-msgstr "Insamling av uppgifter"
+msgstr "Uppgiftsinsamling"
 
 #: include/classes/graphdraw/CLineGraphDraw.php:2241
 #: include/classes/graphdraw/CPieGraphDraw.php:793
@@ -6186,7 +6186,7 @@ msgstr "Standardautentisering"
 
 #: include/classes/html/CTabFilter.php:169
 msgid "Default filter tab"
-msgstr ""
+msgstr "Standardflik för filter"
 
 #: app/views/administration.miscconfig.edit.php:58
 msgid "Default host inventory mode"
@@ -6324,7 +6324,7 @@ msgstr "Ta bort aktuell åtgärd?"
 
 #: jsLoader.php:356
 msgid "Delete dashboard?"
-msgstr "Ta bort instrumentpanelen?"
+msgstr "Ta bort kontrollpanelen?"
 
 #: app/views/configuration.discovery.edit.php:264
 #: include/views/configuration.host.discovery.edit.php:1032
@@ -6420,12 +6420,12 @@ msgstr "Ta bort valda anslutare?"
 #: app/views/configuration.dashboard.list.php:71
 #: app/views/monitoring.dashboard.list.php:125
 msgid "Delete selected dashboard?"
-msgstr "Ta bort vald instrumentpanel?"
+msgstr "Ta bort vald kontrollpanel?"
 
 #: app/views/configuration.dashboard.list.php:72
 #: app/views/monitoring.dashboard.list.php:126
 msgid "Delete selected dashboards?"
-msgstr "Ta bort valda instrumentpaneler?"
+msgstr "Ta bort valda kontrollpaneler?"
 
 #: app/views/js/configuration.discovery.list.js.php:113
 #: include/views/configuration.host.discovery.list.php:370
@@ -6741,7 +6741,7 @@ msgstr "Beroende objekt"
 
 #: include/triggers.inc.php:2023 widgets/trigover/includes/ViewHelper.php:94
 msgid "Dependent trigger"
-msgstr ""
+msgstr "Beroende utlösare"
 
 #: app/views/popup.generic.php:364 app/views/trigger.list.php:266
 #: app/views/trigger.prototype.list.php:94 include/triggers.inc.php:2013
@@ -6840,7 +6840,7 @@ msgstr "Upptäckt TimescaleDB-licens stöder inte komprimering. Komprimering st�
 
 #: app/views/administration.housekeeping.edit.php:204
 msgid "Detected license does not support compression. Compression is supported in TimescaleDB Community Edition."
-msgstr "Den upptäckta licensen stöder inte komprimering. Komprimering stöds i TimescaleDB Community Edition."
+msgstr "Den identifierade licensen har inte stöd för komprimering. Komprimering stöds i TimescaleDB Community Edition."
 
 #: app/controllers/CControllerPopupTriggerExpr.php:1130
 msgid "Detection period"
@@ -7601,7 +7601,7 @@ msgstr "Redigera adminpanel"
 
 #: jsLoader.php:479
 msgid "Edit filter properties"
-msgstr ""
+msgstr "Redigera filteregenskaper"
 
 #: app/views/monitoring.map.view.php:58
 msgid "Edit map"
@@ -7622,7 +7622,7 @@ msgstr "Redigera widget"
 
 #: jsLoader.php:183
 msgid "Edit widget settings"
-msgstr ""
+msgstr "Redigera widgetinställningar"
 
 #: app/views/popup.sla.edit.php:114 app/views/sla.list.php:89
 msgid "Effective date"
@@ -8017,7 +8017,7 @@ msgstr "Engelska (en_US)"
 
 #: include/html.inc.php:201
 msgid "Enter full screen mode"
-msgstr ""
+msgstr "Aktivera helskärmsläge"
 
 #: app/partials/monitoring.host.filter.php:51
 #: app/partials/monitoring.host.filter.php:202
@@ -8178,7 +8178,7 @@ msgstr "Händelsens namn matchar utlösarens namn (med utökade makron) om inte 
 
 #: include/classes/helpers/CCorrelationHelper.php:55
 msgid "Event tag pair"
-msgstr "Händelse taggpar"
+msgstr "Händelsetaggpar"
 
 #: app/views/popup.condition.edit.php:701 include/actions.inc.php:65
 msgid "Event type"
@@ -8306,7 +8306,7 @@ msgstr "Finns"
 
 #: include/classes/html/CHtmlPage.php:113 include/html.inc.php:192
 msgid "Exit full screen mode"
-msgstr ""
+msgstr "Avsluta helskärmsläge"
 
 #: app/views/js/monitoring.problem.view.js.php:230
 #: include/classes/html/CFormFieldsetCollapsible.php:45
@@ -8324,7 +8324,7 @@ msgstr "Expandera makron"
 #: include/classes/html/CSectionCollapsible.php:44 jsLoader.php:332
 #: jsLoader.php:337
 msgid "Expand section"
-msgstr ""
+msgstr "Fäll ut avsnitt"
 
 #: app/partials/layout.htmlpage.aside.php:43
 msgid "Expand sidebar"
@@ -8463,7 +8463,7 @@ msgstr "Misslyckad inloggning"
 #: app/views/js/configuration.dashboard.edit.js.php:171
 #: app/views/js/monitoring.dashboard.view.js.php:272
 msgid "Failed to create dashboard"
-msgstr "Misslyckades med att skapa instrumentpanel"
+msgstr "Misslyckades med att skapa kontrollpanel"
 
 #: app/views/js/webscenario.step.edit.js.php:371
 #: include/views/js/common.item.edit.js.php:290
@@ -8472,7 +8472,7 @@ msgstr "Misslyckades med att tolka URL."
 
 #: jsLoader.php:139
 msgid "Failed to paste dashboard page."
-msgstr "Misslyckades med att klistra in instrumentpanelssidan."
+msgstr "Misslyckades med att klistra in kontrollpanelssidan."
 
 #: jsLoader.php:140
 msgid "Failed to paste widget."
@@ -8487,20 +8487,20 @@ msgstr "Misslyckades med att välja standard LDAP-server."
 #: app/views/js/configuration.dashboard.edit.js.php:172
 #: app/views/js/monitoring.dashboard.view.js.php:273
 msgid "Failed to update dashboard"
-msgstr "Misslyckades med att uppdatera instrumentpanelen"
+msgstr "Misslyckades med att uppdatera kontrollpanelen"
 
 #: jsLoader.php:141
 msgid "Failed to update dashboard page properties."
-msgstr "Det gick inte att uppdatera egenskaperna för instrumentpanelens sida."
+msgstr "Det gick inte att uppdatera egenskaperna för kontrollpanelens sida."
 
 #: jsLoader.php:142
 msgid "Failed to update dashboard properties."
-msgstr "Det gick inte att uppdatera instrumentpanelens egenskaper."
+msgstr "Det gick inte att uppdatera kontrollpanelens egenskaper."
 
 #: app/controllers/CControllerDashboardShareUpdate.php:110
 #: app/views/js/popup.dashboard.share.edit.js.php:83
 msgid "Failed to update dashboard sharing."
-msgstr "Misslyckades med att uppdatera instrumentpanelens delning."
+msgstr "Misslyckades med att uppdatera kontrollpanelens delning."
 
 #: jsLoader.php:128
 msgid "Failed to update time selector."
@@ -9001,7 +9001,7 @@ msgstr "Gå till sista sidan, %1$s"
 
 #: include/classes/html/CTabFilter.php:387
 msgid "Go to next filter tab"
-msgstr ""
+msgstr "Gå till nästa filterflik"
 
 #: include/classes/helpers/CPagerHelper.php:227
 #, c-format
@@ -9020,7 +9020,7 @@ msgstr "Gå till sidan %1$s, aktuell sida"
 
 #: include/classes/html/CTabFilter.php:400
 msgid "Go to previous filter tab"
-msgstr ""
+msgstr "Gå till föregående filterflik"
 
 #: include/classes/helpers/CPagerHelper.php:199
 #, c-format
@@ -9605,7 +9605,7 @@ msgstr "Horisontellt position"
 msgid "Host"
 msgid_plural "Hosts"
 msgstr[0] "Värd"
-msgstr[1] "Värd"
+msgstr[1] "Värdar"
 
 #: widgets/problems/includes/WidgetProblems.php:91
 #: widgets/problems/includes/WidgetProblems.php:92
@@ -9669,13 +9669,13 @@ msgstr "Värdantal"
 
 #: app/views/monitoring.host.dashboard.view.php:73
 msgid "Host dashboards"
-msgstr "Värd för instrumentpaneler"
+msgstr "Värd för kontrollpaneler"
 
 #: app/controllers/CControllerHostMassDelete.php:66
 msgid "Host deleted"
 msgid_plural "Hosts deleted"
-msgstr[0] "Värd togs bort"
-msgstr[1] "Värd togs bort"
+msgstr[0] "Värden togs bort"
+msgstr[1] "Värdarna togs bort"
 
 #: app/controllers/CControllerHostGroupDisable.php:76
 #: app/controllers/CControllerPopupMassupdateHost.php:492
@@ -9985,8 +9985,8 @@ msgstr "Uppdateringen av värden misslyckades."
 #: app/controllers/CControllerPopupMassupdateHost.php:510
 msgid "Host updated"
 msgid_plural "Hosts updated"
-msgstr[0] "Värd uppdaterades"
-msgstr[1] "Värd uppdaterades"
+msgstr[0] "Värden uppdaterades"
+msgstr[1] "Värdarna uppdaterades"
 
 #: include/classes/api/services/CDashboardGeneral.php:583
 #, c-format
@@ -10456,7 +10456,7 @@ msgstr "Otillgänglig åtgärd"
 #: app/controllers/CControllerPopupScheduledReportEdit.php:123
 #: app/controllers/CControllerScheduledReportEdit.php:303
 msgid "Inaccessible dashboard"
-msgstr "Otillgänglig instrumentpanel"
+msgstr "Otillgänglig kontrollpanel"
 
 #: app/partials/configuration.host.edit.html.php:64
 #: app/partials/configuration.hostgroup.edit.html.php:69
@@ -10550,7 +10550,7 @@ msgstr "Otillgänglig användargrupp"
 
 #: include/classes/helpers/CItemGeneralHelper.php:276
 msgid "Inaccessible value mapping"
-msgstr ""
+msgstr "Otillgänglig värdemappning"
 
 #: jsLoader.php:153
 msgid "Inaccessible widget"
@@ -12762,7 +12762,7 @@ msgstr "Lista över objektinstanser av Windows prestandaräknare. Returnerar JSO
 
 #: include/classes/html/CTabFilter.php:382
 msgid "List of open filter tabs"
-msgstr ""
+msgstr "Lista över öppna filterflikar"
 
 #: app/views/popup.dashboard.share.edit.php:126
 #: include/views/monitoring.sysmap.edit.php:402
@@ -13361,7 +13361,7 @@ msgstr "Max antal repetitioner gäller endast för upptäckt och promenad."
 
 #: app/partials/configuration.host.interface.row.php:116
 msgid "Max repetition count is applicable to walk only."
-msgstr ""
+msgstr "Maximalt antal upprepningar gäller endast walk."
 
 #: app/views/administration.geomaps.edit.php:96
 msgid "Max zoom level"
@@ -13396,7 +13396,7 @@ msgstr "Högsta erforderliga %1$s databasversion är %2$s."
 #: app/partials/administration.system.info.php:221
 #, c-format
 msgid "Maximum required version is %1$s."
-msgstr "Högsta versionen som krävs är %1$s."
+msgstr "Den högsta tillåtna versionen är %1$s."
 
 #: app/controllers/CControllerTimeSelectorUpdate.php:136
 #: include/classes/mvc/CController.php:320
@@ -13470,8 +13470,8 @@ msgstr "Mediatyp tillagd"
 #: app/controllers/CControllerMediatypeDelete.php:61
 msgid "Media type deleted"
 msgid_plural "Media types deleted"
-msgstr[0] "Mediatyp borttagen"
-msgstr[1] "Mediatyp borttagen"
+msgstr[0] "Mediatypen togs bort"
+msgstr[1] "Medietyperna togs bort"
 
 #: app/controllers/CControllerMediatypeDisable.php:68
 msgid "Media type disabled"
@@ -13737,7 +13737,7 @@ msgstr "Minsta storlek som krävs för PHP-postning är %1$s (konfigurationsalte
 #: app/views/administration.housekeeping.edit.php:183
 #, c-format
 msgid "Minimum required version is %1$s."
-msgstr "Minsta versionen som krävs är %1$s."
+msgstr "Den lägsta nödvändiga versionen är %1$s."
 
 #: app/views/monitoring.map.view.php:48
 #: include/views/monitoring.sysmap.edit.php:276
@@ -13940,11 +13940,11 @@ msgstr "Mest kritisk till barnomsorg"
 
 #: include/classes/html/CFilter.php:254 include/classes/html/CTabFilter.php:332
 msgid "Move time range backward"
-msgstr ""
+msgstr "Flytta tidsintervall bakåt"
 
 #: include/classes/html/CFilter.php:259 include/classes/html/CTabFilter.php:339
 msgid "Move time range forward"
-msgstr ""
+msgstr "Flytta tidsintervall framåt"
 
 #: include/httptest.inc.php:402
 msgid "Mozilla Firefox"
@@ -14327,7 +14327,7 @@ msgstr "Ny anslutare"
 #: app/controllers/CControllerDashboardView.php:174
 #: app/controllers/CControllerTemplateDashboardEdit.php:79
 msgid "New dashboard"
-msgstr "Ny instrumentpanel"
+msgstr "Ny kontrollpanel"
 
 #: app/views/configuration.discovery.edit.php:244
 #: app/views/configuration.discovery.edit.php:285
@@ -14352,11 +14352,11 @@ msgstr "Ny värdgrupp för evenemang"
 #: include/classes/helpers/CCorrelationHelper.php:53
 #: include/classes/helpers/CCorrelationHelper.php:123
 msgid "New event tag name"
-msgstr "Nytt namn på evenemangstagg"
+msgstr "Nytt namn på händelsetagg"
 
 #: include/classes/helpers/CCorrelationHelper.php:57
 msgid "New event tag value"
-msgstr "Nytt värde för evenemangstagg"
+msgstr "Nytt värde för händelsetagg"
 
 #: app/controllers/CControllerPopupSlaExcludedDowntimeEdit.php:100
 msgid "New excluded downtime"
@@ -14466,11 +14466,11 @@ msgstr "Nya värden"
 
 #: app/views/monitoring.host.dashboard.view.php:146
 msgid "Next dashboard"
-msgstr "Nästa instrumentpanel"
+msgstr "Nästa kontrollpanel"
 
 #: jsLoader.php:260
 msgid "Next month"
-msgstr ""
+msgstr "Nästa månad"
 
 #: app/views/configuration.dashboard.edit.php:114
 #: app/views/monitoring.dashboard.view.php:184
@@ -14488,7 +14488,7 @@ msgstr "Nästa steg"
 
 #: jsLoader.php:258
 msgid "Next year"
-msgstr ""
+msgstr "Nästa år"
 
 #: app/partials/administration.system.info.php:35
 #: app/partials/administration.system.info.php:131
@@ -15408,7 +15408,7 @@ msgstr "OK"
 
 #: app/partials/trigger.edit.trigger.tab.php:245
 msgid "OK event closes"
-msgstr "OK händelse stängs"
+msgstr "OK-händelse stängs"
 
 #: app/partials/trigger.edit.trigger.tab.php:158
 msgid "OK event generation"
@@ -15420,7 +15420,7 @@ msgstr "OOB IP-adress"
 
 #: include/hosts.inc.php:309
 msgid "OOB router"
-msgstr "OOB router"
+msgstr "OOB-router"
 
 #: include/hosts.inc.php:304
 msgid "OOB subnet mask"
@@ -15486,7 +15486,7 @@ msgstr "Ok"
 #: include/classes/helpers/CCorrelationHelper.php:52
 #: include/classes/helpers/CCorrelationHelper.php:117
 msgid "Old event tag name"
-msgstr "Gammalt namn på evenemangstagg"
+msgstr "Gammalt namn på händelsetagg"
 
 #: include/classes/helpers/CCorrelationHelper.php:56
 msgid "Old event tag value"
@@ -15585,7 +15585,7 @@ msgstr "Endast tjänster utan problemtaggar"
 
 #: include/classes/api/services/CDashboard.php:405
 msgid "Only super admins can set dashboard owner."
-msgstr "Endast superadministratörer kan ange ägare för instrumentpanelen."
+msgstr "Endast superadministratörer kan ange ägare för kontrollpanelen."
 
 #: include/classes/api/services/CReport.php:354
 msgid "Only super admins can set report owner."
@@ -15602,7 +15602,7 @@ msgstr "Öppna URL"
 #: app/views/popup.generic.php:460 include/classes/html/CHtmlPage.php:175
 #: jsLoader.php:322
 msgid "Open Zabbix documentation in a new tab"
-msgstr ""
+msgstr "Öppna Zabbix-dokumentationen på en ny flik"
 
 #: app/views/administration.script.edit.php:228
 msgid "Open in a new window"
@@ -15614,7 +15614,7 @@ msgstr "Öppen logg"
 
 #: jsLoader.php:184
 msgid "Open widget actions"
-msgstr ""
+msgstr "Öppna widgetåtgärder"
 
 #: include/httptest.inc.php:414
 msgid "Opera"
@@ -15844,7 +15844,7 @@ msgstr "Utmatning"
 #: include/classes/api/services/CDashboardGeneral.php:339
 #, c-format
 msgid "Overlapping widgets at X:%3$d, Y:%4$d on page #%2$d of dashboard \"%1$s\"."
-msgstr "Överlappande widgets på X:%3$d, Y:%4$d på sidan #%2$d i instrumentpanelen \"%1$s\"."
+msgstr "Överlappande widgetar på X:%3$d, Y:%4$d på sidan #%2$d i kontrollpanelen \"%1$s\"."
 
 #: include/views/configuration.item.edit.php:893
 #: include/views/configuration.item.edit.php:925
@@ -16055,7 +16055,7 @@ msgstr "Överbelastning av PHP-strängfunktioner måste inaktiveras."
 
 #: include/classes/setup/CFrontendSetup.php:102
 msgid "PHP version"
-msgstr "PHP version"
+msgstr "PHP-version"
 
 #: include/classes/setup/CFrontendSetup.php:514
 msgid "PHP xmlreader"
@@ -16206,7 +16206,7 @@ msgstr "Föräldramallar"
 
 #: include/triggers.inc.php:2023 widgets/trigover/includes/ViewHelper.php:94
 msgid "Parent trigger"
-msgstr ""
+msgstr "Överordnad utlösare"
 
 #: app/partials/trigger.edit.trigger.tab.php:32
 msgid "Parent triggers"
@@ -16561,7 +16561,7 @@ msgstr "Inläggstyp"
 
 #: include/classes/data/CItemData.php:2142
 msgid "Power usage , \"url\" - VMware service URL, \"uuid\" - VMware hypervisor global unique identifier, \"max\" - Maximum allowed power usage"
-msgstr "Strömförbrukning , \"url\" - URL för VMware-tjänst, \"uuid\" - Global unik identifierare för VMware-hypervisor, \"max\" - Högsta tillåtna strömförbrukning"
+msgstr "Strömförbrukning, \"url\" - URL för VMware-tjänst, \"uuid\" - global unik identifierare för VMware-hypervisor, \"max\" - högsta tillåtna strömförbrukning"
 
 #: app/controllers/CControllerPopupTriggerExpr.php:893
 msgid "Power value"
@@ -16615,7 +16615,7 @@ msgstr "Förhandsvisa"
 
 #: app/views/monitoring.host.dashboard.view.php:135
 msgid "Previous dashboard"
-msgstr "Tidigare instrumentpanel"
+msgstr "Tidigare kontrollpanel"
 
 #: app/partials/scheduledreport.formgrid.html.php:86
 #: app/partials/scheduledreport.table.html.php:57
@@ -16795,17 +16795,17 @@ msgstr "Problemet är löst"
 #: include/actions.inc.php:1724
 msgctxt "screen reader"
 msgid "Problem severity changed"
-msgstr ""
+msgstr "Problemets allvarlighetsgrad ändrades"
 
 #: include/actions.inc.php:1714
 msgctxt "screen reader"
 msgid "Problem severity decreased"
-msgstr ""
+msgstr "Problemets allvarlighetsgrad sänktes"
 
 #: include/actions.inc.php:1719
 msgctxt "screen reader"
 msgid "Problem severity increased"
-msgstr ""
+msgstr "Problemets allvarlighetsgrad höjdes"
 
 #: app/views/usergroup.edit.php:273
 msgid "Problem tag filter"
@@ -16845,7 +16845,7 @@ msgstr "Problem"
 
 #: widgets/problemsbysv/Widget.php:32
 msgid "Problems by severity"
-msgstr "Problem efter svårighetsgrad"
+msgstr "Problem efter allvarlighetsgrad"
 
 #: include/classes/data/CItemData.php:1257
 msgid "Process CPU utilization percentage. Returns float"
@@ -17584,7 +17584,7 @@ msgstr "Ta bort från värdgrupper"
 
 #: app/controllers/CControllerFavoriteCreate.php:54 include/html.inc.php:169
 msgid "Remove graph from the Favorite graphs widget"
-msgstr ""
+msgstr "Ta bort diagrammet från widgeten Favoritdiagram"
 
 #: include/actions.inc.php:633 include/actions.inc.php:861
 msgid "Remove host"
@@ -17596,7 +17596,7 @@ msgstr "Ta bort värdtaggar"
 
 #: app/controllers/CControllerFavoriteCreate.php:53 include/html.inc.php:168
 msgid "Remove map from the Favorite maps widget"
-msgstr ""
+msgstr "Ta bort kartan från widgeten Favoritkartor"
 
 #: widgets/favgraphs/views/widget.view.php:43
 #: widgets/favmaps/views/widget.view.php:42
@@ -17861,7 +17861,7 @@ msgstr "Svarstid"
 #: include/classes/server/CZabbixServer.php:498
 #, c-format
 msgid "Response timeout of %1$s exceeded when connecting to Zabbix server \"%2$s\"."
-msgstr "Svarstidsgränsen överstegs för %1$s vid anslutning till Zabbix-servern \"%2$s\"."
+msgstr "Svarstidsgränsen på %1$s överskreds vid anslutning till Zabbix-servern ”%2$s”."
 
 #: app/controllers/CControllerMediatypeTestSend.php:182
 msgid "Response type: JSON"
@@ -18065,7 +18065,7 @@ msgstr "Kör skriptet \"%1$s\" på aktuell värd"
 #: include/actions.inc.php:601
 #, c-format
 msgid "Run script \"%1$s\" on deleted object(s)"
-msgstr "Kör skript \"%1$s\" på borttagna objekt"
+msgstr "Kör skriptet \"%1$s\" på borttagna objekt"
 
 #: include/actions.inc.php:622
 #, c-format
@@ -18735,7 +18735,7 @@ msgstr "Välj SLA för att visa SLA-rapporten."
 
 #: include/classes/html/CDateSelector.php:198
 msgid "Select date"
-msgstr ""
+msgstr "Välj datum"
 
 #: app/views/popup.massupdate.item.php:458 app/views/popup.triggerexpr.php:95
 #: include/views/configuration.graph.edit.php:242
@@ -19112,21 +19112,21 @@ msgstr "Allvarlighetsgrad ändrad"
 
 #: include/actions.inc.php:1687 include/classes/screens/CScreenProblem.php:1246
 msgid "Severity changes"
-msgstr "Förändringar i svårighetsgrad"
+msgstr "Förändringar i allvarlighetsgrad"
 
 #: include/actions.inc.php:1716
 msgctxt "screen reader"
 msgid "Severity decreased"
-msgstr "Minskad svårighetsgrad"
+msgstr "Minskad allvarlighetsgrad"
 
 #: jsLoader.php:161
 msgid "Severity filter"
-msgstr "Filter för svårighetsgrad"
+msgstr "Filter för allvarlighetsgrad"
 
 #: include/actions.inc.php:1721
 msgctxt "screen reader"
 msgid "Severity increased"
-msgstr "Ökad svårighetsgrad"
+msgstr "Ökad allvarlighetsgrad"
 
 #: include/views/js/monitoring.sysmaps.js.php:360
 #: include/views/js/monitoring.sysmaps.js.php:523
@@ -19198,7 +19198,7 @@ msgstr "Visa aggregeringsfunktion"
 
 #: include/events.inc.php:755
 msgid "Show all tags"
-msgstr ""
+msgstr "Visa alla taggar"
 
 #: widgets/gauge/includes/WidgetForm.php:302
 msgid "Show arc"
@@ -19249,7 +19249,7 @@ msgstr "Visa linjer"
 
 #: include/classes/html/CHtmlPage.php:146
 msgid "Show main menu"
-msgstr ""
+msgstr "Visa huvudmenyn"
 
 #: app/views/popup.tabfilter.edit.php:34
 msgid "Show number of records"
@@ -19814,7 +19814,7 @@ msgstr "Status för upptäckten"
 
 #: include/classes/helpers/CMapHelper.php:283
 msgid "Status ok"
-msgstr "Status ok"
+msgstr "Status OK"
 
 #: include/maps.inc.php:48
 msgid "Status only"
@@ -20045,7 +20045,7 @@ msgstr "Svenska (sv_SE)"
 
 #: index_sso.php:346
 msgid "Switch SSO user"
-msgstr ""
+msgstr "Byt SSO-användare"
 
 #: app/views/js/administration.authentication.edit.js.php:241
 msgid "Switching authentication method will reset all except this session! Continue?"
@@ -20328,11 +20328,11 @@ msgstr "En mall kan inte länkas till en annan mall mer än en gång, inte ens g
 
 #: app/controllers/CControllerAuditLogList.php:256
 msgid "Template dashboard"
-msgstr "Mall för instrumentpanel"
+msgstr "Mall för kontrollpanel"
 
 #: app/views/popup.import.php:37
 msgid "Template dashboards"
-msgstr "Mall för instrumentpaneler"
+msgstr "Mall för kontrollpaneler"
 
 #: app/controllers/CControllerTemplateDelete.php:133
 msgid "Template deleted"
@@ -20585,13 +20585,13 @@ msgstr "Metoden \"%1$s.%2$s\" måste anropas utan parametern \"auth\"."
 #: include/html.inc.php:775
 #, c-format
 msgid "The %1$s is not discovered anymore and %2$s, %3$s."
-msgstr "%1$s är inte upptäckt längre och %2$s, %3$s."
+msgstr "%1$s har inte längre upptäckts och %2$s, %3$s."
 
 #: include/html.inc.php:678 include/html.inc.php:683 include/html.inc.php:734
 #: include/html.inc.php:795 include/html.inc.php:800 include/html.inc.php:805
 #, c-format
 msgid "The %1$s is not discovered anymore and %2$s."
-msgstr "%1$s är inte upptäckt längre och %2$s."
+msgstr "%1$s har inte längre upptäckts och %2$s."
 
 #: app/views/administration.geomaps.edit.php:30
 msgid "The URL template is used to load and display the tile layer on geographical maps."
@@ -20633,11 +20633,11 @@ msgstr "Följande platshållare stöds:"
 #: include/html.inc.php:724
 #, c-format
 msgid "The graph is not discovered anymore and will be deleted in %1$s (on %2$s at %3$s)."
-msgstr "Grafen är inte längre upptäckt och kommer att raderas i %1$s (på %2$s vid %3$s)."
+msgstr "Grafen upptäcks inte längre och kommer att raderas i %1$s (på %2$s vid %3$s)."
 
 #: include/html.inc.php:719
 msgid "The graph is not discovered anymore and will be deleted the next time discovery rule is processed."
-msgstr "Grafen är inte längre upptäckt och kommer att raderas nästa gång upptäcktsregeln bearbetas."
+msgstr "Grafen upptäcks inte längre och kommer att raderas nästa gång upptäcktsregeln bearbetas."
 
 #: app/controllers/CControllerHostEdit.php:306 host_prototypes.php:197
 msgid "The host being cloned belongs to a host group you don't have write permissions to. Non-writable group has been removed from the new host."
@@ -20646,7 +20646,7 @@ msgstr "Värddatorn som klonas tillhör en värdgrupp som du inte har skrivbehö
 #: include/html.inc.php:670
 #, c-format
 msgid "The host group is not discovered anymore and will be deleted in %1$s (on %2$s at %3$s)."
-msgstr "Värdgruppen är inte längre upptäckt och kommer att raderas i %1$s (på %2$s vid %3$s)."
+msgstr "Värdgruppen upptäcks inte längre och kommer att raderas i %1$s (på %2$s vid %3$s)."
 
 #: include/html.inc.php:665
 msgid "The host group is not discovered anymore and will be deleted the next time discovery rule is processed."
@@ -20655,7 +20655,7 @@ msgstr "Värdgruppen upptäcks inte längre och kommer att tas bort nästa gång
 #: include/html.inc.php:697
 #, c-format
 msgid "The host is not discovered anymore and will be deleted in %1$s (on %2$s at %3$s)."
-msgstr "Värden är inte längre upptäckt och kommer att raderas i %1$s (på %2$s på %3$s)."
+msgstr "Värden upptäcks inte längre och kommer att raderas i %1$s (på %2$s vid %3$s)."
 
 #: include/html.inc.php:692
 msgid "The host is not discovered anymore and will be deleted the next time discovery rule is processed."
@@ -20682,7 +20682,7 @@ msgstr "Objektet finns inte längre kvar och kommer att raderas i %1$s (på %2$s
 
 #: include/html.inc.php:773
 msgid "The item is not discovered anymore and will be deleted the next time discovery rule is processed."
-msgstr "Objektet är inte längre upptäckt och kommer att raderas nästa gång upptäcktsregeln bearbetas."
+msgstr "Objektet upptäcks inte längre och kommer att raderas nästa gång upptäcktsregeln bearbetas."
 
 #: include/classes/html/widgets/fields/CWidgetFieldLatLngView.php:43
 #, c-format
@@ -20700,7 +20700,7 @@ msgstr "Parametern \"%1$s\" saknas i användarattributen."
 
 #: app/views/popup.ldap.edit.php:101
 msgid "The previous password was cleared due to a host change. Please enter the new password."
-msgstr "Det tidigare lösenordet raderades på grund av ett värdbyte. Ange det nya lösenordet."
+msgstr "Det tidigare lösenordet rensades efter en värdändring. Ange det nya lösenordet."
 
 #: include/classes/core/CJsonRpc.php:206
 msgid "The received JSON is not a valid JSON-RPC request."
@@ -20721,7 +20721,7 @@ msgstr "Token har löpt ut. Uppdatera utgångsdatumet för att använda token."
 #: include/html.inc.php:751
 #, c-format
 msgid "The trigger is not discovered anymore and will be deleted in %1$s (on %2$s at %3$s)."
-msgstr "Utlösaren är inte längre upptäckt och kommer att raderas i %1$s (på %2$s vid %3$s)."
+msgstr "Utlösaren upptäcks inte längre och kommer att raderas i %1$s (på %2$s vid %3$s)."
 
 #: include/html.inc.php:746
 msgid "The trigger is not discovered anymore and will be deleted the next time discovery rule is processed."
@@ -21753,11 +21753,11 @@ msgstr "Det gick inte att hämta TimescaleDB-versionen."
 
 #: app/views/administration.housekeeping.edit.php:173
 msgid "Unable to retrieve compression support status of TimescaleDB time-series database extension for PostgreSQL."
-msgstr "Det går inte att hämta status för komprimeringsstödet för databasutökningen TimescaleDB för PostgreSQL."
+msgstr "Det gick inte att hämta status för komprimeringsstöd i TimescaleDB-tillägget för tidsseriedatabaser i PostgreSQL."
 
 #: app/views/administration.housekeeping.edit.php:178
 msgid "Unable to retrieve version of TimescaleDB time-series database extension for PostgreSQL."
-msgstr "Det går inte att hämta versionen för databasutökningen TimescaleDB för PostgreSQL."
+msgstr "Det gick inte att hämta versionen av TimescaleDB-tillägget för tidsseriedatabaser i PostgreSQL."
 
 #: include/views/mfa.login.php:65
 #, c-format
@@ -22040,7 +22040,7 @@ msgstr "Version av databasserver som inte stöds %1$s. Får inte vara högre än
 #: app/partials/administration.system.info.php:206
 #: app/views/administration.housekeeping.edit.php:169
 msgid "Unsupported TimescaleDB time-series database extension for PostgreSQL is used."
-msgstr "Databasutökningen TimescaleDB för PostgreSQL används fast den inte stöds."
+msgstr "Ett TimescaleDB-tillägg för tidsseriedatabaser i PostgreSQL som inte stöds används."
 
 #: app/views/administration.housekeeping.edit.php:190
 #, c-format
@@ -22330,7 +22330,7 @@ msgstr "Användaren \"%1$s\" kan inte vara utan användargrupp."
 #: include/classes/api/services/CUser.php:1361
 #, c-format
 msgid "User \"%1$s\" is dashboard \"%2$s\" owner."
-msgstr "Användaren \"%1$s\" är ägare till instrumentpanelen \"%2$s\"."
+msgstr "Användaren \"%1$s\" är ägare till kontrollpanelen \"%2$s\"."
 
 #: include/classes/api/services/CUser.php:1346
 #, c-format
@@ -22892,7 +22892,7 @@ msgstr "VMware hypervisors processoranvändning i Hz, \"url\" - VMware-tjänsten
 
 #: include/classes/data/CItemData.php:2149
 msgid "VMware hypervisor property , \"url\" - VMware service URL, \"uuid\" - VMware hypervisor global unique identifier, \"prop\" - property path"
-msgstr "VMware hypervisor-egenskap , \"url\" - URL för VMware-tjänst, \"uuid\" - global unik identifierare för VMware hypervisor, \"prop\" - egenskapssökväg"
+msgstr "VMware hypervisor-egenskap, \"url\" - URL för VMware-tjänst, \"uuid\" - global unik identifierare för VMware hypervisor, \"prop\" - egenskapssökväg"
 
 #: include/classes/data/CItemData.php:2058
 msgid "VMware hypervisor sensors value, \"url\" - VMware service URL, \"uuid\" - VMware hypervisor global unique identifier. Returns JSON"
@@ -23246,14 +23246,14 @@ msgstr "Värdet på en prestandaräknare i Windows. Returnerar heltal, float, st
 #: app/views/js/correlation.edit.js.php:268
 #: include/classes/helpers/CCorrelationHelper.php:153
 msgid "Value of new event tag"
-msgstr "Värde på ny eventtagg"
+msgstr "Värde på ny händelsetagg"
 
 #: app/views/js/correlation.edit.js.php:234
 #: app/views/js/correlation.edit.js.php:260
 #: include/classes/helpers/CCorrelationHelper.php:138
 #: include/classes/helpers/CCorrelationHelper.php:146
 msgid "Value of old event tag"
-msgstr "Värde på gammal event tag"
+msgstr "Värde på gammal händelsetagg"
 
 #: app/views/popup.action.edit.php:115 include/actions.inc.php:357
 msgid "Value of tag"
@@ -23613,7 +23613,7 @@ msgstr "Widget"
 #: include/classes/api/services/CDashboardGeneral.php:352
 #, c-format
 msgid "Widget at X:%3$d, Y:%4$d on page #%2$d of dashboard \"%1$s\" is out of bounds."
-msgstr "Widget på X:%3$d, Y:%4$d på sidan #%2$d i instrumentpanelen \"%1$s\" är utanför gränserna."
+msgstr "Widget på X:%3$d, Y:%4$d på sidan #%2$d i kontrollpanelen \"%1$s\" är utanför gränserna."
 
 #: include/classes/html/widgets/CWidgetFormView.php:234
 msgid "Widget is deprecated."
@@ -23993,7 +23993,7 @@ msgstr "Du har inte behörighet att utföra den här åtgärden."
 
 #: index_sso.php:337
 msgid "You have been authorized via Single sign-on (SSO), but logging in to Zabbix failed."
-msgstr ""
+msgstr "Du har auktoriserats via enkel inloggning (SSO), men inloggningen till Zabbix misslyckades."
 
 #: include/classes/core/ZBase.php:759 include/func.inc.php:1686
 msgid "You have no permissions to access this page."
@@ -25136,11 +25136,11 @@ msgstr "t"
 
 #: include/translateDefines.inc.php:37
 msgid "h:i A"
-msgstr "h:i A"
+msgstr "H:i"
 
 #: include/translateDefines.inc.php:36
 msgid "h:i:s A"
-msgstr "h:i:s A"
+msgstr "H:i:s"
 
 #: include/html.inc.php:709 include/html.inc.php:714 include/html.inc.php:719
 msgid "has been disabled"
@@ -25764,7 +25764,7 @@ msgstr "inget standardgränssnitt för typen \"%1$s\""
 
 #: include/classes/api/services/CEvent.php:1557
 msgid "no permissions to acknowledge problems"
-msgstr "inga tillstånd att erkänna problem"
+msgstr "saknar behörighet att kvittera problem"
 
 #: include/classes/api/services/CEvent.php:1544
 msgid "no permissions to add problem comments"
@@ -26242,7 +26242,7 @@ msgstr "mall-ID \"%1$s\" skickas %2$s gånger"
 
 #: include/classes/api/services/CTemplateDashboard.php:395
 msgid "template dashboard with the same UUID already exists"
-msgstr "mallinstrumentpanel med samma UUID finns redan"
+msgstr "mall för kontrollpanel med samma UUID finns redan"
 
 #: include/classes/api/services/CTemplateGroup.php:594
 msgid "template group with the same UUID already exists"
@@ -26713,7 +26713,7 @@ msgstr "värdet måste ligga inom intervallet %1$s"
 #: app/views/js/correlation.edit.js.php:235
 #: include/classes/helpers/CCorrelationHelper.php:141
 msgid "value of new event tag"
-msgstr "värde på ny event tag"
+msgstr "värde på ny händelsetagg"
 
 #: include/classes/api/services/CScript.php:527
 msgid "values must be unique"
