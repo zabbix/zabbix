@@ -1416,7 +1416,7 @@ class testFormHostWizard extends CWebTest {
 
 		$os->query('xpath:.//label[text()='.CXPathHelper::escapeQuotes($data['os']).']')->one()->click();
 
-		// Check Copy to clipboard button for Linux and Windows.
+		// Check presence of Copy to clipboard buttons for different operating systems.
 		$expected_button_count = ($data['os'] === 'Windows')
 			? 2
 			: (($data['os'] === 'Linux') ? 1 : 0);
