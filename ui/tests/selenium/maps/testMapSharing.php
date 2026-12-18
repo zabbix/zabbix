@@ -37,20 +37,11 @@ class testMapSharing extends CWebTest {
 		];
 	}
 
-	const USER_GROUP_NO_PERMISSIONS = 'Group without permissions';
-	const USER_GROUP_PERMISSIONS_1 = 'Group with read permissions to one host group';
-	const USER_GROUP_PERMISSIONS_2 = 'Group with read permissions to both host groups';
-	const USER_GROUP_PERMISSIONS_3 = 'Group with write permissions to one host group';
-	const USER_GROUP_PERMISSIONS_4 = 'Group with write permissions to both host groups';
-	const ROLE_USER = 'User type';
-	const ROLE_ADMIN = 'Admin type';
 	const HOST_GROUP_1 = 'Host group for map permission check 1';
 	const HOST_GROUP_2 = 'Host group for map permission check 2';
 	const HOST_1 = 'Host in first group';
 	const HOST_2 = 'Host in second group';
 	const HOST_3 = 'Host in both groups';
-	const ITEM_1 = 'item1';
-	const ITEM_2 = 'item2';
 	const TRIGGER_1 = 'trigger1';
 	const TRIGGER_2 = 'trigger2';
 	const USER_NO_PERMISSIONS = 'user_with_no_permissions';
@@ -82,6 +73,12 @@ class testMapSharing extends CWebTest {
 	protected static $image_selementids;
 
 	public function prepareMapsSharingData() {
+		$user_group_no_permissions = 'Group without permissions';
+		$user_group_permissions_1 = 'Group with read permissions to one host group';
+		$user_group_permissions_2 = 'Group with read permissions to both host groups';
+		$user_group_permissions_3 = 'Group with write permissions to one host group';
+		$user_group_permissions_4 = 'Group with write permissions to both host groups';
+
 		// Create host group.
 		CDataHelper::call('hostgroup.create', [
 			[
@@ -128,14 +125,14 @@ class testMapSharing extends CWebTest {
 		// Create items.
 		CDataHelper::call('item.create', [
 			[
-				'name' => self::ITEM_1,
+				'name' => 'item1',
 				'type' => ITEM_TYPE_TRAPPER,
 				'key_' => 'mapsharing1',
 				'value_type' => ITEM_VALUE_TYPE_FLOAT,
 				'hostid' => self::$hostids[self::HOST_1]
 			],
 			[
-				'name' => self::ITEM_2,
+				'name' => 'item2',
 				'type' => ITEM_TYPE_TRAPPER,
 				'key_' => 'mapsharing2',
 				'value_type' => ITEM_VALUE_TYPE_FLOAT,
@@ -162,10 +159,10 @@ class testMapSharing extends CWebTest {
 		// Create user groups with different permissions.
 		CDataHelper::call('usergroup.create', [
 			[
-				'name' => self::USER_GROUP_NO_PERMISSIONS
+				'name' => $user_group_no_permissions
 			],
 			[
-				'name' => self::USER_GROUP_PERMISSIONS_1,
+				'name' => $user_group_permissions_1,
 				'hostgroup_rights' => [
 					[
 						'permission' => PERM_READ,
@@ -174,7 +171,7 @@ class testMapSharing extends CWebTest {
 				]
 			],
 			[
-				'name' => self::USER_GROUP_PERMISSIONS_2,
+				'name' => $user_group_permissions_2,
 				'hostgroup_rights' => [
 					[
 						'id' => self::$hostgroupids[self::HOST_GROUP_1],
@@ -187,7 +184,7 @@ class testMapSharing extends CWebTest {
 				]
 			],
 			[
-				'name' => self::USER_GROUP_PERMISSIONS_3,
+				'name' => $user_group_permissions_3,
 				'hostgroup_rights' => [
 					[
 						'permission' => PERM_READ_WRITE,
@@ -196,7 +193,7 @@ class testMapSharing extends CWebTest {
 				]
 			],
 			[
-				'name' => self::USER_GROUP_PERMISSIONS_4,
+				'name' => $user_group_permissions_4,
 				'hostgroup_rights' => [
 					[
 						'id' => self::$hostgroupids[self::HOST_GROUP_1],
@@ -214,11 +211,11 @@ class testMapSharing extends CWebTest {
 		// Create user roles.
 		CDataHelper::call('role.create', [
 			[
-				'name' => self::ROLE_USER,
+				'name' => 'User type',
 				'type' => USER_TYPE_ZABBIX_USER
 			],
 			[
-				'name' => self::ROLE_ADMIN,
+				'name' => 'Admin type',
 				'type' => USER_TYPE_ZABBIX_ADMIN
 			]
 		]);
@@ -229,60 +226,60 @@ class testMapSharing extends CWebTest {
 			[
 				'username' => self::USER_NO_PERMISSIONS,
 				'passwd' => self::USER_PASSWORD,
-				'roleid' => self::$roleids[self::ROLE_USER],
+				'roleid' => self::$roleids['User type'],
 				'usrgrps' => [
 					[
-						'usrgrpid' => self::$usergroupids[self::USER_GROUP_NO_PERMISSIONS]
+						'usrgrpid' => self::$usergroupids[$user_group_no_permissions]
 					]
 				]
 			],
 			[
 				'username' => self::USER_PERMISSIONS_1,
 				'passwd' => self::USER_PASSWORD,
-				'roleid' => self::$roleids[self::ROLE_USER],
+				'roleid' => self::$roleids['User type'],
 				'usrgrps' => [
 					[
-						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_1]
+						'usrgrpid' => self::$usergroupids[$user_group_permissions_1]
 					]
 				]
 			],
 			[
 				'username' => self::USER_PERMISSIONS_2,
 				'passwd' => self::USER_PASSWORD,
-				'roleid' => self::$roleids[self::ROLE_USER],
+				'roleid' => self::$roleids['User type'],
 				'usrgrps' => [
 					[
-						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_2]
+						'usrgrpid' => self::$usergroupids[$user_group_permissions_2]
 					]
 				]
 			],
 			[
 				'username' => self::USER_PERMISSIONS_3,
 				'passwd' => self::USER_PASSWORD,
-				'roleid' => self::$roleids[self::ROLE_USER],
+				'roleid' => self::$roleids['User type'],
 				'usrgrps' => [
 					[
-						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_3]
+						'usrgrpid' => self::$usergroupids[$user_group_permissions_3]
 					]
 				]
 			],
 			[
 				'username' => self::USER_PERMISSIONS_4,
 				'passwd' => self::USER_PASSWORD,
-				'roleid' => self::$roleids[self::ROLE_USER],
+				'roleid' => self::$roleids['User type'],
 				'usrgrps' => [
 					[
-						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_4]
+						'usrgrpid' => self::$usergroupids[$user_group_permissions_4]
 					]
 				]
 			],
 			[
 				'username' => self::USER_ADMIN,
 				'passwd' => self::USER_PASSWORD,
-				'roleid' => self::$roleids[self::ROLE_ADMIN],
+				'roleid' => self::$roleids['Admin type'],
 				'usrgrps' => [
 					[
-						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_1]
+						'usrgrpid' => self::$usergroupids[$user_group_permissions_1]
 					]
 				]
 			]
@@ -438,19 +435,19 @@ class testMapSharing extends CWebTest {
 				'height' => 800,
 				'userGroups' => [
 					[
-						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_1],
+						'usrgrpid' => self::$usergroupids[$user_group_permissions_1],
 						'permission' => PERM_READ_WRITE
 					],
 					[
-						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_2],
+						'usrgrpid' => self::$usergroupids[$user_group_permissions_2],
 						'permission' => PERM_READ_WRITE
 					],
 					[
-						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_3],
+						'usrgrpid' => self::$usergroupids[$user_group_permissions_3],
 						'permission' => PERM_READ_WRITE
 					],
 					[
-						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_4],
+						'usrgrpid' => self::$usergroupids[$user_group_permissions_4],
 						'permission' => PERM_READ_WRITE
 					]
 				],
@@ -521,19 +518,19 @@ class testMapSharing extends CWebTest {
 				'height' => 800,
 				'userGroups' => [
 					[
-						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_1],
+						'usrgrpid' => self::$usergroupids[$user_group_permissions_1],
 						'permission' => PERM_READ
 					],
 					[
-						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_2],
+						'usrgrpid' => self::$usergroupids[$user_group_permissions_2],
 						'permission' => PERM_READ
 					],
 					[
-						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_3],
+						'usrgrpid' => self::$usergroupids[$user_group_permissions_3],
 						'permission' => PERM_READ
 					],
 					[
-						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_4],
+						'usrgrpid' => self::$usergroupids[$user_group_permissions_4],
 						'permission' => PERM_READ
 					]
 				],
@@ -547,7 +544,7 @@ class testMapSharing extends CWebTest {
 				'private' => PUBLIC_SHARING,
 				'userGroups' => [
 					[
-						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_1],
+						'usrgrpid' => self::$usergroupids[$user_group_permissions_1],
 						'permission' => PERM_READ_WRITE
 					]
 				],
@@ -701,19 +698,19 @@ class testMapSharing extends CWebTest {
 				'height' => 800,
 				'userGroups' => [
 					[
-						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_1],
+						'usrgrpid' => self::$usergroupids[$user_group_permissions_1],
 						'permission' => PERM_READ_WRITE
 					],
 					[
-						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_2],
+						'usrgrpid' => self::$usergroupids[$user_group_permissions_2],
 						'permission' => PERM_READ_WRITE
 					],
 					[
-						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_3],
+						'usrgrpid' => self::$usergroupids[$user_group_permissions_3],
 						'permission' => PERM_READ_WRITE
 					],
 					[
-						'usrgrpid' => self::$usergroupids[self::USER_GROUP_PERMISSIONS_4],
+						'usrgrpid' => self::$usergroupids[$user_group_permissions_4],
 						'permission' => PERM_READ_WRITE
 					]
 				],
@@ -754,7 +751,7 @@ class testMapSharing extends CWebTest {
 			]
 		]);
 
-		self::$sysmapids = $sysmapids + CDataHelper::getIds('name') + [self::MAP_PUBLIC_ONE_GROUP => $submapid];
+		self::$sysmapids = array_merge($sysmapids, CDataHelper::getIds('name'), [self::MAP_PUBLIC_ONE_GROUP => $submapid]);
 
 		/*
 		 * Element IDs are assigned on map creation, so they are requested from API. In map view the elements can be
@@ -785,11 +782,11 @@ class testMapSharing extends CWebTest {
 			foreach ($map['selements'] as $selement) {
 				if ($selement['elementtype'] == SYSMAP_ELEMENT_TYPE_IMAGE) {
 					self::$image_selementids[$map['name']][] = $selement['selementid'];
-					continue;
 				}
-
-				$name = $names[$selement['elementtype']][current($selement['elements'][0])];
-				self::$selementids[$map['name']][$name] = $selement['selementid'];
+				else {
+					$name = $names[$selement['elementtype']][current($selement['elements'][0])];
+					self::$selementids[$map['name']][$name] = $selement['selementid'];
+				}
 			}
 		}
 	}
@@ -902,7 +899,7 @@ class testMapSharing extends CWebTest {
 						self::MAP_PUBLIC_NO_IMAGE
 					],
 					// Map without image and with only second host group elements is not readable.
-					'hidden' => [self::MAP_PRIVATE_NO_IMAGE],
+					'hidden' => self::MAP_PRIVATE_NO_IMAGE,
 					// All elements are readable, map sharing is not needed.
 					'editable' => [self::MAP_PUBLIC_ONE_GROUP, self::MAP_PUBLIC_ONE_GROUP_WRITE, self::MAP_PUBLIC_NO_IMAGE]
 				]
@@ -914,35 +911,24 @@ class testMapSharing extends CWebTest {
 	 * @dataProvider getMapPageData
 	 */
 	public function testMapSharing_CheckSysmapList($data) {
-		// Log in as specific user, to check that correct amount of maps is displayed and editable.
+		// Log in as specific user, to check that correct number of maps is displayed and editable.
 		$this->page->userLogin($data['username'], self::USER_PASSWORD)->open('sysmaps.php')->waitUntilReady();
-		$expected_data = CTestArrayHelper::get($data, 'expected', []);
 		$table = $this->getTable();
 
 		// Admin type user sees all maps of the database, so only presence of the maps of this test is checked.
 		if (array_key_exists('hidden', $data)) {
-			foreach ($expected_data as $map) {
-				$this->assertTrue($table->findRow('Name', $map)->isPresent(), 'Map "'.$map.'" is not displayed.');
-			}
-
-			foreach ($data['hidden'] as $map) {
-				$this->assertFalse($table->findRow('Name', $map)->isPresent(), 'Map "'.$map.'" is displayed.');
-			}
+			$this->assertFalse($table->findRow('Name', $data['hidden'])->isPresent(), 'Map "'.$data['hidden'].'" is displayed.');
 		}
 		else {
-			// Check that expected maps are returned in the list.
-			$this->assertTableDataColumn($expected_data);
-
 			// Check the displaying amount.
-			$this->assertTableStats(count($expected_data));
+			$this->assertTableStats(count($data['expected']));
 		}
 
 		// Check checkbox and actions for editable and non-editable maps.
-		$editable_maps = CTestArrayHelper::get($data, 'editable', []);
-
-		foreach ($expected_data as $map) {
+		foreach ($data['expected'] as $map) {
 			$row = $table->findRow('Name', $map);
-			$editable = in_array($map, $editable_maps);
+			$this->assertTrue($row->isValid(), 'Map "'.$map.'" is not displayed.');
+			$editable = in_array($map, $data['editable']);
 
 			$this->assertTrue($row->getColumn(0)->query('xpath:.//input[@type="checkbox"]')->one()->isEnabled($editable),
 					'Checkbox state is not correct for map "'.$map.'".'
@@ -968,10 +954,10 @@ class testMapSharing extends CWebTest {
 		}
 
 		// Only editable maps can be selected, which enables Export and Delete buttons.
-		if ($editable_maps) {
-			$this->selectTableRows($editable_maps);
-			$this->assertSelectedCount(count($editable_maps));
+		$this->selectTableRows($data['editable']);
+		$this->assertSelectedCount(count($data['editable']));
 
+		if ($data['editable'] !== []) {
 			foreach (['Export', 'Delete'] as $button) {
 				$this->assertTrue($this->query('button', $button)->one()->isClickable());
 			}
@@ -1078,15 +1064,12 @@ class testMapSharing extends CWebTest {
 	 * @dataProvider getMapViewData
 	 */
 	public function testMapSharing_MapView($data) {
-		$sysmapid = self::$sysmapids[$data['map']];
-		$selementids = self::$selementids[$data['map']];
-		$image_ids = self::$image_selementids[$data['map']];
-		$this->page->userLogin($data['username'], self::USER_PASSWORD)->open('zabbix.php?action=map.view&sysmapid='.$sysmapid)
-				->waitUntilReady();
+		$this->page->userLogin($data['username'], self::USER_PASSWORD)
+				->open('zabbix.php?action=map.view&sysmapid='.self::$sysmapids[$data['map']])->waitUntilReady();
 
 		// All map elements are displayed, also not readable ones.
-		$images = $this->query('xpath://div[@id="flickerfreescreen_mapimg"]//*[name()="image"]')
-				->waitUntilCount(count($selementids) + count($image_ids))->all();
+		$images = $this->query('id:flickerfreescreen_mapimg')->waitUntilPresent()->one()->query('tag:image')
+				->waitUntilCount(count(self::$selementids[$data['map']]) + count(self::$image_selementids[$data['map']]))->all();
 
 		/*
 		 * Take screenshot to check, that correct elements are greyed out. Screenshots are taken for 3 cases: when
@@ -1096,20 +1079,18 @@ class testMapSharing extends CWebTest {
 			$this->assertScreenshot($this->query('class:map-elements')->one(), 'map_view_'.$data['username']);
 		}
 
-		// Unavailable elements have 'unavailable=1' parameter in the icon link.
-		$unavailable = $this->query('xpath://div[@id="flickerfreescreen_mapimg"]//*[name()="image"]'.
-				'[contains(@*[local-name()="href"], "unavailable=1")]')->all()->count();
+		// Available elements have data-menu-popup attribute.
+		$available = $images->filter(new CElementFilter(CElementFilter::ATTRIBUTES_PRESENT, ['data-menu-popup']));
 
 		// Element names by selementid, to compare clickable elements with the names in data provider.
-		$names = array_flip($selementids);
+		$names = array_flip(self::$selementids[$data['map']]);
 		$clickable = [];
 
-		foreach ($images as $image) {
-			$menu = $image->getAttribute('data-menu-popup');
-			$selementid = ($menu !== null) ? json_decode($menu, true)['data']['selementid'] : null;
+		foreach ($available as $image) {
+			$selementid = json_decode($image->getAttribute('data-menu-popup'), true)['data']['selementid'];
 
 			// Image elements have menu data, but menu without URLs is empty and does not appear on click.
-			if ($selementid !== null && !in_array($selementid, $image_ids)) {
+			if (!in_array($selementid, self::$image_selementids[$data['map']])) {
 				$clickable[] = $names[$selementid];
 
 				// Menu appears on click.
@@ -1119,9 +1100,11 @@ class testMapSharing extends CWebTest {
 		}
 
 		$this->assertEqualsCanonicalizing($data['clickable'], $clickable, 'Clickable elements are not correct.');
-		$this->assertEquals($data['unavailable'], $unavailable, 'Amount of grayed out elements is not correct.');
+		$this->assertEquals($data['unavailable'], $images->count() - $available->count(),
+				'Amount of grayed out elements is not correct.'
+		);
 
-		// Link color is set on the group element, that contains the link line.
+		// Link line inherits the color from its group element, so the computed color of the line is checked.
 		if (array_key_exists('link_color', $data)) {
 			$link = $this->query('css:#flickerfreescreen_mapimg .map-links line')->one();
 			$this->assertEquals($data['link_color'], $link->getCSSValue('stroke'), 'Link color is not correct.');
