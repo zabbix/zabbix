@@ -240,7 +240,9 @@ VFS_DEV_WRAP_FUNCS = \
 	-Wl,--wrap=closedir \
 	-Wl,--wrap=lstat \
 	-Wl,--wrap=realpath \
-	-Wl,--wrap=__isoc99_fscanf
+	-Wl,--wrap=fscanf \
+	-Wl,--wrap=__isoc99_fscanf \
+	-Wl,--wrap=__isoc23_fscanf
 
 # vfs_dev_discovery
 vfs_dev_discovery_SOURCES = \

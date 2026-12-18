@@ -51,7 +51,9 @@ struct zbx_mock_IO_FILE
 FILE	*__wrap_fopen(const char *path, const char *mode);
 int	__wrap_fclose(FILE *fp);
 char	*__wrap_fgets(char *s, int size, FILE *stream);
+int	__wrap_fscanf(FILE *stream, const char *format, ...);
 int	__wrap___isoc99_fscanf(FILE *stream, const char *format, ...);
+int	__wrap___isoc23_fscanf(FILE *stream, const char *format, ...);
 int	__wrap_fstat(int __fildes, struct stat *__stat_buf);
 int	__wrap_connect(int socket, void *addr, socklen_t address_len);
 int	__wrap_poll(struct pollfd *pds, int nfds, int timeout);
@@ -198,18 +200,52 @@ char	*__wrap_fgets(char *s, int size, FILE *stream)
  *           before closing it, which is the only pattern currently used by  *
  *           the code under test.                                           *
  *                                                                            *
+ *           Depending on libc and the C standard used by the compiler      *
+ *           fscanf() calls are compiled to fscanf, __isoc99_fscanf or       *
+ *           __isoc23_fscanf symbol, therefore all of them are wrapped.      *
+ *                                                                            *
  ******************************************************************************/
-int	__wrap___isoc99_fscanf(FILE *stream, const char *format, ...)
+static int	mock_vfscanf(FILE *stream, const char *format, va_list args)
 {
 	struct zbx_mock_IO_FILE	*file = (struct zbx_mock_IO_FILE *)stream;
-	va_list				args;
-	int				ret;
 
 	if (SUCCEED != is_mock_stream(stream))
 		fail_msg("fscanf() is supported only for mocked files in this test binary.");
 
+	return vsscanf(file->contents, format, args);
+}
+
+int	__wrap_fscanf(FILE *stream, const char *format, ...)
+{
+	va_list	args;
+	int	ret;
+
 	va_start(args, format);
-	ret = vsscanf(file->contents, format, args);
+	ret = mock_vfscanf(stream, format, args);
+	va_end(args);
+
+	return ret;
+}
+
+int	__wrap___isoc99_fscanf(FILE *stream, const char *format, ...)
+{
+	va_list	args;
+	int	ret;
+
+	va_start(args, format);
+	ret = mock_vfscanf(stream, format, args);
+	va_end(args);
+
+	return ret;
+}
+
+int	__wrap___isoc23_fscanf(FILE *stream, const char *format, ...)
+{
+	va_list	args;
+	int	ret;
+
+	va_start(args, format);
+	ret = mock_vfscanf(stream, format, args);
 	va_end(args);
 
 	return ret;
