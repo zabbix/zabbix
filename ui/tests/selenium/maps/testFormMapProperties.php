@@ -178,7 +178,7 @@ class testFormMapProperties extends CWebTest {
 				],
 				'users' => [
 					[
-						'userid' => 2,
+						'userid' => 2, // Guest.
 						'permission' => PERM_READ_WRITE
 					]
 				],
@@ -317,7 +317,7 @@ class testFormMapProperties extends CWebTest {
 				],
 				'users' => [
 					[
-						'userid' => 2,
+						'userid' => 2, // Guest.
 						'permission' => PERM_READ_WRITE
 					]
 				]
