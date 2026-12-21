@@ -408,7 +408,7 @@ UNIQUE		|1		|mediatypeid,eventsource,recovery
 
 TABLE|usrgrp|usrgrpid|ZBX_DATA
 FIELD		|usrgrpid	|t_id		|	|NOT NULL	|0
-FIELD		|name		|t_varchar(64)	|''	|NOT NULL	|0
+FIELD		|name		|t_varchar(128)	|''	|NOT NULL	|0
 FIELD		|gui_access	|t_integer	|'0'	|NOT NULL	|0
 FIELD		|users_status	|t_integer	|'0'	|NOT NULL	|0
 FIELD		|debug_mode	|t_integer	|'0'	|NOT NULL	|0
@@ -2167,7 +2167,7 @@ INDEX		|1		|clock
 
 TABLE|scim_group|scim_groupid|0
 FIELD		|scim_groupid	|t_id			|	|NOT NULL	|0
-FIELD		|name			|t_varchar(64)	|''	|NOT NULL	|0
+FIELD		|name			|t_varchar(128)	|''	|NOT NULL	|0
 UNIQUE		|1		|name
 
 TABLE|user_scim_group|user_scim_groupid|0
@@ -2498,4 +2498,4 @@ TABLE|dbversion|dbversionid|
 FIELD		|dbversionid	|t_id		|	|NOT NULL	|0
 FIELD		|mandatory	|t_integer	|'0'	|NOT NULL	|
 FIELD		|optional	|t_integer	|'0'	|NOT NULL	|
-ROW		|1		|8010000	|8010000
+ROW		|1		|8010002	|8010002
