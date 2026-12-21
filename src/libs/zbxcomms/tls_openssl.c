@@ -413,6 +413,28 @@ static unsigned int	zbx_psk_client_cb(SSL *ssl, const char *hint, char *identity
 /******************************************************************************
  *                                                                            *
  * Purpose:                                                                   *
+ *     reject peer certificate in outgoing TLS connection with PSK            *
+ *                                                                            *
+ * Parameters:                                                                *
+ *     preverify_ok - [IN] not used                                           *
+ *     x509_ctx     - [IN] certificate store context                          *
+ *                                                                            *
+ * Return value:                                                              *
+ *     0 - always, to fail TLS handshake                                      *
+ *                                                                            *
+ ******************************************************************************/
+static int	zbx_psk_verify_cb(int preverify_ok, X509_STORE_CTX *x509_ctx)
+{
+	ZBX_UNUSED(preverify_ok);
+
+	X509_STORE_CTX_set_error(x509_ctx, X509_V_ERR_APPLICATION_VERIFICATION);
+
+	return 0;
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose:                                                                   *
  *     set pre-shared key for incoming TLS connection upon OpenSSL request    *
  *                                                                            *
  * Parameters:                                                                *
@@ -1647,6 +1669,8 @@ int	zbx_tls_connect(zbx_socket_t *s, unsigned int tls_connect, const char *tls_a
 				zbx_tls_error_msg(error, &error_alloc, &error_offset);
 				goto out;
 			}
+
+			SSL_set_verify(s->tls_ctx->ctx, SSL_VERIFY_PEER, zbx_psk_verify_cb); /* fail TLS handshake */
 		}
 
 		if (NULL == tls_arg2)	/* PSK is not set from DB */
@@ -1766,6 +1790,14 @@ int	zbx_tls_connect(zbx_socket_t *s, unsigned int tls_connect, const char *tls_a
 						X509_verify_cert_error_string(verify_result));
 			}
 		}
+#if defined(HAVE_OPENSSL_WITH_PSK)
+		else if (ZBX_TCP_SEC_TLS_PSK == tls_connect &&
+				X509_V_ERR_APPLICATION_VERIFICATION == SSL_get_verify_result(s->tls_ctx->ctx))
+		{
+			zbx_snprintf_alloc(error, &error_alloc, &error_offset, "TLS connection with PSK was requested"
+					" but peer presented certificate: ");
+		}
+#endif
 
 		if (FAIL == openssl_get_error(s->tls_ctx->ctx, res, "SSL_connect", &error_alloc, &error_offset, error))
 			goto out;

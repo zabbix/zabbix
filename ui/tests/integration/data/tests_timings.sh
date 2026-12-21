@@ -1,7 +1,7 @@
 PERFORMANCE_RATIO_THRESHOLD=3.0
 
 declare -A BASELINE_TIMES=(
-  [Integration]=4533
+  [Integration]=4543
   [testEscalations]=443
   [testProxyHa]=417
   [testLLDHistorySyncAtScale]=300
@@ -21,9 +21,9 @@ declare -A BASELINE_TIMES=(
   [testInternalJavaItem]=95
   [testHistoryPush]=92
   [testValuemaps]=89
+  [testDataCollection]=87
   [testAutoregistrationPSK]=85
   [testLowLevelDiscovery]=84
-  [testDataCollection]=77
   [testEncryptionDataCollection]=240
   [testProxyConfSync]=70
   [testComplexServiceStatus]=66
@@ -38,6 +38,7 @@ declare -A BASELINE_TIMES=(
   [testDiagnosticDataTask]=38
   [testSnmpTrapsInHa]=37
   [testInitialConfSync]=34
+  [testProxyTemplateMacroCleanup]=30
   [testExpressionTriggerMacros]=32
   [testConfigVariables]=31
   [testFunctionChangeCount]=26
