@@ -23,11 +23,11 @@ import (
 
 //nolint:revive,nolintlint // these consts are part of higher level script.
 const (
-	ZABBIX_REVDATE          = "15 December 2026"
+	ZABBIX_REVDATE          = "21 December 2026"
 	ZABBIX_VERSION_MAJOR    = 7
 	ZABBIX_VERSION_MINOR    = 0
 	ZABBIX_VERSION_PATCH    = 33
-	ZABBIX_VERSION_RC       = "rc2"
+	ZABBIX_VERSION_RC       = ""
 	ZABBIX_VERSION_RC_NUM   = "{ZABBIX_RC_NUM}"
 	ZABBIX_VERSION_REVISION = "{ZABBIX_REVISION}"
 	copyrightMessage        = "Copyright (C) 2026 Zabbix SIA\n" +
