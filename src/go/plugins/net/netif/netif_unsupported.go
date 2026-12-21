@@ -20,6 +20,11 @@ import (
 	"golang.zabbix.com/sdk/plugin"
 )
 
+// Plugin netif plugin implementation.
+type Plugin struct {
+	plugin.Base
+}
+
 func (p *Plugin) Export(key string, params []string, ctx plugin.ContextProvider) (result interface{}, err error) {
 	return nil, plugin.UnsupportedMetricError
 }

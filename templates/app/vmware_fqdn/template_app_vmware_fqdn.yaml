@@ -3746,7 +3746,7 @@ zabbix_export:
         Note: To enable discovery of hardware sensors of VMware hypervisors, set the host wizard configuration field `Monitoring of hardware sensors` to the selected state.
       vendor:
         name: Zabbix
-        version: 8.2-0
+        version: 8.2-1
       groups:
         - name: Templates/Applications
       items:
@@ -4678,7 +4678,7 @@ zabbix_export:
                   
                   try {
                   	const vmware_version = value;
-                  	const hypervisor_uuid = '{$VMWARE.HV.UUID}';
+                  	const hypervisor_uuid = '{{$VMWARE.HV.UUID}.regsub("^([^']*?)\\*(?:'|$)", "\1")}';
                   
                   	if (isGtOrEqVersion(vmware_version, '6.7.0')) {
                   		return JSON.stringify([{'{#VMWARE.HV.UUID}': hypervisor_uuid}]);

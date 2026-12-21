@@ -320,8 +320,8 @@ class testAlarmNotification extends CWebTest {
 	 * @onAfter deleteEvents
 	 */
 	public function testAlarmNotification_CheckColorChange() {
-		// Trigger problem.
-		self::$eventids = CDBHelper::setTriggerProblem(self::ALL_TRIGGERS);
+		// Problems from the same second as the previously closed notification are not shown, so create them 1 s later.
+		self::$eventids = CDBHelper::setTriggerProblem(self::ALL_TRIGGERS, TRIGGER_VALUE_TRUE, ['clock' => time() + 1]);
 
 		$severity_names = [
 			'Disaster' => '00FF00',
@@ -450,8 +450,8 @@ class testAlarmNotification extends CWebTest {
 	 * @dataProvider getDisplayedProblemsData
 	 */
 	public function testAlarmNotification_DisplayedProblems($data) {
-		// Trigger problem.
-		self::$eventids = CDBHelper::setTriggerProblem($data['trigger_name']);
+		// Problems from the same second as the previously closed notification are not shown, so create them 1 s later.
+		self::$eventids = CDBHelper::setTriggerProblem($data['trigger_name'], TRIGGER_VALUE_TRUE, ['clock' => time() + 1]);
 
 		// Open problem page and filter with correct host.
 		$this->page->login()->open('zabbix.php?action=problem.view&acknowledgement_status=1&sort=name&sortorder=ASC&hostids%5B%5D='.

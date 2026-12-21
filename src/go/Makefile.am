@@ -45,17 +45,21 @@ endif
 all: build
 
 bin/zabbix_agent2: FORCE
+	$(MKDIR_P) bin
 	CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" \
 		$(GO) build \
+		-C $(srcdir) \
 		-tags="${AGENT_GOTAGS}" \
 		-ldflags="${AGENT_GOLDFLAGS}" \
-		-o bin \
+		-o $(abs_builddir)/bin \
 		golang.zabbix.com/agent2/cmd/zabbix_agent2
 
 bin/zabbix_web_service: FORCE
+	$(MKDIR_P) bin
 	$(GO) build \
+	-C $(srcdir) \
 	-ldflags="${WEBSERVICE_GOLDFLAGS}" \
-	-o bin \
+	-o $(abs_builddir)/bin \
 	golang.zabbix.com/agent2/cmd/zabbix_web_service
 
 build: ${TARGETS}
@@ -87,13 +91,13 @@ install-bin/zabbix_agent2: bin/zabbix_agent2
 	$(INSTALL) -d "$(DESTDIR)$(sbindir)"
 	$(INSTALL_PROGRAM) bin/zabbix_agent2 "$(DESTDIR)$(sbindir)"
 	$(INSTALL) -d "$(DESTDIR)$(AGENT2_PLUGIN_CONFIG_DIR)"
-	$(INSTALL_DATA) conf/zabbix_agent2.conf "$(DESTDIR)$(sysconfdir)"
+	$(INSTALL_DATA) $(srcdir)/conf/zabbix_agent2.conf "$(DESTDIR)$(sysconfdir)"
 	$(INSTALL) -d "$(DESTDIR)$(AGENT2_PLUGIN_CONFIG_DIR)"
-	(cd conf/zabbix_agent2.d/plugins.d && \
+	(cd $(srcdir)/conf/zabbix_agent2.d/plugins.d && \
 	for _f in *.conf; do \
 		$(INSTALL_DATA) $${_f} "$(DESTDIR)$(AGENT2_PLUGIN_CONFIG_DIR)"; \
 	done)
-	(cd conf/zabbix_agent2.d/plugins.d/nix && \
+	(cd $(srcdir)/conf/zabbix_agent2.d/plugins.d/nix && \
 	for _f in *.conf; do \
 		$(INSTALL_DATA) $${_f} "$(DESTDIR)$(AGENT2_PLUGIN_CONFIG_DIR)"; \
 	done)
@@ -167,8 +171,12 @@ sbom-mod: sbom-mod.json
 sbom: sbom-apps sbom-mod
 
 check:
+	@test "$(abs_srcdir)" = "$(abs_builddir)" || \
+		{ echo "Go tests are not supported when building in separate directory" >&2; exit 1; }
 	CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test ./...
 style:
+	@test "$(abs_srcdir)" = "$(abs_builddir)" || \
+		{ echo "Go linters are not supported when building in separate directory" >&2; exit 1; }
 	golangci-lint run --new-from-rev=$(NEW_FROM_REV)  ./...
 format:
 	$(GO) fmt ./...

@@ -8,6 +8,8 @@ zabbix_export:
       template: 'Kubernetes Controller manager by HTTP'
       name: 'Kubernetes Controller manager by HTTP'
       description: |
+        Status: Deprecated
+        
         Get Kubernetes Controller manager metrics by HTTP agent from Prometheus metrics endpoint.
         
         Don't forget change macros {$KUBE.API.SERVER.URL}.
@@ -19,6 +21,8 @@ zabbix_export:
       wizard_ready: 'YES'
       readme: |
         ## Overview
+        
+        **Status: Deprecated**
         
         The template to monitor Kubernetes Controller manager by Zabbix that works without any external scripts.
         Most of the metrics are collected in one go, thanks to Zabbix bulk data collection.
@@ -40,7 +44,7 @@ zabbix_export:
         **Note:** Some metrics may not be collected depending on your Kubernetes Controller manager instance version and configuration.
       vendor:
         name: Zabbix
-        version: 8.2-0
+        version: 8.2-1
       groups:
         - name: Templates/Applications
       items:

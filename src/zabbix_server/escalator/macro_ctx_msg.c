@@ -54,6 +54,10 @@ static int	macro_message_normal_resolv(zbx_macro_resolv_data_t *p, va_list args,
 			{
 				*replace_to = zbx_strdup(*replace_to, "0");
 			}
+			else
+			{
+				ret = zbx_macro_host_target_resolv(p->macro, dc_host, replace_to);
+			}
 		}
 		else if (0 == p->indexed && EVENT_SOURCE_SERVICE == c_event->source)
 		{
@@ -150,6 +154,10 @@ static int	macro_message_update_resolv(zbx_macro_resolv_data_t *p, va_list args,
 				*replace_to = zbx_strdup(*replace_to, "1");
 			else
 				*replace_to = zbx_strdup(*replace_to, "0");
+		}
+		else
+		{
+			ret = zbx_macro_host_target_resolv(p->macro, dc_host, replace_to);
 		}
 	}
 	else if (0 == p->indexed && EVENT_SOURCE_SERVICE == c_event->source)

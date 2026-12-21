@@ -14,7 +14,7 @@ zabbix_export:
         
         1. Create a user to monitor the service. For example, you could create a file '/etc/clickhouse-server/users.d/zabbix.xml' with the following content:
         
-        <yandex>
+        <clickhouse>
           <users>
             <zabbix>
               <password>zabbix_pass</password>
@@ -26,7 +26,7 @@ zabbix_export:
               </allow_databases>
             </zabbix>
           </users>
-        </yandex>
+        </clickhouse>
         
         2. Set the hostname or IP address of the ClickHouse HTTP endpoint in the '{$CLICKHOUSE.HOST}' macro. You can also change the port in the '{$CLICKHOUSE.PORT}' macro and scheme in the '{$CLICKHOUSE.SCHEME}' macro if necessary.
         
@@ -44,7 +44,7 @@ zabbix_export:
         1. Create a user to monitor the service. For example, you could create a file `/etc/clickhouse-server/users.d/zabbix.xml` with the following content:
         
         ```
-        <yandex>
+        <clickhouse>
           <users>
             <zabbix>
               <password>zabbix_pass</password>
@@ -56,7 +56,7 @@ zabbix_export:
               </allow_databases>
             </zabbix>
           </users>
-        </yandex>
+        </clickhouse>
         ```
         
         2. Set the hostname or IP address of the ClickHouse HTTP endpoint in the `ClickHouse host` host wizard configuration field. You can also change the port in the `ClickHouse port` and scheme in the `ClickHouse scheme` if necessary.
@@ -64,7 +64,7 @@ zabbix_export:
         3. Set the login and password in the host wizard configuration fields `Username` and `Password`. If you don't need an authentication - remove headers from HTTP-Agent type items.
       vendor:
         name: Zabbix
-        version: 8.2-0
+        version: 8.2-1
       groups:
         - name: Templates/Databases
       items:

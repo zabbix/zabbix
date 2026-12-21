@@ -56,6 +56,7 @@ require_once dirname(__FILE__).'/testAutoregistrationHostMetaDataItem.php';
 require_once dirname(__FILE__).'/testHistoryGet.php';
 require_once dirname(__FILE__).'/testAutoregistrationProxyGroup.php';
 require_once dirname(__FILE__).'/testProxyGroupHostReassign.php';
+require_once dirname(__FILE__).'/testProxyTemplateMacroCleanup.php';
 require_once dirname(__FILE__).'/testHistoryPush.php';
 require_once dirname(__FILE__).'/testWebScenarioDynamicVariables.php';
 require_once dirname(__FILE__).'/testItemTimeouts.php';
@@ -65,6 +66,7 @@ require_once dirname(__FILE__).'/testConnectorExport.php';
 require_once dirname(__FILE__).'/testScriptManualInput.php';
 require_once dirname(__FILE__).'/testAgentJsonProtocol.php';
 require_once dirname(__FILE__).'/testTrapperAuthentication.php';
+require_once dirname(__FILE__).'/testTlsListen.php';
 require_once dirname(__FILE__).'/testSnmpTrapsInHa.php';
 require_once dirname(__FILE__).'/testPermissions.php';
 require_once dirname(__FILE__).'/testFunctionChangeCount.php';
@@ -91,6 +93,9 @@ require_once dirname(__FILE__).'/testBridgeAdapter.php';
 require_once dirname(__FILE__).'/testTelnetChecks.php';
 /*require_once dirname(__FILE__).'/testSnmpEngineIdCache.php';*/
 require_once dirname(__FILE__).'/testHashicorpVault.php';
+require_once dirname(__FILE__).'/testVaultMacros.php';
+require_once dirname(__FILE__).'/testVaultMacrosProxy.php';
+require_once dirname(__FILE__).'/testVaultMacrosProxyProvider.php';
 require_once dirname(__FILE__).'/testScheduledReports.php';
 require_once dirname(__FILE__).'/testInternalJavaItem.php';
 require_once dirname(__FILE__).'/testReportTest.php';
@@ -114,6 +119,7 @@ class IntegrationTests {
 		$suite->addTestSuite('testAutoregistrationProxyGroup');
 		$suite->addTestSuite('testIpmiChecks');
 		$suite->addTestSuite('testProxyGroupHostReassign');
+		$suite->addTestSuite('testProxyTemplateMacroCleanup');
 		$suite->addTestSuite('testDataCollection');
 		$suite->addTestSuite('testEncryptionDataCollection');
 		$suite->addTestSuite('testBinaryAndJSONValueTypesDataCollection');
@@ -154,6 +160,7 @@ class IntegrationTests {
 		$suite->addTestSuite('testScriptManualInput');
 		$suite->addTestSuite('testAgentJsonProtocol');
 		$suite->addTestSuite('testTrapperAuthentication');
+		$suite->addTestSuite('testTlsListen');
 		$suite->addTestSuite('testSnmpTrapsInHa');
 		$suite->addTestSuite('testPermissions');
 		$suite->addTestSuite('testFunctionChangeCount');
@@ -174,6 +181,9 @@ class IntegrationTests {
 		$suite->addTestSuite('testTelnetChecks');
 		/*$suite->addTestSuite('testSnmpEngineIdCache');*/
 		$suite->addTestSuite('testHashicorpVault');
+		$suite->addTestSuite('testVaultMacros');
+		$suite->addTestSuite('testVaultMacrosProxy');
+		$suite->addTestSuite('testVaultMacrosProxyProvider');
 		$suite->addTestSuite('testScheduledReports');
 		$suite->addTestSuite('testInternalJavaItem');
 		$suite->addTestSuite('testReportTest');

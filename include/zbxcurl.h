@@ -76,6 +76,8 @@ int	zbx_curl_has_http_bearer(char **error);
 int	zbx_curl_has_oauth2_bearer(char **error);
 int	zbx_curl_has_smtp_auth(char **error);
 
+char	*zbx_url_path_normalize(const char *url);
+
 #endif /* HAVE_LIBCURL */
 
 void	zbx_curl_init(void);

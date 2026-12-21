@@ -34,6 +34,11 @@ const (
 	guidStringLen     = 38
 )
 
+// Plugin netif plugin implementation.
+type Plugin struct {
+	plugin.Base
+}
+
 func init() {
 	impl := &Plugin{}
 

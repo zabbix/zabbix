@@ -21,6 +21,7 @@ import (
 
 func (p *Plugin) getDevDiscovery() ([]msgIfDiscovery, error) {
 	parser := procfs.NewParser().
+		SetReader(p.reader).
 		SetScanStrategy(procfs.StrategyOSReadFile).
 		SetMatchMode(procfs.ModeContains).
 		SetPattern(":").
@@ -33,7 +34,10 @@ func (p *Plugin) getDevDiscovery() ([]msgIfDiscovery, error) {
 
 	result := make([]msgIfDiscovery, 0, len(data))
 	for _, line := range data {
-		result = append(result, msgIfDiscovery{line, nil})
+		result = append(result, msgIfDiscovery{
+			Ifname: line,
+			Ifguid: nil,
+		})
 	}
 
 	return result, nil

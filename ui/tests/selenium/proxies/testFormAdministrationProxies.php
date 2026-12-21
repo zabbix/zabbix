@@ -1067,6 +1067,39 @@ class testFormAdministrationProxies extends CWebTest {
 				[
 					'expected' => TEST_BAD,
 					'proxy_fields' => [
+						'Proxy name' => 'All timeout fields with milliseconds',
+						'Proxy mode' => 'Active'
+					],
+					'timeout_fields' => [
+						'Zabbix agent' => '1000ms',
+						'Simple check' => '1000ms',
+						'SNMP agent' => '1000ms',
+						'External check' => '1000ms',
+						'Database monitor' => '1000ms',
+						'HTTP agent' => '1000ms',
+						'SSH agent' => '1000ms',
+						'TELNET agent' => '1000ms',
+						'Script' => '1000ms',
+						'Browser' => '1000ms'
+					],
+					'error' => [
+						'Zabbix agent' => 'A time unit is expected.',
+						'Simple check' => 'A time unit is expected.',
+						'SNMP agent' => 'A time unit is expected.',
+						'External check' => 'A time unit is expected.',
+						'Database monitor' => 'A time unit is expected.',
+						'HTTP agent' => 'A time unit is expected.',
+						'SSH agent' => 'A time unit is expected.',
+						'TELNET agent' => 'A time unit is expected.',
+						'Script' => 'A time unit is expected.',
+						'Browser' => 'A time unit is expected.'
+					]
+				]
+			],
+			[
+				[
+					'expected' => TEST_BAD,
+					'proxy_fields' => [
 						'Proxy name' => 'Zabbix agent timeout - 0',
 						'Proxy mode' => 'Active'
 					],

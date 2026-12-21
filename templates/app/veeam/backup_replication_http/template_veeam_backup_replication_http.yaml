@@ -56,7 +56,7 @@ zabbix_export:
         3. Configure the following host wizard configuration fields: `Address`, `Username`, and `Password`.
       vendor:
         name: Zabbix
-        version: 8.2-0
+        version: 8.2-1
       groups:
         - name: Templates/Applications
       items:
@@ -1512,7 +1512,7 @@ zabbix_export:
                       });
                       
                       if (latest === null) {
-                        throw 'No session data found for name "{#NAME}" and type "{#TYPE}".';
+                        throw 'No session data found for name "{{#NAME}.regsub("^([^']*?)\\*(?:'|$)", "\1")}" and type "{{#TYPE}.regsub("^([^']*?)\\*(?:'|$)", "\1")}".';
                       }
                       
                       return JSON.stringify(latest);
