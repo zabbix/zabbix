@@ -24,6 +24,11 @@ require_once dirname(__FILE__).'/../include/helpers/CDataHelper.php';
  */
 class testDataCollection extends CIntegrationTest {
 
+	const HC_FULL_PROXY = 'hc_full_proxy';
+
+	// History cache size in MiB used by tests with LLD value twice as large.
+	const HC_FULL_CACHE_SIZE = 8;
+
 	private static $hostids = [];
 	private static $itemids = [];
 	private static $itemidsToDelete = [];
@@ -794,6 +799,511 @@ class testDataCollection extends CIntegrationTest {
 		], 60, 1);
 		$this->assertCount(1, $response['result']);
 		$this->assertEquals('valid', $response['result'][0]['value']);
+	}
+
+	/**
+	 * Component configuration provider for tests with LLD value larger than history cache.
+	 *
+	 * @return array
+	 */
+	public function historyCacheFullConfigurationProvider() {
+		return [
+			// Single trapper, so a trapper blocked by the large value is detected by the following requests.
+			self::COMPONENT_SERVER => [
+				'StartTrappers' => 1,
+				'HistoryCacheSize' => self::HC_FULL_CACHE_SIZE.'M'
+			],
+			self::COMPONENT_PROXY => [
+				'ProxyMode' => PROXY_OPERATING_MODE_ACTIVE,
+				'Hostname' => self::HC_FULL_PROXY,
+				'Server' => '127.0.0.1:'.self::getConfigurationValue(self::COMPONENT_SERVER, 'ListenPort'),
+				'ConfigFrequency' => 1,
+				'DataSenderFrequency' => 1,
+				'StartTrappers' => 1,
+				'HistoryCacheSize' => self::HC_FULL_CACHE_SIZE.'M'
+			]
+		];
+	}
+
+	/**
+	 * Create host with LLD rule, JSON item, item with preprocessing and item without preprocessing.
+	 *
+	 * @param string $host     host name
+	 * @param array  $extra    additional host properties
+	 *
+	 * @return array    item key => itemid
+	 */
+	private function createHistoryCacheFullHost(string $host, array $extra): array {
+		$response = $this->call('host.create', [
+			'host' => $host,
+			'groups' => [['groupid' => 4]],
+			'status' => HOST_STATUS_MONITORED
+		] + $extra);
+		$this->assertArrayHasKey('hostids', $response['result']);
+		$hostid = $response['result']['hostids'][0];
+		self::$hostids = array_merge(self::$hostids, [$hostid]);
+
+		$response = $this->call('discoveryrule.create', [
+			'hostid' => $hostid,
+			'name' => 'lld.trap',
+			'key_' => 'lld.trap',
+			'type' => ITEM_TYPE_TRAPPER,
+			'trapper_hosts' => '{$TRAPPER.ALLOWED_HOSTS}'
+		]);
+		$this->assertArrayHasKey('itemids', $response['result']);
+		$lld_itemid = $response['result']['itemids'][0];
+		$itemids = [];
+
+		$items = [
+			'json.trap' => ['value_type' => ITEM_VALUE_TYPE_JSON],
+			'json.frag.trap' => ['value_type' => ITEM_VALUE_TYPE_JSON],
+			'log.trap' => ['value_type' => ITEM_VALUE_TYPE_LOG],
+			'pp.trap' => [
+				'value_type' => ITEM_VALUE_TYPE_STR,
+				'preprocessing' => [[
+					'type' => ZBX_PREPROC_RTRIM,
+					'params' => ' ',
+					'error_handler' => ZBX_PREPROC_FAIL_DEFAULT,
+					'error_handler_params' => ''
+				]]
+			],
+			'control.trap' => ['value_type' => ITEM_VALUE_TYPE_STR]
+		];
+
+		foreach ($items as $key => $item) {
+			$response = $this->call('item.create', [
+				'hostid' => $hostid,
+				'name' => $key,
+				'key_' => $key,
+				'type' => ITEM_TYPE_TRAPPER,
+				'trapper_hosts' => '{$TRAPPER.ALLOWED_HOSTS}'
+			] + $item);
+			$this->assertArrayHasKey('itemids', $response['result']);
+			$itemids[$key] = $response['result']['itemids'][0];
+		}
+
+		// Discovery rule is not accepted by item.delete, it is removed together with the host.
+		self::$itemidsToDelete = array_merge(self::$itemidsToDelete, array_values($itemids));
+
+		return ['lld.trap' => $lld_itemid] + $itemids;
+	}
+
+	/**
+	 * Send trapper values.
+	 *
+	 * @param string $component    component to send the values to
+	 * @param string $host         host name
+	 * @param array  $values       item key => value
+	 * @param int    $timeout      response timeout
+	 * @param string $error        [OUT] error message on failure
+	 *
+	 * @return array|false    processing result or false on failure
+	 */
+	private function sendHistoryCacheFullData(string $component, string $host, array $values, int $timeout,
+			?string &$error = null) {
+		$client = new CZabbixClient('localhost', self::getConfigurationValue($component, 'ListenPort'), 10,
+			$timeout, ZBX_SOCKET_BYTES_LIMIT, tls_config: ['ACTIVE' => false]
+		);
+
+		$data = [];
+
+		foreach ($values as $key => $value) {
+			$data[] = ['host' => $host, 'key' => $key, 'value' => $value];
+		}
+
+		$result = $client->sendDataValues('sender', $data);
+		$error = $client->getError();
+
+		return $result;
+	}
+
+	/**
+	 * Send trapper values and check that the component has processed the request.
+	 *
+	 * @param string $component    component to send the values to
+	 * @param string $host         host name
+	 * @param array  $values       item key => value
+	 *
+	 * @return array    processing result
+	 */
+	private function sendHistoryCacheFullValues(string $component, string $host, array $values): array {
+		$result = $this->sendHistoryCacheFullData($component, $host, $values, 10, $error);
+
+		$this->assertNotFalse($result, 'Component "'.$component.'" failed to receive data: '.$error);
+		$this->assertArrayHasKey('processed', $result);
+
+		return $result;
+	}
+
+	/**
+	 * Fail the test as soon as the component reports that it waits for history cache space, which will never be
+	 * freed for the value larger than the whole cache.
+	 *
+	 * @param string $component    component the values were sent to
+	 * @param string $after        description of the large value sent last
+	 */
+	private function failIfHistoryCacheFull(string $component, string $after): void {
+		if (!self::isLogLinePresent($component, 'History cache is full.', false)) {
+			return;
+		}
+
+		// Blocked processes would only delay the shutdown until they are killed.
+		self::killComponent($component);
+
+		$this->fail('Component "'.$component.'" waits for history cache space after '.$after.
+			' larger than history cache ("History cache is full." is logged).'
+		);
+	}
+
+	/**
+	 * Check if item value is present in history, polling until the timeout expires.
+	 *
+	 * @param string $component    component the values were sent to
+	 * @param string $after        description of the large value sent last
+	 * @param string $itemid
+	 * @param string $value
+	 * @param int    $timeout             timeout in seconds
+	 * @param bool   $fail_on_cache_full  fail as soon as "History cache is full." is logged
+	 *
+	 * @return bool
+	 */
+	private function isHistoryCacheFullValuePresent(string $component, string $after, string $itemid,
+			string $value, int $timeout, bool $fail_on_cache_full = true): bool {
+		$end = microtime(true) + $timeout;
+
+		do {
+			if ($fail_on_cache_full) {
+				$this->failIfHistoryCacheFull($component, $after);
+			}
+
+			$response = $this->call('history.get', [
+				'output' => ['value'],
+				'history' => ITEM_VALUE_TYPE_STR,
+				'itemids' => [$itemid],
+				'sortfield' => 'clock',
+				'sortorder' => ZBX_SORT_DOWN,
+				'limit' => 10
+			]);
+
+			if (in_array($value, array_column($response['result'], 'value'), true)) {
+				return true;
+			}
+
+			usleep(200000);
+		}
+		while (microtime(true) < $end);
+
+		return false;
+	}
+
+	/**
+	 * Send marker values for items with and without preprocessing and check that both reach server.
+	 *
+	 * @param string $component    component to send the values to
+	 * @param string $host         host name
+	 * @param array  $itemids      item key => itemid
+	 * @param string $after               description of the large value sent last
+	 * @param bool   $fail_on_cache_full  fail as soon as "History cache is full." is logged
+	 *
+	 * @return string|null    failure description or null if both values were received
+	 */
+	private function checkHistoryCacheFullMarkers(string $component, string $host, array $itemids,
+			string $after, bool $fail_on_cache_full = true): ?string {
+		// Unique marker, so values from probes or previous runs cannot satisfy the checks.
+		$marker = 'HC-'.bin2hex(random_bytes(8));
+
+		$result = $this->sendHistoryCacheFullData($component, $host, ['pp.trap' => $marker,
+			'control.trap' => $marker
+		], 10, $error);
+
+		/*
+		 * Single trapper is configured, so a trapper blocked by the large value makes the component deaf. Timeout
+		 * leaves time for the large value to be processed if the trapper is still busy with it.
+		 */
+		if ($result === false) {
+			if ($fail_on_cache_full) {
+				$this->failIfHistoryCacheFull($component, $after);
+			}
+
+			return 'trapper does not reply ('.$error.')';
+		}
+
+		if (!array_key_exists('processed', $result) || $result['processed'] != 2) {
+			return 'values were not accepted: '.json_encode($result);
+		}
+
+		// Item without preprocessing bypasses preprocessing manager, its value shows the data path is flushed.
+		if (!$this->isHistoryCacheFullValuePresent($component, $after, $itemids['control.trap'], $marker, 30,
+				$fail_on_cache_full)) {
+			return 'value of item without preprocessing was not received by server';
+		}
+
+		// Both values were sent in one request, the one with preprocessing may only lag by a data sender cycle.
+		if (!$this->isHistoryCacheFullValuePresent($component, $after, $itemids['pp.trap'], $marker, 5,
+				$fail_on_cache_full)) {
+			return 'value of item with preprocessing was not received by server, preprocessing manager is blocked';
+		}
+
+		return null;
+	}
+
+	/**
+	 * Wait until the component accepts values for the host.
+	 *
+	 * @param string $component    component to send the values to
+	 * @param string $host         host name
+	 */
+	private function waitForHistoryCacheFullHost(string $component, string $host): void {
+		// Proxy logs the received configuration before syncing it into the cache, probe covers this short gap.
+		$probe = ['pp.trap' => 'probe', 'control.trap' => 'probe'];
+
+		for ($i = 0; $i < 50; $i++) {
+			if ($this->sendHistoryCacheFullValues($component, $host, $probe)['processed'] == count($probe)) {
+				break;
+			}
+
+			usleep(100000);
+		}
+
+		$this->assertLessThan(50, $i, 'Component "'.$component.'" does not accept values for host "'.$host.'".');
+	}
+
+	/**
+	 * Send LLD and JSON values larger than the whole history cache, then check that the component does not wait
+	 * for history cache space (fails early on the log line) and still accepts values and delivers values of items
+	 * with and without preprocessing to server (functional check, if the log line is missing).
+	 *
+	 * @param string $component    component to send the values to
+	 * @param string $host         host name
+	 * @param array  $itemids      item key => itemid
+	 */
+	private function checkHistoryCacheFull(string $component, string $host, array $itemids): void {
+		$this->waitForHistoryCacheFullHost($component, $host);
+
+		$filler = str_repeat('A', 1000);
+		$rows = [];
+
+		for ($i = 0, $n = intdiv(self::HC_FULL_CACHE_SIZE * 2 * ZBX_MEBIBYTE, 1024); $i < $n; $i++) {
+			$rows[] = ['{#NAME}' => $i.'-'.$filler];
+		}
+
+		$value = json_encode($rows);
+		unset($rows);
+		$this->assertGreaterThan(self::HC_FULL_CACHE_SIZE * ZBX_MEBIBYTE, strlen($value));
+
+		$failures = [];
+
+		/*
+		 * The large values themselves may be rejected, the component must only stay operational. LLD value goes
+		 * through preprocessing manager, which can be blocked only after the trapper has replied.
+		 */
+		$this->sendHistoryCacheFullData($component, $host, ['lld.trap' => $value], 10);
+		$this->failIfHistoryCacheFull($component, 'LLD value');
+
+		if (($failure = $this->checkHistoryCacheFullMarkers($component, $host, $itemids, 'LLD value')) !== null) {
+			$failures[] = 'after LLD value: '.$failure;
+		}
+
+		/*
+		 * JSON value without preprocessing is flushed by trapper before the reply, so a blocked trapper never
+		 * replies and the response is not checked.
+		 */
+		$this->sendHistoryCacheFullData($component, $host, ['json.trap' => $value], 5);
+		unset($value);
+		$this->failIfHistoryCacheFull($component, 'JSON value');
+
+		if (($failure = $this->checkHistoryCacheFullMarkers($component, $host, $itemids, 'JSON value')) !== null) {
+			$failures[] = 'after JSON value: '.$failure;
+		}
+
+		// Secondary check, the component is not operational although it did not log that history cache is full.
+		if ($failures) {
+			// Blocked processes would only delay the shutdown until they are killed.
+			self::killComponent($component);
+
+			$this->fail('Component "'.$component.'" is not operational after the value larger than history cache: '.
+				implode('; ', $failures)
+			);
+		}
+
+		$this->waitForHistoryCacheSizeError('item.get', $itemids['json.trap']);
+		if ($component === self::COMPONENT_PROXY) {
+			$this->waitForHistoryCacheSizeError('discoveryrule.get', $itemids['lld.trap']);
+		}
+	}
+
+	/**
+	 * Send two JSON values in one request: the first one takes about 3/8 of the history cache, the second one about
+	 * 3/4 of it, so the second value fits into the empty cache, but not next to the first one. Then check that the
+	 * component still accepts values and delivers values of items with and without preprocessing to server.
+	 *
+	 * Waiting for history cache space is expected here, the second value must be stored once the first one is
+	 * synced. The component must not wait forever, for example because a part of the second value allocated before
+	 * the wait splits the cache into blocks that are all smaller than the second value.
+	 *
+	 * @param string $component    component to send the values to
+	 * @param string $host         host name
+	 * @param array  $itemids      item key => itemid
+	 */
+	private function checkHistoryCacheFragmented(string $component, string $host, array $itemids): void {
+		$this->waitForHistoryCacheFullHost($component, $host);
+
+		// History cache must be empty, so the values below are placed from the start of the cache.
+		// The readiness probe may still be queued, so request fresh snapshots while waiting for it to drain.
+		self::skipLog($component);
+		for ($i = 0; $i < 30; $i++) {
+			$this->executeRuntimeControlCommand($component, 'diaginfo=historycache');
+			if (self::isLogLinePresent($component, 'size: free:[0-9]+ used:0$', true, true)) {
+				break;
+			}
+			sleep(1);
+		}
+		$this->assertLessThan(30, $i, 'History cache did not drain before the fragmentation test.');
+
+		$first = json_encode(str_repeat('F', intdiv(self::HC_FULL_CACHE_SIZE * 3 * ZBX_MEBIBYTE, 8)));
+		$second = json_encode(str_repeat('S', intdiv(self::HC_FULL_CACHE_SIZE * 3 * ZBX_MEBIBYTE, 4)));
+
+		$this->assertGreaterThan(self::HC_FULL_CACHE_SIZE * ZBX_MEBIBYTE - strlen($first), strlen($second));
+		$this->assertLessThan(self::HC_FULL_CACHE_SIZE * ZBX_MEBIBYTE - ZBX_KIBIBYTE, strlen($second));
+
+		// Values without preprocessing are flushed by trapper before the reply, a blocked trapper never replies.
+		$this->sendHistoryCacheFullData($component, $host, ['json.trap' => $first, 'json.frag.trap' => $second],
+			10
+		);
+		unset($first, $second);
+
+		$failure = $this->checkHistoryCacheFullMarkers($component, $host, $itemids,
+			'JSON value smaller than history cache', false
+		);
+
+		if ($failure !== null) {
+			$cache_full = self::isLogLinePresent($component, 'History cache is full.', false);
+
+			// Blocked processes would only delay the shutdown until they are killed.
+			self::killComponent($component);
+
+			$this->fail('Component "'.$component.'" is not operational after the JSON value smaller than history'.
+				' cache: '.$failure.($cache_full ? ' ("History cache is full." is logged)' : '')
+			);
+		}
+	}
+
+	/**
+	 * Test that proxy keeps processing values after receiving LLD and JSON values larger than history cache.
+	 *
+	 * @required-components server, proxy
+	 * @configurationDataProvider historyCacheFullConfigurationProvider
+	 */
+	public function testDataCollection_historyCacheFullViaProxy() {
+		// Server does not know the proxy before the reload, so its configuration cannot arrive earlier.
+		self::skipLog(self::COMPONENT_PROXY);
+
+		// Separate plaintext proxy, the "proxy" record is switched to certificates by other tests.
+		$response = $this->call('proxy.create', [
+			'name' => self::HC_FULL_PROXY,
+			'operating_mode' => PROXY_OPERATING_MODE_ACTIVE
+		]);
+		$this->assertArrayHasKey('proxyids', $response['result']);
+		self::$proxyid[self::HC_FULL_PROXY] = $response['result']['proxyids'][0];
+
+		$itemids = $this->createHistoryCacheFullHost('hc_full_proxy_host', [
+			'monitored_by' => ZBX_MONITORED_BY_PROXY,
+			'proxyid' => self::$proxyid[self::HC_FULL_PROXY]
+		]);
+
+		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
+		self::waitForLogLineToBePresent(self::COMPONENT_PROXY, 'received configuration data from server', true, 30,
+			1
+		);
+
+		$this->checkHistoryCacheFull(self::COMPONENT_PROXY, 'hc_full_proxy_host', $itemids);
+	}
+
+	/**
+	 * Test that server keeps processing values after receiving LLD and JSON values larger than history cache.
+	 *
+	 * @required-components server
+	 * @configurationDataProvider historyCacheFullConfigurationProvider
+	 */
+	public function testDataCollection_historyCacheFullViaServer() {
+		$itemids = $this->createHistoryCacheFullHost('hc_full_server_host', []);
+
+		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
+
+		$this->checkHistoryCacheFull(self::COMPONENT_SERVER, 'hc_full_server_host', $itemids);
+	}
+
+	/**
+	 * Test that server keeps processing values after receiving JSON value that fits only into empty history cache.
+	 *
+	 * @required-components server
+	 * @configurationDataProvider historyCacheFullConfigurationProvider
+	 */
+	public function testDataCollection_historyCacheFragmentedViaServer() {
+		$itemids = $this->createHistoryCacheFullHost('hc_frag_server_host', []);
+
+		$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
+
+		$this->checkHistoryCacheFragmented(self::COMPONENT_SERVER, 'hc_frag_server_host', $itemids);
+	}
+
+
+	private function waitForHistoryCacheSizeError(string $method, string $itemid): void {
+		$this->callUntilDataIsPresent($method, ['itemids' => [$itemid], 'output' => ['state', 'error']], 30, 1,
+			static function ($response) {
+				return (int) $response['result'][0]['state'] === ITEM_STATE_NOTSUPPORTED
+					&& $response['result'][0]['error'] ===
+						'Value is too large for history cache. Increase HistoryCacheSize.';
+			});
+	}
+
+	public function historyCacheLogConfigurationProvider() {
+		$configuration = $this->historyCacheFullConfigurationProvider();
+		$configuration[self::COMPONENT_SERVER]['HistoryCacheSize'] = '128K';
+		$configuration[self::COMPONENT_PROXY]['HistoryCacheSize'] = '128K';
+
+		return $configuration;
+	}
+
+	/**
+	 * @required-components server, proxy
+	 * @configurationDataProvider historyCacheLogConfigurationProvider
+	 */
+	public function testDataCollection_historyCacheOversizedLog() {
+		if (!isset(self::$proxyid[self::HC_FULL_PROXY])) {
+			$response = $this->call('proxy.create', ['name' => self::HC_FULL_PROXY,
+				'operating_mode' => PROXY_OPERATING_MODE_ACTIVE]);
+			self::$proxyid[self::HC_FULL_PROXY] = $response['result']['proxyids'][0];
+		}
+
+		foreach ([self::COMPONENT_SERVER, self::COMPONENT_PROXY] as $component) {
+			$host = 'hc_log_'.$component.'_'.bin2hex(random_bytes(3));
+			$extra = $component === self::COMPONENT_PROXY
+				? ['monitored_by' => ZBX_MONITORED_BY_PROXY, 'proxyid' => self::$proxyid[self::HC_FULL_PROXY]]
+				: [];
+			$itemids = $this->createHistoryCacheFullHost($host, $extra);
+			$this->reloadConfigurationCacheAndWaitForLogLine(self::COMPONENT_SERVER);
+			$this->waitForHistoryCacheFullHost($component, $host);
+
+			// 64K UTF-8 characters occupy 256K bytes, exceeding the minimum 128K history cache.
+			$this->sendHistoryCacheFullValues($component, $host,
+				['log.trap' => str_repeat("\xf0\x9f\x98\x80", 65536)]);
+			$this->waitForHistoryCacheSizeError('item.get', $itemids['log.trap']);
+			$this->assertEquals(0, CDBHelper::getCount('SELECT NULL FROM history_log WHERE itemid='.
+				$itemids['log.trap']));
+			$this->assertNull($this->checkHistoryCacheFullMarkers($component, $host, $itemids, 'oversized LOG', false));
+
+			$this->sendHistoryCacheFullValues($component, $host, ['log.trap' => 'recovered']);
+			$this->callUntilDataIsPresent('history.get', ['itemids' => [$itemids['log.trap']],
+				'history' => ITEM_VALUE_TYPE_LOG, 'output' => ['value']], 30, 1, static function ($response) {
+					return in_array('recovered', array_column($response['result'], 'value'), true);
+				});
+			$this->callUntilDataIsPresent('item.get', ['itemids' => [$itemids['log.trap']],
+				'output' => ['state', 'error']], 30, 1, static function ($response) {
+					return (int) $response['result'][0]['state'] === ITEM_STATE_NORMAL
+						&& $response['result'][0]['error'] === '';
+				});
+		}
 	}
 
 	public static function clearData(): void {

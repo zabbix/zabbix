@@ -229,6 +229,25 @@ static unsigned int tls_psk_client_cb(SSL *ssl, const char *hint, char *identity
 	return (unsigned int)key_len;
 }
 
+// Rejects peer certificate in outgoing TLS connection with PSK.
+static int tls_psk_verify_cb(int preverify_ok, X509_STORE_CTX *x509_ctx)
+{
+	SSL	*ssl;
+	BIO	*err;
+
+	TLS_UNUSED(preverify_ok);
+
+	X509_STORE_CTX_set_error(x509_ctx, X509_V_ERR_APPLICATION_VERIFICATION);
+
+	if (NULL != (ssl = (SSL *)X509_STORE_CTX_get_ex_data(x509_ctx, SSL_get_ex_data_X509_STORE_CTX_idx())) &&
+			NULL != (err = (BIO *)SSL_get_ex_data(ssl, TLS_EX_DATA_ERRBIO)))
+	{
+		BIO_printf(err, "TLS connection with PSK was requested but peer presented certificate");
+	}
+
+	return 0;
+}
+
 static unsigned int tls_psk_server_cb(SSL *ssl, const char *identity, unsigned char *psk, unsigned int max_psk_len)
 {
 	const char	*psk_identity, *psk_key;
@@ -490,7 +509,10 @@ static tls_t *tls_new_client(SSL_CTX_LP ctx, const char *psk_identity, const cha
 	if (0 == tls_new(ctx, psk_identity, psk_key, &tls))
 	{
 		if (psk_identity != NULL && psk_key != NULL)
+		{
 			SSL_set_psk_client_callback(tls->ssl, tls_psk_client_cb);
+			SSL_set_verify(tls->ssl, SSL_VERIFY_PEER, tls_psk_verify_cb);	// fail TLS handshake
+		}
 
 		if (NULL != servername && '\0' != *servername)
 			SSL_set_tlsext_host_name(tls->ssl, servername);

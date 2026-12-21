@@ -373,7 +373,8 @@ class testUserRolesPermissions extends CWebTest {
 			if (in_array('Cancel', $data['form_button'])) {
 				$this->query('button:Cancel')->one()->click();
 				COverlayDialogElement::ensureNotPresent();
-				$this->page->waitUntilReady();
+				// Form opened by direct link returns to the list page after Cancel, wait until that page is loaded.
+				$this->page->assertHeader('Scheduled reports');
 			}
 
 			if ($action_status) {

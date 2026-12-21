@@ -82,6 +82,7 @@ class Maps {
 				'width' => 800,
 				'height' => 600,
 				'label_type' => MAP_LABEL_TYPE_LABEL,
+				'grid_show' => SYSMAP_GRID_SHOW_OFF,
 				'selements' => [
 					// Image (Crypto-router symbol small).
 					[

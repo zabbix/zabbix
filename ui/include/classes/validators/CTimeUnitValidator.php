@@ -16,24 +16,41 @@
 
 class CTimeUnitValidator extends CValidator {
 
-	protected ?float $max = 0;
-	protected ?float $min = 0;
+	protected ?int $max = 0;
+	protected ?int $min = 0;
 	protected bool $usermacros = false;
 	protected bool $lldmacros = false;
 	protected bool $accept_zero = false;
+	protected bool $with_ns = false;
 	protected bool $with_year = false;
 
 	public function __construct(array $options = []) {
+		if (array_key_exists('with_ns', $options)) {
+			$this->with_ns = (bool) $options['with_ns'];
+		}
+
 		if (array_key_exists('min', $options)) {
-			$this->min = $options['min'] === null ? null : (float) $options['min'];
+			$this->min = $options['min'] === null ? null : (int) $options['min'];
+
+			if ($this->with_ns) {
+				throw new InvalidArgumentException('"min" is not supported with "with_ns" enabled');
+			}
 		}
 
 		if (array_key_exists('max', $options)) {
-			$this->max = $options['max'] === null ? null : (float) $options['max'];
+			$this->max = $options['max'] === null ? null : (int) $options['max'];
+
+			if ($this->with_ns) {
+				throw new InvalidArgumentException('"max" is not supported with "with_ns" enabled');
+			}
 		}
 
 		if (array_key_exists('accept_zero', $options)) {
 			$this->accept_zero = (bool) $options['accept_zero'];
+
+			if ($this->with_ns) {
+				throw new InvalidArgumentException('"accept_zero" is not supported with "with_ns" enabled');
+			}
 		}
 
 		if (array_key_exists('with_year', $options)) {
@@ -60,7 +77,7 @@ class CTimeUnitValidator extends CValidator {
 	 */
 	public function validate($value): bool {
 		$interval_parser = new CSimpleIntervalParser(['usermacros' => $this->usermacros,
-			'lldmacros' => $this->lldmacros, 'with_year' => $this->with_year
+			'lldmacros' => $this->lldmacros, 'with_year' => $this->with_year, 'with_ns' => $this->with_ns
 		]);
 		$result = $interval_parser->parse($value);
 
@@ -71,6 +88,10 @@ class CTimeUnitValidator extends CValidator {
 		}
 
 		if (($this->usermacros || $this->lldmacros) && $value[0] === '{') {
+			return true;
+		}
+
+		if ($this->with_ns) {
 			return true;
 		}
 
@@ -103,16 +124,11 @@ class CTimeUnitValidator extends CValidator {
 		return true;
 	}
 
-	private function getSecondsText(float $seconds): string {
+	private function getSecondsText(int $seconds): string {
 		$convert_options = ['with_year' => $this->with_year];
 
-		if ($seconds > 0 && $seconds < 1) {
-			return convertSecondsToTimeUnits($seconds);
-		}
-		elseif ($seconds >= 60) {
-			return $seconds._x('s', 'second short').' ('.convertUnitsS($seconds, $convert_options) .')';
-		}
-
-		return convertUnitsS($seconds, $convert_options);
+		return $seconds >= 60
+			? $seconds._x('s', 'second short').' ('.convertUnitsS($seconds, $convert_options) .')'
+			: convertUnitsS($seconds, $convert_options);
 	}
 }

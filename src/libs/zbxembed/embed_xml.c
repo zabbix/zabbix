@@ -56,7 +56,7 @@ static duk_ret_t	es_xml_query(duk_context *ctx)
 
 	if (FAIL == zbx_query_xpath(&value, duk_safe_to_string(ctx, 1), &err))
 	{
-		err_index = duk_push_error_object(ctx, DUK_RET_EVAL_ERROR, err);
+		err_index = duk_push_error_object(ctx, DUK_RET_EVAL_ERROR, "%s", err);
 		goto out;
 	}
 	es_push_result_string(ctx, value.data.str, strlen(value.data.str));
@@ -88,7 +88,7 @@ static duk_ret_t	es_xml_from_json(duk_context *ctx)
 
 	if (FAIL == zbx_json_to_xml((char *)duk_safe_to_string(ctx, 0), &str, &error))
 	{
-		err_index = duk_push_error_object(ctx, DUK_RET_EVAL_ERROR, error);
+		err_index = duk_push_error_object(ctx, DUK_RET_EVAL_ERROR, "%s", error);
 		goto out;
 	}
 	es_push_result_string(ctx, str, strlen(str));
@@ -120,7 +120,7 @@ static duk_ret_t	es_xml_to_json(duk_context *ctx)
 
 	if (FAIL == zbx_xml_to_json((char *)duk_safe_to_string(ctx, 0), &str, &error))
 	{
-		err_index = duk_push_error_object(ctx, DUK_RET_EVAL_ERROR, error);
+		err_index = duk_push_error_object(ctx, DUK_RET_EVAL_ERROR, "%s", error);
 		goto out;
 	}
 	es_push_result_string(ctx, str, strlen(str));

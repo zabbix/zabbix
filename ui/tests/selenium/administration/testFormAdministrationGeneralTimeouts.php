@@ -1978,6 +1978,144 @@ class testFormAdministrationGeneralTimeouts extends testFormAdministrationGenera
 						'device_link_timeout' => '15s'
 					]
 				]
+			],
+			// #126 Update all available timeouts with milliseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Zabbix agent' => '1000ms',
+						'Simple check' => '1000ms',
+						'SNMP agent' => '1000ms',
+						'External check' => '1000ms',
+						'Database monitor' => '1000ms',
+						'HTTP agent' => '1000ms',
+						'SSH agent' => '1000ms',
+						'TELNET agent' => '1000ms',
+						'Script' => '1000ms',
+						'Browser' => '1000ms',
+						'Telemetry query' => '1000ms',
+						'Communication' => '1000ms',
+						'Connection' => '1000ms',
+						'Media type test' => '1000ms',
+						'Script execution' => '1000ms',
+						'Item test' => '1000ms',
+						'Scheduled report test' => '1000ms',
+						'Device link' => '1000ms'
+					],
+					'inline_errors' => [
+						'Zabbix agent' => 'A time unit is expected.',
+						'Simple check' => 'A time unit is expected.',
+						'SNMP agent' => 'A time unit is expected.',
+						'External check' => 'A time unit is expected.',
+						'Database monitor' => 'A time unit is expected.',
+						'HTTP agent' => 'A time unit is expected.',
+						'SSH agent' => 'A time unit is expected.',
+						'TELNET agent' => 'A time unit is expected.',
+						'Script' => 'A time unit is expected.',
+						'Browser' => 'A time unit is expected.',
+						'Telemetry query' => 'A time unit is expected.',
+						'Communication' => 'A time unit is expected.',
+						'Connection' => 'A time unit is expected.',
+						'Media type test' => 'A time unit is expected.',
+						'Script execution' => 'A time unit is expected.',
+						'Item test' => 'A time unit is expected.',
+						'Scheduled report test' => 'A time unit is expected.',
+						'Device link' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #127 Update all available timeouts with microseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Zabbix agent' => '1000000us',
+						'Simple check' => '1000000us',
+						'SNMP agent' => '1000000us',
+						'External check' => '1000000us',
+						'Database monitor' => '1000000us',
+						'HTTP agent' => '1000000us',
+						'SSH agent' => '1000000us',
+						'TELNET agent' => '1000000us',
+						'Script' => '1000000us',
+						'Browser' => '1000000us',
+						'Telemetry query' => '1000000us',
+						'Communication' => '1000000us',
+						'Connection' => '1000000us',
+						'Media type test' => '1000000us',
+						'Script execution' => '1000000us',
+						'Item test' => '1000000us',
+						'Scheduled report test' => '1000000us',
+						'Device link' => '1000000us'
+					],
+					'inline_errors' => [
+						'Zabbix agent' => 'A time unit is expected.',
+						'Simple check' => 'A time unit is expected.',
+						'SNMP agent' => 'A time unit is expected.',
+						'External check' => 'A time unit is expected.',
+						'Database monitor' => 'A time unit is expected.',
+						'HTTP agent' => 'A time unit is expected.',
+						'SSH agent' => 'A time unit is expected.',
+						'TELNET agent' => 'A time unit is expected.',
+						'Script' => 'A time unit is expected.',
+						'Browser' => 'A time unit is expected.',
+						'Telemetry query' => 'A time unit is expected.',
+						'Communication' => 'A time unit is expected.',
+						'Connection' => 'A time unit is expected.',
+						'Media type test' => 'A time unit is expected.',
+						'Script execution' => 'A time unit is expected.',
+						'Item test' => 'A time unit is expected.',
+						'Scheduled report test' => 'A time unit is expected.',
+						'Device link' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #128 Update all available timeouts with nanoseconds.
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'Zabbix agent' => '1000000000ns',
+						'Simple check' => '1000000000ns',
+						'SNMP agent' => '1000000000ns',
+						'External check' => '1000000000ns',
+						'Database monitor' => '1000000000ns',
+						'HTTP agent' => '1000000000ns',
+						'SSH agent' => '1000000000ns',
+						'TELNET agent' => '1000000000ns',
+						'Script' => '1000000000ns',
+						'Browser' => '1000000000ns',
+						'Telemetry query' => '1000000000ns',
+						'Communication' => '1000000000ns',
+						'Connection' => '1000000000ns',
+						'Media type test' => '1000000000ns',
+						'Script execution' => '1000000000ns',
+						'Item test' => '1000000000ns',
+						'Scheduled report test' => '1000000000ns',
+						'Device link' => '1000000000ns'
+					],
+					'inline_errors' => [
+						'Zabbix agent' => 'A time unit is expected.',
+						'Simple check' => 'A time unit is expected.',
+						'SNMP agent' => 'A time unit is expected.',
+						'External check' => 'A time unit is expected.',
+						'Database monitor' => 'A time unit is expected.',
+						'HTTP agent' => 'A time unit is expected.',
+						'SSH agent' => 'A time unit is expected.',
+						'TELNET agent' => 'A time unit is expected.',
+						'Script' => 'A time unit is expected.',
+						'Browser' => 'A time unit is expected.',
+						'Telemetry query' => 'A time unit is expected.',
+						'Communication' => 'A time unit is expected.',
+						'Connection' => 'A time unit is expected.',
+						'Media type test' => 'A time unit is expected.',
+						'Script execution' => 'A time unit is expected.',
+						'Item test' => 'A time unit is expected.',
+						'Scheduled report test' => 'A time unit is expected.',
+						'Device link' => 'A time unit is expected.'
+					]
+				]
 			]
 		];
 	}
