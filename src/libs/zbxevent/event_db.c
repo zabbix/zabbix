@@ -47,7 +47,7 @@ int	zbx_event_db_get_host(const zbx_db_event *event, zbx_dc_host_t *host, char *
 			",h.ipmi_authtype,h.ipmi_privilege,h.ipmi_username,h.ipmi_password");
 #endif
 	offset += zbx_snprintf(sql + offset, sizeof(sql) - offset,
-			",h.tls_issuer,h.tls_subject,h.tls_psk_identity,h.tls_psk,h.monitored_by");
+			",h.tls_issuer,h.tls_subject,h.tls_psk_identity,h.tls_psk,h.monitored_by,h.name");
 
 	if (EVENT_SOURCE_AUTOREGISTRATION == event->source)
 		offset += zbx_snprintf(sql + offset, sizeof(sql) - offset, ",p.proxyid");
@@ -147,11 +147,12 @@ int	zbx_event_db_get_host(const zbx_db_event *event, zbx_dc_host_t *host, char *
 		zbx_strscpy(host->tls_psk, row[7 + ZBX_IPMI_FIELDS_NUM]);
 #endif
 		ZBX_STR2UCHAR(host->monitored_by, row[8 + ZBX_IPMI_FIELDS_NUM]);
+		zbx_strlcpy_utf8(host->name, row[9 + ZBX_IPMI_FIELDS_NUM], sizeof(host->name));
 
 		if (HOST_MONITORED_BY_PROXY_GROUP != host->monitored_by)
 			ZBX_DBROW2UINT64(host->proxyid, row[1]);
 		else
-			ZBX_DBROW2UINT64(host->proxyid, row[9 + ZBX_IPMI_FIELDS_NUM]);
+			ZBX_DBROW2UINT64(host->proxyid, row[10 + ZBX_IPMI_FIELDS_NUM]);
 
 	}
 	zbx_db_free_result(result);

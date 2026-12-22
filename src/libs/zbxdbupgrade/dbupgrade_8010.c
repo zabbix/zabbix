@@ -15,6 +15,7 @@
 #include "dbupgrade.h"
 
 #include "zbxdb.h"
+#include "zbxdbschema.h"
 
 /*
  * 8.2 development database patches
@@ -33,6 +34,20 @@ static int	DBpatch_8010000(void)
 	return SUCCEED;
 }
 
+static int	DBpatch_8010001(void)
+{
+	const zbx_db_field_t	field = {"name", "", NULL, NULL, 128, ZBX_TYPE_CHAR, ZBX_NOTNULL, 0};
+
+	return DBmodify_field_type("usrgrp", &field, NULL);
+}
+
+static int	DBpatch_8010002(void)
+{
+	const zbx_db_field_t	field = {"name", "", NULL, NULL, 128, ZBX_TYPE_CHAR, ZBX_NOTNULL, 0};
+
+	return DBmodify_field_type("scim_group", &field, NULL);
+}
+
 #endif
 
 DBPATCH_START(8010)
@@ -40,6 +55,8 @@ DBPATCH_START(8010)
 /* version, duplicates flag, mandatory flag */
 
 DBPATCH_ADD(8010000, 0, 1)
+DBPATCH_ADD(8010001, 0, 1)
+DBPATCH_ADD(8010002, 0, 1)
 
 DBPATCH_END()
 

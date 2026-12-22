@@ -15,34 +15,14 @@
 package boottime
 
 import (
-	_ "embed"
-	"os"
-	"path/filepath"
+	"embed"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 )
 
-//go:embed testdata/system.boottime_valid.txt
-var validContent []byte
-
-//go:embed testdata/system.boottime_valid_minimal.txt
-var validMinimalContent []byte
-
-//go:embed testdata/system.boottime_missing.txt
-var missingBtimeContent []byte
-
-//go:embed testdata/system.boottime_invalid_value.txt
-var invalidValueContent []byte
-
-//go:embed testdata/system.boottime_no_value.txt
-var noValueContent []byte
-
-//go:embed testdata/system.boottime_multiple.txt
-var multipleBtimeContent []byte
-
-//go:embed testdata/system.boottime_whitespace_variations.txt
-var whitespaceVariationsContent []byte
+//go:embed testdata
+var fixtures embed.FS
 
 func TestPlugin_Export(t *testing.T) {
 	t.Parallel()
@@ -53,11 +33,11 @@ func TestPlugin_Export(t *testing.T) {
 	}
 
 	tests := []struct {
-		name            string
-		args            args
-		procStatContent []byte
-		want            any
-		wantErr         bool
+		name             string
+		args             args
+		procStatFilepath string
+		want             any
+		wantErr          bool
 	}{
 		{
 			name: "+validFullProcStat",
@@ -65,9 +45,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "system.boottime",
 				params: []string{},
 			},
-			procStatContent: validContent,
-			want:            uint64(1764129870),
-			wantErr:         false,
+			procStatFilepath: "testdata/system.boottime_valid.txt",
+			want:             uint64(1764129870),
+			wantErr:          false,
 		},
 		{
 			name: "+validMinimalProcStat",
@@ -75,9 +55,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "system.boottime",
 				params: []string{},
 			},
-			procStatContent: validMinimalContent,
-			want:            uint64(1732704123),
-			wantErr:         false,
+			procStatFilepath: "testdata/system.boottime_valid_minimal.txt",
+			want:             uint64(1732704123),
+			wantErr:          false,
 		},
 		{
 			name: "+multipleBtimeEntries",
@@ -85,9 +65,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "system.boottime",
 				params: []string{},
 			},
-			procStatContent: multipleBtimeContent,
-			want:            uint64(1764129870),
-			wantErr:         false,
+			procStatFilepath: "testdata/system.boottime_multiple.txt",
+			want:             uint64(1764129870),
+			wantErr:          false,
 		},
 		{
 			name: "+whitespaceVariations",
@@ -95,9 +75,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "system.boottime",
 				params: []string{},
 			},
-			procStatContent: whitespaceVariationsContent,
-			want:            uint64(1764129870),
-			wantErr:         false,
+			procStatFilepath: "testdata/system.boottime_whitespace_variations.txt",
+			want:             uint64(1764129870),
+			wantErr:          false,
 		},
 		{
 			name: "-missingBtime",
@@ -105,9 +85,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "system.boottime",
 				params: []string{},
 			},
-			procStatContent: missingBtimeContent,
-			want:            nil,
-			wantErr:         true,
+			procStatFilepath: "testdata/system.boottime_missing.txt",
+			want:             nil,
+			wantErr:          true,
 		},
 		{
 			name: "-invalidBtimeValue",
@@ -115,9 +95,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "system.boottime",
 				params: []string{},
 			},
-			procStatContent: invalidValueContent,
-			want:            nil,
-			wantErr:         true,
+			procStatFilepath: "testdata/system.boottime_invalid_value.txt",
+			want:             nil,
+			wantErr:          true,
 		},
 		{
 			name: "-btimeNoValue",
@@ -125,9 +105,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "system.boottime",
 				params: []string{},
 			},
-			procStatContent: noValueContent,
-			want:            nil,
-			wantErr:         true,
+			procStatFilepath: "testdata/system.boottime_no_value.txt",
+			want:             nil,
+			wantErr:          true,
 		},
 		{
 			name: "-emptyFile",
@@ -135,9 +115,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "system.boottime",
 				params: []string{},
 			},
-			procStatContent: nil,
-			want:            nil,
-			wantErr:         true,
+			procStatFilepath: "testdata/empty.txt",
+			want:             nil,
+			wantErr:          true,
 		},
 		{
 			name: "-withEmptyParam",
@@ -145,9 +125,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "system.boottime",
 				params: []string{""},
 			},
-			procStatContent: validContent,
-			want:            nil,
-			wantErr:         true,
+			procStatFilepath: "testdata/system.boottime_valid.txt",
+			want:             nil,
+			wantErr:          true,
 		},
 		{
 			name: "-withParam",
@@ -155,9 +135,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "system.boottime",
 				params: []string{"param"},
 			},
-			procStatContent: validContent,
-			want:            nil,
-			wantErr:         true,
+			procStatFilepath: "testdata/system.boottime_valid.txt",
+			want:             nil,
+			wantErr:          true,
 		},
 		{
 			name: "-withMultipleParams",
@@ -165,9 +145,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "system.boottime",
 				params: []string{"param1", "param2"},
 			},
-			procStatContent: validContent,
-			want:            nil,
-			wantErr:         true,
+			procStatFilepath: "testdata/system.boottime_valid.txt",
+			want:             nil,
+			wantErr:          true,
 		},
 	}
 
@@ -176,7 +156,8 @@ func TestPlugin_Export(t *testing.T) {
 			t.Parallel()
 
 			p := &Plugin{
-				procStatFilepath: createMockFile(t, tt.procStatContent),
+				reader:           fixtures,
+				procStatFilepath: tt.procStatFilepath,
 			}
 
 			got, err := p.Export(tt.args.key, tt.args.params, nil)
@@ -189,20 +170,4 @@ func TestPlugin_Export(t *testing.T) {
 			}
 		})
 	}
-}
-
-func createMockFile(t *testing.T, content []byte) string {
-	t.Helper()
-
-	var (
-		tmpDir = t.TempDir()
-		path   = filepath.Join(tmpDir, "stat")
-	)
-
-	err := os.WriteFile(path, content, 0600)
-	if err != nil {
-		t.Fatalf("failed to write temp mock file: %v", err)
-	}
-
-	return path
 }

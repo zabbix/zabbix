@@ -86,11 +86,16 @@ A......... [ZBX-27613] fixed the mandatory script parameter not being required w
 .......PS. [ZBX-27224] fixed SNMP agent walk[] 'only partial data received' error by resetting retries between requests (vso)
 
 --------------------------------------------------------------------------------
+Changes for 8.0.1
+
+8.0.1rc2 was released as 8.0.1 without any changes
+
+--------------------------------------------------------------------------------
 Changes for 8.0.1rc2
 
-New features:
-
 Bug fixes:
+.......PS. [ZBX-28501] fixed Vault secrets on nested mounts with URL-encoded '/' (MVekslers)
+.........T [ZBX-28292] fixed ClickHouse config example root tag (kflorowski)
 
 --------------------------------------------------------------------------------
 Changes for 8.0.1rc1
@@ -796,11 +801,15 @@ A......... [ZBX-27567] prevented low-privilege users from modifying entities via
 .......PS. [ZBX-27638] prohibited to modify or override global system JavaScript objects via user script for preprocessing subsystem and zabbix_js (MVekslers)
 
 --------------------------------------------------------------------------------
+Changes for 7.4.17
+
+7.4.17rc2 was released as 7.4.17 without any changes
+
+--------------------------------------------------------------------------------
 Changes for 7.4.17rc2
 
-New features:
-
 Bug fixes:
+.......PS. [ZBX-28501] fixed Vault secrets on nested mounts with URL-encoded '/' (MVekslers)
 
 --------------------------------------------------------------------------------
 Changes for 7.4.17rc1
@@ -2497,11 +2506,16 @@ A.F....... [ZBX-23227] fixed issue where using an empty array or string value fo
 ....I..... [ZBX-23881] dropped preference list when searching for compiler (jxl)
 
 --------------------------------------------------------------------------------
+Changes for 7.0.33
+
+7.0.33rc2 was released as 7.0.33 without any changes
+
+--------------------------------------------------------------------------------
 Changes for 7.0.33rc2
 
-New features:
-
 Bug fixes:
+.......PS. [ZBX-28501] fixed Vault secrets on nested mounts with URL-encoded '/' (MVekslers)
+.........T [ZBX-28292] fixed ClickHouse config example root tag (kflorowski)
 
 --------------------------------------------------------------------------------
 Changes for 7.0.33rc1
