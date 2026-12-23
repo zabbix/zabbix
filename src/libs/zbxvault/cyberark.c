@@ -24,7 +24,7 @@
 #define ZBX_CYBERARK_SAFE_KEY	"Safe"
 #define ZBX_CYBERARK_NAME_KEY	"Name"
 
-int	zbx_vault_get_kvs_cyberark(const char *vault_url, const char *prefix, const char *token, const char *approle,
+int	zbx_vault_get_kvs_cyberark(const char *vault_url, const char *token, const char *approle,
 		const char *ssl_cert_file, const char *ssl_key_file, const char *config_source_ip,
 		const char *config_ssl_ca_location, const char *config_ssl_cert_location,
 		const char *config_ssl_key_location, const char *path, long timeout, zbx_kvs_t *kvs,
@@ -32,7 +32,6 @@ int	zbx_vault_get_kvs_cyberark(const char *vault_url, const char *prefix, const 
 {
 #ifndef HAVE_LIBCURL
 	ZBX_UNUSED(vault_url);
-	ZBX_UNUSED(prefix);
 	ZBX_UNUSED(token);
 	ZBX_UNUSED(approle);
 	ZBX_UNUSED(ssl_cert_file);
@@ -60,10 +59,7 @@ int	zbx_vault_get_kvs_cyberark(const char *vault_url, const char *prefix, const 
 	ZBX_UNUSED(vault_ret);
 	ZBX_UNUSED(approle);
 
-	if (NULL == prefix || '\0' == *prefix)
-		prefix = "/AIMWebService/api/Accounts?";
-
-	url = zbx_dsprintf(NULL, "%s%s%s", vault_url, prefix, path);
+	url = zbx_dsprintf(NULL, "%s%s", vault_url, path);
 
 	if (SUCCEED != zbx_http_req(url, "Content-Type: application/json", timeout, ssl_cert_file, ssl_key_file,
 			config_source_ip, config_ssl_ca_location, config_ssl_cert_location, config_ssl_key_location,
@@ -149,7 +145,7 @@ void	zbx_cyberark_dbcredid_add(zbx_config_vault_t *config_vault, zbx_kvs_t *kvs)
  * Purpose: checks if secrets belong to database account, by path or by safe  *
  *          and name                                                          *
  *                                                                            *
- * Parameters: path         - [IN] secret path                                *
+ * Parameters: path         - [IN] secret request path                        *
  *             config_vault - [IN]                                            *
  *             kvs          - [IN] secrets retrieved for Vault macro          *
  *                                                                            *
@@ -191,4 +187,25 @@ int	zbx_cyberark_dbcredid_compare(const char *path, const zbx_config_vault_t *co
 	}
 
 	return FAIL;
+}
+
+/******************************************************************************
+ *                                                                            *
+ * Purpose: builds secret request path from vault prefix and secret query     *
+ *                                                                            *
+ * Parameters: prefix - [IN] vault prefix (optional)                          *
+ *             path   - [IN] secret query as defined in macro or VaultDBPath  *
+ *             error  - [OUT] not used                                        *
+ *                                                                            *
+ * Return value: allocated request path                                       *
+ *                                                                            *
+ ******************************************************************************/
+char	*zbx_cyberark_path_build(const char *prefix, const char *path, char **error)
+{
+	ZBX_UNUSED(error);
+
+	if (NULL == prefix || '\0' == *prefix)
+		prefix = "/AIMWebService/api/Accounts?";
+
+	return zbx_dsprintf(NULL, "%s%s", prefix, path);
 }

@@ -40,25 +40,22 @@ require_once dirname(__FILE__).'/../include/CIntegrationTest.php';
  *   - a plain token bound to that policy (for the "VaultToken" authentication scenario).
  *
  * The Vault instance itself is shared between parallel test runs (e.g. concurrent Jenkins
- * executors), unlike the Zabbix components and database, which get a fresh instance per run. The
- * role/policy/secret names are therefore namespaced with PHPUNIT_PORT_PREFIX - the same value
- * already used elsewhere in CIntegrationTest to keep parallel runs from colliding on ports - so
- * that concurrent runs never read, write or revoke each other's Vault objects.
+ * executors), unlike the Zabbix components and database, which get a fresh instance per run.
+ * PHPUNIT_PORT_PREFIX is not enough to tell such runs apart (runs in separate containers use the
+ * same ports), and neither is the Jenkins build number (parallel branches of the same build, e.g.
+ * with different databases, share it), so the role/policy/secret names get a suffix with a random
+ * part, preceded by the Jenkins build number (BUILD_NUMBER environment variable) when it is set
+ * (see getVaultSuffix()) - concurrent runs never read, write or revoke each other's Vault objects.
+ * The objects are deleted after the suite.
  *
  * @onAfter clearData
  */
 class testHashicorpVault extends CIntegrationTest {
 
-	const VAULT_ROLE_NAME = 'zbx-it-role-'.PHPUNIT_PORT_PREFIX;
-	const VAULT_POLICY_NAME = 'zbx-it-policy-'.PHPUNIT_PORT_PREFIX;
-	const VAULT_SECRET_PATH = 'zabbix/'.PHPUNIT_PORT_PREFIX.'/db';
-	const VAULT_DB_PATH = 'secret/'.self::VAULT_SECRET_PATH;
+	const VAULT_ROLE_NAME_PREFIX = 'zbx-it-role-';
+	const VAULT_POLICY_NAME_PREFIX = 'zbx-it-policy-';
+	const VAULT_SECRET_DIR_PREFIX = 'zabbix/';
 
-	// Deliberately a *different* Vault path than VAULT_SECRET_PATH/VAULT_DB_PATH: Zabbix refuses to
-	// retrieve secrets for a Vault macro whose path equals "VaultDBPath" (see zbx_vault_get_kvs() in
-	// vault.c) - that path is reserved for DB credentials, so a macro pointing at it would always
-	// resolve to "*UNKNOWN*".
-	const VAULT_MACRO_SECRET_PATH = 'zabbix/'.PHPUNIT_PORT_PREFIX.'/macro';
 	const VAULT_MACRO_SECRET_KEY = 'value';
 	const VAULT_MACRO_SECRET_VALUE = 'vault-macro-secret-'.PHPUNIT_PORT_PREFIX;
 
@@ -73,6 +70,11 @@ class testHashicorpVault extends CIntegrationTest {
 
 	private static $hostid;
 	private static $vault_macro_itemid;
+
+	/**
+	 * Suffix of Vault object names of the current run of the suite, see getVaultSuffix().
+	 */
+	private static $vault_suffix;
 
 	/**
 	 * Check test precondition: HashiCorp Vault integration tests are explicitly enabled, since they
@@ -92,6 +94,64 @@ class testHashicorpVault extends CIntegrationTest {
 		}
 
 		parent::onBeforeTestSuite();
+	}
+
+	/**
+	 * Suffix of Vault object names, unique for each run of the suite, so that parallel runs sharing
+	 * the same Vault instance, the same PHPUNIT_PORT_PREFIX and even the same Jenkins build do not collide.
+	 * Jenkins build number is added when set, so that objects left in Vault can be traced back to the build.
+	 *
+	 * @return string
+	 */
+	private static function getVaultSuffix() {
+		if (self::$vault_suffix === null) {
+			$build_number = (string) getenv('BUILD_NUMBER');
+
+			self::$vault_suffix = PHPUNIT_PORT_PREFIX.($build_number !== '' ? '-'.$build_number : '').'-'.
+					bin2hex(random_bytes(8));
+		}
+
+		return self::$vault_suffix;
+	}
+
+	private static function getVaultRoleName() {
+		return self::VAULT_ROLE_NAME_PREFIX.self::getVaultSuffix();
+	}
+
+	private static function getVaultPolicyName() {
+		return self::VAULT_POLICY_NAME_PREFIX.self::getVaultSuffix();
+	}
+
+	/**
+	 * Path of the secret with DB credentials, relative to the "secret/" mount point.
+	 *
+	 * @return string
+	 */
+	private static function getVaultSecretPath() {
+		return self::VAULT_SECRET_DIR_PREFIX.self::getVaultSuffix().'/db';
+	}
+
+	/**
+	 * Value of the "VaultDBPath" configuration parameter.
+	 *
+	 * @return string
+	 */
+	private static function getVaultDBPath() {
+		return 'secret/'.self::getVaultSecretPath();
+	}
+
+	/**
+	 * Path of the secret used by the Vault macro, relative to the "secret/" mount point.
+	 *
+	 * Deliberately a *different* Vault path than getVaultSecretPath(): Zabbix refuses to retrieve
+	 * secrets for a Vault macro whose path equals "VaultDBPath" (see zbx_vault_get_kvs() in vault.c) -
+	 * that path is reserved for DB credentials, so a macro pointing at it would always resolve to
+	 * "*UNKNOWN*".
+	 *
+	 * @return string
+	 */
+	private static function getVaultMacroSecretPath() {
+		return self::VAULT_SECRET_DIR_PREFIX.self::getVaultSuffix().'/macro';
 	}
 
 	/**
@@ -221,7 +281,7 @@ class testHashicorpVault extends CIntegrationTest {
 
 		// Store the credentials of the database used by the test environment as a Vault secret,
 		// mirroring how a real deployment would keep DB credentials out of zabbix_server.conf.
-		self::vaultRequest('POST', '/v1/secret/data/'.self::VAULT_SECRET_PATH, [
+		self::vaultRequest('POST', '/v1/secret/data/'.self::getVaultSecretPath(), [
 			'data' => [
 				'username' => $DB['USER'],
 				'password' => $DB['PASSWORD']
@@ -229,16 +289,16 @@ class testHashicorpVault extends CIntegrationTest {
 		], PHPUNIT_HASHICORP_ROOT_TOKEN_ID);
 
 		// A separate, unrelated secret used only by the Vault secret macro test below - see the
-		// VAULT_MACRO_SECRET_PATH comment for why it can't just reuse VAULT_SECRET_PATH.
-		self::vaultRequest('POST', '/v1/secret/data/'.self::VAULT_MACRO_SECRET_PATH, [
+		// getVaultMacroSecretPath() comment for why it can't just reuse getVaultSecretPath().
+		self::vaultRequest('POST', '/v1/secret/data/'.self::getVaultMacroSecretPath(), [
 			'data' => [
 				self::VAULT_MACRO_SECRET_KEY => self::VAULT_MACRO_SECRET_VALUE
 			]
 		], PHPUNIT_HASHICORP_ROOT_TOKEN_ID);
 
-		self::vaultRequest('PUT', '/v1/sys/policy/'.self::VAULT_POLICY_NAME, [
-			'policy' => 'path "secret/data/'.self::VAULT_SECRET_PATH.'" { capabilities = ["read"] }'.
-					"\n".'path "secret/data/'.self::VAULT_MACRO_SECRET_PATH.'" { capabilities = ["read"] }'
+		self::vaultRequest('PUT', '/v1/sys/policy/'.self::getVaultPolicyName(), [
+			'policy' => 'path "secret/data/'.self::getVaultSecretPath().'" { capabilities = ["read"] }'.
+					"\n".'path "secret/data/'.self::getVaultMacroSecretPath().'" { capabilities = ["read"] }'
 		], PHPUNIT_HASHICORP_ROOT_TOKEN_ID);
 
 		// Enabling an already-enabled auth method errors out, so check first.
@@ -249,25 +309,25 @@ class testHashicorpVault extends CIntegrationTest {
 		}
 
 		// A role POST to an already-existing role name overwrites its configuration in place.
-		self::vaultRequest('POST', '/v1/auth/approle/role/'.self::VAULT_ROLE_NAME, [
-			'token_policies' => self::VAULT_POLICY_NAME,
+		self::vaultRequest('POST', '/v1/auth/approle/role/'.self::getVaultRoleName(), [
+			'token_policies' => self::getVaultPolicyName(),
 			'token_ttl' => '20s',
 			'token_max_ttl' => '1h',
 			'secret_id_ttl' => '1h'
 		], PHPUNIT_HASHICORP_ROOT_TOKEN_ID);
 
-		$role = self::vaultRequest('GET', '/v1/auth/approle/role/'.self::VAULT_ROLE_NAME.'/role-id', null,
+		$role = self::vaultRequest('GET', '/v1/auth/approle/role/'.self::getVaultRoleName().'/role-id', null,
 				PHPUNIT_HASHICORP_ROOT_TOKEN_ID
 		);
 		self::$role_id = $role['body']['data']['role_id'];
 
-		$secret = self::vaultRequest('POST', '/v1/auth/approle/role/'.self::VAULT_ROLE_NAME.'/secret-id', [],
+		$secret = self::vaultRequest('POST', '/v1/auth/approle/role/'.self::getVaultRoleName().'/secret-id', [],
 				PHPUNIT_HASHICORP_ROOT_TOKEN_ID
 		);
 		self::$secret_id = $secret['body']['data']['secret_id'];
 
 		$token = self::vaultRequest('POST', '/v1/auth/token/create', [
-			'policies' => [self::VAULT_POLICY_NAME],
+			'policies' => [self::getVaultPolicyName()],
 			'ttl' => '1h'
 		], PHPUNIT_HASHICORP_ROOT_TOKEN_ID);
 		self::$static_token = $token['body']['auth']['client_token'];
@@ -303,7 +363,7 @@ class testHashicorpVault extends CIntegrationTest {
 			'hostid' => self::$hostid,
 			'macro' => self::VAULT_MACRO,
 			'type' => ZBX_MACRO_TYPE_VAULT,
-			'value' => 'secret/'.self::VAULT_MACRO_SECRET_PATH.':'.self::VAULT_MACRO_SECRET_KEY
+			'value' => 'secret/'.self::getVaultMacroSecretPath().':'.self::VAULT_MACRO_SECRET_KEY
 		]);
 		$this->assertArrayHasKey('hostmacroids', $response['result']);
 
@@ -326,8 +386,36 @@ class testHashicorpVault extends CIntegrationTest {
 		return true;
 	}
 
+	/**
+	 * Deletes the host and the Vault objects created for this run of the suite. Vault errors are
+	 * ignored: tokens and secret-ids also expire on their own.
+	 */
 	public static function clearData(): void {
 		CDataHelper::call('host.delete', [self::$hostid]);
+
+		if (self::$vault_suffix === null) {
+			return;
+		}
+
+		if (self::$static_token !== null) {
+			self::vaultRequest('POST', '/v1/auth/token/revoke', ['token' => self::$static_token],
+					PHPUNIT_HASHICORP_ROOT_TOKEN_ID
+			);
+			self::$static_token = null;
+		}
+
+		self::vaultRequest('DELETE', '/v1/auth/approle/role/'.self::getVaultRoleName(), null,
+				PHPUNIT_HASHICORP_ROOT_TOKEN_ID
+		);
+		self::vaultRequest('DELETE', '/v1/sys/policy/'.self::getVaultPolicyName(), null,
+				PHPUNIT_HASHICORP_ROOT_TOKEN_ID
+		);
+
+		foreach ([self::getVaultSecretPath(), self::getVaultMacroSecretPath()] as $path) {
+			self::vaultRequest('DELETE', '/v1/secret/metadata/'.$path, null, PHPUNIT_HASHICORP_ROOT_TOKEN_ID);
+		}
+
+		self::$vault_suffix = null;
 	}
 
 	/**
@@ -348,7 +436,7 @@ class testHashicorpVault extends CIntegrationTest {
 				'DBPassword' => [],
 				'Vault' => 'HashiCorp',
 				'VaultURL' => PHPUNIT_HASHICORP_ADDRESS,
-				'VaultDBPath' => self::VAULT_DB_PATH,
+				'VaultDBPath' => self::getVaultDBPath(),
 				'VaultToken' => self::$static_token
 			]
 		];
@@ -401,7 +489,7 @@ class testHashicorpVault extends CIntegrationTest {
 				'DBPassword' => [],
 				'Vault' => 'HashiCorp',
 				'VaultURL' => PHPUNIT_HASHICORP_ADDRESS,
-				'VaultDBPath' => self::VAULT_DB_PATH,
+				'VaultDBPath' => self::getVaultDBPath(),
 				'VaultAppRoleID' => self::$role_id,
 				'VaultAppSecretID' => self::$secret_id
 			]
@@ -429,7 +517,7 @@ class testHashicorpVault extends CIntegrationTest {
 		// Confirm the server is up and running with the token obtained on the initial AppRole login.
 		$this->assertServerIsOperational();
 
-		$old_accessors = self::vaultRoleAccessors(self::VAULT_ROLE_NAME);
+		$old_accessors = self::vaultRoleAccessors(self::getVaultRoleName());
 		$this->assertNotEmpty($old_accessors, 'Server did not log in with AppRole and obtain a Vault token.');
 
 		// Simulate the AppRole-issued token being revoked or expired externally, without the
@@ -441,7 +529,7 @@ class testHashicorpVault extends CIntegrationTest {
 		$relogged_in = false;
 
 		for ($i = 0; $i < self::WAIT_ITERATIONS; $i++) {
-			if (array_diff(self::vaultRoleAccessors(self::VAULT_ROLE_NAME), $old_accessors)) {
+			if (array_diff(self::vaultRoleAccessors(self::getVaultRoleName()), $old_accessors)) {
 				$relogged_in = true;
 				break;
 			}
@@ -463,7 +551,7 @@ class testHashicorpVault extends CIntegrationTest {
 		$this->startServerAndExpectVaultError([
 			'Vault' => 'HashiCorp',
 			'VaultURL' => PHPUNIT_HASHICORP_ADDRESS,
-			'VaultDBPath' => self::VAULT_DB_PATH
+			'VaultDBPath' => self::getVaultDBPath()
 		], 'either "VaultToken" or "VaultAppRoleID" configuration parameter should be defined');
 	}
 
@@ -471,7 +559,7 @@ class testHashicorpVault extends CIntegrationTest {
 		$this->startServerAndExpectVaultError([
 			'Vault' => 'HashiCorp',
 			'VaultURL' => PHPUNIT_HASHICORP_ADDRESS,
-			'VaultDBPath' => self::VAULT_DB_PATH,
+			'VaultDBPath' => self::getVaultDBPath(),
 			'VaultAppRoleID' => self::$role_id
 		], '"VaultAppRoleID" is defined but "VaultAppSecretID" is not defined');
 	}
@@ -480,7 +568,7 @@ class testHashicorpVault extends CIntegrationTest {
 		$this->startServerAndExpectVaultError([
 			'Vault' => 'HashiCorp',
 			'VaultURL' => PHPUNIT_HASHICORP_ADDRESS,
-			'VaultDBPath' => self::VAULT_DB_PATH,
+			'VaultDBPath' => self::getVaultDBPath(),
 			'VaultToken' => self::$static_token,
 			'VaultAppRoleID' => self::$role_id
 		], 'either "VaultToken" or "VaultAppRoleID" configuration parameter or corresponding environment '.
@@ -492,7 +580,7 @@ class testHashicorpVault extends CIntegrationTest {
 		$this->startServerAndExpectVaultError([
 			'Vault' => 'HashiCorp',
 			'VaultURL' => PHPUNIT_HASHICORP_ADDRESS,
-			'VaultDBPath' => self::VAULT_DB_PATH,
+			'VaultDBPath' => self::getVaultDBPath(),
 			'VaultToken' => self::$static_token,
 			'VaultAppSecretID' => self::$secret_id
 		], '"VaultToken" and "VaultAppSecretID" configuration parameters or corresponding environment '.
@@ -504,7 +592,7 @@ class testHashicorpVault extends CIntegrationTest {
 		$this->startServerAndExpectVaultError([
 			'Vault' => 'HashiCorp',
 			'VaultURL' => PHPUNIT_HASHICORP_ADDRESS,
-			'VaultDBPath' => self::VAULT_DB_PATH,
+			'VaultDBPath' => self::getVaultDBPath(),
 			'VaultAppRoleID' => self::$role_id,
 			'VaultAppSecretID' => '00000000-0000-0000-0000-000000000000'
 		], 'cannot login into HashiCorp vault with AppRole method');

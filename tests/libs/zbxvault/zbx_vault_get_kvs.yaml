@@ -26,7 +26,7 @@ in:
   secrets: '{"data":{"data":{"key":"value"}}}'
 out:
   return: SUCCEED
-  url: 'http://vault/v1/secret/data/data/zabbix'
+  url: 'http://vault/v1/foo/data/secret/data/zabbix'
   secrets: 1
 ---
 test case: 'HashiCorp: encoded path'
