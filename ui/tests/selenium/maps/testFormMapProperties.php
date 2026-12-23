@@ -38,7 +38,6 @@ class testFormMapProperties extends CWebTest {
 
 	const MAP_SIMPLE_UPDATE = 'Map for simple update and update test';
 	const MAP_CLONE = 'Map for clone and delete test';
-	const CLONED_MAP = 'Cloned map';
 	const HASH_SQL = 'SELECT * FROM sysmaps ORDER BY sysmapid';
 	const ICON_MAPPING = 'Icon mapping for map properties';
 	const XSS_EXAMPLE = '<script>alert(\'XSS\');</script>';
@@ -507,8 +506,7 @@ class testFormMapProperties extends CWebTest {
 			foreach ($tables as $label => $expected_headers) {
 				$table_element = $form->getField($label)->asTable();
 				$this->assertEquals($expected_headers, $table_element->getHeadersText());
-				$button_add = $table_element->query('button:Add')->one();
-				$this->assertTrue($button_add->isClickable());
+				$button_add = $table_element->query('button:Add')->waitUntilClickable()->one();
 
 				// Add user group / user to check remove and hidden radio buttons.
 				$form->fill(['Type' => $type]);
@@ -1684,12 +1682,14 @@ class testFormMapProperties extends CWebTest {
 	}
 
 	public function testFormMapProperties_Clone() {
+		$cloned_map = 'Cloned map';
+
 		// Expected parameters of the cloned map.
 		$data = [
 			'map_properties' => [
 				'Owner' => ['Admin (Zabbix Administrator)'],
 				'Type' => 'Public',
-				'Name' => self::CLONED_MAP,
+				'Name' => $cloned_map,
 				'Width' => '1000',
 				'Height' => '1000',
 				'Background image' => self::BACKGROUND_IMAGE,
@@ -1759,13 +1759,13 @@ class testFormMapProperties extends CWebTest {
 		$table->findRow('Name', self::MAP_CLONE)->query('link:Properties')->one()->click();
 		$form = $this->query('id:sysmap-form')->waitUntilPresent()->asForm()->one();
 		$form->query('button:Clone')->one()->click()->waitUntilNotVisible();
-		$form->fill(['Name' => self::CLONED_MAP]);
+		$form->fill(['Name' => $cloned_map]);
 		$form->submit()->waitUntilStalled();
 		$this->page->waitUntilReady();
 		$this->assertMessage(TEST_GOOD, 'Network map added');
 
 		// Re-open cloned map and check configuration.
-		$table->findRow('Name', self::CLONED_MAP)->query('link:Properties')->one()->click();
+		$table->findRow('Name', $cloned_map)->query('link:Properties')->one()->click();
 		$form->checkValue($data['map_properties']);
 
 		// Check sharing.
@@ -1774,7 +1774,7 @@ class testFormMapProperties extends CWebTest {
 		$this->checkSharingForm(CTestArrayHelper::get($data, 'sharing.Users', false), 'Users', $form, $data['sharing']['Type']);
 
 		// Check that cloned map is present in the database.
-		$this->assertEquals(1, CDBHelper::getCount('SELECT sysmapid FROM sysmaps WHERE name='.zbx_dbstr(self::CLONED_MAP)));
+		$this->assertEquals(1, CDBHelper::getCount('SELECT sysmapid FROM sysmaps WHERE name='.zbx_dbstr($cloned_map)));
 	}
 
 	public function testFormMapProperties_Delete() {
