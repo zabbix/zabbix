@@ -1,6 +1,8 @@
 Changes for 8.2.0alpha1
 
 New features:
+A.F.....S. [ZBXNEXT-10062] increased the size of the usrgrp table 'name' field; increased the size of the scim_group table 'name' field (ademidovs, gcalenko)
+A......PS. [ZBXNEXT-10936] updated maximum supported MariaDB version to 13.1 (mprihodko)
 A......PS. [ZBXNEXT-10665] updated maximum supported PostgreSQL version to 19 (mprihodko)
 A.F.I...S. [ZBXNEXT-10890] added Elasticsearch index creation scripts and db HistoryProvider option for Elasticsearch to set index and pipeline name prefix (vso)
 A.......S. [ZBXNEXT-10905] updated maximum supported TimescaleDB version to 2.32 (mprihodko)
@@ -14,6 +16,7 @@ A......PS. [ZBXNEXT-10796] updated maximum supported MariaDB version to 13.0 (mp
 A.......S. [ZBXNEXT-10786] updated maximum supported TimescaleDB version to 2.30 (mprihodko)
 
 Bug fixes:
+........S. [ZBX-28469] fixed target host macros not being resolved in trigger action operation scripts and empty {HOST.TARGET.NAME} in trigger, discovery and autoregistration action operation scripts (arimdjonoks)
 .........T [ZBX-28292] fixed ClickHouse config example root tag (kflorowski)
 .......P.. [ZBX-28424] fixed proxy not resolving template user macros until restart after hosts linked to the template were moved away from the proxy and back (vso)
 .......PS. [ZBX-28119] added StartInternalPollers configuration parameter (mkorotkov)
