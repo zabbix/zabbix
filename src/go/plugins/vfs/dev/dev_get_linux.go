@@ -17,7 +17,6 @@ package dev
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -187,7 +186,7 @@ func vfsDevGetParamsValidate(params []string) (vfsDevGetMode, *regexp.Regexp, er
 	return mode, devNamesRgx, nil
 }
 
-func vfsDevGet(params []string) (string, error) {
+func vfsDevGet(fsys fileSystem, params []string) (string, error) {
 	var (
 		mode        vfsDevGetMode
 		devNamesRgx *regexp.Regexp
@@ -200,25 +199,25 @@ func vfsDevGet(params []string) (string, error) {
 		return "", err
 	}
 
-	sysfs, err := isSysfsAvailable()
+	sysfs, err := isSysfsAvailable(fsys)
 	if err != nil {
 		return "", err
 	}
 
-	devs, rdevs, err := getDevRecords(sysfs)
+	devs, rdevs, err := getDevRecords(fsys, sysfs)
 	if err != nil {
 		return "", err
 	}
 
 	switch mode {
 	case modeDisks:
-		out = vfsDevGetDisks(devs, rdevs, devNamesRgx)
+		out = vfsDevGetDisks(fsys, devs, rdevs, devNamesRgx)
 	case modeDiskStats:
-		out = vfsDevGetDiskStats(devs, rdevs, devNamesRgx)
+		out = vfsDevGetDiskStats(fsys, devs, rdevs, devNamesRgx)
 	case modeDevices:
-		out = vfsDevGetDevices(devs, rdevs, devNamesRgx)
+		out = vfsDevGetDevices(fsys, devs, rdevs, devNamesRgx)
 	case modeDeviceStats:
-		out = vfsDevGetDeviceStats(devs, rdevs, devNamesRgx)
+		out = vfsDevGetDeviceStats(fsys, devs, rdevs, devNamesRgx)
 	default:
 		return "", errInvalidFirstParam
 	}
@@ -231,15 +230,14 @@ func vfsDevGet(params []string) (string, error) {
 	return string(b), nil
 }
 
-func sysfsStrGet(rdev uint64, relPath string) string {
+func sysfsStrGet(fsys fileSystem, rdev uint64, relPath string) string {
 	fp := path.Join(
 		sysBlkdevLocation,
 		fmt.Sprintf("%d:%d", unix.Major(rdev), unix.Minor(rdev)),
 		relPath,
 	)
 
-	//nolint:gosec // path is constructed from controlled, trusted components
-	data, err := os.ReadFile(fp)
+	data, err := fsys.ReadFile(fp)
 	if err != nil {
 		return ""
 	}
@@ -247,8 +245,8 @@ func sysfsStrGet(rdev uint64, relPath string) string {
 	return strings.TrimSpace(string(data))
 }
 
-func sysfsUintGet(rdev uint64, relPath string) *uint64 {
-	s := sysfsStrGet(rdev, relPath)
+func sysfsUintGet(fsys fileSystem, rdev uint64, relPath string) *uint64 {
+	s := sysfsStrGet(fsys, rdev, relPath)
 	if s == "" {
 		return nil
 	}
@@ -261,8 +259,8 @@ func sysfsUintGet(rdev uint64, relPath string) *uint64 {
 	return &val
 }
 
-func devidsInit() []vfsDevice {
-	entries, err := os.ReadDir(devDiskByID)
+func devidsInit(fsys fileSystem) []vfsDevice {
+	entries, err := fsys.ReadDir(devDiskByID)
 	if err != nil {
 		return nil
 	}
@@ -270,8 +268,6 @@ func devidsInit() []vfsDevice {
 	devices := make([]vfsDevice, 0, len(entries))
 
 	for _, entry := range entries {
-		var stat syscall.Stat_t
-
 		devName := entry.Name()
 
 		if devName == "." || devName == ".." {
@@ -280,17 +276,18 @@ func devidsInit() []vfsDevice {
 
 		symlinkPath := path.Join(devDiskByID, devName)
 
-		fp, err := filepath.EvalSymlinks(symlinkPath)
+		fp, err := fsys.EvalSymlinks(symlinkPath)
 		if err != nil {
 			continue
 		}
 
-		err = syscall.Stat(fp, &stat)
+		info, err := fsys.Stat(fp)
 		if err != nil {
 			continue
 		}
 
-		if stat.Mode&syscall.S_IFMT != syscall.S_IFBLK {
+		stat, ok := info.Sys().(*syscall.Stat_t)
+		if !ok || stat.Mode&syscall.S_IFMT != syscall.S_IFBLK {
 			continue
 		}
 
@@ -311,20 +308,20 @@ func devPathGet(name string) string {
 	return path.Join(devLocation, name)
 }
 
-func devModelGet(rdev uint64) string {
-	return sysfsStrGet(rdev, path.Join("device", "model"))
+func devModelGet(fsys fileSystem, rdev uint64) string {
+	return sysfsStrGet(fsys, rdev, path.Join("device", "model"))
 }
 
-func devSerialGet(rdev uint64) string {
-	return sysfsStrGet(rdev, path.Join("device", "serial"))
+func devSerialGet(fsys fileSystem, rdev uint64) string {
+	return sysfsStrGet(fsys, rdev, path.Join("device", "serial"))
 }
 
-func devWWNGet(rdev uint64) string {
-	return sysfsStrGet(rdev, path.Join("device", "wwid"))
+func devWWNGet(fsys fileSystem, rdev uint64) string {
+	return sysfsStrGet(fsys, rdev, path.Join("device", "wwid"))
 }
 
-func sysfsSizeGet(rdev uint64) *uint64 {
-	val := sysfsUintGet(rdev, "size")
+func sysfsSizeGet(fsys fileSystem, rdev uint64) *uint64 {
+	val := sysfsUintGet(fsys, rdev, "size")
 	if val == nil {
 		return nil
 	}
@@ -334,19 +331,19 @@ func sysfsSizeGet(rdev uint64) *uint64 {
 	return &v
 }
 
-func sysfsLogicalBlksizeGet(rdev uint64) *uint64 {
-	return sysfsUintGet(rdev, path.Join("queue", "logical_block_size"))
+func sysfsLogicalBlksizeGet(fsys fileSystem, rdev uint64) *uint64 {
+	return sysfsUintGet(fsys, rdev, path.Join("queue", "logical_block_size"))
 }
 
-func sysfsPhysicalBlksizeGet(rdev uint64) *uint64 {
-	return sysfsUintGet(rdev, path.Join("queue", "physical_block_size"))
+func sysfsPhysicalBlksizeGet(fsys fileSystem, rdev uint64) *uint64 {
+	return sysfsUintGet(fsys, rdev, path.Join("queue", "physical_block_size"))
 }
 
 //nolint:gocyclo,cyclop // large switch over independent token indices, not genuinely complex
-func sysfsDevStatsGet(rdev uint64) *vfsStats {
+func sysfsDevStatsGet(fsys fileSystem, rdev uint64) *vfsStats {
 	var stats vfsStats
 
-	line := sysfsStrGet(rdev, "stat")
+	line := sysfsStrGet(fsys, rdev, "stat")
 	if line == "" {
 		return nil
 	}
@@ -387,14 +384,14 @@ func sysfsDevStatsGet(rdev uint64) *vfsStats {
 	return &stats
 }
 
-func sysfsDiskPartitionsGet(rdev uint64) vfsPartitions {
+func sysfsDiskPartitionsGet(fsys fileSystem, rdev uint64) vfsPartitions {
 	partitions := make(vfsPartitions)
 	major := unix.Major(rdev)
 	minor := unix.Minor(rdev)
 
 	diskPath := path.Join(sysBlkdevLocation, fmt.Sprintf("%d:%d", major, minor))
 
-	entries, err := os.ReadDir(diskPath)
+	entries, err := fsys.ReadDir(diskPath)
 	if err != nil {
 		return partitions
 	}
@@ -403,13 +400,12 @@ func sysfsDiskPartitionsGet(rdev uint64) vfsPartitions {
 		partitionPath := path.Join(diskPath, entry.Name())
 
 		/* partition directories should contain a text file named "partition" */
-		stat, err := os.Stat(path.Join(partitionPath, "partition"))
+		stat, err := fsys.Stat(path.Join(partitionPath, "partition"))
 		if err != nil || !stat.Mode().IsRegular() {
 			continue
 		}
 
-		//nolint:gosec // path is constructed from controlled, trusted components
-		val, err := os.ReadFile(path.Join(partitionPath, "size"))
+		val, err := fsys.ReadFile(path.Join(partitionPath, "size"))
 		if err != nil {
 			continue
 		}
@@ -427,8 +423,8 @@ func sysfsDiskPartitionsGet(rdev uint64) vfsPartitions {
 	return partitions
 }
 
-func vfsDevGetDisks(devs []*devRecord, rdevs map[string]uint64, reg *regexp.Regexp) vfsDevDisks {
-	devIDs := devidsInit()
+func vfsDevGetDisks(fsys fileSystem, devs []*devRecord, rdevs map[string]uint64, reg *regexp.Regexp) vfsDevDisks {
+	devIDs := devidsInit(fsys)
 
 	out := vfsDevDisks{
 		Cfg: make([]vfsDevDisksCfg, 0),
@@ -444,18 +440,18 @@ func vfsDevGetDisks(devs []*devRecord, rdevs map[string]uint64, reg *regexp.Rege
 		}
 
 		rdev := rdevs[dev.Name]
-		model := devModelGet(rdev)
+		model := devModelGet(fsys, rdev)
 		cfg := vfsDevDisksCfg{
 			Name:            dev.Name,
 			Devid:           devIDGet(devIDs, rdev, model),
 			Type:            dev.Type,
 			Path:            devPathGet(dev.Name),
 			Model:           model,
-			Serial:          devSerialGet(rdev),
-			WWN:             devWWNGet(rdev),
-			SizeBytes:       sysfsSizeGet(rdev),
-			LogicalBlkSize:  sysfsLogicalBlksizeGet(rdev),
-			PhysicalBlkSize: sysfsPhysicalBlksizeGet(rdev),
+			Serial:          devSerialGet(fsys, rdev),
+			WWN:             devWWNGet(fsys, rdev),
+			SizeBytes:       sysfsSizeGet(fsys, rdev),
+			LogicalBlkSize:  sysfsLogicalBlksizeGet(fsys, rdev),
+			PhysicalBlkSize: sysfsPhysicalBlksizeGet(fsys, rdev),
 		}
 		out.Cfg = append(out.Cfg, cfg)
 	}
@@ -463,8 +459,13 @@ func vfsDevGetDisks(devs []*devRecord, rdevs map[string]uint64, reg *regexp.Rege
 	return out
 }
 
-func vfsDevGetDiskStats(devs []*devRecord, rdevs map[string]uint64, reg *regexp.Regexp) vfsDevDiskStats {
-	devIDs := devidsInit()
+func vfsDevGetDiskStats(
+	fsys fileSystem,
+	devs []*devRecord,
+	rdevs map[string]uint64,
+	reg *regexp.Regexp,
+) vfsDevDiskStats {
+	devIDs := devidsInit(fsys)
 
 	out := vfsDevDiskStats{
 		Cfg: make([]vfsDevDiskStatsCfg, 0),
@@ -481,18 +482,18 @@ func vfsDevGetDiskStats(devs []*devRecord, rdevs map[string]uint64, reg *regexp.
 		}
 
 		rdev := rdevs[dev.Name]
-		model := devModelGet(rdev)
+		model := devModelGet(fsys, rdev)
 		cfg := vfsDevDiskStatsCfg{
 			Name:      dev.Name,
 			Devid:     devIDGet(devIDs, rdev, model),
 			Type:      dev.Type,
-			SizeBytes: sysfsSizeGet(rdev),
+			SizeBytes: sysfsSizeGet(fsys, rdev),
 		}
 		out.Cfg = append(out.Cfg, cfg)
 
 		val := vfsDevDiskStatsVal{
 			Name:  dev.Name,
-			Stats: sysfsDevStatsGet(rdev),
+			Stats: sysfsDevStatsGet(fsys, rdev),
 		}
 		out.Val = append(out.Val, val)
 	}
@@ -500,8 +501,8 @@ func vfsDevGetDiskStats(devs []*devRecord, rdevs map[string]uint64, reg *regexp.
 	return out
 }
 
-func vfsDevGetDevices(devs []*devRecord, rdevs map[string]uint64, reg *regexp.Regexp) vfsDevices {
-	devIDs := devidsInit()
+func vfsDevGetDevices(fsys fileSystem, devs []*devRecord, rdevs map[string]uint64, reg *regexp.Regexp) vfsDevices {
+	devIDs := devidsInit(fsys)
 
 	out := vfsDevices{
 		Cfg: make([]vfsDevicesCfg, 0),
@@ -517,12 +518,12 @@ func vfsDevGetDevices(devs []*devRecord, rdevs map[string]uint64, reg *regexp.Re
 		}
 
 		rdev := rdevs[dev.Name]
-		model := devModelGet(rdev)
+		model := devModelGet(fsys, rdev)
 		cfg := vfsDevicesCfg{
 			Name:       dev.Name,
 			Devid:      devIDGet(devIDs, rdev, model),
 			Type:       dev.Type,
-			Partitions: sysfsDiskPartitionsGet(rdev),
+			Partitions: sysfsDiskPartitionsGet(fsys, rdev),
 		}
 		out.Cfg = append(out.Cfg, cfg)
 	}
@@ -530,8 +531,13 @@ func vfsDevGetDevices(devs []*devRecord, rdevs map[string]uint64, reg *regexp.Re
 	return out
 }
 
-func vfsDevGetDeviceStats(devs []*devRecord, rdevs map[string]uint64, reg *regexp.Regexp) vfsDeviceStats {
-	devIDs := devidsInit()
+func vfsDevGetDeviceStats(
+	fsys fileSystem,
+	devs []*devRecord,
+	rdevs map[string]uint64,
+	reg *regexp.Regexp,
+) vfsDeviceStats {
+	devIDs := devidsInit(fsys)
 
 	out := vfsDeviceStats{
 		Cfg: make([]vfsDeviceStatsCfg, 0),
@@ -548,18 +554,18 @@ func vfsDevGetDeviceStats(devs []*devRecord, rdevs map[string]uint64, reg *regex
 		}
 
 		rdev := rdevs[dev.Name]
-		model := devModelGet(rdev)
+		model := devModelGet(fsys, rdev)
 		cfg := vfsDeviceStatsCfg{
 			Name:      dev.Name,
 			Devid:     devIDGet(devIDs, rdev, model),
 			Type:      dev.Type,
-			SizeBytes: sysfsSizeGet(rdev),
+			SizeBytes: sysfsSizeGet(fsys, rdev),
 		}
 		out.Cfg = append(out.Cfg, cfg)
 
 		val := vfsDeviceStatsVal{
 			Name:  dev.Name,
-			Stats: sysfsDevStatsGet(rdev),
+			Stats: sysfsDevStatsGet(fsys, rdev),
 		}
 		out.Val = append(out.Val, val)
 	}

@@ -42,8 +42,15 @@ const (
 	devTypeRomString  = "rom"
 )
 
+const (
+	diskstatMatchNone = iota
+	diskstatMatchMultiple
+	diskstatMatchSingle
+)
+
 var errCannotObtainDevInfo = errs.New("cannot obtain device information")
 
+//nolint:tagliatelle // LLD macro names are fixed by the Zabbix discovery protocol, not a style choice
 type devRecord struct {
 	Name string `json:"{#DEVNAME}"`
 	Type string `json:"{#DEVTYPE}"`
@@ -88,12 +95,6 @@ func (p *Plugin) getDeviceName(name string) (devName string, err error) {
 
 	return "nil", errors.New("no matching record found")
 }
-
-const (
-	diskstatMatchNone = iota
-	diskstatMatchMultiple
-	diskstatMatchSingle
-)
 
 func (p *Plugin) matchDiskstatFields(name string, rdev uint64, fields []string) (match int, err error) {
 	if name == "" {
@@ -225,10 +226,10 @@ func (p *Plugin) collectDeviceStats(devices map[string]*devUnit) (err error) {
 	return
 }
 
-func isSysfsAvailable() (bool, error) {
+func isSysfsAvailable(fsys fileSystem) (bool, error) {
 	var found bool
 
-	stat, err := os.Stat(sysBlkdevLocation)
+	stat, err := fsys.Stat(sysBlkdevLocation)
 	if err == nil {
 		found = stat.IsDir()
 	}
@@ -241,8 +242,8 @@ func isSysfsAvailable() (bool, error) {
 }
 
 //nolint:gocyclo,gocognit,cyclop // legacy code, suppressed until refactored
-func getDevRecords(sysfs bool) ([]*devRecord, map[string]uint64, error) {
-	entries, err := os.ReadDir(devLocation)
+func getDevRecords(fsys fileSystem, sysfs bool) ([]*devRecord, map[string]uint64, error) {
+	entries, err := fsys.ReadDir(devLocation)
 	if err != nil {
 		return nil, nil, errs.Wrapf(err, "cannot read directory \"%s\"", devLocation)
 	}
@@ -256,7 +257,7 @@ func getDevRecords(sysfs bool) ([]*devRecord, map[string]uint64, error) {
 		bypass := 0
 		devname := devLocation + entry.Name()
 
-		stat, err := os.Stat(devname)
+		stat, err := fsys.Stat(devname)
 		if err != nil {
 			continue
 		}
@@ -284,11 +285,11 @@ func getDevRecords(sysfs bool) ([]*devRecord, map[string]uint64, error) {
 					unix.Minor(rdev),
 				)
 
-				lstat, err := os.Lstat(devname)
+				lstat, err := fsys.Lstat(devname)
 				if err == nil {
 					filename := dirname + "/device/type"
-					//nolint:gosec // path is constructed from controlled, trusted components
-					file, err := os.Open(filename)
+
+					file, err := fsys.Open(filename)
 					if err == nil {
 						var devtype int
 
@@ -313,8 +314,8 @@ func getDevRecords(sysfs bool) ([]*devRecord, map[string]uint64, error) {
 
 				if dev.Type == "" {
 					filename := dirname + "uevent"
-					//nolint:gosec // path is constructed from controlled, trusted components
-					file, err := os.Open(filename)
+
+					file, err := fsys.Open(filename)
 					if err == nil {
 						scanner := bufio.NewScanner(file)
 						for scanner.Scan() {
@@ -342,13 +343,13 @@ func getDevRecords(sysfs bool) ([]*devRecord, map[string]uint64, error) {
 	return devs, rdevs, nil
 }
 
-func getDiscovery() (string, error) {
-	sysfs, err := isSysfsAvailable()
+func getDiscovery(fsys fileSystem) (string, error) {
+	sysfs, err := isSysfsAvailable(fsys)
 	if err != nil {
 		return "", err
 	}
 
-	devs, _, err := getDevRecords(sysfs)
+	devs, _, err := getDevRecords(fsys, sysfs)
 	if err != nil {
 		return "", err
 	}
