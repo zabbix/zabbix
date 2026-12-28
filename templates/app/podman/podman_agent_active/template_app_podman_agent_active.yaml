@@ -31,14 +31,16 @@ zabbix_export:
         
         Note: for convenience, you can configure automatic start of the API service on system startup.
         
+        The API version used in request paths is defined by the {$PODMAN.API.VERSION} macro. Change it if your Podman service requires a different API version, e.g. v6.0.0.
+        
         ## API service security
         
-        By default, the API service listens on localhost and is **not protected** by authentication. 
+        By default, the API service listens on localhost and is **not protected** by authentication.
         All processes executing on the host can access the API service and perform any actions that the user running the API service has permissions for.
         This can pose a security risk if not properly configured.
       vendor:
         name: Zabbix
-        version: 8.2-0
+        version: 8.2-1
       groups:
         - name: Templates/Applications
       items:
@@ -56,7 +58,7 @@ zabbix_export:
               parameters:
                 - 12h
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/info]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/info]'
           tags:
             - tag: component
               value: host
@@ -74,7 +76,7 @@ zabbix_export:
               parameters:
                 - 12h
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/info]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/info]'
           tags:
             - tag: component
               value: host
@@ -92,7 +94,7 @@ zabbix_export:
               parameters:
                 - 12h
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/info]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/info]'
           tags:
             - tag: component
               value: host
@@ -110,7 +112,7 @@ zabbix_export:
               parameters:
                 - 12h
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/info]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/info]'
           tags:
             - tag: component
               value: host
@@ -128,7 +130,7 @@ zabbix_export:
               parameters:
                 - 12h
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/json?all=true]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/json?all=true]'
           tags:
             - tag: component
               value: system
@@ -159,7 +161,7 @@ zabbix_export:
               parameters:
                 - 12h
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/info]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/info]'
           tags:
             - tag: component
               value: host
@@ -178,7 +180,7 @@ zabbix_export:
               parameters:
                 - 12h
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/info]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/info]'
           tags:
             - tag: component
               value: cpu
@@ -200,7 +202,7 @@ zabbix_export:
               parameters:
                 - 10m
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/info]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/info]'
           tags:
             - tag: component
               value: cpu
@@ -231,7 +233,7 @@ zabbix_export:
               parameters:
                 - 10m
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/info]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/info]'
           tags:
             - tag: component
               value: cpu
@@ -253,7 +255,7 @@ zabbix_export:
               parameters:
                 - 10m
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/info]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/info]'
           tags:
             - tag: component
               value: cpu
@@ -274,7 +276,7 @@ zabbix_export:
               parameters:
                 - 12h
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/info]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/info]'
           tags:
             - tag: component
               value: host
@@ -295,7 +297,7 @@ zabbix_export:
               parameters:
                 - 12h
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/info]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/info]'
           tags:
             - tag: component
               value: host
@@ -316,7 +318,7 @@ zabbix_export:
               parameters:
                 - 12h
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/info]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/info]'
           tags:
             - tag: component
               value: host
@@ -337,7 +339,7 @@ zabbix_export:
               parameters:
                 - 12h
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/info]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/info]'
           tags:
             - tag: component
               value: host
@@ -356,7 +358,7 @@ zabbix_export:
               parameters:
                 - 12h
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/info]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/info]'
           tags:
             - tag: component
               value: host
@@ -377,7 +379,7 @@ zabbix_export:
               parameters:
                 - 12h
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/info]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/info]'
           tags:
             - tag: component
               value: host
@@ -398,7 +400,7 @@ zabbix_export:
               parameters:
                 - 12h
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/info]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/info]'
           tags:
             - tag: component
               value: host
@@ -419,7 +421,7 @@ zabbix_export:
               parameters:
                 - 12h
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/info]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/info]'
           tags:
             - tag: component
               value: host
@@ -449,7 +451,7 @@ zabbix_export:
               parameters:
                 - 12h
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/info]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/info]'
           tags:
             - tag: component
               value: host
@@ -468,14 +470,14 @@ zabbix_export:
               parameters:
                 - 12h
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/system/df]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/system/df]'
           tags:
             - tag: component
               value: storage
         - uuid: bbf34bddcc70427e981b8e2a1f703496
           name: 'Get data [Containers]'
           type: ZABBIX_ACTIVE
-          key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/json?all=true]'
+          key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/json?all=true]'
           history: '0'
           value_type: JSON
           description: 'Get data from Podman API (Containers).'
@@ -555,7 +557,7 @@ zabbix_export:
         - uuid: f1c4d7c20c794353b50869033aa07708
           name: 'Get data [Container stats]'
           type: ZABBIX_ACTIVE
-          key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/stats?stream=false]'
+          key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/stats?stream=false]'
           history: '0'
           value_type: JSON
           description: 'Get data from Podman API (Container stats).'
@@ -570,7 +572,7 @@ zabbix_export:
         - uuid: 6b74bb58407a47e1947e0a6154d80880
           name: 'Get data [Images]'
           type: ZABBIX_ACTIVE
-          key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/images/json]'
+          key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/images/json]'
           history: '0'
           value_type: JSON
           description: 'Get data from Podman API (Images).'
@@ -585,7 +587,7 @@ zabbix_export:
         - uuid: 83d24498ef4a41119f8a3f6cd6f73e01
           name: 'Get data [Info]'
           type: ZABBIX_ACTIVE
-          key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/info]'
+          key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/info]'
           history: '0'
           value_type: JSON
           description: 'Get data from Podman API (Info).'
@@ -654,7 +656,7 @@ zabbix_export:
         - uuid: a6e1c09df01e44cfb0e6493529bc7734
           name: 'Get data [DF]'
           type: ZABBIX_ACTIVE
-          key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/system/df]'
+          key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/system/df]'
           history: '0'
           value_type: JSON
           description: 'Get data from Podman API (DF).'
@@ -712,7 +714,7 @@ zabbix_export:
                   parameters:
                     - 10m
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/stats?stream=false]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/stats?stream=false]'
               tags:
                 - tag: component
                   value: cpu
@@ -749,7 +751,7 @@ zabbix_export:
                   parameters:
                     - 10m
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/stats?stream=false]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/stats?stream=false]'
               tags:
                 - tag: component
                   value: io
@@ -776,7 +778,7 @@ zabbix_export:
                   parameters:
                     - 10m
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/stats?stream=false]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/stats?stream=false]'
               tags:
                 - tag: component
                   value: io
@@ -822,7 +824,7 @@ zabbix_export:
                       
                       return Math.trunc(unixtime / 1000);
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/{#CONTAINER.NAME}/json]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/{#CONTAINER.NAME}/json]'
               tags:
                 - tag: component
                   value: system
@@ -868,7 +870,7 @@ zabbix_export:
                       
                       return Math.trunc(unixtime / 1000);
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/{#CONTAINER.NAME}/json]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/{#CONTAINER.NAME}/json]'
               tags:
                 - tag: component
                   value: system
@@ -894,7 +896,7 @@ zabbix_export:
                   parameters:
                     - 12h
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/{#CONTAINER.NAME}/json]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/{#CONTAINER.NAME}/json]'
               tags:
                 - tag: component
                   value: system
@@ -953,7 +955,7 @@ zabbix_export:
                       
                       return Math.trunc(unixtime / 1000);
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/{#CONTAINER.NAME}/json]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/{#CONTAINER.NAME}/json]'
               tags:
                 - tag: component
                   value: system
@@ -980,7 +982,7 @@ zabbix_export:
                   parameters:
                     - 10m
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/stats?stream=false]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/stats?stream=false]'
               tags:
                 - tag: component
                   value: memory
@@ -1008,7 +1010,7 @@ zabbix_export:
                   parameters:
                     - 10m
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/stats?stream=false]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/stats?stream=false]'
               tags:
                 - tag: component
                   value: memory
@@ -1045,7 +1047,7 @@ zabbix_export:
                   parameters:
                     - 10m
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/stats?stream=false]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/stats?stream=false]'
               tags:
                 - tag: component
                   value: memory
@@ -1091,7 +1093,7 @@ zabbix_export:
                       
                       return Math.trunc(unixtime / 1000);
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/{#CONTAINER.NAME}/json]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/{#CONTAINER.NAME}/json]'
               tags:
                 - tag: component
                   value: system
@@ -1118,7 +1120,7 @@ zabbix_export:
                   parameters:
                     - 12h
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/system/df]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/system/df]'
               tags:
                 - tag: component
                   value: storage
@@ -1145,7 +1147,7 @@ zabbix_export:
                   parameters:
                     - 12h
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/system/df]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/system/df]'
               tags:
                 - tag: component
                   value: storage
@@ -1191,7 +1193,7 @@ zabbix_export:
                       
                       return Math.trunc(unixtime / 1000);
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/{#CONTAINER.NAME}/json]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/{#CONTAINER.NAME}/json]'
               tags:
                 - tag: component
                   value: system
@@ -1237,7 +1239,7 @@ zabbix_export:
                       
                       return typeof idx[value] === 'undefined' ? 0 : idx[value];
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/{#CONTAINER.NAME}/json]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/{#CONTAINER.NAME}/json]'
               tags:
                 - tag: component
                   value: system
@@ -1262,7 +1264,7 @@ zabbix_export:
             - uuid: 261b827239204730b858514b70dc6a1d
               name: 'Container [{#CONTAINER.NAME}]: Get data'
               type: ZABBIX_ACTIVE
-              key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/{#CONTAINER.NAME}/json]'
+              key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/{#CONTAINER.NAME}/json]'
               history: '0'
               value_type: JSON
               description: 'Get data for a specific container.'
@@ -1297,7 +1299,7 @@ zabbix_export:
                 - tag: component
                   value: raw
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/json?all=true]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/json?all=true]'
           lld_macro_paths:
             - lld_macro: '{#CONTAINER.ID}'
               path: $.id
@@ -1336,7 +1338,7 @@ zabbix_export:
                   parameters:
                     - 10m
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/stats?stream=false]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/stats?stream=false]'
               tags:
                 - tag: component
                   value: network
@@ -1365,7 +1367,7 @@ zabbix_export:
                   parameters:
                     - 10m
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/stats?stream=false]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/stats?stream=false]'
               tags:
                 - tag: component
                   value: network
@@ -1394,7 +1396,7 @@ zabbix_export:
                   parameters:
                     - 10m
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/stats?stream=false]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/stats?stream=false]'
               tags:
                 - tag: component
                   value: network
@@ -1423,7 +1425,7 @@ zabbix_export:
                   parameters:
                     - 10m
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/stats?stream=false]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/stats?stream=false]'
               tags:
                 - tag: component
                   value: network
@@ -1454,7 +1456,7 @@ zabbix_export:
                   parameters:
                     - 10m
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/stats?stream=false]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/stats?stream=false]'
               tags:
                 - tag: component
                   value: network
@@ -1485,7 +1487,7 @@ zabbix_export:
                   parameters:
                     - 10m
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/stats?stream=false]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/stats?stream=false]'
               tags:
                 - tag: component
                   value: network
@@ -1514,7 +1516,7 @@ zabbix_export:
                   parameters:
                     - 10m
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/stats?stream=false]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/stats?stream=false]'
               tags:
                 - tag: component
                   value: network
@@ -1548,7 +1550,7 @@ zabbix_export:
                   parameters:
                     - 10m
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/stats?stream=false]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/stats?stream=false]'
               tags:
                 - tag: component
                   value: network
@@ -1577,7 +1579,7 @@ zabbix_export:
                   parameters:
                     - 10m
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/stats?stream=false]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/stats?stream=false]'
               tags:
                 - tag: component
                   value: network
@@ -1611,7 +1613,7 @@ zabbix_export:
                   parameters:
                     - 10m
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/stats?stream=false]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/stats?stream=false]'
               tags:
                 - tag: component
                   value: network
@@ -1638,7 +1640,7 @@ zabbix_export:
           parent_discovery_rule:
             key: podman.containers.discovery
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/stats?stream=false]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/stats?stream=false]'
           lld_macro_paths:
             - lld_macro: '{#NETWORK.INTERFACE}'
               path: $.iface
@@ -1700,7 +1702,7 @@ zabbix_export:
                   parameters:
                     - 12h
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/images/json]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/images/json]'
               tags:
                 - tag: component
                   value: system
@@ -1724,7 +1726,7 @@ zabbix_export:
                   parameters:
                     - 12h
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/images/json]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/images/json]'
               tags:
                 - tag: component
                   value: system
@@ -1756,7 +1758,7 @@ zabbix_export:
                   parameters:
                     - 12h
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/images/json]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/images/json]'
               tags:
                 - tag: component
                   value: system
@@ -1779,7 +1781,7 @@ zabbix_export:
                   parameters:
                     - 12h
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/images/json]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/images/json]'
               tags:
                 - tag: component
                   value: system
@@ -1802,7 +1804,7 @@ zabbix_export:
                   parameters:
                     - 12h
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/images/json]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/images/json]'
               tags:
                 - tag: component
                   value: storage
@@ -1825,7 +1827,7 @@ zabbix_export:
                   parameters:
                     - 12h
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/images/json]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/images/json]'
               tags:
                 - tag: component
                   value: storage
@@ -1848,7 +1850,7 @@ zabbix_export:
                   parameters:
                     - 12h
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/system/df]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/system/df]'
               tags:
                 - tag: component
                   value: storage
@@ -1871,7 +1873,7 @@ zabbix_export:
                   parameters:
                     - 12h
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/images/json]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/images/json]'
               tags:
                 - tag: component
                   value: storage
@@ -1880,7 +1882,7 @@ zabbix_export:
                 - tag: podman
                   value: image
           master_item:
-            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/images/json]'
+            key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/images/json]'
           lld_macro_paths:
             - lld_macro: '{#IMAGE.ID}'
               path: $.Id
@@ -1889,7 +1891,7 @@ zabbix_export:
         - uuid: e8d9b017d9f04a4daaf1f5ab3f1e9150
           name: 'Mounts discovery for [{#CONTAINER.NAME}]'
           type: ZABBIX_ACTIVE
-          key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/{#CONTAINER.NAME}/json?placebo=foo]'
+          key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/{#CONTAINER.NAME}/json?placebo=foo]'
           delay: 1h
           filter:
             conditions:
@@ -1912,7 +1914,7 @@ zabbix_export:
                   parameters:
                     - 12h
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/{#CONTAINER.NAME}/json?placebo=bar&cruft={#MOUNT.NAME}]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/{#CONTAINER.NAME}/json?placebo=bar&cruft={#MOUNT.NAME}]'
               tags:
                 - tag: component
                   value: storage
@@ -1958,7 +1960,7 @@ zabbix_export:
                   parameters:
                     - 12h
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/{#CONTAINER.NAME}/json?placebo=bar&cruft={#MOUNT.NAME}]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/{#CONTAINER.NAME}/json?placebo=bar&cruft={#MOUNT.NAME}]'
               tags:
                 - tag: component
                   value: storage
@@ -1987,7 +1989,7 @@ zabbix_export:
                   parameters:
                     - 12h
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/{#CONTAINER.NAME}/json?placebo=bar&cruft={#MOUNT.NAME}]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/{#CONTAINER.NAME}/json?placebo=bar&cruft={#MOUNT.NAME}]'
               tags:
                 - tag: component
                   value: storage
@@ -2016,7 +2018,7 @@ zabbix_export:
                   parameters:
                     - 12h
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/system/df]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/system/df]'
               tags:
                 - tag: component
                   value: storage
@@ -2049,7 +2051,7 @@ zabbix_export:
                   parameters:
                     - 12h
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/{#CONTAINER.NAME}/json?placebo=bar&cruft={#MOUNT.NAME}]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/{#CONTAINER.NAME}/json?placebo=bar&cruft={#MOUNT.NAME}]'
               tags:
                 - tag: component
                   value: storage
@@ -2078,7 +2080,7 @@ zabbix_export:
                   parameters:
                     - 12h
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/system/df]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/system/df]'
               tags:
                 - tag: component
                   value: storage
@@ -2107,7 +2109,7 @@ zabbix_export:
                   parameters:
                     - 12h
               master_item:
-                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/{#CONTAINER.NAME}/json?placebo=bar&cruft={#MOUNT.NAME}]'
+                key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/{#CONTAINER.NAME}/json?placebo=bar&cruft={#MOUNT.NAME}]'
               tags:
                 - tag: component
                   value: storage
@@ -2124,7 +2126,7 @@ zabbix_export:
             - uuid: 60b7bf4395254af6b386231968f85328
               name: 'Container [{#CONTAINER.NAME}]: Mount [{#MOUNT.DESTINATION}]: Get data'
               type: ZABBIX_ACTIVE
-              key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/v6.0.0/libpod/containers/{#CONTAINER.NAME}/json?placebo=bar&cruft={#MOUNT.NAME}]'
+              key: 'web.page.get[http://127.0.0.1:{$PODMAN.PORT}/{$PODMAN.API.VERSION}/libpod/containers/{#CONTAINER.NAME}/json?placebo=bar&cruft={#MOUNT.NAME}]'
               history: '0'
               value_type: JSON
               description: 'Get mount data for a specific container.'
@@ -2166,12 +2168,21 @@ zabbix_export:
         - tag: target
           value: podman
       macros:
+        - macro: '{$PODMAN.API.VERSION}'
+          value: v6.0.0
+          description: 'Podman API version, e.g. v6 or v6.0.0.'
+          config:
+            type: TEXT
+            priority: '2'
+            label: 'Podman API version'
+            description: 'Podman API version, e.g. v6 or v6.0.0.'
+            required: 'YES'
         - macro: '{$PODMAN.CONTAINER.CPU.HIGH}'
           value: '80'
           description: 'CPU usage percentage that is considered high for containers. Support context macro with container name, e.g. {$PODMAN.CONTAINER.CPU.HIGH:"container_name"}.'
           config:
             type: TEXT
-            priority: '13'
+            priority: '14'
             label: 'Container high CPU threshold'
             description: 'Define the CPU usage percentage that is considered high for containers. This is used for triggering alerts when the container''s CPU usage exceeds this threshold.'
             regex: '^-?([0-9]+|(([0-9]+)\.([0-9]+)))$'
@@ -2180,7 +2191,7 @@ zabbix_export:
           description: 'Regex to include containers by image.'
           config:
             type: TEXT
-            priority: '4'
+            priority: '5'
             section_name: Filters
             label: 'Container image include filter'
             description: 'Regular expression to include containers by image. Only containers with images matching this regex will be included.'
@@ -2189,7 +2200,7 @@ zabbix_export:
           description: 'Regex to exclude containers by image.'
           config:
             type: TEXT
-            priority: '5'
+            priority: '6'
             section_name: Filters
             label: 'Container image exclude filter'
             description: 'Regular expression to exclude containers by image. Containers with images matching this regex will be excluded.'
@@ -2198,7 +2209,7 @@ zabbix_export:
           description: 'Regex to include containers by name.'
           config:
             type: TEXT
-            priority: '2'
+            priority: '3'
             section_name: Filters
             label: 'Container name include filter'
             description: 'Regular expression to include containers by name. Only containers with names matching this regex will be included.'
@@ -2207,7 +2218,7 @@ zabbix_export:
           description: 'Regex to exclude containers by name.'
           config:
             type: TEXT
-            priority: '3'
+            priority: '4'
             section_name: Filters
             label: 'Container name exclude filter'
             description: 'Regular expression to exclude containers by name. Containers with names matching this regex will be excluded.'
@@ -2216,7 +2227,7 @@ zabbix_export:
           description: 'Regex to include containers by pod.'
           config:
             type: TEXT
-            priority: '8'
+            priority: '9'
             section_name: Filters
             label: 'Container pod include filter'
             description: 'Regular expression to include containers by pod. Only containers with pods matching this regex will be included.'
@@ -2225,7 +2236,7 @@ zabbix_export:
           description: 'Regex to exclude containers by pod.'
           config:
             type: TEXT
-            priority: '9'
+            priority: '10'
             section_name: Filters
             label: 'Container pod exclude filter'
             description: 'Regular expression to exclude containers by pod. Containers with pods matching this regex will be excluded.'
@@ -2234,7 +2245,7 @@ zabbix_export:
           description: 'Regex to include containers by state.'
           config:
             type: TEXT
-            priority: '6'
+            priority: '7'
             section_name: Filters
             label: 'Container state include filter'
             description: 'Regular expression to include containers by state. Only containers with states matching this regex will be included.'
@@ -2243,7 +2254,7 @@ zabbix_export:
           description: 'Regex to exclude containers by state.'
           config:
             type: TEXT
-            priority: '7'
+            priority: '8'
             section_name: Filters
             label: 'Container state exclude filter'
             description: 'Regular expression to exclude containers by state. Containers with states matching this regex will be excluded.'
@@ -2252,7 +2263,7 @@ zabbix_export:
           description: 'Memory usage percentage that is considered high for containers. Support context macro with container name, e.g. {$PODMAN.CONTAINER.MEMORY.HIGH:"container_name"}.'
           config:
             type: TEXT
-            priority: '14'
+            priority: '15'
             label: 'Container high memory threshold'
             description: 'Define the memory usage percentage that is considered high for containers. This is used for triggering alerts when the container''s memory usage exceeds this threshold.'
             regex: '^-?([0-9]+|(([0-9]+)\.([0-9]+)))$'
@@ -2261,7 +2272,7 @@ zabbix_export:
           description: 'Normal state of the container. Support context macro with container name, e.g. {$PODMAN.CONTAINER.NORMAL_STATE:"container_name"}.'
           config:
             type: LIST
-            priority: '12'
+            priority: '13'
             label: 'Container normal state'
             description: 'Define the normal state of the container (e.g., running). This is used for triggering alerts when the container is not in this state.'
             options:
@@ -2292,7 +2303,7 @@ zabbix_export:
           description: 'CPU usage percentage that is considered high for the host.'
           config:
             type: TEXT
-            priority: '15'
+            priority: '16'
             label: 'Host high CPU threshold'
             description: 'Define the CPU usage percentage that is considered high for the host. This is used for triggering alerts when the host''s CPU usage exceeds this threshold.'
             regex: '^-?([0-9]+|(([0-9]+)\.([0-9]+)))$'
@@ -2301,7 +2312,7 @@ zabbix_export:
           description: 'Memory usage percentage that is considered high for the host.'
           config:
             type: TEXT
-            priority: '16'
+            priority: '17'
             label: 'Host high memory threshold'
             description: 'Define the memory usage percentage that is considered high for the host. This is used for triggering alerts when the host''s memory usage exceeds this threshold.'
             regex: '^-?([0-9]+|(([0-9]+)\.([0-9]+)))$'
@@ -2310,7 +2321,7 @@ zabbix_export:
           description: 'Regex to include images by name.'
           config:
             type: TEXT
-            priority: '10'
+            priority: '11'
             section_name: Filters
             label: 'Image name include filter'
             description: 'Regular expression to include images by name. Only images with names matching this regex will be included.'
@@ -2319,7 +2330,7 @@ zabbix_export:
           description: 'Regex to exclude images by name.'
           config:
             type: TEXT
-            priority: '11'
+            priority: '12'
             section_name: Filters
             label: 'Image name exclude filter'
             description: 'Regular expression to exclude images by name. Images with names matching this regex will be excluded.'
