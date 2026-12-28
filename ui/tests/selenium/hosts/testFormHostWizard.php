@@ -1416,6 +1416,12 @@ class testFormHostWizard extends CWebTest {
 
 		$os->query('xpath:.//label[text()='.CXPathHelper::escapeQuotes($data['os']).']')->one()->click();
 
+		// Check presence of Copy to clipboard buttons for different operating systems.
+		$expected_button_count = ($data['os'] === 'Windows')
+			? 2
+			: (($data['os'] === 'Linux') ? 1 : 0);
+		$this->assertEquals($expected_button_count, $dialog->query('name:copy_button')->all()->count());
+
 		// Distribution selection is displayed only for Windows.
 		$distribution = $dialog->query('class:js-windows-distribution-select')->one();
 

@@ -8377,6 +8377,15 @@ div.dashboard-widget-web .list-table tr[data-hostgroupid] {
         margin-top: 8px; }
       .modal-popup-host-wizard .ordered-list .ordered-list-item .formated-text + .form-field {
         margin-top: 16px; }
+      .modal-popup-host-wizard .ordered-list .ordered-list-item .formated-text.shell-script {
+        display: flex;
+        flex-direction: row; }
+        .modal-popup-host-wizard .ordered-list .ordered-list-item .formated-text.shell-script pre {
+          flex: 1; }
+        .modal-popup-host-wizard .ordered-list .ordered-list-item .formated-text.shell-script .zi-copy {
+          align-self: flex-start; }
+        .modal-popup-host-wizard .ordered-list .ordered-list-item .formated-text.shell-script:not(:first-of-type) {
+          margin-top: 16px; }
       .modal-popup-host-wizard .ordered-list .ordered-list-item .formated-group + .form-field {
         margin-top: 16px; }
       .modal-popup-host-wizard .ordered-list .ordered-list-item:not(:first-child) {
