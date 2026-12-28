@@ -217,4 +217,26 @@ in:
 out:
   expression: '{?{$MACRO:c:\\}}'
   return: SUCCEED
+---
+test case: Expand 'PPPPPPPPPPPPPPPP{{?(}.fmtnum(1111111111111111111111111111111111111111)}' with invalid expression macro
+in:
+  flags: [ZBX_MACRO_FUNC]
+  lld: '{"a":"1"}'
+  macros:
+    - {macro: '{#A}', path: $.a}
+  expression: 'PPPPPPPPPPPPPPPP{{?(}.fmtnum(1111111111111111111111111111111111111111)}'
+out:
+  expression: 'PPPPPPPPPPPPPPPP{{?(}.fmtnum(1111111111111111111111111111111111111111)}'
+  return: SUCCEED
+---
+test case: Expand '{{?(}.fmtnum({#A})}' with invalid expression macro and {#A}=2
+in:
+  flags: [ZBX_MACRO_FUNC]
+  lld: '{"a":"2"}'
+  macros:
+    - {macro: '{#A}', path: $.a}
+  expression: '{{?(}.fmtnum({#A})}'
+out:
+  expression: '{{?(}.fmtnum(2)}'
+  return: SUCCEED
 ...

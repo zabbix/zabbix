@@ -78,6 +78,7 @@ foreach ($operators as $value => $name) {
 				->setMaxlength(DB::getFieldLength('cep_condition', 'tag_value'))
 				->setId('ceprule-condition-tag-value')
 				->setAttribute('placeholder', _('value'))
+				->setAttribute('data-notrim', '')
 			))->setAttribute('for-type', CCepRuleHelper::CONDITION_TAG_VALUE)
 		])
 		->addItem(

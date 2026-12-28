@@ -1119,6 +1119,60 @@ class testFormConnectors extends CWebTest {
 					],
 					'trim' => true
 				]
+			],
+			// #54
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'URL' => '{$URL}',
+						'Advanced configuration' => true,
+						'Attempts' => '2',
+						'Name' => 'Connector with milliseconds parameter for attempt interval field',
+						'Attempt interval' => '1000ms',
+						'Timeout' => '1000ms'
+					],
+					'inline_errors' => [
+						'Attempt interval' => 'A time unit is expected.',
+						'Timeout' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #55
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'URL' => '{$URL}',
+						'Advanced configuration' => true,
+						'Attempts' => '2',
+						'Name' => 'Connector with microseconds parameter for attempt interval field',
+						'Attempt interval' => '1000000us',
+						'Timeout' => '1000000us'
+					],
+					'inline_errors' => [
+						'Attempt interval' => 'A time unit is expected.',
+						'Timeout' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #56
+			[
+				[
+					'expected' => TEST_BAD,
+					'fields' => [
+						'URL' => '{$URL}',
+						'Advanced configuration' => true,
+						'Attempts' => '2',
+						'Name' => 'Connector with nanoseconds parameter for attempt interval field',
+						'Attempt interval' => '1000000000ns',
+						'Timeout' => '1000000000ns'
+					],
+					'inline_errors' => [
+						'Attempt interval' => 'A time unit is expected.',
+						'Timeout' => 'A time unit is expected.'
+					]
+				]
 			]
 		];
 	}
@@ -1192,9 +1246,14 @@ class testFormConnectors extends CWebTest {
 		else {
 			$dialog->ensureNotPresent();
 
-			// Trim trailing and leading spaces before comparison.
+			// Trim trailing and leading spaces before comparison, preserving tag values.
 			if (CTestArrayHelper::get($data, 'trim', false)) {
-				$data = CTestArrayHelper::trim($data);
+				$tag_value = CTestArrayHelper::get($data, 'fields.id:tags_0_value');
+				$data['fields'] = CTestArrayHelper::trim($data['fields']);
+
+				if ($tag_value !== null) {
+					$data['fields']['id:tags_0_value'] = $tag_value;
+				}
 			}
 
 			$this->assertMessage(TEST_GOOD, ($update ? 'Connector updated' : 'Connector created'));

@@ -55,6 +55,8 @@ type Plugin struct {
 	plugin.Base
 	devices map[string]*devUnit
 	mutex   sync.Mutex
+	// fsys is the filesystem /dev, /proc and /sys are read from, replaced by unit tests.
+	fsys fileSystem
 }
 
 type historyIndex int
@@ -79,6 +81,7 @@ type devUnit struct {
 
 func init() {
 	impl.devices = make(map[string]*devUnit)
+	impl.fsys = osFileSystem{}
 
 	err := plugin.RegisterMetrics(
 		&impl, "VFSDev",
@@ -143,9 +146,9 @@ func (p *Plugin) Export(key string, params []string, ctx plugin.ContextProvider)
 	case "vfs.dev.write":
 		mode = ioModeWrite
 	case "vfs.dev.discovery":
-		return getDiscovery()
+		return getDiscovery(p.fsys)
 	case "vfs.dev.get":
-		return vfsDevGet(params)
+		return vfsDevGet(p.fsys, params)
 	default:
 		return nil, plugin.UnsupportedMetricError
 	}

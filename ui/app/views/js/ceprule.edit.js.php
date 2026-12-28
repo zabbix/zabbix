@@ -805,7 +805,7 @@ window.ceprule_edit_popup = new class {
 				<input data-field-type="hidden" name="operations[${operation.row_index}][filter][conditions][${condition_index}][tag_name]"
 					type="hidden" value="#{tag_name}" data-changed/>
 				<input data-field-type="hidden" name="operations[${operation.row_index}][filter][conditions][${condition_index}][tag_value]"
-					type="hidden" value="#{tag_value}" data-changed/>
+					type="hidden" value="#{tag_value}" data-changed data-notrim/>
 				<input data-field-type="hidden" name="operations[${operation.row_index}][filter][conditions][${condition_index}][formulaid]"
 					type="hidden" value="#{formulaid}" data-changed/>
 			`)).evaluate(condition)).join('');
@@ -821,7 +821,7 @@ window.ceprule_edit_popup = new class {
 				<input data-field-type="hidden" name="operations[${operation.row_index}][scope_filter][conditions][${condition_index}][tag_name]"
 					type="hidden" value="#{tag_name}" data-changed/>
 				<input data-field-type="hidden" name="operations[${operation.row_index}][scope_filter][conditions][${condition_index}][tag_value]"
-					type="hidden" value="#{tag_value}" data-changed/>
+					type="hidden" value="#{tag_value}" data-changed data-notrim/>
 				<input data-field-type="hidden" name="operations[${operation.row_index}][scope_filter][conditions][${condition_index}][formulaid]"
 					type="hidden" value="#{formulaid}" data-changed/>
 			`)).evaluate(condition)).join('');

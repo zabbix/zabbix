@@ -325,6 +325,12 @@
 
 	<target name="agent2-tests">
 		<!-- Create, build & test agent2 -->
+		<!-- The tests run with coverage, the profile is rendered into a report by the backend-agent2 job. -->
+		<property name="go.coverage.dir" value="tests_results/html-go"/>
+
+		<delete dir="${go.coverage.dir}"/>
+		<mkdir dir="${go.coverage.dir}"/>
+
 		<exec executable="./bootstrap.sh" failonerror="on"/>
 		<exec executable="./configure" failonerror="on">
 			<arg line="--quiet"/>
@@ -334,6 +340,7 @@
 			<arg line="-s"/>
 			<arg line="-j5"/>
 			<arg line="check"/>
+			<arg value="GO_TEST_FLAGS=-coverprofile=${basedir}/${go.coverage.dir}/cover.out -covermode=count"/>
 		</exec>
 	</target>
 

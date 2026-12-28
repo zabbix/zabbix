@@ -161,11 +161,7 @@ class CForm {
 	}
 
 	static findAllFields(elem) {
-		const all_fields = elem.querySelectorAll("[data-field-type]");
-		const sub_fields = elem.querySelectorAll(":scope [data-field-type] [data-field-type]");
-
-		// This is difference between arrays.
-		return Object.values(all_fields).filter(x => !Object.values(sub_fields).includes(x));
+		return [...elem.querySelectorAll("[data-field-type]:not(:scope [data-field-type] [data-field-type])")];
 	}
 
 	getAllValues(untrimmed_fields = []) {
@@ -185,7 +181,9 @@ class CForm {
 				}
 			}
 			else {
-				simple_fields[key] = untrimmed_fields.includes(field.getName()) ? field.getValue() : field.getValueTrimmed();
+				simple_fields[key] = untrimmed_fields.includes(field.getName())
+					? field.getValue()
+					: field.getValueTrimmed();
 			}
 		}
 

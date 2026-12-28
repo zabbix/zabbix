@@ -129,6 +129,7 @@ require_once __DIR__.'/hosts/testFormHostFromConfiguration.php';
 require_once __DIR__.'/hosts/testFormHostFromMonitoring.php';
 require_once __DIR__.'/hosts/testFormHostLinkTemplates.php';
 require_once __DIR__.'/hosts/testFormHostPrototype.php';
+require_once __DIR__.'/hosts/testFormHostWizard.php';
 require_once __DIR__.'/hosts/testInheritanceHostPrototype.php';
 require_once __DIR__.'/hosts/testPageHostInterfaces.php';
 require_once __DIR__.'/hosts/testPageHostPrototypes.php';
@@ -181,6 +182,7 @@ require_once __DIR__.'/macros/testFormMacrosTemplate.php';
 // Maps.
 require_once __DIR__.'/maps/testFormMapConstructor.php';
 require_once __DIR__.'/maps/testFormMapProperties.php';
+require_once __DIR__.'/maps/testMapSharing.php';
 require_once __DIR__.'/maps/testPageMaps.php';
 
 // Maintenance.
@@ -480,6 +482,7 @@ class SeleniumTests {
 		$suite->addTestSuite('testFormHostFromMonitoring');
 		$suite->addTestSuite('testFormHostLinkTemplates');
 		$suite->addTestSuite('testFormHostPrototype');
+		$suite->addTestSuite('testFormHostWizard');
 		$suite->addTestSuite('testInheritanceHostPrototype');
 		$suite->addTestSuite('testPageHostInterfaces');
 		$suite->addTestSuite('testPageHostPrototypes');
@@ -536,6 +539,7 @@ class SeleniumTests {
 		// Maps.
 		$suite->addTestSuite('testFormMapConstructor');
 		$suite->addTestSuite('testFormMapProperties');
+		$suite->addTestSuite('testMapSharing');
 		$suite->addTestSuite('testPageMaps');
 
 		// Media types.

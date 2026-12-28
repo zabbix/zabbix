@@ -1,1 +1,0 @@
-........S. [ZBX-28358] fixed history syncer to retry after 10 minute timeout if ClickHouse or Elasticsearch history storage stops responding (vso)

@@ -592,6 +592,99 @@ class testFormAdministrationMediaTypeWebhook extends CWebTest {
 						'Name' => 'This object already exists.'
 					]
 				]
+			],
+			// #33 Attempt to add a webhook with milliseconds in the timeout field.
+			[
+				[
+					'fields' => [
+						'Name' => 'Webhook with milliseconds in the timeout',
+						'Type' => 'Webhook',
+						'Script' => 'Milliseconds in timeout',
+						'Timeout' => '30000ms'
+					],
+					'inline_errors' => [
+						'Timeout' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #34 Attempt to add a webhook with microseconds in the timeout field.
+			[
+				[
+					'fields' => [
+						'Name' => 'Webhook with microseconds in the timeout',
+						'Type' => 'Webhook',
+						'Script' => 'Microseconds in timeout',
+						'Timeout' => '30000000us'
+					],
+					'inline_errors' => [
+						'Timeout' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #35 Attempt to add a webhook with nanoseconds in the timeout field.
+			[
+				[
+					'fields' => [
+						'Name' => 'Webhook with nanoseconds in the timeout',
+						'Type' => 'Webhook',
+						'Script' => 'Nanoseconds in timeout',
+						'Timeout' => '30000000000ns'
+					],
+					'inline_errors' => [
+						'Timeout' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #36 Set a milliseconds in the attempt interval field.
+			[
+				[
+					'update' => true,
+					'fields' => [
+						'Type' => 'Webhook',
+						'Script' => 'Milliseconds in attempt interval'
+					],
+					'options' => [
+						'Attempts' => '5',
+						'Attempt interval' => '10000ms'
+					],
+					'inline_errors' => [
+						'Attempt interval' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #37 Set a microseconds in the attempt interval field.
+			[
+				[
+					'update' => true,
+					'fields' => [
+						'Type' => 'Webhook',
+						'Script' => 'Microseconds in attempt interval'
+					],
+					'options' => [
+						'Attempts' => '5',
+						'Attempt interval' => '10000000us'
+					],
+					'inline_errors' => [
+						'Attempt interval' => 'A time unit is expected.'
+					]
+				]
+			],
+			// #38 Set a nanoseconds in the attempt interval field.
+			[
+				[
+					'update' => true,
+					'fields' => [
+						'Type' => 'Webhook',
+						'Script' => 'Nanoseconds in attempt interval'
+					],
+					'options' => [
+						'Attempts' => '5',
+						'Attempt interval' => '10000000000ns'
+					],
+					'inline_errors' => [
+						'Attempt interval' => 'A time unit is expected.'
+					]
+				]
 			]
 		];
 	}

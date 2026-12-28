@@ -905,8 +905,7 @@ class testPageTriggers extends CLegacyWebTest {
 
 		$form->fill($data['filter_options']);
 		$form->submit();
-		$table = $this->getTable();
-		$this->page->waitUntilReady();
+		$table->waitUntilReloaded();
 
 		// Trigger create button disabled and breadcrumbs not exist.
 		$this->assertFalse($this->query('button:Create trigger (select host first)')->one()->isEnabled());
