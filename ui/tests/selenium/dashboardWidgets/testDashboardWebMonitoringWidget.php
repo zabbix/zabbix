@@ -289,7 +289,7 @@ class testDashboardWebMonitoringWidget extends testWidgets {
 							'value' => ' Warning ⚠ ️'
 						]
 					],
-					'trim' => ['Name', 'id:tags_0_tag', 'id:tags_0_value']
+					'trim' => true
 				]
 			],
 			// #5 Special symbols in name and no maintenance.
@@ -425,8 +425,13 @@ class testDashboardWebMonitoringWidget extends testWidgets {
 		$form->submit();
 
 		// Trim leading and trailing spaces from expected results if necessary.
-		if (CTestArrayHelper::get($data, 'trim', false)) {
-			$data = CTestArrayHelper::trim($data);
+		if (CTestArrayHelper::get($data, 'trim')) {
+			$data['fields'] = CTestArrayHelper::trim($data['fields']);
+
+			foreach ($data['tags'] as &$tag) {
+				$tag['name'] = trim($tag['name']);
+			}
+			unset($tag);
 		}
 
 		// If name is empty string it is replaced by default widget name "Web monitoring".

@@ -848,7 +848,7 @@ function urlEncodeData(parameters, prefix = '') {
  *
  * @param {HTMLFormElement} form
  *
- * @return {object}
+ * @return {Object<string, any>}
  */
 function getFormFields(form) {
 	const fields = Object.create(null);
