@@ -1,0 +1,3 @@
+user=admin  
+   pass=1234
+role=editor

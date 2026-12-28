@@ -166,6 +166,7 @@ $tag_template = (new CTemplateTag('tag-row-tmpl'))
 				->setWidth(ZBX_TEXTAREA_FILTER_SMALL_WIDTH)
 				->setMaxlength(DB::getFieldLength('maintenance_tag', 'value'))
 				->setAttribute('placeholder',  _('value'))
+				->setAttribute('data-notrim', '')
 				->setReadonly(!$data['allowed_edit'] && $data['maintenance_type'] == MAINTENANCE_TYPE_NORMAL)
 				->setErrorContainer('tags_#{rowNum}_error_container')
 				->setErrorLabel(_('Value')),

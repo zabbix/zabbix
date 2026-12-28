@@ -170,10 +170,11 @@ sbom-mod: sbom-mod.json
 
 sbom: sbom-apps sbom-mod
 
+# GO_TEST_FLAGS passes extra "go test" flags, e.g. CI sets -coverprofile to collect coverage.
 check:
 	@test "$(abs_srcdir)" = "$(abs_builddir)" || \
 		{ echo "Go tests are not supported when building in separate directory" >&2; exit 1; }
-	CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test ./...
+	CGO_CFLAGS="${CGO_CFLAGS}" CGO_LDFLAGS="${CGO_LDFLAGS}" $(GO) test $(GO_TEST_FLAGS) ./...
 style:
 	@test "$(abs_srcdir)" = "$(abs_builddir)" || \
 		{ echo "Go linters are not supported when building in separate directory" >&2; exit 1; }

@@ -229,6 +229,7 @@ func (p *Plugin) getIfGet(rgx *regexp.Regexp) (*netIfResult, error) {
 	var result netIfResult
 
 	parser := procfs.NewParser().
+		SetReader(p.reader).
 		SetScanStrategy(procfs.StrategyOSReadFile).
 		SetMatchMode(procfs.ModeContains).
 		SetPattern(":")

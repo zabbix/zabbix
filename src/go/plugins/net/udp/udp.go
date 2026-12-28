@@ -16,6 +16,7 @@ package udp
 
 import (
 	"bytes"
+	"io/fs"
 	"math"
 	"net"
 	"strconv"
@@ -59,6 +60,9 @@ type Plugin struct {
 
 	udpListen4Path string
 	udp6ListenPath string
+
+	// reader allows unit tests to use an in-memory filesystem.
+	reader fs.FS
 }
 
 //nolint:gochecknoinits // this is used solely for plugin registration.

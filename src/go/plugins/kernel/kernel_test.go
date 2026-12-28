@@ -17,31 +17,14 @@
 package kernel
 
 import (
-	_ "embed"
-	"os"
-	"path/filepath"
+	"embed"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 )
 
-//go:embed testdata/kernel.maxfiles_valid.txt
-var maxfilesValid []byte
-
-//go:embed testdata/kernel.maxfiles_invalid.txt
-var maxfilesInvalid []byte
-
-//go:embed testdata/kernel.maxproc_valid.txt
-var maxprocValid []byte
-
-//go:embed testdata/kernel.maxproc_invalid.txt
-var maxprocInvalid []byte
-
-//go:embed testdata/kernel.openfiles_valid.txt
-var openfilesValid []byte
-
-//go:embed testdata/kernel.openfiles_invalid.txt
-var openfilesInvalid []byte
+//go:embed testdata
+var fixtures embed.FS
 
 func TestPlugin_Export(t *testing.T) {
 	t.Parallel()
@@ -52,13 +35,13 @@ func TestPlugin_Export(t *testing.T) {
 	}
 
 	tests := []struct {
-		name           string
-		args           args
-		pidMaxContent  []byte
-		fileMaxContent []byte
-		fileNrContent  []byte
-		want           any
-		wantErr        bool
+		name        string
+		args        args
+		pidMaxPath  string
+		fileMaxPath string
+		fileNrPath  string
+		want        any
+		wantErr     bool
 	}{
 		// Empty file tests
 		{
@@ -67,9 +50,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "kernel.maxfiles",
 				params: []string{},
 			},
-			fileMaxContent: nil,
-			want:           uint64(0),
-			wantErr:        true,
+			fileMaxPath: "testdata/empty.txt",
+			want:        uint64(0),
+			wantErr:     true,
 		},
 		{
 			name: "-maxprocEmptyFile",
@@ -77,9 +60,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "kernel.maxproc",
 				params: []string{},
 			},
-			pidMaxContent: nil,
-			want:          uint64(0),
-			wantErr:       true,
+			pidMaxPath: "testdata/empty.txt",
+			want:       uint64(0),
+			wantErr:    true,
 		},
 		{
 			name: "-openfilesEmptyFile",
@@ -87,9 +70,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "kernel.openfiles",
 				params: []string{},
 			},
-			fileNrContent: nil,
-			want:          uint64(0),
-			wantErr:       true,
+			fileNrPath: "testdata/empty.txt",
+			want:       uint64(0),
+			wantErr:    true,
 		},
 
 		// kernel.maxfiles tests
@@ -99,9 +82,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "kernel.maxfiles",
 				params: []string{},
 			},
-			fileMaxContent: maxfilesValid,
-			want:           uint64(18446744073709551615),
-			wantErr:        false,
+			fileMaxPath: "testdata/kernel.maxfiles_valid.txt",
+			want:        uint64(18446744073709551615),
+			wantErr:     false,
 		},
 		{
 			name: "-maxfilesInvalid",
@@ -109,9 +92,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "kernel.maxfiles",
 				params: []string{},
 			},
-			fileMaxContent: maxfilesInvalid,
-			want:           uint64(0),
-			wantErr:        true,
+			fileMaxPath: "testdata/kernel.maxfiles_invalid.txt",
+			want:        uint64(0),
+			wantErr:     true,
 		},
 		{
 			name: "-maxfilesWithEmptyParam",
@@ -119,9 +102,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "kernel.maxfiles",
 				params: []string{""},
 			},
-			fileMaxContent: maxfilesValid,
-			want:           nil,
-			wantErr:        true,
+			fileMaxPath: "testdata/kernel.maxfiles_valid.txt",
+			want:        nil,
+			wantErr:     true,
 		},
 		{
 			name: "-maxfilesWithParam",
@@ -129,9 +112,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "kernel.maxfiles",
 				params: []string{"param"},
 			},
-			fileMaxContent: maxfilesValid,
-			want:           nil,
-			wantErr:        true,
+			fileMaxPath: "testdata/kernel.maxfiles_valid.txt",
+			want:        nil,
+			wantErr:     true,
 		},
 
 		// kernel.maxproc tests
@@ -141,9 +124,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "kernel.maxproc",
 				params: []string{},
 			},
-			pidMaxContent: maxprocValid,
-			want:          uint64(18446744073709551615),
-			wantErr:       false,
+			pidMaxPath: "testdata/kernel.maxproc_valid.txt",
+			want:       uint64(18446744073709551615),
+			wantErr:    false,
 		},
 		{
 			name: "-maxprocInvalidContent",
@@ -151,9 +134,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "kernel.maxproc",
 				params: []string{},
 			},
-			pidMaxContent: maxprocInvalid,
-			want:          uint64(0),
-			wantErr:       true,
+			pidMaxPath: "testdata/kernel.maxproc_invalid.txt",
+			want:       uint64(0),
+			wantErr:    true,
 		},
 		{
 			name: "-maxprocWithEmptyParam",
@@ -161,9 +144,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "kernel.maxproc",
 				params: []string{""},
 			},
-			pidMaxContent: maxprocValid,
-			want:          nil,
-			wantErr:       true,
+			pidMaxPath: "testdata/kernel.maxproc_valid.txt",
+			want:       nil,
+			wantErr:    true,
 		},
 		{
 			name: "-maxprocWithWrongParam",
@@ -171,9 +154,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "kernel.maxproc",
 				params: []string{"param"},
 			},
-			pidMaxContent: maxprocValid,
-			want:          nil,
-			wantErr:       true,
+			pidMaxPath: "testdata/kernel.maxproc_valid.txt",
+			want:       nil,
+			wantErr:    true,
 		},
 
 		// kernel.openfiles tests
@@ -183,9 +166,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "kernel.openfiles",
 				params: []string{},
 			},
-			fileNrContent: openfilesValid,
-			want:          uint64(3392),
-			wantErr:       false,
+			fileNrPath: "testdata/kernel.openfiles_valid.txt",
+			want:       uint64(3392),
+			wantErr:    false,
 		},
 		{
 			name: "-openfilesInvalidContent",
@@ -193,9 +176,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "kernel.openfiles",
 				params: []string{},
 			},
-			fileNrContent: openfilesInvalid,
-			want:          uint64(0),
-			wantErr:       true,
+			fileNrPath: "testdata/kernel.openfiles_invalid.txt",
+			want:       uint64(0),
+			wantErr:    true,
 		},
 		{
 			name: "-openfilesWithEmptyParam",
@@ -203,9 +186,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "kernel.openfiles",
 				params: []string{""},
 			},
-			fileNrContent: openfilesValid,
-			want:          nil,
-			wantErr:       true,
+			fileNrPath: "testdata/kernel.openfiles_valid.txt",
+			want:       nil,
+			wantErr:    true,
 		},
 		{
 			name: "-openfilesWithWrongParam",
@@ -213,9 +196,9 @@ func TestPlugin_Export(t *testing.T) {
 				key:    "kernel.openfiles",
 				params: []string{"param"},
 			},
-			fileNrContent: openfilesValid,
-			want:          nil,
-			wantErr:       true,
+			fileNrPath: "testdata/kernel.openfiles_valid.txt",
+			want:       nil,
+			wantErr:    true,
 		},
 		{
 			name: "-wrongKey",
@@ -233,9 +216,10 @@ func TestPlugin_Export(t *testing.T) {
 			t.Parallel()
 
 			p := &Plugin{
-				pidMaxPath:  createMockFile(t, tt.pidMaxContent),
-				fileMaxPath: createMockFile(t, tt.fileMaxContent),
-				fileNrPath:  createMockFile(t, tt.fileNrContent),
+				reader:      fixtures,
+				pidMaxPath:  tt.pidMaxPath,
+				fileMaxPath: tt.fileMaxPath,
+				fileNrPath:  tt.fileNrPath,
 			}
 
 			got, err := p.Export(tt.args.key, tt.args.params, nil)
@@ -248,20 +232,4 @@ func TestPlugin_Export(t *testing.T) {
 			}
 		})
 	}
-}
-
-func createMockFile(t *testing.T, content []byte) string {
-	t.Helper()
-
-	var (
-		tmpDir = t.TempDir()
-		path   = filepath.Join(tmpDir, "mockfile")
-	)
-
-	err := os.WriteFile(path, content, 0600)
-	if err != nil {
-		t.Fatalf("failed to write temp mock file: %v", err)
-	}
-
-	return path
 }

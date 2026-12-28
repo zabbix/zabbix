@@ -759,7 +759,7 @@ zabbix_export:
         This template is used in low-level discovery and will be auto-assigned to host prototypes. Additional configuration is not required.
       vendor:
         name: Zabbix
-        version: 8.2-0
+        version: 8.2-1
       groups:
         - name: Templates/Applications
         - name: 'Templates/Network devices'
@@ -1972,7 +1972,7 @@ zabbix_export:
                       	output = {};
                       
                       Object.keys(input).sort().forEach(function (key) {
-                      	var re = new RegExp("^{#FSKEY}[-_]");
+                      	var re = new RegExp("^{{#FSKEY}.regsub("^([^\"]*?)\\*(?:\"|$)", "\1")}[-_]");
                       	if (key.match(re)) {
                       		output[key.replace(re, '')] = input[key];
                       	}

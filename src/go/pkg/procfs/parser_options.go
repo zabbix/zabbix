@@ -14,6 +14,8 @@
 
 package procfs
 
+import "io/fs"
+
 const (
 	// ModeContains is used to find any line that has given pattern.
 	ModeContains MatchMode = iota
@@ -45,6 +47,15 @@ type MatchMode int
 
 // ScanStrategy sets what reading approach will be used when reading file.
 type ScanStrategy int
+
+// SetReader sets the filesystem used to read files for all scan strategies.
+// A custom reader replaces OS reads; line-by-line scanning still applies.
+// Paths must be valid for the supplied filesystem. A nil reader restores OS file access.
+func (p *Parser) SetReader(reader fs.FS) *Parser {
+	p.reader = reader
+
+	return p
+}
 
 // SetMaxMatches sets the maximum number of matches to find from the file.
 // 0 indicates unlimited lines.

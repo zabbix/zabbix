@@ -16,6 +16,7 @@ package netif
 
 import (
 	"encoding/json"
+	"io/fs"
 	"regexp"
 
 	"golang.zabbix.com/sdk/errs"
@@ -29,6 +30,18 @@ const (
 	netDevStatsCount   = 16
 	sysClassNetDirpath = "/sys/class/net/"
 )
+
+// Plugin netif plugin implementation.
+type Plugin struct {
+	plugin.Base
+
+	netDevFilepath     string
+	netDevStatsCount   int
+	sysClassNetDirpath string
+
+	// reader allows unit tests to use an in-memory filesystem.
+	reader fs.FS
+}
 
 func init() { //nolint:gochecknoinits // legacy implementation
 	impl := &Plugin{}
