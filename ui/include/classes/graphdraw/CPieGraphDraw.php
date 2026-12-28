@@ -196,11 +196,11 @@ class CPieGraphDraw extends CGraphDraw {
 				? 'history'
 				: 'trends';
 
-			$this->data[$this->items[$i]['itemid']]['last'] = isset($history[$item['itemid']])
+			$this->data[$item['itemid']]['last'] = isset($history[$item['itemid']])
 				? $history[$item['itemid']][0]['value'] : null;
-			$this->data[$this->items[$i]['itemid']]['shift_min'] = 0;
-			$this->data[$this->items[$i]['itemid']]['shift_max'] = 0;
-			$this->data[$this->items[$i]['itemid']]['shift_avg'] = 0;
+			$this->data[$item['itemid']]['shift_min'] = 0;
+			$this->data[$item['itemid']]['shift_max'] = 0;
+			$this->data[$item['itemid']]['shift_avg'] = 0;
 
 			$items[] = $item;
 		}
@@ -240,9 +240,11 @@ class CPieGraphDraw extends CGraphDraw {
 					$fncName = 'avg';
 			}
 
-			$item_value = empty($this->data[$item['itemid']][$fncName])
-				? 0
-				: abs($this->data[$item['itemid']][$fncName]);
+			$is_numeric_item = in_array($item['value_type'], [ITEM_VALUE_TYPE_FLOAT, ITEM_VALUE_TYPE_UINT64]);
+
+			$item_value = $is_numeric_item && !empty($this->data[$item['itemid']][$fncName])
+				? abs($this->data[$item['itemid']][$fncName])
+				: 0;
 
 			if ($item['calc_type'] == GRAPH_ITEM_SUM) {
 				$this->background = $i;
@@ -311,8 +313,9 @@ class CPieGraphDraw extends CGraphDraw {
 					$fncRealName = _('avg');
 			}
 
-			if (isset($this->data[$item['itemid']])
-					&& isset($this->data[$item['itemid']][$fncName])) {
+			$is_numeric_item = in_array($item['value_type'], [ITEM_VALUE_TYPE_FLOAT, ITEM_VALUE_TYPE_UINT64]);
+
+			if ($is_numeric_item && isset($this->data[$item['itemid']][$fncName])) {
 				$dataValue = $this->data[$item['itemid']][$fncName];
 				$proc = ($this->sum == 0) ? 0 : ($dataValue * 100) / $this->sum;
 
@@ -674,13 +677,14 @@ class CPieGraphDraw extends CGraphDraw {
 		// for each metric
 		$values = [];
 		for ($i = 0; $i < $this->num; $i++) {
-			$data = &$this->data[$this->items[$i]['itemid']];
+			$item = $this->items[$i];
+			$data = &$this->data[$item['itemid']];
 
 			if (!isset($data)) {
 				continue;
 			}
 
-			switch ($this->items[$i]['calc_fnc']) {
+			switch ($item['calc_fnc']) {
 				case CALC_FNC_MIN:
 					$fncName = 'min';
 					break;
@@ -695,19 +699,19 @@ class CPieGraphDraw extends CGraphDraw {
 					$fncName = 'avg';
 			}
 
-			$values[$i] = empty($this->data[$this->items[$i]['itemid']][$fncName])
-				? 0
-				: abs($this->data[$this->items[$i]['itemid']][$fncName]);
+			$is_numeric_item = in_array($item['value_type'], [ITEM_VALUE_TYPE_FLOAT, ITEM_VALUE_TYPE_UINT64]);
+
+			$values[$i] = $is_numeric_item && !empty($this->data[$item['itemid']][$fncName])
+				? abs($this->data[$item['itemid']][$fncName])
+				: 0;
 		}
 
 		switch ($this->type) {
 			case GRAPH_TYPE_EXPLODED:
 				$this->drawElementPie($values);
 				break;
-			case GRAPH_TYPE_3D:
-				$this->drawElementPie3D($values);
-				break;
 			case GRAPH_TYPE_3D_EXPLODED:
+			case GRAPH_TYPE_3D:
 				$this->drawElementPie3D($values);
 				break;
 			default:
