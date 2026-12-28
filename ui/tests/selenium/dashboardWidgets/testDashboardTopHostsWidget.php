@@ -1753,8 +1753,8 @@ class testDashboardTopHostsWidget extends testWidgets {
 		$this->page->waitUntilReady();
 
 		// Trim trailing and leading spaces in expected values before comparison.
-		if (CTestArrayHelper::get($data, 'trim', false)) {
-			$data = CTestArrayHelper::trim($data);
+		if (CTestArrayHelper::get($data, 'trim')) {
+			$data = $this->trimData($data);
 		}
 
 		// Sparkline 'Width' and 'Fill' values are replaced by 0 when invalid data is passed.
@@ -2576,8 +2576,8 @@ class testDashboardTopHostsWidget extends testWidgets {
 		}
 
 		// Trim trailing and leading spaces in expected values before comparison.
-		if (CTestArrayHelper::get($data, 'trim', false)) {
-			$data = CTestArrayHelper::trim($data);
+		if (CTestArrayHelper::get($data, 'trim')) {
+			$data = $this->trimData($data);
 		}
 
 		// Sparkline 'Width' and 'Fill' values are replaced by 0 when invalid data is passed.
@@ -6662,5 +6662,25 @@ class testDashboardTopHostsWidget extends testWidgets {
 				$hint->waitUntilNotPresent();
 			}
 		}
+	}
+
+	/**
+	 * Trim trailing and leading spaces in expected values before comparison, preserving tag values.
+	 *
+	 * @param array $data    data provider values
+	 *
+	 * @return array
+	 */
+	protected function trimData($data) {
+		foreach (['main_fields', 'column_fields'] as $key) {
+			$data[$key] = CTestArrayHelper::trim($data[$key]);
+		}
+
+		foreach ($data['tags'] as &$tag) {
+			$tag['name'] = trim($tag['name']);
+		}
+		unset($tag);
+
+		return $data;
 	}
 }

@@ -13,8 +13,8 @@
 ** If not, see <https://www.gnu.org/licenses/>.
 **/
 
-define('ZABBIX_VERSION',		'8.0.1rc2');
-define('ZABBIX_API_VERSION',	'8.0.1');
+define('ZABBIX_VERSION',		'8.0.2rc1');
+define('ZABBIX_API_VERSION',	'8.0.2');
 define('ZABBIX_EXPORT_VERSION',	'8.0');
 
 define('ZABBIX_DB_VERSION',		8000000);

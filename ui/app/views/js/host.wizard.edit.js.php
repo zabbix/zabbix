@@ -342,6 +342,11 @@ window.host_wizard_edit = new class {
 
 				overlayDialogueDestroy(this.#overlay.dialogueid, Overlay.prototype.CLOSE_BY_USER);
 			}
+
+			if (target.classList.contains('js-copy-button')) {
+				writeTextClipboard(target.dataset.shell_command);
+				target.focus();
+			}
 		});
 
 		this.#back_button = this.#dialogue.querySelector('.js-back');

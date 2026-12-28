@@ -102,7 +102,8 @@ class CWidgetFieldTagsView extends CWidgetFieldView {
 				->setAriaRequired($this->isRequired())
 				->setId($id.'_'.$row_num.'_value')
 				->setEnabled(!$this->isDisabled() || $row_num === '#{rowNum}')
-				->setAttribute('placeholder', _('value')),
+				->setAttribute('placeholder', _('value'))
+				->setAttribute('data-notrim', ''),
 			(new CCol(
 				(new CButton($this->field->getName().'['.$row_num.'][remove]', _('Remove')))
 					->addClass(ZBX_STYLE_BTN_LINK)

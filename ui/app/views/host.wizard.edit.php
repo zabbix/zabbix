@@ -223,7 +223,7 @@ function stepSelectTemplate($old_template_count): array {
 		new CTemplateTag('host-wizard-templates-section',
 			(new CSectionCollapsible())
 				->setToggleLabel('#{title}')
-				->additem(
+				->addItem(
 					(new CDiv())->addClass('template-subfilter')
 				)
 				->addItem(
@@ -379,6 +379,10 @@ function stepCreateHost($form): CTemplateTag {
 }
 
 function stepInstallAgent($agent_script_data): array {
+	$linux_shell_command = "$(command -v curl || echo $(command -v wget) -O -) https://cdn.zabbix.com/scripts/install-zabbix.sh | bash -s -- --version {$agent_script_data['version']} #{server_host} #{hostname} #{psk_identity} #{psk}";
+	$windows_invoke_script = "Invoke-WebRequest -Uri https://cdn.zabbix.com/scripts/install-zabbix.ps1 -OutFile install-zabbix.ps1";
+	$windows_shell_script = "powershell -executionpolicy bypass .\install-zabbix.ps1 -zabbixVersion {$agent_script_data['version']} #{server_host} #{hostname} #{psk_identity} #{psk}";
+
 	return [
 		new CTemplateTag('host-wizard-step-install-agent',
 			(new CDiv([
@@ -557,10 +561,19 @@ function stepInstallAgent($agent_script_data): array {
 				)
 				->addItem(
 					(new CDiv([
-						new CTag('pre', true,
-							"$(command -v curl || echo $(command -v wget) -O -) https://cdn.zabbix.com/scripts/install-zabbix.sh | bash -s -- --version {$agent_script_data['version']} #{server_host} #{hostname} #{psk_identity} #{psk}"
-						)
-					]))->addClass(ZBX_STYLE_FORMATED_TEXT)
+						new CTag('pre', true, $linux_shell_command),
+						(new CDiv())->addClass(ZBX_STYLE_FORM_INPUT_MARGIN),
+						(new CButton('copy_button'))
+							->setTitle(_('Copy to clipboard'))
+							->addClass(ZBX_ICON_COPY)
+							->addClass(ZBX_STYLE_BTN_GREY_ICON)
+							->addClass('js-copy-button')
+							->setAttribute('data-shell_command', $linux_shell_command)
+							->setAttribute('aria-label', _('Copy to clipboard'))
+							->removeId()
+					]))
+						->addClass(ZBX_STYLE_FORMATED_TEXT)
+						->addClass('shell-script')
 				)
 		),
 
@@ -573,13 +586,35 @@ function stepInstallAgent($agent_script_data): array {
 				)
 				->addItem(
 					(new CDiv([
-						new CTag('pre', true,
-							"Invoke-WebRequest -Uri https://cdn.zabbix.com/scripts/install-zabbix.ps1 -OutFile install-zabbix.ps1"
-						),
-						new CTag('pre', true,
-							"powershell -executionpolicy bypass .\install-zabbix.ps1 -zabbixVersion {$agent_script_data['version']} #{server_host} #{hostname} #{psk_identity} #{psk}"
-						)
-					]))->addClass(ZBX_STYLE_FORMATED_TEXT)
+						new CTag('pre', true, $windows_invoke_script),
+						(new CDiv())->addClass(ZBX_STYLE_FORM_INPUT_MARGIN),
+						(new CButton('copy_button'))
+							->setTitle(_('Copy to clipboard'))
+							->addClass(ZBX_ICON_COPY)
+							->addClass(ZBX_STYLE_BTN_GREY_ICON)
+							->addClass('js-copy-button')
+							->setAttribute('data-shell_command', $windows_invoke_script)
+							->setAttribute('aria-label', _('Copy to clipboard'))
+							->removeId()
+					]))
+						->addClass(ZBX_STYLE_FORMATED_TEXT)
+						->addClass('shell-script')
+				)
+				->addItem(
+					(new CDiv([
+						new CTag('pre', true, $windows_shell_script),
+						(new CDiv())->addClass(ZBX_STYLE_FORM_INPUT_MARGIN),
+						(new CButton('copy_button'))
+							->setTitle(_('Copy to clipboard'))
+							->addClass(ZBX_ICON_COPY)
+							->addClass(ZBX_STYLE_BTN_GREY_ICON)
+							->addClass('js-copy-button')
+							->setAttribute('data-shell_command', $windows_shell_script)
+							->setAttribute('aria-label', _('Copy to clipboard'))
+							->removeId()
+					]))
+						->addClass(ZBX_STYLE_FORMATED_TEXT)
+						->addClass('shell-script')
 				)
 		),
 

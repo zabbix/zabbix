@@ -278,7 +278,6 @@ class CCepRuleHelper {
 		self::WHEN_PATTERN_MATCHED => [
 			self::OP_SET_NAME,
 			self::OP_CLOSE_EVENT,
-			self::OP_DISCARD,
 			self::OP_SET_SEVERITY,
 			self::OP_INCREASE_SEVERITY,
 			self::OP_DECREASE_SEVERITY,

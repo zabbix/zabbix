@@ -60,9 +60,6 @@ window.condition_popup = new class {
 			curl.setArgument('action', 'popup.condition.check');
 		}
 
-		if (typeof(fields.value) == 'string') {
-			fields.value = fields.value.trim();
-		}
 		if (fields.value2 !== null && typeof(fields.value2) == 'string') {
 			fields.value2 = fields.value2.trim();
 		}

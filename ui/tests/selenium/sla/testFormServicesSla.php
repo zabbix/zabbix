@@ -871,7 +871,6 @@ class testFormServicesSla extends CWebTest {
 							'Name',
 							'SLO',
 							'id:service_tags_0_tag',
-							'id:service_tags_0_value',
 							'id:schedule_periods_1_period',
 							'id:schedule_periods_2_period',
 							'Description'
