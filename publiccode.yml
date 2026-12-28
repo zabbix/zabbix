@@ -1,8 +1,8 @@
 publiccodeYmlVersion: 0.5.0
 name: Zabbix Monitoring and Observability Platform
 url: https://github.com/zabbix/zabbix
-softwareVersion: Zabbix 8.0.0
-releaseDate: 2026-11-05
+softwareVersion: Zabbix 8.0.1
+releaseDate: 2026-12-22
 logo: https://assets.zabbix.com/img/logo.svg
 platforms:
   - windows

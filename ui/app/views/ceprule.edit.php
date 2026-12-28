@@ -101,7 +101,9 @@ $form = (new CForm())
 					(new CVar('filter[conditions][#{row_index}][event_name]', '#{event_name}'))->removeId(),
 					(new CVar('filter[conditions][#{row_index}][tag]', '#{tag}'))->removeId(),
 					(new CVar('filter[conditions][#{row_index}][tag_name]', '#{tag_name}'))->removeId(),
-					(new CVar('filter[conditions][#{row_index}][tag_value]', '#{tag_value}'))->removeId(),
+					(new CVar('filter[conditions][#{row_index}][tag_value]', '#{tag_value}'))
+						->setAttribute('data-notrim', '')
+						->removeId(),
 					(new CVar('filter[conditions][#{row_index}][host_name]', '#{host_name}'))->removeId(),
 					(new CVar('filter[conditions][#{row_index}][host_group_name]', '#{host_group_name}'))->removeId(),
 					(new CVar('filter[conditions][#{row_index}][time_period]', '#{time_period}'))->removeId(),
@@ -138,6 +140,7 @@ $form = (new CForm())
 						->setAttribute('data-changed', '')
 						->removeId(),
 					(new CVar('operations[#{row_index}][type]', '#{type}'))
+						->setAttribute('data-error-container', 'ceprule-operations-#{row_index}-error-container')
 						->setAttribute('data-changed', '')
 						->removeId(),
 					(new CVar('operations[#{row_index}][filter][evaltype]', '#{filter.evaltype}'))
@@ -169,6 +172,7 @@ $form = (new CForm())
 						->removeId(),
 					(new CVar('operations[#{row_index}][tag_value]', '#{tag_value}'))
 						->setAttribute('data-changed', '')
+						->setAttribute('data-notrim', '')
 						->removeId(),
 					(new CVar('operations[#{row_index}][severity]', '#{severity}'))
 						->setAttribute('data-changed', '')

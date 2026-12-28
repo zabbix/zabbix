@@ -271,9 +271,11 @@ switch ($data['type']) {
 					$operator->addValue($value, $key);
 				}
 				$new_condition_value2 = (new CTextAreaFlexible('value2'))
+					->setAttribute('data-notrim', '')
 					->setWidth(ZBX_TEXTAREA_MEDIUM_WIDTH)
 					->setId('value2');
 				$new_condition_value = (new CTextAreaFlexible('value'))
+					->setAttribute('data-notrim', '')
 					->setWidth(ZBX_TEXTAREA_MEDIUM_WIDTH)
 					->setId('value');
 

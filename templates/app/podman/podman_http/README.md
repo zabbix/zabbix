@@ -32,9 +32,11 @@ podman system service --time=0 tcp:0.0.0.0:8080
 
 Note: for convenience, you can configure automatic start of the API service on system startup.
 
+The API version used in request paths is defined by the {$PODMAN.API.VERSION} macro. Change it if your Podman service requires a different API version, e.g. v6.0.0.
+
 ## API service security
 
-By default, the API service listens on all interfaces and is **not protected** by authentication. 
+By default, the API service listens on all interfaces and is **not protected** by authentication.
 All processes executing on the host can access the API service and perform any actions that the user running the API service has permissions for.
 This can pose a security risk if not properly configured. To enhance security, consider the following measures:
 
@@ -47,6 +49,7 @@ This can pose a security risk if not properly configured. To enhance security, c
 |----|-----------|-------|
 |{$PODMAN.URL}|<p>URL to access Podman API.</p>|`podman`|
 |{$PODMAN.PROXY}|<p>Optional proxy for accessing Podman API.</p>||
+|{$PODMAN.API.VERSION}|<p>Podman API version, e.g. v6 or v6.0.0.</p>|`v6.0.0`|
 |{$PODMAN.CONTAINER.FILTER.NAME.MATCHES}|<p>Regex to include containers by name.</p>|`.*`|
 |{$PODMAN.CONTAINER.FILTER.NAME.NOT_MATCHES}|<p>Regex to exclude containers by name.</p>|`CHANGE_IF_NEEDED`|
 |{$PODMAN.CONTAINER.FILTER.IMAGE.MATCHES}|<p>Regex to include containers by image.</p>|`.*`|

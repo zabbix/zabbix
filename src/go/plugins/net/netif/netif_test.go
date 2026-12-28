@@ -17,16 +17,14 @@
 package netif
 
 import (
-	_ "embed"
-	"os"
-	"path/filepath"
+	"embed"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 )
 
-//go:embed testdata/netif.txt
-var contentNetif02 []byte
+//go:embed testdata
+var fixtures embed.FS
 
 func TestNetif(t *testing.T) {
 	t.Parallel()
@@ -37,15 +35,15 @@ func TestNetif(t *testing.T) {
 	}
 
 	tests := []struct {
-		name        string
-		fileContent []byte
-		args        args
-		want        any
-		wantErr     bool
+		name           string
+		netDevFilepath string
+		args           args
+		want           any
+		wantErr        bool
 	}{
 		{
-			name:        "-InEmptyFile",
-			fileContent: []byte{},
+			name:           "-InEmptyFile",
+			netDevFilepath: "testdata/empty.txt",
 			args: args{
 				key:    "net.if.in",
 				params: []string{"eno1", "bytes"},
@@ -54,8 +52,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "+DiscoveryEmptyFile",
-			fileContent: []byte{},
+			name:           "+DiscoveryEmptyFile",
+			netDevFilepath: "testdata/empty.txt",
 			args: args{
 				key:    "net.if.discovery",
 				params: []string{},
@@ -64,8 +62,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "-CollisionsEmptyFile",
-			fileContent: []byte{},
+			name:           "-CollisionsEmptyFile",
+			netDevFilepath: "testdata/empty.txt",
 			args: args{
 				key:    "net.if.collisions",
 				params: []string{"eno1"},
@@ -74,8 +72,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "-InEno2PacketsDataMissing",
-			fileContent: contentNetif02,
+			name:           "-InEno2PacketsDataMissing",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.in",
 				params: []string{"eno2", "packets"},
@@ -84,8 +82,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "-CollisionsMissingInterface",
-			fileContent: contentNetif02,
+			name:           "-CollisionsMissingInterface",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.collisions",
 				params: []string{},
@@ -94,8 +92,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "-CollisionsInvalidParamBytes",
-			fileContent: contentNetif02,
+			name:           "-CollisionsInvalidParamBytes",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.collisions",
 				params: []string{"eno1", "bytes"},
@@ -104,8 +102,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "-CollisionsEmptyMode",
-			fileContent: contentNetif02,
+			name:           "-CollisionsEmptyMode",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.collisions",
 				params: []string{"eno1", ""},
@@ -114,8 +112,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "-CollisionsUnknownInterface",
-			fileContent: contentNetif02,
+			name:           "-CollisionsUnknownInterface",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.collisions",
 				params: []string{"invalid1"},
@@ -124,8 +122,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "+CollisionsEno1",
-			fileContent: contentNetif02,
+			name:           "+CollisionsEno1",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.collisions",
 				params: []string{"eno1"},
@@ -134,8 +132,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "+CollisionsLo",
-			fileContent: contentNetif02,
+			name:           "+CollisionsLo",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.collisions",
 				params: []string{"lo"},
@@ -144,8 +142,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "-InMissingInterface",
-			fileContent: contentNetif02,
+			name:           "-InMissingInterface",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.in",
 				params: []string{},
@@ -154,8 +152,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "-InTooManyParams",
-			fileContent: contentNetif02,
+			name:           "-InTooManyParams",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.in",
 				params: []string{"eno1", "bytes", "something"},
@@ -164,8 +162,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "-InUnknownInterface",
-			fileContent: contentNetif02,
+			name:           "-InUnknownInterface",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.in",
 				params: []string{"invalid1"},
@@ -174,8 +172,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "-InInvalidMode",
-			fileContent: contentNetif02,
+			name:           "-InInvalidMode",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.in",
 				params: []string{"eno1", "b"},
@@ -184,8 +182,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "+InEno1Bytes",
-			fileContent: contentNetif02,
+			name:           "+InEno1Bytes",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.in",
 				params: []string{"eno1", "bytes"},
@@ -194,8 +192,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "+InEno1EmptyMode",
-			fileContent: contentNetif02,
+			name:           "+InEno1EmptyMode",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.in",
 				params: []string{"eno1", ""},
@@ -204,8 +202,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "+InEno1Default",
-			fileContent: contentNetif02,
+			name:           "+InEno1Default",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.in",
 				params: []string{"eno1"},
@@ -214,8 +212,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "+InEno1Errors",
-			fileContent: contentNetif02,
+			name:           "+InEno1Errors",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.in",
 				params: []string{"eno1", "errors"},
@@ -224,8 +222,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "+InLoPackets",
-			fileContent: contentNetif02,
+			name:           "+InLoPackets",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.in",
 				params: []string{"lo", "packets"},
@@ -234,8 +232,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "+OutEno1",
-			fileContent: contentNetif02,
+			name:           "+OutEno1",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.out",
 				params: []string{"eno1"},
@@ -244,8 +242,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "+OutEno1Packets",
-			fileContent: contentNetif02,
+			name:           "+OutEno1Packets",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.out",
 				params: []string{"eno1", "packets"},
@@ -254,8 +252,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "+OutEno1Dropped",
-			fileContent: contentNetif02,
+			name:           "+OutEno1Dropped",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.out",
 				params: []string{"eno1", "dropped"},
@@ -264,8 +262,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "+OutLoDropped",
-			fileContent: contentNetif02,
+			name:           "+OutLoDropped",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.out",
 				params: []string{"lo", "dropped"},
@@ -274,8 +272,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "+OutEno1Carrier",
-			fileContent: contentNetif02,
+			name:           "+OutEno1Carrier",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.out",
 				params: []string{"eno1", "carrier"},
@@ -284,8 +282,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "+OutEno1Compressed",
-			fileContent: contentNetif02,
+			name:           "+OutEno1Compressed",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.out",
 				params: []string{"eno1", "compressed"},
@@ -294,8 +292,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "-TotalMissingInterface",
-			fileContent: contentNetif02,
+			name:           "-TotalMissingInterface",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.total",
 				params: []string{},
@@ -304,8 +302,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "+TotalEno1Bytes",
-			fileContent: contentNetif02,
+			name:           "+TotalEno1Bytes",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.total",
 				params: []string{"eno1", "bytes"},
@@ -314,8 +312,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "+TotalEno1",
-			fileContent: contentNetif02,
+			name:           "+TotalEno1",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.total",
 				params: []string{"eno1"},
@@ -324,8 +322,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "+TotalEno1Overruns",
-			fileContent: contentNetif02,
+			name:           "+TotalEno1Overruns",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.total",
 				params: []string{"eno1", "overruns"},
@@ -334,8 +332,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "+TotalEno1Compressed",
-			fileContent: contentNetif02,
+			name:           "+TotalEno1Compressed",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.total",
 				params: []string{"eno1", "compressed"},
@@ -344,8 +342,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "+TotalLoPackets",
-			fileContent: contentNetif02,
+			name:           "+TotalLoPackets",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.total",
 				params: []string{"lo", "packets"},
@@ -354,8 +352,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "+InEno1Multicast",
-			fileContent: contentNetif02,
+			name:           "+InEno1Multicast",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.in",
 				params: []string{"eno1", "multicast"},
@@ -364,8 +362,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "+InLoFrame",
-			fileContent: contentNetif02,
+			name:           "+InLoFrame",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.in",
 				params: []string{"lo", "frame"},
@@ -374,8 +372,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "-InEmptyInterface",
-			fileContent: contentNetif02,
+			name:           "-InEmptyInterface",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.in",
 				params: []string{""},
@@ -384,8 +382,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "-InEmptyInterfaceBytes",
-			fileContent: contentNetif02,
+			name:           "-InEmptyInterfaceBytes",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.in",
 				params: []string{"", "bytes"},
@@ -394,8 +392,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "-CollisionsEmptyInterface",
-			fileContent: contentNetif02,
+			name:           "-CollisionsEmptyInterface",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.collisions",
 				params: []string{""},
@@ -404,8 +402,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "-InUnknownInterfaceLo1",
-			fileContent: contentNetif02,
+			name:           "-InUnknownInterfaceLo1",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.in",
 				params: []string{"lo1", "packets"},
@@ -414,8 +412,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "-OutEno2CarrierMissing",
-			fileContent: contentNetif02,
+			name:           "-OutEno2CarrierMissing",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.out",
 				params: []string{"eno2", "carrier"},
@@ -424,8 +422,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "-TotalEno2PacketsMissing",
-			fileContent: contentNetif02,
+			name:           "-TotalEno2PacketsMissing",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.total",
 				params: []string{"eno2", "packets"},
@@ -434,8 +432,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "+OutEno2Packets",
-			fileContent: contentNetif02,
+			name:           "+OutEno2Packets",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.out",
 				params: []string{"eno2", "packets"},
@@ -444,8 +442,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "-CollisionsEno3Missing",
-			fileContent: contentNetif02,
+			name:           "-CollisionsEno3Missing",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.collisions",
 				params: []string{"eno3"},
@@ -454,8 +452,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "-InEno3BytesMissing",
-			fileContent: contentNetif02,
+			name:           "-InEno3BytesMissing",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.in",
 				params: []string{"eno3", "bytes"},
@@ -464,8 +462,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "-OutEno1InvalidModec",
-			fileContent: contentNetif02,
+			name:           "-OutEno1InvalidModec",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.out",
 				params: []string{"eno1", "c"},
@@ -474,8 +472,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "-DiscoveryWithParams",
-			fileContent: contentNetif02,
+			name:           "-DiscoveryWithParams",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.discovery",
 				params: []string{"eno1"},
@@ -484,8 +482,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "+DiscoveryFull",
-			fileContent: contentNetif02,
+			name:           "+DiscoveryFull",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "net.if.discovery",
 				params: []string{},
@@ -494,8 +492,8 @@ func TestNetif(t *testing.T) {
 			wantErr: false,
 		},
 		{
-			name:        "-UnknownKey",
-			fileContent: contentNetif02,
+			name:           "-UnknownKey",
+			netDevFilepath: "testdata/netif.txt",
 			args: args{
 				key:    "wrong.key",
 				params: []string{},
@@ -504,8 +502,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "-CollisionsEmptyFile2",
-			fileContent: []byte{},
+			name:           "-CollisionsEmptyFile2",
+			netDevFilepath: "testdata/empty.txt",
 			args: args{
 				key:    "net.if.collisions",
 				params: []string{"eno1"},
@@ -514,8 +512,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "-InEmptyFile2",
-			fileContent: []byte{},
+			name:           "-InEmptyFile2",
+			netDevFilepath: "testdata/empty.txt",
 			args: args{
 				key:    "net.if.in",
 				params: []string{"eno1", "bytes"},
@@ -524,8 +522,8 @@ func TestNetif(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name:        "+DiscoveryEmptyFile2",
-			fileContent: []byte{},
+			name:           "+DiscoveryEmptyFile2",
+			netDevFilepath: "testdata/empty.txt",
 			args: args{
 				key:    "net.if.discovery",
 				params: []string{},
@@ -540,7 +538,8 @@ func TestNetif(t *testing.T) {
 			t.Parallel()
 
 			p := Plugin{
-				netDevFilepath: createMockFile(t, tt.fileContent),
+				reader:         fixtures,
+				netDevFilepath: tt.netDevFilepath,
 			}
 
 			got, err := p.Export(tt.args.key, tt.args.params, nil)
@@ -554,20 +553,4 @@ func TestNetif(t *testing.T) {
 			}
 		})
 	}
-}
-
-func createMockFile(t *testing.T, content []byte) string {
-	t.Helper()
-
-	var (
-		tmpDir = t.TempDir()
-		path   = filepath.Join(tmpDir, "dev")
-	)
-
-	err := os.WriteFile(path, content, 0600)
-	if err != nil {
-		t.Fatalf("failed to write temp mock file: %v", err)
-	}
-
-	return path
 }

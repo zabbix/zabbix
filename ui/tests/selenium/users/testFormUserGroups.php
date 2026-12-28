@@ -143,7 +143,7 @@ class testFormUserGroups extends CWebTest {
 		];
 		$form->checkValue($default_values);
 
-		$this->assertEquals(64, $form->getField('Group name')->getAttribute('maxlength'));
+		$this->assertEquals(128, $form->getField('Group name')->getAttribute('maxlength'));
 		$this->assertEquals('type here to search', $this->query('id:userids__ms')->one()->getAttribute('placeholder'));
 
 		$dropdowns = [

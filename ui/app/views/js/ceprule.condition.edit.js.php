@@ -159,13 +159,13 @@ window.ceprule_condition_edit_popup = new class {
 
 		switch (Number(condition.type)) {
 			case <?= CCepRuleHelper::CONDITION_EVENT_NAME ?>:
-				keep('type', 'operator', 'event_name', );
+				keep('type', 'operator', 'event_name');
 			break;
 			case <?= CCepRuleHelper::CONDITION_TAG ?>:
 				keep('type', 'operator', 'tag');
 			break;
 			case <?= CCepRuleHelper::CONDITION_TAG_VALUE ?>:
-				keep('type', 'operator', 'tag_name','tag_value');
+				keep('type', 'operator', 'tag_name', 'tag_value');
 				break;
 			case <?= CCepRuleHelper::CONDITION_SEVERITY ?>:
 				keep('type', 'operator', 'severity');

@@ -440,6 +440,18 @@ class testScimGroup extends CAPIScimTest {
 					'status' => 400
 				]
 			],
+			'Post request contains "displayName" parameter longer than 128 characters.' => [
+				'group' => [
+					'schemas' => ['urn:ietf:params:scim:schemas:core:2.0:Group'],
+					'displayName' => str_repeat('a', 129),
+					'members' => []
+				],
+				'expected_error' => [
+					'schemas' => ['urn:ietf:params:scim:api:messages:2.0:Error'],
+					'detail' => 'Invalid parameter "/displayName": value is too long.',
+					'status' => 400
+				]
+			],
 			'Post request contains empty "members"/"value" parameter.' => [
 				'group' => [
 					'schemas' => ['urn:ietf:params:scim:schemas:core:2.0:Group'],
@@ -697,6 +709,19 @@ class testScimGroup extends CAPIScimTest {
 				'expected_error' => [
 					'schemas' => ['urn:ietf:params:scim:api:messages:2.0:Error'],
 					'detail' => 'Invalid parameter "/displayName": cannot be empty.',
+					'status' => 400
+				]
+			],
+			'Put request contains "displayName" parameter longer than 128 characters.' => [
+				'group' => [
+					'schemas' => ['urn:ietf:params:scim:schemas:core:2.0:Group'],
+					'id' => 'group_w_members',
+					'displayName' => str_repeat('a', 129),
+					'members' => []
+				],
+				'expected_error' => [
+					'schemas' => ['urn:ietf:params:scim:api:messages:2.0:Error'],
+					'detail' => 'Invalid parameter "/displayName": value is too long.',
 					'status' => 400
 				]
 			],
@@ -1268,6 +1293,24 @@ class testScimGroup extends CAPIScimTest {
 					'schemas' => ['urn:ietf:params:scim:api:messages:2.0:Error'],
 					'detail' => 'No permissions to referred object or it does not exist!',
 					'status' => 404
+				]
+			],
+			'Patch request contains "displayName" value longer than 128 characters.' => [
+				'group' => [
+					'schemas' => ['urn:ietf:params:scim:api:messages:2.0:PatchOp'],
+					'id' => 'group_for_name_change',
+					'Operations' => [
+						[
+							'value' => str_repeat('a', 129),
+							'op' => 'replace',
+							'path' => 'displayName'
+						]
+					]
+				],
+				'expected_error' => [
+					'schemas' => ['urn:ietf:params:scim:api:messages:2.0:Error'],
+					'detail' => 'Invalid parameter "/Operations/1/value": value is too long.',
+					'status' => 400
 				]
 			]
 		];

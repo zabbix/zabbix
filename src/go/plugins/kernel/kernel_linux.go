@@ -38,6 +38,7 @@ func (p *Plugin) gatherData(key string) (uint64, error) {
 	}
 
 	parser := procfs.NewParser().
+		SetReader(p.reader).
 		SetScanStrategy(procfs.StrategyReadAll).
 		SetMaxMatches(1)
 

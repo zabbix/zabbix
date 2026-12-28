@@ -1,21 +1,21 @@
 /* @preserve
- * Leaflet 1.7.0, a JS library for interactive maps. http://leafletjs.com
- * (c) 2010-2019 Vladimir Agafonkin, (c) 2010-2011 CloudMade
+ * Leaflet 1.9.4+v1.d15112c, a JS library for interactive maps. https://leafletjs.com
+ * (c) 2010-2023 Vladimir Agafonkin, (c) 2010-2011 CloudMade
  */
 
 (function (global, factory) {
 	typeof exports === 'object' && typeof module !== 'undefined' ? factory(exports) :
-		typeof define === 'function' && define.amd ? define(['exports'], factory) :
-			(factory((global.L = {})));
-}(this, (function (exports) { 'use strict';
+	typeof define === 'function' && define.amd ? define(['exports'], factory) :
+		(global = typeof globalThis !== 'undefined' ? globalThis : global || self, factory(global.leaflet = {}));
+})(this, (function (exports) { 'use strict';
 
-	var version = "1.7.0";
+	var version = "1.9.4";
 
 	/*
-   * @namespace Util
-   *
-   * Various utility functions, used by Leaflet internally.
-   */
+	 * @namespace Util
+	 *
+	 * Various utility functions, used by Leaflet internally.
+	 */
 
 	// @function extend(dest: Object, src?: Object): Object
 	// Merges the properties of the `src` object (or multiple objects) into `dest` object and returns the latter. Has an `L.extend` shortcut.
@@ -33,7 +33,7 @@
 
 	// @function create(proto: Object, properties?: Object): Object
 	// Compatibility polyfill for [Object.create](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Object/create)
-	var create = Object.create || (function () {
+	var create$2 = Object.create || (function () {
 		function F() {}
 		return function (proto) {
 			F.prototype = proto;
@@ -65,10 +65,10 @@
 	// @function stamp(obj: Object): Number
 	// Returns the unique ID of an object, assigning it one if it doesn't have it.
 	function stamp(obj) {
-		/*eslint-disable */
-		obj._leaflet_id = obj._leaflet_id || ++lastId;
+		if (!('_leaflet_id' in obj)) {
+			obj['_leaflet_id'] = ++lastId;
+		}
 		return obj._leaflet_id;
-		/* eslint-enable */
 	}
 
 	// @function throttle(fn: Function, time: Number, context: Object): Function
@@ -121,10 +121,13 @@
 	// Returns a function which always returns `false`.
 	function falseFn() { return false; }
 
-	// @function formatNum(num: Number, digits?: Number): Number
-	// Returns the number `num` rounded to `digits` decimals, or to 6 decimals by default.
-	function formatNum(num, digits) {
-		var pow = Math.pow(10, (digits === undefined ? 6 : digits));
+	// @function formatNum(num: Number, precision?: Number|false): Number
+	// Returns the number `num` rounded with specified `precision`.
+	// The default `precision` value is 6 decimal places.
+	// `false` can be passed to skip any processing (can be useful to avoid round-off errors).
+	function formatNum(num, precision) {
+		if (precision === false) { return num; }
+		var pow = Math.pow(10, precision === undefined ? 6 : precision);
 		return Math.round(num * pow) / pow;
 	}
 
@@ -144,7 +147,7 @@
 	// Merges the given properties to the `options` of the `obj` object, returning the resulting options. See `Class options`. Has an `L.setOptions` shortcut.
 	function setOptions(obj, options) {
 		if (!Object.prototype.hasOwnProperty.call(obj, 'options')) {
-			obj.options = obj.options ? create(obj.options) : {};
+			obj.options = obj.options ? create$2(obj.options) : {};
 		}
 		for (var i in options) {
 			obj.options[i] = options[i];
@@ -165,7 +168,7 @@
 		return ((!existingUrl || existingUrl.indexOf('?') === -1) ? '?' : '&') + params.join('&');
 	}
 
-	var templateRe = /\{ *([\w_-]+) *\}/g;
+	var templateRe = /\{ *([\w_ -]+) *\}/g;
 
 	// @function template(str: String, data: Object): String
 	// Simple templating facility, accepts a template string of the form `'Hello {a}, {b}'`
@@ -207,7 +210,7 @@
 	// mobile devices (by setting image `src` to this string).
 	var emptyImageUrl = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
 
-	// inspired by http://paulirish.com/2011/requestanimationframe-for-smart-animating/
+	// inspired by https://paulirish.com/2011/requestanimationframe-for-smart-animating/
 
 	function getPrefixed(name) {
 		return window['webkit' + name] || window['moz' + name] || window['ms' + name];
@@ -250,11 +253,12 @@
 		}
 	}
 
-	var Util = ({
+	var Util = {
+		__proto__: null,
 		extend: extend,
-		create: create,
+		create: create$2,
 		bind: bind,
-		lastId: lastId,
+		get lastId () { return lastId; },
 		stamp: stamp,
 		throttle: throttle,
 		wrapNum: wrapNum,
@@ -272,7 +276,7 @@
 		cancelFn: cancelFn,
 		requestAnimFrame: requestAnimFrame,
 		cancelAnimFrame: cancelAnimFrame
-	});
+	};
 
 	// @class Class
 	// @aka L.Class
@@ -291,6 +295,8 @@
 		// Returns a Javascript function that is a class constructor (to be called with `new`).
 		var NewClass = function () {
 
+			setOptions(this);
+
 			// call the constructor
 			if (this.initialize) {
 				this.initialize.apply(this, arguments);
@@ -302,7 +308,7 @@
 
 		var parentProto = NewClass.__super__ = this.prototype;
 
-		var proto = create(parentProto);
+		var proto = create$2(parentProto);
 		proto.constructor = NewClass;
 
 		NewClass.prototype = proto;
@@ -317,23 +323,24 @@
 		// mix static properties into the class
 		if (props.statics) {
 			extend(NewClass, props.statics);
-			delete props.statics;
 		}
 
 		// mix includes into the prototype
 		if (props.includes) {
 			checkDeprecatedMixinEvents(props.includes);
 			extend.apply(null, [proto].concat(props.includes));
-			delete props.includes;
-		}
-
-		// merge options
-		if (proto.options) {
-			props.options = extend(create(proto.options), props.options);
 		}
 
 		// mix given properties into the prototype
 		extend(proto, props);
+		delete proto.statics;
+		delete proto.includes;
+
+		// merge options
+		if (proto.options) {
+			proto.options = parentProto.options ? create$2(parentProto.options) : {};
+			extend(proto.options, props.options);
+		}
 
 		proto._initHooks = [];
 
@@ -360,7 +367,12 @@
 	// @function include(properties: Object): this
 	// [Includes a mixin](#class-includes) into the current class.
 	Class.include = function (props) {
+		var parentOptions = this.prototype.options;
 		extend(this.prototype, props);
+		if (props.options) {
+			this.prototype.options = parentOptions;
+			this.mergeOptions(props.options);
+		}
 		return this;
 	};
 
@@ -386,6 +398,7 @@
 	};
 
 	function checkDeprecatedMixinEvents(includes) {
+		/* global L: true */
 		if (typeof L === 'undefined' || !L || !L.Mixin) { return; }
 
 		includes = isArray(includes) ? includes : [includes];
@@ -400,38 +413,38 @@
 	}
 
 	/*
-   * @class Evented
-   * @aka L.Evented
-   * @inherits Class
-   *
-   * A set of methods shared between event-powered classes (like `Map` and `Marker`). Generally, events allow you to execute some function when something happens with an object (e.g. the user clicks on the map, causing the map to fire `'click'` event).
-   *
-   * @example
-   *
-   * ```js
-   * map.on('click', function(e) {
-   * 	alert(e.latlng);
-   * } );
-   * ```
-   *
-   * Leaflet deals with event listeners by reference, so if you want to add a listener and then remove it, define it as a function:
-   *
-   * ```js
-   * function onClick(e) { ... }
-   *
-   * map.on('click', onClick);
-   * map.off('click', onClick);
-   * ```
-   */
+	 * @class Evented
+	 * @aka L.Evented
+	 * @inherits Class
+	 *
+	 * A set of methods shared between event-powered classes (like `Map` and `Marker`). Generally, events allow you to execute some function when something happens with an object (e.g. the user clicks on the map, causing the map to fire `'click'` event).
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * map.on('click', function(e) {
+	 * 	alert(e.latlng);
+	 * } );
+	 * ```
+	 *
+	 * Leaflet deals with event listeners by reference, so if you want to add a listener and then remove it, define it as a function:
+	 *
+	 * ```js
+	 * function onClick(e) { ... }
+	 *
+	 * map.on('click', onClick);
+	 * map.off('click', onClick);
+	 * ```
+	 */
 
 	var Events = {
 		/* @method on(type: String, fn: Function, context?: Object): this
-  	 * Adds a listener function (`fn`) to a particular event type of the object. You can optionally specify the context of the listener (object the this keyword will point to). You can also pass several space-separated types (e.g. `'click dblclick'`).
-  	 *
-  	 * @alternative
-  	 * @method on(eventMap: Object): this
-  	 * Adds a set of type/listener pairs, e.g. `{click: onClick, mousemove: onMouseMove}`
-  	 */
+		 * Adds a listener function (`fn`) to a particular event type of the object. You can optionally specify the context of the listener (object the this keyword will point to). You can also pass several space-separated types (e.g. `'click dblclick'`).
+		 *
+		 * @alternative
+		 * @method on(eventMap: Object): this
+		 * Adds a set of type/listener pairs, e.g. `{click: onClick, mousemove: onMouseMove}`
+		 */
 		on: function (types, fn, context) {
 
 			// types can be a map of types/handlers
@@ -455,19 +468,19 @@
 		},
 
 		/* @method off(type: String, fn?: Function, context?: Object): this
-  	 * Removes a previously added listener function. If no function is specified, it will remove all the listeners of that particular event from the object. Note that if you passed a custom context to `on`, you must pass the same context to `off` in order to remove the listener.
-  	 *
-  	 * @alternative
-  	 * @method off(eventMap: Object): this
-  	 * Removes a set of type/listener pairs.
-  	 *
-  	 * @alternative
-  	 * @method off: this
-  	 * Removes all listeners to all events on the object. This includes implicitly attached events.
-  	 */
+		 * Removes a previously added listener function. If no function is specified, it will remove all the listeners of that particular event from the object. Note that if you passed a custom context to `on`, you must pass the same context to `off` in order to remove the listener.
+		 *
+		 * @alternative
+		 * @method off(eventMap: Object): this
+		 * Removes a set of type/listener pairs.
+		 *
+		 * @alternative
+		 * @method off: this
+		 * Removes all listeners to all events on the object. This includes implicitly attached events.
+		 */
 		off: function (types, fn, context) {
 
-			if (!types) {
+			if (!arguments.length) {
 				// clear all listeners if called without arguments
 				delete this._events;
 
@@ -479,8 +492,13 @@
 			} else {
 				types = splitWords(types);
 
+				var removeAll = arguments.length === 1;
 				for (var i = 0, len = types.length; i < len; i++) {
-					this._off(types[i], fn, context);
+					if (removeAll) {
+						this._off(types[i]);
+					} else {
+						this._off(types[i], fn, context);
+					}
 				}
 			}
 
@@ -488,31 +506,30 @@
 		},
 
 		// attach listener (without syntactic sugar now)
-		_on: function (type, fn, context) {
-			this._events = this._events || {};
+		_on: function (type, fn, context, _once) {
+			if (typeof fn !== 'function') {
+				console.warn('wrong listener type: ' + typeof fn);
+				return;
+			}
 
-			/* get/init listeners for type */
-			var typeListeners = this._events[type];
-			if (!typeListeners) {
-				typeListeners = [];
-				this._events[type] = typeListeners;
+			// check if fn already there
+			if (this._listens(type, fn, context) !== false) {
+				return;
 			}
 
 			if (context === this) {
 				// Less memory footprint.
 				context = undefined;
 			}
-			var newListener = {fn: fn, ctx: context},
-				listeners = typeListeners;
 
-			// check if fn already there
-			for (var i = 0, len = listeners.length; i < len; i++) {
-				if (listeners[i].fn === fn && listeners[i].ctx === context) {
-					return;
-				}
+			var newListener = {fn: fn, ctx: context};
+			if (_once) {
+				newListener.once = true;
 			}
 
-			listeners.push(newListener);
+			this._events = this._events || {};
+			this._events[type] = this._events[type] || [];
+			this._events[type].push(newListener);
 		},
 
 		_off: function (type, fn, context) {
@@ -520,53 +537,50 @@
 				i,
 				len;
 
-			if (!this._events) { return; }
+			if (!this._events) {
+				return;
+			}
 
 			listeners = this._events[type];
-
 			if (!listeners) {
 				return;
 			}
 
-			if (!fn) {
-				// Set all removed listeners to noop so they are not called if remove happens in fire
-				for (i = 0, len = listeners.length; i < len; i++) {
-					listeners[i].fn = falseFn;
+			if (arguments.length === 1) { // remove all
+				if (this._firingCount) {
+					// Set all removed listeners to noop
+					// so they are not called if remove happens in fire
+					for (i = 0, len = listeners.length; i < len; i++) {
+						listeners[i].fn = falseFn;
+					}
 				}
 				// clear all listeners for a type if function isn't specified
 				delete this._events[type];
 				return;
 			}
 
-			if (context === this) {
-				context = undefined;
+			if (typeof fn !== 'function') {
+				console.warn('wrong listener type: ' + typeof fn);
+				return;
 			}
 
-			if (listeners) {
+			// find fn and remove it
+			var index = this._listens(type, fn, context);
+			if (index !== false) {
+				var listener = listeners[index];
+				if (this._firingCount) {
+					// set the removed listener to noop so that's not called if remove happens in fire
+					listener.fn = falseFn;
 
-				// find fn and remove it
-				for (i = 0, len = listeners.length; i < len; i++) {
-					var l = listeners[i];
-					if (l.ctx !== context) { continue; }
-					if (l.fn === fn) {
-
-						// set the removed listener to noop so that's not called if remove happens in fire
-						l.fn = falseFn;
-
-						if (this._firingCount) {
-							/* copy array in case events are being fired */
-							this._events[type] = listeners = listeners.slice();
-						}
-						listeners.splice(i, 1);
-
-						return;
-					}
+					/* copy array in case events are being fired */
+					this._events[type] = listeners = listeners.slice();
 				}
+				listeners.splice(index, 1);
 			}
 		},
 
 		// @method fire(type: String, data?: Object, propagate?: Boolean): this
-		// Fires an event of the specified type. You can optionally provide an data
+		// Fires an event of the specified type. You can optionally provide a data
 		// object — the first argument of the listener function will contain its
 		// properties. The event can optionally be propagated to event parents.
 		fire: function (type, data, propagate) {
@@ -580,12 +594,16 @@
 
 			if (this._events) {
 				var listeners = this._events[type];
-
 				if (listeners) {
 					this._firingCount = (this._firingCount + 1) || 1;
 					for (var i = 0, len = listeners.length; i < len; i++) {
 						var l = listeners[i];
-						l.fn.call(l.ctx || this, event);
+						// off overwrites l.fn, so we need to copy fn to a var
+						var fn = l.fn;
+						if (l.once) {
+							this.off(type, fn, l.ctx);
+						}
+						fn.call(l.ctx || this, event);
 					}
 
 					this._firingCount--;
@@ -600,42 +618,86 @@
 			return this;
 		},
 
-		// @method listens(type: String): Boolean
+		// @method listens(type: String, propagate?: Boolean): Boolean
+		// @method listens(type: String, fn: Function, context?: Object, propagate?: Boolean): Boolean
 		// Returns `true` if a particular event type has any listeners attached to it.
-		listens: function (type, propagate) {
+		// The verification can optionally be propagated, it will return `true` if parents have the listener attached to it.
+		listens: function (type, fn, context, propagate) {
+			if (typeof type !== 'string') {
+				console.warn('"string" type argument expected');
+			}
+
+			// we don't overwrite the input `fn` value, because we need to use it for propagation
+			var _fn = fn;
+			if (typeof fn !== 'function') {
+				propagate = !!fn;
+				_fn = undefined;
+				context = undefined;
+			}
+
 			var listeners = this._events && this._events[type];
-			if (listeners && listeners.length) { return true; }
+			if (listeners && listeners.length) {
+				if (this._listens(type, _fn, context) !== false) {
+					return true;
+				}
+			}
 
 			if (propagate) {
 				// also check parents for listeners if event propagates
 				for (var id in this._eventParents) {
-					if (this._eventParents[id].listens(type, propagate)) { return true; }
+					if (this._eventParents[id].listens(type, fn, context, propagate)) { return true; }
 				}
 			}
 			return false;
+		},
+
+		// returns the index (number) or false
+		_listens: function (type, fn, context) {
+			if (!this._events) {
+				return false;
+			}
+
+			var listeners = this._events[type] || [];
+			if (!fn) {
+				return !!listeners.length;
+			}
+
+			if (context === this) {
+				// Less memory footprint.
+				context = undefined;
+			}
+
+			for (var i = 0, len = listeners.length; i < len; i++) {
+				if (listeners[i].fn === fn && listeners[i].ctx === context) {
+					return i;
+				}
+			}
+			return false;
+
 		},
 
 		// @method once(…): this
 		// Behaves as [`on(…)`](#evented-on), except the listener will only get fired once and then removed.
 		once: function (types, fn, context) {
 
+			// types can be a map of types/handlers
 			if (typeof types === 'object') {
 				for (var type in types) {
-					this.once(type, types[type], fn);
+					// we don't process space-separated events here for performance;
+					// it's a hot path since Layer uses the on(obj) syntax
+					this._on(type, types[type], fn, true);
 				}
-				return this;
+
+			} else {
+				// types can be a string of space-separated words
+				types = splitWords(types);
+
+				for (var i = 0, len = types.length; i < len; i++) {
+					this._on(types[i], fn, context, true);
+				}
 			}
 
-			var handler = bind(function () {
-				this
-					.off(types, fn, context)
-					.off(types, handler, context);
-			}, this);
-
-			// add a listener that's executed once and removed after that
-			return this
-				.on(types, fn, context)
-				.on(types, handler, context);
+			return this;
 		},
 
 		// @method addEventParent(obj: Evented): this
@@ -693,28 +755,28 @@
 	var Evented = Class.extend(Events);
 
 	/*
-   * @class Point
-   * @aka L.Point
-   *
-   * Represents a point with `x` and `y` coordinates in pixels.
-   *
-   * @example
-   *
-   * ```js
-   * var point = L.point(200, 300);
-   * ```
-   *
-   * All Leaflet methods and options that accept `Point` objects also accept them in a simple Array form (unless noted otherwise), so these lines are equivalent:
-   *
-   * ```js
-   * map.panBy([200, 300]);
-   * map.panBy(L.point(200, 300));
-   * ```
-   *
-   * Note that `Point` does not inherit from Leaflet's `Class` object,
-   * which means new classes can't inherit from it, and new methods
-   * can't be added to it with the `include` function.
-   */
+	 * @class Point
+	 * @aka L.Point
+	 *
+	 * Represents a point with `x` and `y` coordinates in pixels.
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * var point = L.point(200, 300);
+	 * ```
+	 *
+	 * All Leaflet methods and options that accept `Point` objects also accept them in a simple Array form (unless noted otherwise), so these lines are equivalent:
+	 *
+	 * ```js
+	 * map.panBy([200, 300]);
+	 * map.panBy(L.point(200, 300));
+	 * ```
+	 *
+	 * Note that `Point` does not inherit from Leaflet's `Class` object,
+	 * which means new classes can't inherit from it, and new methods
+	 * can't be added to it with the `include` function.
+	 */
 
 	function Point(x, y, round) {
 		// @property x: Number; The `x` coordinate of the point
@@ -914,29 +976,29 @@
 	}
 
 	/*
-   * @class Bounds
-   * @aka L.Bounds
-   *
-   * Represents a rectangular area in pixel coordinates.
-   *
-   * @example
-   *
-   * ```js
-   * var p1 = L.point(10, 10),
-   * p2 = L.point(40, 60),
-   * bounds = L.bounds(p1, p2);
-   * ```
-   *
-   * All Leaflet methods that accept `Bounds` objects also accept them in a simple Array form (unless noted otherwise), so the bounds example above can be passed like this:
-   *
-   * ```js
-   * otherBounds.intersects([[10, 10], [40, 60]]);
-   * ```
-   *
-   * Note that `Bounds` does not inherit from Leaflet's `Class` object,
-   * which means new classes can't inherit from it, and new methods
-   * can't be added to it with the `include` function.
-   */
+	 * @class Bounds
+	 * @aka L.Bounds
+	 *
+	 * Represents a rectangular area in pixel coordinates.
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * var p1 = L.point(10, 10),
+	 * p2 = L.point(40, 60),
+	 * bounds = L.bounds(p1, p2);
+	 * ```
+	 *
+	 * All Leaflet methods that accept `Bounds` objects also accept them in a simple Array form (unless noted otherwise), so the bounds example above can be passed like this:
+	 *
+	 * ```js
+	 * otherBounds.intersects([[10, 10], [40, 60]]);
+	 * ```
+	 *
+	 * Note that `Bounds` does not inherit from Leaflet's `Class` object,
+	 * which means new classes can't inherit from it, and new methods
+	 * can't be added to it with the `include` function.
+	 */
 
 	function Bounds(a, b) {
 		if (!a) { return; }
@@ -951,21 +1013,36 @@
 	Bounds.prototype = {
 		// @method extend(point: Point): this
 		// Extends the bounds to contain the given point.
-		extend: function (point) { // (Point)
-			point = toPoint(point);
+
+		// @alternative
+		// @method extend(otherBounds: Bounds): this
+		// Extend the bounds to contain the given bounds
+		extend: function (obj) {
+			var min2, max2;
+			if (!obj) { return this; }
+
+			if (obj instanceof Point || typeof obj[0] === 'number' || 'x' in obj) {
+				min2 = max2 = toPoint(obj);
+			} else {
+				obj = toBounds(obj);
+				min2 = obj.min;
+				max2 = obj.max;
+
+				if (!min2 || !max2) { return this; }
+			}
 
 			// @property min: Point
 			// The top left corner of the rectangle.
 			// @property max: Point
 			// The bottom right corner of the rectangle.
 			if (!this.min && !this.max) {
-				this.min = point.clone();
-				this.max = point.clone();
+				this.min = min2.clone();
+				this.max = max2.clone();
 			} else {
-				this.min.x = Math.min(point.x, this.min.x);
-				this.max.x = Math.max(point.x, this.max.x);
-				this.min.y = Math.min(point.y, this.min.y);
-				this.max.y = Math.max(point.y, this.max.y);
+				this.min.x = Math.min(min2.x, this.min.x);
+				this.max.x = Math.max(max2.x, this.max.x);
+				this.min.y = Math.min(min2.y, this.min.y);
+				this.max.y = Math.max(max2.y, this.max.y);
 			}
 			return this;
 		},
@@ -973,7 +1050,7 @@
 		// @method getCenter(round?: Boolean): Point
 		// Returns the center point of the bounds.
 		getCenter: function (round) {
-			return new Point(
+			return toPoint(
 				(this.min.x + this.max.x) / 2,
 				(this.min.y + this.max.y) / 2, round);
 		},
@@ -981,13 +1058,13 @@
 		// @method getBottomLeft(): Point
 		// Returns the bottom-left point of the bounds.
 		getBottomLeft: function () {
-			return new Point(this.min.x, this.max.y);
+			return toPoint(this.min.x, this.max.y);
 		},
 
 		// @method getTopRight(): Point
 		// Returns the top-right point of the bounds.
 		getTopRight: function () { // -> Point
-			return new Point(this.max.x, this.min.y);
+			return toPoint(this.max.x, this.min.y);
 		},
 
 		// @method getTopLeft(): Point
@@ -1067,9 +1144,37 @@
 			return xOverlaps && yOverlaps;
 		},
 
+		// @method isValid(): Boolean
+		// Returns `true` if the bounds are properly initialized.
 		isValid: function () {
 			return !!(this.min && this.max);
-		}
+		},
+
+		// @method pad(bufferRatio: Number): Bounds
+		// Returns bounds created by extending or retracting the current bounds by a given ratio in each direction.
+		// For example, a ratio of 0.5 extends the bounds by 50% in each direction.
+		// Negative values will retract the bounds.
+		pad: function (bufferRatio) {
+			var min = this.min,
+				max = this.max,
+				heightBuffer = Math.abs(min.x - max.x) * bufferRatio,
+				widthBuffer = Math.abs(min.y - max.y) * bufferRatio;
+
+			return toBounds(
+				toPoint(min.x - heightBuffer, min.y - widthBuffer),
+				toPoint(max.x + heightBuffer, max.y + widthBuffer));
+		},
+
+		// @method equals(otherBounds: Bounds): Boolean
+		// Returns `true` if the rectangle is equivalent to the given bounds.
+		equals: function (bounds) {
+			if (!bounds) { return false; }
+
+			bounds = toBounds(bounds);
+
+			return this.min.equals(bounds.getTopLeft()) &&
+				this.max.equals(bounds.getBottomRight());
+		},
 	};
 
 
@@ -1086,34 +1191,34 @@
 	}
 
 	/*
-   * @class LatLngBounds
-   * @aka L.LatLngBounds
-   *
-   * Represents a rectangular geographical area on a map.
-   *
-   * @example
-   *
-   * ```js
-   * var corner1 = L.latLng(40.712, -74.227),
-   * corner2 = L.latLng(40.774, -74.125),
-   * bounds = L.latLngBounds(corner1, corner2);
-   * ```
-   *
-   * All Leaflet methods that accept LatLngBounds objects also accept them in a simple Array form (unless noted otherwise), so the bounds example above can be passed like this:
-   *
-   * ```js
-   * map.fitBounds([
-   * 	[40.712, -74.227],
-   * 	[40.774, -74.125]
-   * ]);
-   * ```
-   *
-   * Caution: if the area crosses the antimeridian (often confused with the International Date Line), you must specify corners _outside_ the [-180, 180] degrees longitude range.
-   *
-   * Note that `LatLngBounds` does not inherit from Leaflet's `Class` object,
-   * which means new classes can't inherit from it, and new methods
-   * can't be added to it with the `include` function.
-   */
+	 * @class LatLngBounds
+	 * @aka L.LatLngBounds
+	 *
+	 * Represents a rectangular geographical area on a map.
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * var corner1 = L.latLng(40.712, -74.227),
+	 * corner2 = L.latLng(40.774, -74.125),
+	 * bounds = L.latLngBounds(corner1, corner2);
+	 * ```
+	 *
+	 * All Leaflet methods that accept LatLngBounds objects also accept them in a simple Array form (unless noted otherwise), so the bounds example above can be passed like this:
+	 *
+	 * ```js
+	 * map.fitBounds([
+	 * 	[40.712, -74.227],
+	 * 	[40.774, -74.125]
+	 * ]);
+	 * ```
+	 *
+	 * Caution: if the area crosses the antimeridian (often confused with the International Date Line), you must specify corners _outside_ the [-180, 180] degrees longitude range.
+	 *
+	 * Note that `LatLngBounds` does not inherit from Leaflet's `Class` object,
+	 * which means new classes can't inherit from it, and new methods
+	 * can't be added to it with the `include` function.
+	 */
 
 	function LatLngBounds(corner1, corner2) { // (LatLng, LatLng) or (LatLng[])
 		if (!corner1) { return; }
@@ -1336,29 +1441,29 @@
 	}
 
 	/* @class LatLng
-   * @aka L.LatLng
-   *
-   * Represents a geographical point with a certain latitude and longitude.
-   *
-   * @example
-   *
-   * ```
-   * var latlng = L.latLng(50.5, 30.5);
-   * ```
-   *
-   * All Leaflet methods that accept LatLng objects also accept them in a simple Array form and simple object form (unless noted otherwise), so these lines are equivalent:
-   *
-   * ```
-   * map.panTo([50, 30]);
-   * map.panTo({lon: 30, lat: 50});
-   * map.panTo({lat: 50, lng: 30});
-   * map.panTo(L.latLng(50, 30));
-   * ```
-   *
-   * Note that `LatLng` does not inherit from Leaflet's `Class` object,
-   * which means new classes can't inherit from it, and new methods
-   * can't be added to it with the `include` function.
-   */
+	 * @aka L.LatLng
+	 *
+	 * Represents a geographical point with a certain latitude and longitude.
+	 *
+	 * @example
+	 *
+	 * ```
+	 * var latlng = L.latLng(50.5, 30.5);
+	 * ```
+	 *
+	 * All Leaflet methods that accept LatLng objects also accept them in a simple Array form and simple object form (unless noted otherwise), so these lines are equivalent:
+	 *
+	 * ```
+	 * map.panTo([50, 30]);
+	 * map.panTo({lon: 30, lat: 50});
+	 * map.panTo({lat: 50, lng: 30});
+	 * map.panTo(L.latLng(50, 30));
+	 * ```
+	 *
+	 * Note that `LatLng` does not inherit from Leaflet's `Class` object,
+	 * which means new classes can't inherit from it, and new methods
+	 * can't be added to it with the `include` function.
+	 */
 
 	function LatLng(lat, lng, alt) {
 		if (isNaN(lat) || isNaN(lng)) {
@@ -1470,21 +1575,21 @@
 	}
 
 	/*
-   * @namespace CRS
-   * @crs L.CRS.Base
-   * Object that defines coordinate reference systems for projecting
-   * geographical points into pixel (screen) coordinates and back (and to
-   * coordinates in other units for [WMS](https://en.wikipedia.org/wiki/Web_Map_Service) services). See
-   * [spatial reference system](http://en.wikipedia.org/wiki/Coordinate_reference_system).
-   *
-   * Leaflet defines the most usual CRSs by default. If you want to use a
-   * CRS not defined by default, take a look at the
-   * [Proj4Leaflet](https://github.com/kartena/Proj4Leaflet) plugin.
-   *
-   * Note that the CRS instances do not inherit from Leaflet's `Class` object,
-   * and can't be instantiated. Also, new classes can't inherit from them,
-   * and methods can't be added to them with the `include` function.
-   */
+	 * @namespace CRS
+	 * @crs L.CRS.Base
+	 * Object that defines coordinate reference systems for projecting
+	 * geographical points into pixel (screen) coordinates and back (and to
+	 * coordinates in other units for [WMS](https://en.wikipedia.org/wiki/Web_Map_Service) services). See
+	 * [spatial reference system](https://en.wikipedia.org/wiki/Spatial_reference_system).
+	 *
+	 * Leaflet defines the most usual CRSs by default. If you want to use a
+	 * CRS not defined by default, take a look at the
+	 * [Proj4Leaflet](https://github.com/kartena/Proj4Leaflet) plugin.
+	 *
+	 * Note that the CRS instances do not inherit from Leaflet's `Class` object,
+	 * and can't be instantiated. Also, new classes can't inherit from them,
+	 * and methods can't be added to them with the `include` function.
+	 */
 
 	var CRS = {
 		// @method latLngToPoint(latlng: LatLng, zoom: Number): Point
@@ -1604,21 +1709,21 @@
 	};
 
 	/*
-   * @namespace CRS
-   * @crs L.CRS.Earth
-   *
-   * Serves as the base for CRS that are global such that they cover the earth.
-   * Can only be used as the base for other CRS and cannot be used directly,
-   * since it does not have a `code`, `projection` or `transformation`. `distance()` returns
-   * meters.
-   */
+	 * @namespace CRS
+	 * @crs L.CRS.Earth
+	 *
+	 * Serves as the base for CRS that are global such that they cover the earth.
+	 * Can only be used as the base for other CRS and cannot be used directly,
+	 * since it does not have a `code`, `projection` or `transformation`. `distance()` returns
+	 * meters.
+	 */
 
 	var Earth = extend({}, CRS, {
 		wrapLng: [-180, 180],
 
 		// Mean Earth Radius, as recommended for use by
 		// the International Union of Geodesy and Geophysics,
-		// see http://rosettacode.org/wiki/Haversine_formula
+		// see https://rosettacode.org/wiki/Haversine_formula
 		R: 6371000,
 
 		// distance between two geographical points using spherical law of cosines approximation
@@ -1635,13 +1740,13 @@
 	});
 
 	/*
-   * @namespace Projection
-   * @projection L.Projection.SphericalMercator
-   *
-   * Spherical Mercator projection — the most common projection for online maps,
-   * used by almost all free and commercial tile providers. Assumes that Earth is
-   * a sphere. Used by the `EPSG:3857` CRS.
-   */
+	 * @namespace Projection
+	 * @projection L.Projection.SphericalMercator
+	 *
+	 * Spherical Mercator projection — the most common projection for online maps,
+	 * used by almost all free and commercial tile providers. Assumes that Earth is
+	 * a sphere. Used by the `EPSG:3857` CRS.
+	 */
 
 	var earthRadius = 6378137;
 
@@ -1676,22 +1781,22 @@
 	};
 
 	/*
-   * @class Transformation
-   * @aka L.Transformation
-   *
-   * Represents an affine transformation: a set of coefficients `a`, `b`, `c`, `d`
-   * for transforming a point of a form `(x, y)` into `(a*x + b, c*y + d)` and doing
-   * the reverse. Used by Leaflet in its projections code.
-   *
-   * @example
-   *
-   * ```js
-   * var transformation = L.transformation(2, 5, -1, 10),
-   * 	p = L.point(1, 2),
-   * 	p2 = transformation.transform(p), //  L.point(7, 8)
-   * 	p3 = transformation.untransform(p2); //  L.point(1, 2)
-   * ```
-   */
+	 * @class Transformation
+	 * @aka L.Transformation
+	 *
+	 * Represents an affine transformation: a set of coefficients `a`, `b`, `c`, `d`
+	 * for transforming a point of a form `(x, y)` into `(a*x + b, c*y + d)` and doing
+	 * the reverse. Used by Leaflet in its projections code.
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * var transformation = L.transformation(2, 5, -1, 10),
+	 * 	p = L.point(1, 2),
+	 * 	p2 = transformation.transform(p), //	L.point(7, 8)
+	 * 	p3 = transformation.untransform(p2); //	L.point(1, 2)
+	 * ```
+	 */
 
 
 	// factory new L.Transformation(a: Number, b: Number, c: Number, d: Number)
@@ -1753,13 +1858,13 @@
 	}
 
 	/*
-   * @namespace CRS
-   * @crs L.CRS.EPSG3857
-   *
-   * The most common CRS for online maps, used by almost all free and commercial
-   * tile providers. Uses Spherical Mercator projection. Set in by default in
-   * Map's `crs` option.
-   */
+	 * @namespace CRS
+	 * @crs L.CRS.EPSG3857
+	 *
+	 * The most common CRS for online maps, used by almost all free and commercial
+	 * tile providers. Uses Spherical Mercator projection. Set in by default in
+	 * Map's `crs` option.
+	 */
 
 	var EPSG3857 = extend({}, Earth, {
 		code: 'EPSG:3857',
@@ -1802,7 +1907,7 @@
 			}
 
 			// closes the ring for polygons; "x" is VML syntax
-			str += closed ? (svg ? 'z' : 'x') : '';
+			str += closed ? (Browser.svg ? 'z' : 'x') : '';
 		}
 
 		// SVG complains about empty path strings
@@ -1810,21 +1915,21 @@
 	}
 
 	/*
-   * @namespace Browser
-   * @aka L.Browser
-   *
-   * A namespace with static properties for browser/feature detection used by Leaflet internally.
-   *
-   * @example
-   *
-   * ```js
-   * if (L.Browser.ielt9) {
-   *   alert('Upgrade your browser, dude!');
-   * }
-   * ```
-   */
+	 * @namespace Browser
+	 * @aka L.Browser
+	 *
+	 * A namespace with static properties for browser/feature detection used by Leaflet internally.
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * if (L.Browser.ielt9) {
+	 *	 alert('Upgrade your browser, dude!');
+	 * }
+	 * ```
+	 */
 
-	var style$1 = document.documentElement.style;
+	var style = document.documentElement.style;
 
 	// @property ie: Boolean; `true` for all Internet Explorer versions (not Edge).
 	var ie = 'ActiveXObject' in window;
@@ -1840,15 +1945,15 @@
 	var webkit = userAgentContains('webkit');
 
 	// @property android: Boolean
-	// `true` for any browser running on an Android platform.
+	// **Deprecated.** `true` for any browser running on an Android platform.
 	var android = userAgentContains('android');
 
-	// @property android23: Boolean; `true` for browsers running on Android 2 or Android 3.
+	// @property android23: Boolean; **Deprecated.** `true` for browsers running on Android 2 or Android 3.
 	var android23 = userAgentContains('android 2') || userAgentContains('android 3');
 
 	/* See https://stackoverflow.com/a/17961266 for details on detecting stock Android */
 	var webkitVer = parseInt(/WebKit\/([0-9]+)|$/.exec(navigator.userAgent)[1], 10); // also matches AppleWebKit
-	// @property androidStock: Boolean; `true` for the Android stock browser (i.e. not Chrome)
+	// @property androidStock: Boolean; **Deprecated.** `true` for the Android stock browser (i.e. not Chrome)
 	var androidStock = android && userAgentContains('Google') && webkitVer < 537 && !('AudioNode' in window);
 
 	// @property opera: Boolean; `true` for the Opera browser
@@ -1867,19 +1972,19 @@
 
 	// @property opera12: Boolean
 	// `true` for the Opera browser supporting CSS transforms (version 12 or later).
-	var opera12 = 'OTransition' in style$1;
+	var opera12 = 'OTransition' in style;
 
 	// @property win: Boolean; `true` when the browser is running in a Windows platform
 	var win = navigator.platform.indexOf('Win') === 0;
 
 	// @property ie3d: Boolean; `true` for all Internet Explorer versions supporting CSS transforms.
-	var ie3d = ie && ('transition' in style$1);
+	var ie3d = ie && ('transition' in style);
 
 	// @property webkit3d: Boolean; `true` for webkit-based browsers supporting CSS transforms.
 	var webkit3d = ('WebKitCSSMatrix' in window) && ('m11' in new window.WebKitCSSMatrix()) && !android23;
 
 	// @property gecko3d: Boolean; `true` for gecko-based browsers supporting CSS transforms.
-	var gecko3d = 'MozPerspective' in style$1;
+	var gecko3d = 'MozPerspective' in style;
 
 	// @property any3d: Boolean
 	// `true` for all browsers supporting CSS transforms.
@@ -1903,13 +2008,17 @@
 	// `true` for all browsers supporting [pointer events](https://msdn.microsoft.com/en-us/library/dn433244%28v=vs.85%29.aspx).
 	var pointer = !!(window.PointerEvent || msPointer);
 
-	// @property touch: Boolean
+	// @property touchNative: Boolean
 	// `true` for all browsers supporting [touch events](https://developer.mozilla.org/docs/Web/API/Touch_events).
-	// This does not necessarily mean that the browser is running in a computer with
+	// **This does not necessarily mean** that the browser is running in a computer with
 	// a touchscreen, it only means that the browser is capable of understanding
 	// touch events.
-	var touch = !window.L_NO_TOUCH && (pointer || 'ontouchstart' in window ||
-		(window.DocumentTouch && document instanceof window.DocumentTouch));
+	var touchNative = 'ontouchstart' in window || !!window.TouchEvent;
+
+	// @property touch: Boolean
+	// `true` for all browsers supporting either [touch](#browser-touch) or [pointer](#browser-pointer) events.
+	// Note: pointer events will be preferred (if available), and processed for all `touch*` listeners.
+	var touch = !window.L_NO_TOUCH && (touchNative || pointer);
 
 	// @property mobileOpera: Boolean; `true` for the Opera browser in a mobile device.
 	var mobileOpera = mobile && opera;
@@ -1942,17 +2051,23 @@
 
 	// @property canvas: Boolean
 	// `true` when the browser supports [`<canvas>`](https://developer.mozilla.org/docs/Web/API/Canvas_API).
-	var canvas = (function () {
+	var canvas$1 = (function () {
 		return !!document.createElement('canvas').getContext;
 	}());
 
 	// @property svg: Boolean
 	// `true` when the browser supports [SVG](https://developer.mozilla.org/docs/Web/SVG).
-	var svg = !!(document.createElementNS && svgCreate('svg').createSVGRect);
+	var svg$1 = !!(document.createElementNS && svgCreate('svg').createSVGRect);
+
+	var inlineSvg = !!svg$1 && (function () {
+		var div = document.createElement('div');
+		div.innerHTML = '<svg/>';
+		return (div.firstChild && div.firstChild.namespaceURI) === 'http://www.w3.org/2000/svg';
+	})();
 
 	// @property vml: Boolean
 	// `true` if the browser supports [VML](https://en.wikipedia.org/wiki/Vector_Markup_Language).
-	var vml = !svg && (function () {
+	var vml = !svg$1 && (function () {
 		try {
 			var div = document.createElement('div');
 			div.innerHTML = '<v:shape adj="1"/>';
@@ -1968,11 +2083,18 @@
 	}());
 
 
+	// @property mac: Boolean; `true` when the browser is running in a Mac platform
+	var mac = navigator.platform.indexOf('Mac') === 0;
+
+	// @property mac: Boolean; `true` when the browser is running in a Linux platform
+	var linux = navigator.platform.indexOf('Linux') === 0;
+
 	function userAgentContains(str) {
 		return navigator.userAgent.toLowerCase().indexOf(str) >= 0;
 	}
 
-	var Browser = ({
+
+	var Browser = {
 		ie: ie,
 		ielt9: ielt9,
 		edge: edge,
@@ -1997,85 +2119,64 @@
 		msPointer: msPointer,
 		pointer: pointer,
 		touch: touch,
+		touchNative: touchNative,
 		mobileOpera: mobileOpera,
 		mobileGecko: mobileGecko,
 		retina: retina,
 		passiveEvents: passiveEvents,
-		canvas: canvas,
-		svg: svg,
-		vml: vml
-	});
+		canvas: canvas$1,
+		svg: svg$1,
+		vml: vml,
+		inlineSvg: inlineSvg,
+		mac: mac,
+		linux: linux
+	};
 
 	/*
-   * Extends L.DomEvent to provide touch support for Internet Explorer and Windows-based devices.
-   */
+	 * Extends L.DomEvent to provide touch support for Internet Explorer and Windows-based devices.
+	 */
 
-
-	var POINTER_DOWN =   msPointer ? 'MSPointerDown'   : 'pointerdown';
-	var POINTER_MOVE =   msPointer ? 'MSPointerMove'   : 'pointermove';
-	var POINTER_UP =     msPointer ? 'MSPointerUp'     : 'pointerup';
-	var POINTER_CANCEL = msPointer ? 'MSPointerCancel' : 'pointercancel';
-
+	var POINTER_DOWN =	 Browser.msPointer ? 'MSPointerDown'	 : 'pointerdown';
+	var POINTER_MOVE =	 Browser.msPointer ? 'MSPointerMove'	 : 'pointermove';
+	var POINTER_UP =		 Browser.msPointer ? 'MSPointerUp'		 : 'pointerup';
+	var POINTER_CANCEL = Browser.msPointer ? 'MSPointerCancel' : 'pointercancel';
+	var pEvent = {
+		touchstart	: POINTER_DOWN,
+		touchmove	 : POINTER_MOVE,
+		touchend		: POINTER_UP,
+		touchcancel : POINTER_CANCEL
+	};
+	var handle = {
+		touchstart	: _onPointerStart,
+		touchmove	 : _handlePointer,
+		touchend		: _handlePointer,
+		touchcancel : _handlePointer
+	};
 	var _pointers = {};
 	var _pointerDocListener = false;
 
 	// Provides a touch events wrapper for (ms)pointer events.
-	// ref http://www.w3.org/TR/pointerevents/ https://www.w3.org/Bugs/Public/show_bug.cgi?id=22890
+	// ref https://www.w3.org/TR/pointerevents/ https://www.w3.org/Bugs/Public/show_bug.cgi?id=22890
 
-	function addPointerListener(obj, type, handler, id) {
+	function addPointerListener(obj, type, handler) {
 		if (type === 'touchstart') {
-			_addPointerStart(obj, handler, id);
-
-		} else if (type === 'touchmove') {
-			_addPointerMove(obj, handler, id);
-
-		} else if (type === 'touchend') {
-			_addPointerEnd(obj, handler, id);
+			_addPointerDocListener();
 		}
-
-		return this;
+		if (!handle[type]) {
+			console.warn('wrong event specified:', type);
+			return falseFn;
+		}
+		handler = handle[type].bind(this, handler);
+		obj.addEventListener(pEvent[type], handler, false);
+		return handler;
 	}
 
-	function removePointerListener(obj, type, id) {
-		var handler = obj['_leaflet_' + type + id];
-
-		if (type === 'touchstart') {
-			obj.removeEventListener(POINTER_DOWN, handler, false);
-
-		} else if (type === 'touchmove') {
-			obj.removeEventListener(POINTER_MOVE, handler, false);
-
-		} else if (type === 'touchend') {
-			obj.removeEventListener(POINTER_UP, handler, false);
-			obj.removeEventListener(POINTER_CANCEL, handler, false);
+	function removePointerListener(obj, type, handler) {
+		if (!pEvent[type]) {
+			console.warn('wrong event specified:', type);
+			return;
 		}
-
-		return this;
-	}
-
-	function _addPointerStart(obj, handler, id) {
-		var onDown = bind(function (e) {
-			// IE10 specific: MsTouch needs preventDefault. See #2000
-			if (e.MSPOINTER_TYPE_TOUCH && e.pointerType === e.MSPOINTER_TYPE_TOUCH) {
-				preventDefault(e);
-			}
-
-			_handlePointer(e, handler);
-		});
-
-		obj['_leaflet_touchstart' + id] = onDown;
-		obj.addEventListener(POINTER_DOWN, onDown, false);
-
-		// need to keep track of what pointers and how many are active to provide e.touches emulation
-		if (!_pointerDocListener) {
-			// we listen document as any drags that end by moving the touch off the screen get fired there
-			document.addEventListener(POINTER_DOWN, _globalPointerDown, true);
-			document.addEventListener(POINTER_MOVE, _globalPointerMove, true);
-			document.addEventListener(POINTER_UP, _globalPointerUp, true);
-			document.addEventListener(POINTER_CANCEL, _globalPointerUp, true);
-
-			_pointerDocListener = true;
-		}
+		obj.removeEventListener(pEvent[type], handler, false);
 	}
 
 	function _globalPointerDown(e) {
@@ -2092,7 +2193,22 @@
 		delete _pointers[e.pointerId];
 	}
 
-	function _handlePointer(e, handler) {
+	function _addPointerDocListener() {
+		// need to keep track of what pointers and how many are active to provide e.touches emulation
+		if (!_pointerDocListener) {
+			// we listen document as any drags that end by moving the touch off the screen get fired there
+			document.addEventListener(POINTER_DOWN, _globalPointerDown, true);
+			document.addEventListener(POINTER_MOVE, _globalPointerMove, true);
+			document.addEventListener(POINTER_UP, _globalPointerUp, true);
+			document.addEventListener(POINTER_CANCEL, _globalPointerUp, true);
+
+			_pointerDocListener = true;
+		}
+	}
+
+	function _handlePointer(handler, e) {
+		if (e.pointerType === (e.MSPOINTER_TYPE_MOUSE || 'mouse')) { return; }
+
 		e.touches = [];
 		for (var i in _pointers) {
 			e.touches.push(_pointers[i]);
@@ -2102,120 +2218,114 @@
 		handler(e);
 	}
 
-	function _addPointerMove(obj, handler, id) {
-		var onMove = function (e) {
-			// don't fire touch moves when mouse isn't down
-			if ((e.pointerType === (e.MSPOINTER_TYPE_MOUSE || 'mouse')) && e.buttons === 0) {
-				return;
-			}
-
-			_handlePointer(e, handler);
-		};
-
-		obj['_leaflet_touchmove' + id] = onMove;
-		obj.addEventListener(POINTER_MOVE, onMove, false);
-	}
-
-	function _addPointerEnd(obj, handler, id) {
-		var onUp = function (e) {
-			_handlePointer(e, handler);
-		};
-
-		obj['_leaflet_touchend' + id] = onUp;
-		obj.addEventListener(POINTER_UP, onUp, false);
-		obj.addEventListener(POINTER_CANCEL, onUp, false);
+	function _onPointerStart(handler, e) {
+		// IE10 specific: MsTouch needs preventDefault. See #2000
+		if (e.MSPOINTER_TYPE_TOUCH && e.pointerType === e.MSPOINTER_TYPE_TOUCH) {
+			preventDefault(e);
+		}
+		_handlePointer(handler, e);
 	}
 
 	/*
-   * Extends the event handling code with double tap support for mobile browsers.
-   */
+	 * Extends the event handling code with double tap support for mobile browsers.
+	 *
+	 * Note: currently most browsers fire native dblclick, with only a few exceptions
+	 * (see https://github.com/Leaflet/Leaflet/issues/7012#issuecomment-595087386)
+	 */
 
-	var _touchstart = msPointer ? 'MSPointerDown' : pointer ? 'pointerdown' : 'touchstart';
-	var _touchend = msPointer ? 'MSPointerUp' : pointer ? 'pointerup' : 'touchend';
-	var _pre = '_leaflet_';
+	function makeDblclick(event) {
+		// in modern browsers `type` cannot be just overridden:
+		// https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Errors/Getter_only
+		var newEvent = {},
+				prop, i;
+		for (i in event) {
+			prop = event[i];
+			newEvent[i] = prop && prop.bind ? prop.bind(event) : prop;
+		}
+		event = newEvent;
+		newEvent.type = 'dblclick';
+		newEvent.detail = 2;
+		newEvent.isTrusted = false;
+		newEvent._simulated = true; // for debug purposes
+		return newEvent;
+	}
 
-	// inspired by Zepto touch code by Thomas Fuchs
-	function addDoubleTapListener(obj, handler, id) {
-		var last, touch$$1,
-			doubleTap = false,
-			delay = 250;
+	var delay = 200;
+	function addDoubleTapListener(obj, handler) {
+		// Most browsers handle double tap natively
+		obj.addEventListener('dblclick', handler);
 
-		function onTouchStart(e) {
-
-			if (pointer) {
-				if (!e.isPrimary) { return; }
-				if (e.pointerType === 'mouse') { return; } // mouse fires native dblclick
-			} else if (e.touches.length > 1) {
+		// On some platforms the browser doesn't fire native dblclicks for touch events.
+		// It seems that in all such cases `detail` property of `click` event is always `1`.
+		// So here we rely on that fact to avoid excessive 'dblclick' simulation when not needed.
+		var last = 0,
+				detail;
+		function simDblclick(e) {
+			if (e.detail !== 1) {
+				detail = e.detail; // keep in sync to avoid false dblclick in some cases
 				return;
 			}
 
-			var now = Date.now(),
-				delta = now - (last || now);
+			if (e.pointerType === 'mouse' ||
+				(e.sourceCapabilities && !e.sourceCapabilities.firesTouchEvents)) {
 
-			touch$$1 = e.touches ? e.touches[0] : e;
-			doubleTap = (delta > 0 && delta <= delay);
+				return;
+			}
+
+			// When clicking on an <input>, the browser generates a click on its
+			// <label> (and vice versa) triggering two clicks in quick succession.
+			// This ignores clicks on elements which are a label with a 'for'
+			// attribute (or children of such a label), but not children of
+			// a <input>.
+			var path = getPropagationPath(e);
+			if (path.some(function (el) {
+				return el instanceof HTMLLabelElement && el.attributes.for;
+			}) &&
+				!path.some(function (el) {
+					return (
+						el instanceof HTMLInputElement ||
+						el instanceof HTMLSelectElement
+					);
+				})
+			) {
+				return;
+			}
+
+			var now = Date.now();
+			if (now - last <= delay) {
+				detail++;
+				if (detail === 2) {
+					handler(makeDblclick(e));
+				}
+			} else {
+				detail = 1;
+			}
 			last = now;
 		}
 
-		function onTouchEnd(e) {
-			if (doubleTap && !touch$$1.cancelBubble) {
-				if (pointer) {
-					if (e.pointerType === 'mouse') { return; }
-					// work around .type being readonly with MSPointer* events
-					var newTouch = {},
-						prop, i;
+		obj.addEventListener('click', simDblclick);
 
-					for (i in touch$$1) {
-						prop = touch$$1[i];
-						newTouch[i] = prop && prop.bind ? prop.bind(touch$$1) : prop;
-					}
-					touch$$1 = newTouch;
-				}
-				touch$$1.type = 'dblclick';
-				touch$$1.button = 0;
-				handler(touch$$1);
-				last = null;
-			}
-		}
-
-		obj[_pre + _touchstart + id] = onTouchStart;
-		obj[_pre + _touchend + id] = onTouchEnd;
-		obj[_pre + 'dblclick' + id] = handler;
-
-		obj.addEventListener(_touchstart, onTouchStart, passiveEvents ? {passive: false} : false);
-		obj.addEventListener(_touchend, onTouchEnd, passiveEvents ? {passive: false} : false);
-
-		// On some platforms (notably, chrome<55 on win10 + touchscreen + mouse),
-		// the browser doesn't fire touchend/pointerup events but does fire
-		// native dblclicks. See #4127.
-		// Edge 14 also fires native dblclicks, but only for pointerType mouse, see #5180.
-		obj.addEventListener('dblclick', handler, false);
-
-		return this;
+		return {
+			dblclick: handler,
+			simDblclick: simDblclick
+		};
 	}
 
-	function removeDoubleTapListener(obj, id) {
-		var touchstart = obj[_pre + _touchstart + id],
-			touchend = obj[_pre + _touchend + id],
-			dblclick = obj[_pre + 'dblclick' + id];
-
-		obj.removeEventListener(_touchstart, touchstart, passiveEvents ? {passive: false} : false);
-		obj.removeEventListener(_touchend, touchend, passiveEvents ? {passive: false} : false);
-		obj.removeEventListener('dblclick', dblclick, false);
-
-		return this;
+	function removeDoubleTapListener(obj, handlers) {
+		obj.removeEventListener('dblclick', handlers.dblclick);
+		obj.removeEventListener('click', handlers.simDblclick);
 	}
 
 	/*
-   * @namespace DomUtil
-   *
-   * Utility functions to work with the [DOM](https://developer.mozilla.org/docs/Web/API/Document_Object_Model)
-   * tree, used by Leaflet internally.
-   *
-   * Most functions expecting or returning a `HTMLElement` also work for
-   * SVG elements. The only difference is that classes refer to CSS classes
-   * in HTML and SVG classes in SVG.
-   */
+	 * @namespace DomUtil
+	 *
+	 * Utility functions to work with the [DOM](https://developer.mozilla.org/docs/Web/API/Document_Object_Model)
+	 * tree, used by Leaflet internally.
+	 *
+	 * Most functions expecting or returning a `HTMLElement` also work for
+	 * SVG elements. The only difference is that classes refer to CSS classes
+	 * in HTML and SVG classes in SVG.
+	 */
 
 
 	// @property TRANSFORM: String
@@ -2417,7 +2527,7 @@
 		var pos = offset || new Point(0, 0);
 
 		el.style[TRANSFORM] =
-			(ie3d ?
+			(Browser.ie3d ?
 				'translate(' + pos.x + 'px,' + pos.y + 'px)' :
 				'translate3d(' + pos.x + 'px,' + pos.y + 'px,0)') +
 			(scale ? ' scale(' + scale + ')' : '');
@@ -2433,7 +2543,7 @@
 		el._leaflet_pos = point;
 		/* eslint-enable */
 
-		if (any3d) {
+		if (Browser.any3d) {
 			setTransform(el, point);
 		} else {
 			el.style.left = point.x + 'px';
@@ -2513,8 +2623,8 @@
 		if (!element.style) { return; }
 		restoreOutline();
 		_outlineElement = element;
-		_outlineStyle = element.style.outline;
-		element.style.outline = 'none';
+		_outlineStyle = element.style.outlineStyle;
+		element.style.outlineStyle = 'none';
 		on(window, 'keydown', restoreOutline);
 	}
 
@@ -2522,7 +2632,7 @@
 	// Cancels the effects of a previous [`L.DomUtil.preventOutline`]().
 	function restoreOutline() {
 		if (!_outlineElement) { return; }
-		_outlineElement.style.outline = _outlineStyle;
+		_outlineElement.style.outlineStyle = _outlineStyle;
 		_outlineElement = undefined;
 		_outlineStyle = undefined;
 		off(window, 'keydown', restoreOutline);
@@ -2551,7 +2661,8 @@
 		};
 	}
 
-	var DomUtil = ({
+	var DomUtil = {
+		__proto__: null,
 		TRANSFORM: TRANSFORM,
 		TRANSITION: TRANSITION,
 		TRANSITION_END: TRANSITION_END,
@@ -2572,20 +2683,20 @@
 		setTransform: setTransform,
 		setPosition: setPosition,
 		getPosition: getPosition,
-		disableTextSelection: disableTextSelection,
-		enableTextSelection: enableTextSelection,
+		get disableTextSelection () { return disableTextSelection; },
+		get enableTextSelection () { return enableTextSelection; },
 		disableImageDrag: disableImageDrag,
 		enableImageDrag: enableImageDrag,
 		preventOutline: preventOutline,
 		restoreOutline: restoreOutline,
 		getSizedParentNode: getSizedParentNode,
 		getScale: getScale
-	});
+	};
 
 	/*
-   * @namespace DomEvent
-   * Utility functions to work with the [DOM events](https://developer.mozilla.org/docs/Web/API/Event), used by Leaflet internally.
-   */
+	 * @namespace DomEvent
+	 * Utility functions to work with the [DOM events](https://developer.mozilla.org/docs/Web/API/Event), used by Leaflet internally.
+	 */
 
 	// Inspired by John Resig, Dean Edwards and YUI addEvent implementations.
 
@@ -2600,7 +2711,7 @@
 	// Adds a set of type/listener pairs, e.g. `{click: onClick, mousemove: onMouseMove}`
 	function on(obj, types, fn, context) {
 
-		if (typeof types === 'object') {
+		if (types && typeof types === 'object') {
 			for (var type in types) {
 				addOne(obj, type, types[type], fn);
 			}
@@ -2625,32 +2736,48 @@
 	// @alternative
 	// @function off(el: HTMLElement, eventMap: Object, context?: Object): this
 	// Removes a set of type/listener pairs, e.g. `{click: onClick, mousemove: onMouseMove}`
+
+	// @alternative
+	// @function off(el: HTMLElement, types: String): this
+	// Removes all previously added listeners of given types.
+
+	// @alternative
+	// @function off(el: HTMLElement): this
+	// Removes all previously added listeners from given HTMLElement
 	function off(obj, types, fn, context) {
 
-		if (typeof types === 'object') {
+		if (arguments.length === 1) {
+			batchRemove(obj);
+			delete obj[eventsKey];
+
+		} else if (types && typeof types === 'object') {
 			for (var type in types) {
 				removeOne(obj, type, types[type], fn);
 			}
-		} else if (types) {
+
+		} else {
 			types = splitWords(types);
 
-			for (var i = 0, len = types.length; i < len; i++) {
-				removeOne(obj, types[i], fn, context);
+			if (arguments.length === 2) {
+				batchRemove(obj, function (type) {
+					return indexOf(types, type) !== -1;
+				});
+			} else {
+				for (var i = 0, len = types.length; i < len; i++) {
+					removeOne(obj, types[i], fn, context);
+				}
 			}
-		} else {
-			for (var j in obj[eventsKey]) {
-				removeOne(obj, j, obj[eventsKey][j]);
-			}
-			delete obj[eventsKey];
 		}
 
 		return this;
 	}
 
-	function browserFiresNativeDblClick() {
-		// See https://github.com/w3c/pointerevents/issues/171
-		if (pointer) {
-			return !(edge || safari);
+	function batchRemove(obj, filterFn) {
+		for (var id in obj[eventsKey]) {
+			var type = id.split(/\d/)[0];
+			if (!filterFn || filterFn(type)) {
+				removeOne(obj, type, null, null, id);
+			}
 		}
 	}
 
@@ -2671,17 +2798,17 @@
 
 		var originalHandler = handler;
 
-		if (pointer && type.indexOf('touch') === 0) {
+		if (!Browser.touchNative && Browser.pointer && type.indexOf('touch') === 0) {
 			// Needs DomEvent.Pointer.js
-			addPointerListener(obj, type, handler, id);
+			handler = addPointerListener(obj, type, handler);
 
-		} else if (touch && (type === 'dblclick') && !browserFiresNativeDblClick()) {
-			addDoubleTapListener(obj, handler, id);
+		} else if (Browser.touch && (type === 'dblclick')) {
+			handler = addDoubleTapListener(obj, handler);
 
 		} else if ('addEventListener' in obj) {
 
-			if (type === 'touchstart' || type === 'touchmove' || type === 'wheel' ||  type === 'mousewheel') {
-				obj.addEventListener(mouseSubst[type] || type, handler, passiveEvents ? {passive: false} : false);
+			if (type === 'touchstart' || type === 'touchmove' || type === 'wheel' || type === 'mousewheel') {
+				obj.addEventListener(mouseSubst[type] || type, handler, Browser.passiveEvents ? {passive: false} : false);
 
 			} else if (type === 'mouseenter' || type === 'mouseleave') {
 				handler = function (e) {
@@ -2696,7 +2823,7 @@
 				obj.addEventListener(type, originalHandler, false);
 			}
 
-		} else if ('attachEvent' in obj) {
+		} else {
 			obj.attachEvent('on' + type, handler);
 		}
 
@@ -2704,24 +2831,23 @@
 		obj[eventsKey][id] = handler;
 	}
 
-	function removeOne(obj, type, fn, context) {
-
-		var id = type + stamp(fn) + (context ? '_' + stamp(context) : ''),
-			handler = obj[eventsKey] && obj[eventsKey][id];
+	function removeOne(obj, type, fn, context, id) {
+		id = id || type + stamp(fn) + (context ? '_' + stamp(context) : '');
+		var handler = obj[eventsKey] && obj[eventsKey][id];
 
 		if (!handler) { return this; }
 
-		if (pointer && type.indexOf('touch') === 0) {
-			removePointerListener(obj, type, id);
+		if (!Browser.touchNative && Browser.pointer && type.indexOf('touch') === 0) {
+			removePointerListener(obj, type, handler);
 
-		} else if (touch && (type === 'dblclick') && !browserFiresNativeDblClick()) {
-			removeDoubleTapListener(obj, id);
+		} else if (Browser.touch && (type === 'dblclick')) {
+			removeDoubleTapListener(obj, handler);
 
 		} else if ('removeEventListener' in obj) {
 
 			obj.removeEventListener(mouseSubst[type] || type, handler, false);
 
-		} else if ('detachEvent' in obj) {
+		} else {
 			obj.detachEvent('on' + type, handler);
 		}
 
@@ -2744,7 +2870,6 @@
 		} else {
 			e.cancelBubble = true;
 		}
-		skipped(e);
 
 		return this;
 	}
@@ -2757,11 +2882,11 @@
 	}
 
 	// @function disableClickPropagation(el: HTMLElement): this
-	// Adds `stopPropagation` to the element's `'click'`, `'doubleclick'`,
+	// Adds `stopPropagation` to the element's `'click'`, `'dblclick'`, `'contextmenu'`,
 	// `'mousedown'` and `'touchstart'` events (plus browser variants).
 	function disableClickPropagation(el) {
-		on(el, 'mousedown touchstart dblclick', stopPropagation);
-		addOne(el, 'click', fakeStop);
+		on(el, 'mousedown touchstart dblclick contextmenu', stopPropagation);
+		el['_leaflet_disable_click'] = true;
 		return this;
 	}
 
@@ -2787,6 +2912,26 @@
 		return this;
 	}
 
+	// @function getPropagationPath(ev: DOMEvent): Array
+	// Compatibility polyfill for [`Event.composedPath()`](https://developer.mozilla.org/en-US/docs/Web/API/Event/composedPath).
+	// Returns an array containing the `HTMLElement`s that the given DOM event
+	// should propagate to (if not stopped).
+	function getPropagationPath(ev) {
+		if (ev.composedPath) {
+			return ev.composedPath();
+		}
+
+		var path = [];
+		var el = ev.target;
+
+		while (el) {
+			path.push(el);
+			el = el.parentNode;
+		}
+		return path;
+	}
+
+
 	// @function getMousePosition(ev: DOMEvent, container?: HTMLElement): Point
 	// Gets normalized mouse position from a DOM event relative to the
 	// `container` (border excluded) or to the whole page if not specified.
@@ -2796,7 +2941,7 @@
 		}
 
 		var scale = getScale(container),
-			offset = scale.boundingClientRect; // left and top  values are in page scale (like the event clientX/Y)
+			offset = scale.boundingClientRect; // left and top values are in page scale (like the event clientX/Y)
 
 		return new Point(
 			// offset.left/top values are in page scale (like clientX/Y),
@@ -2806,19 +2951,22 @@
 		);
 	}
 
-	// Chrome on Win scrolls double the pixels as in other platforms (see #4538),
-	// and Firefox scrolls device pixels, not CSS pixels
-	var wheelPxFactor =
-		(win && chrome) ? 2 * window.devicePixelRatio :
-			gecko ? window.devicePixelRatio : 1;
 
+	//	except , Safari and
+	// We need double the scroll pixels (see #7403 and #4538) for all Browsers
+	// except OSX (Mac) -> 3x, Chrome running on Linux 1x
+
+	var wheelPxFactor =
+		(Browser.linux && Browser.chrome) ? window.devicePixelRatio :
+			Browser.mac ? window.devicePixelRatio * 3 :
+				window.devicePixelRatio > 0 ? 2 * window.devicePixelRatio : 1;
 	// @function getWheelDelta(ev: DOMEvent): Number
 	// Gets normalized wheel delta from a wheel DOM event, in vertical
 	// pixels scrolled (negative if scrolling down).
 	// Events from pointing devices without precise scrolling are mapped to
 	// a best guess of 60 pixels.
 	function getWheelDelta(e) {
-		return (edge) ? e.wheelDeltaY / 2 : // Don't trust window-geometry-based delta
+		return (Browser.edge) ? e.wheelDeltaY / 2 : // Don't trust window-geometry-based delta
 			(e.deltaY && e.deltaMode === 0) ? -e.deltaY / wheelPxFactor : // Pixels
 				(e.deltaY && e.deltaMode === 1) ? -e.deltaY * 20 : // Lines
 					(e.deltaY && e.deltaMode === 2) ? -e.deltaY * 60 : // Pages
@@ -2827,20 +2975,6 @@
 								(e.detail && Math.abs(e.detail) < 32765) ? -e.detail * 20 : // Legacy Moz lines
 									e.detail ? e.detail / -32765 * 60 : // Legacy Moz pages
 										0;
-	}
-
-	var skipEvents = {};
-
-	function fakeStop(e) {
-		// fakes stopPropagation by setting a special event flag, checked/reset with skipped(e)
-		skipEvents[e.type] = true;
-	}
-
-	function skipped(e) {
-		var events = skipEvents[e.type];
-		// reset when checking, as it's only used in map container and propagates outside of the map
-		skipEvents[e.type] = false;
-		return events;
 	}
 
 	// check if element really left/entered the event target (for mouseenter/mouseleave)
@@ -2860,7 +2994,8 @@
 		return (related !== el);
 	}
 
-	var DomEvent = ({
+	var DomEvent = {
+		__proto__: null,
 		on: on,
 		off: off,
 		stopPropagation: stopPropagation,
@@ -2868,38 +3003,50 @@
 		disableClickPropagation: disableClickPropagation,
 		preventDefault: preventDefault,
 		stop: stop,
+		getPropagationPath: getPropagationPath,
 		getMousePosition: getMousePosition,
 		getWheelDelta: getWheelDelta,
-		fakeStop: fakeStop,
-		skipped: skipped,
 		isExternalTarget: isExternalTarget,
 		addListener: on,
 		removeListener: off
-	});
+	};
 
 	/*
-   * @class PosAnimation
-   * @aka L.PosAnimation
-   * @inherits Evented
-   * Used internally for panning animations, utilizing CSS3 Transitions for modern browsers and a timer fallback for IE6-9.
-   *
-   * @example
-   * ```js
-   * var fx = new L.PosAnimation();
-   * fx.run(el, [300, 500], 0.5);
-   * ```
-   *
-   * @constructor L.PosAnimation()
-   * Creates a `PosAnimation` object.
-   *
-   */
+	 * @class PosAnimation
+	 * @aka L.PosAnimation
+	 * @inherits Evented
+	 * Used internally for panning animations, utilizing CSS3 Transitions for modern browsers and a timer fallback for IE6-9.
+	 *
+	 * @example
+	 * ```js
+	 * var myPositionMarker = L.marker([48.864716, 2.294694]).addTo(map);
+	 *
+	 * myPositionMarker.on("click", function() {
+	 * 	var pos = map.latLngToLayerPoint(myPositionMarker.getLatLng());
+	 * 	pos.y -= 25;
+	 * 	var fx = new L.PosAnimation();
+	 *
+	 * 	fx.once('end',function() {
+	 * 		pos.y += 25;
+	 * 		fx.run(myPositionMarker._icon, pos, 0.8);
+	 * 	});
+	 *
+	 * 	fx.run(myPositionMarker._icon, pos, 0.3);
+	 * });
+	 *
+	 * ```
+	 *
+	 * @constructor L.PosAnimation()
+	 * Creates a `PosAnimation` object.
+	 *
+	 */
 
 	var PosAnimation = Evented.extend({
 
 		// @method run(el: HTMLElement, newPos: Point, duration?: Number, easeLinearity?: Number)
 		// Run an animation of a given element to a new position, optionally setting
 		// duration in seconds (`0.25` by default) and easing linearity factor (3rd
-		// argument of the [cubic bezier curve](http://cubic-bezier.com/#0,0,.5,1),
+		// argument of the [cubic bezier curve](https://cubic-bezier.com/#0,0,.5,1),
 		// `0.5` by default).
 		run: function (el, newPos, duration, easeLinearity) {
 			this.stop();
@@ -2974,23 +3121,23 @@
 	});
 
 	/*
-   * @class Map
-   * @aka L.Map
-   * @inherits Evented
-   *
-   * The central class of the API — it is used to create a map on a page and manipulate it.
-   *
-   * @example
-   *
-   * ```js
-   * // initialize the map on the "map" div with a given center and zoom
-   * var map = L.map('map', {
-   * 	center: [51.505, -0.09],
-   * 	zoom: 13
-   * });
-   * ```
-   *
-   */
+	 * @class Map
+	 * @aka L.Map
+	 * @inherits Evented
+	 *
+	 * The central class of the API — it is used to create a map on a page and manipulate it.
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * // initialize the map on the "map" div with a given center and zoom
+	 * var map = L.map('map', {
+	 * 	center: [51.505, -0.09],
+	 * 	zoom: 13
+	 * });
+	 * ```
+	 *
+	 */
 
 	var Map = Evented.extend({
 
@@ -3119,7 +3266,7 @@
 			this.callInitHooks();
 
 			// don't animate on browsers without hardware-accelerated transitions or old Android/Opera
-			this._zoomAnimated = TRANSITION && any3d && !mobileOpera &&
+			this._zoomAnimated = TRANSITION && Browser.any3d && !Browser.mobileOpera &&
 				this.options.zoomAnimation;
 
 			// zoom transitions run with the same duration for all layers, so if one of transitionend events
@@ -3166,7 +3313,7 @@
 			}
 
 			// animation didn't start, just reset the map view
-			this._resetView(center, zoom);
+			this._resetView(center, zoom, options.pan && options.pan.noMoveStart);
 
 			return this;
 		},
@@ -3184,14 +3331,14 @@
 		// @method zoomIn(delta?: Number, options?: Zoom options): this
 		// Increases the zoom of the map by `delta` ([`zoomDelta`](#map-zoomdelta) by default).
 		zoomIn: function (delta, options) {
-			delta = delta || (any3d ? this.options.zoomDelta : 1);
+			delta = delta || (Browser.any3d ? this.options.zoomDelta : 1);
 			return this.setZoom(this._zoom + delta, options);
 		},
 
 		// @method zoomOut(delta?: Number, options?: Zoom options): this
 		// Decreases the zoom of the map by `delta` ([`zoomDelta`](#map-zoomdelta) by default).
 		zoomOut: function (delta, options) {
-			delta = delta || (any3d ? this.options.zoomDelta : 1);
+			delta = delta || (Browser.any3d ? this.options.zoomDelta : 1);
 			return this.setZoom(this._zoom - delta, options);
 		},
 
@@ -3321,7 +3468,7 @@
 		flyTo: function (targetCenter, targetZoom, options) {
 
 			options = options || {};
-			if (options.animate === false || !any3d) {
+			if (options.animate === false || !Browser.any3d) {
 				return this.setView(targetCenter, targetZoom, options);
 			}
 
@@ -3409,11 +3556,13 @@
 		setMaxBounds: function (bounds) {
 			bounds = toLatLngBounds(bounds);
 
+			if (this.listens('moveend', this._panInsideMaxBounds)) {
+				this.off('moveend', this._panInsideMaxBounds);
+			}
+
 			if (!bounds.isValid()) {
 				this.options.maxBounds = null;
-				return this.off('moveend', this._panInsideMaxBounds);
-			} else if (this.options.maxBounds) {
-				this.off('moveend', this._panInsideMaxBounds);
+				return this;
 			}
 
 			this.options.maxBounds = bounds;
@@ -3474,10 +3623,9 @@
 			return this;
 		},
 
-		// @method panInside(latlng: LatLng, options?: options): this
+		// @method panInside(latlng: LatLng, options?: padding options): this
 		// Pans the map the minimum amount to make the `latlng` visible. Use
-		// `padding`, `paddingTopLeft` and `paddingTopRight` options to fit
-		// the display to more restricted bounds, like [`fitBounds`](#map-fitbounds).
+		// padding options to fit the display to more restricted bounds.
 		// If `latlng` is already within the (optionally padded) display bounds,
 		// the map will not be panned.
 		panInside: function (latlng, options) {
@@ -3485,35 +3633,19 @@
 
 			var paddingTL = toPoint(options.paddingTopLeft || options.padding || [0, 0]),
 				paddingBR = toPoint(options.paddingBottomRight || options.padding || [0, 0]),
-				center = this.getCenter(),
-				pixelCenter = this.project(center),
+				pixelCenter = this.project(this.getCenter()),
 				pixelPoint = this.project(latlng),
 				pixelBounds = this.getPixelBounds(),
-				halfPixelBounds = pixelBounds.getSize().divideBy(2),
-				paddedBounds = toBounds([pixelBounds.min.add(paddingTL), pixelBounds.max.subtract(paddingBR)]);
+				paddedBounds = toBounds([pixelBounds.min.add(paddingTL), pixelBounds.max.subtract(paddingBR)]),
+				paddedSize = paddedBounds.getSize();
 
 			if (!paddedBounds.contains(pixelPoint)) {
 				this._enforcingBounds = true;
-				var diff = pixelCenter.subtract(pixelPoint),
-					newCenter = toPoint(pixelPoint.x + diff.x, pixelPoint.y + diff.y);
-
-				if (pixelPoint.x < paddedBounds.min.x || pixelPoint.x > paddedBounds.max.x) {
-					newCenter.x = pixelCenter.x - diff.x;
-					if (diff.x > 0) {
-						newCenter.x += halfPixelBounds.x - paddingTL.x;
-					} else {
-						newCenter.x -= halfPixelBounds.x - paddingBR.x;
-					}
-				}
-				if (pixelPoint.y < paddedBounds.min.y || pixelPoint.y > paddedBounds.max.y) {
-					newCenter.y = pixelCenter.y - diff.y;
-					if (diff.y > 0) {
-						newCenter.y += halfPixelBounds.y - paddingTL.y;
-					} else {
-						newCenter.y -= halfPixelBounds.y - paddingBR.y;
-					}
-				}
-				this.panTo(this.unproject(newCenter), options);
+				var centerOffset = pixelPoint.subtract(paddedBounds.getCenter());
+				var offset = paddedBounds.extend(pixelPoint).getSize().subtract(paddedSize);
+				pixelCenter.x += centerOffset.x < 0 ? -offset.x : offset.x;
+				pixelCenter.y += centerOffset.y < 0 ? -offset.y : offset.y;
+				this.panTo(this.unproject(pixelCenter), options);
 				this._enforcingBounds = false;
 			}
 			return this;
@@ -3644,6 +3776,8 @@
 		},
 
 		_handleGeolocationError: function (error) {
+			if (!this._container._leaflet_id) { return; }
+
 			var c = error.code,
 				message = error.message ||
 					(c === 1 ? 'permission denied' :
@@ -3663,6 +3797,8 @@
 		},
 
 		_handleGeolocationResponse: function (pos) {
+			if (!this._container._leaflet_id) { return; }
+
 			var lat = pos.coords.latitude,
 				lng = pos.coords.longitude,
 				latlng = new LatLng(lat, lng),
@@ -3715,7 +3851,7 @@
 		remove: function () {
 
 			this._initEvents(true);
-			this.off('moveend', this._panInsideMaxBounds);
+			if (this.options.maxBounds) { this.off('moveend', this._panInsideMaxBounds); }
 
 			if (this._containerId !== this._container._leaflet_id) {
 				throw new Error('Map container is being reused by another instance');
@@ -3796,7 +3932,7 @@
 			this._checkIfLoaded();
 
 			if (this._lastCenter && !this._moved()) {
-				return this._lastCenter;
+				return this._lastCenter.clone();
 			}
 			return this.layerPointToLatLng(this._getCenterLayerPoint());
 		},
@@ -3847,7 +3983,7 @@
 				se = bounds.getSouthEast(),
 				size = this.getSize().subtract(padding),
 				boundsSize = toBounds(this.project(se, zoom), this.project(nw, zoom)).getSize(),
-				snap = any3d ? this.options.zoomSnap : 1,
+				snap = Browser.any3d ? this.options.zoomSnap : 1,
 				scalex = size.x / boundsSize.x,
 				scaley = size.y / boundsSize.y,
 				scale = inside ? Math.max(scalex, scaley) : Math.min(scalex, scaley);
@@ -4075,18 +4211,18 @@
 		_initLayout: function () {
 			var container = this._container;
 
-			this._fadeAnimated = this.options.fadeAnimation && any3d;
+			this._fadeAnimated = this.options.fadeAnimation && Browser.any3d;
 
 			addClass(container, 'leaflet-container' +
-				(touch ? ' leaflet-touch' : '') +
-				(retina ? ' leaflet-retina' : '') +
-				(ielt9 ? ' leaflet-oldie' : '') +
-				(safari ? ' leaflet-safari' : '') +
+				(Browser.touch ? ' leaflet-touch' : '') +
+				(Browser.retina ? ' leaflet-retina' : '') +
+				(Browser.ielt9 ? ' leaflet-oldie' : '') +
+				(Browser.safari ? ' leaflet-safari' : '') +
 				(this._fadeAnimated ? ' leaflet-fade-anim' : ''));
 
 			var position = getStyle(container, 'position');
 
-			if (position !== 'absolute' && position !== 'relative' && position !== 'fixed') {
+			if (position !== 'absolute' && position !== 'relative' && position !== 'fixed' && position !== 'sticky') {
 				container.style.position = 'relative';
 			}
 
@@ -4120,11 +4256,11 @@
 			// Pane for `GridLayer`s and `TileLayer`s
 			this.createPane('tilePane');
 			// @pane overlayPane: HTMLElement = 400
-			// Pane for overlay shadows (e.g. `Marker` shadows)
-			this.createPane('shadowPane');
-			// @pane shadowPane: HTMLElement = 500
 			// Pane for vectors (`Path`s, like `Polyline`s and `Polygon`s), `ImageOverlay`s and `VideoOverlay`s
 			this.createPane('overlayPane');
+			// @pane shadowPane: HTMLElement = 500
+			// Pane for overlay shadows (e.g. `Marker` shadows)
+			this.createPane('shadowPane');
 			// @pane markerPane: HTMLElement = 600
 			// Pane for `Icon`s of `Marker`s
 			this.createPane('markerPane');
@@ -4145,7 +4281,7 @@
 		// private methods that modify map state
 
 		// @section Map state change events
-		_resetView: function (center, zoom) {
+		_resetView: function (center, zoom, noMoveStart) {
 			setPosition(this._mapPane, new Point(0, 0));
 
 			var loading = !this._loaded;
@@ -4156,7 +4292,7 @@
 
 			var zoomChanged = this._zoom !== zoom;
 			this
-				._moveStart(zoomChanged, false)
+				._moveStart(zoomChanged, noMoveStart)
 				._move(center, zoom)
 				._moveEnd(zoomChanged);
 
@@ -4187,7 +4323,7 @@
 			return this;
 		},
 
-		_move: function (center, zoom, data) {
+		_move: function (center, zoom, data, supressEvent) {
 			if (zoom === undefined) {
 				zoom = this._zoom;
 			}
@@ -4197,29 +4333,34 @@
 			this._lastCenter = center;
 			this._pixelOrigin = this._getNewPixelOrigin(center);
 
-			// @event zoom: Event
-			// Fired repeatedly during any change in zoom level, including zoom
-			// and fly animations.
-			if (zoomChanged || (data && data.pinch)) {	// Always fire 'zoom' if pinching because #3530
+			if (!supressEvent) {
+				// @event zoom: Event
+				// Fired repeatedly during any change in zoom level,
+				// including zoom and fly animations.
+				if (zoomChanged || (data && data.pinch)) {	// Always fire 'zoom' if pinching because #3530
+					this.fire('zoom', data);
+				}
+
+				// @event move: Event
+				// Fired repeatedly during any movement of the map,
+				// including pan and fly animations.
+				this.fire('move', data);
+			} else if (data && data.pinch) {	// Always fire 'zoom' if pinching because #3530
 				this.fire('zoom', data);
 			}
-
-			// @event move: Event
-			// Fired repeatedly during any movement of the map, including pan and
-			// fly animations.
-			return this.fire('move', data);
+			return this;
 		},
 
 		_moveEnd: function (zoomChanged) {
 			// @event zoomend: Event
-			// Fired when the map has changed, after any animations.
+			// Fired when the map zoom changed, after any animations.
 			if (zoomChanged) {
 				this.fire('zoomend');
 			}
 
 			// @event moveend: Event
-			// Fired when the center of the map stops changing (e.g. user stopped
-			// dragging the map).
+			// Fired when the center of the map stops changing
+			// (e.g. user stopped dragging the map or after non-centered zoom).
 			return this.fire('moveend');
 		},
 
@@ -4254,11 +4395,11 @@
 		// DOM event handling
 
 		// @section Interaction events
-		_initEvents: function (remove$$1) {
+		_initEvents: function (remove) {
 			this._targets = {};
 			this._targets[stamp(this._container)] = this;
 
-			var onOff = remove$$1 ? off : on;
+			var onOff = remove ? off : on;
 
 			// @event click: MouseEvent
 			// Fired when the user clicks (or taps) the map.
@@ -4294,8 +4435,8 @@
 				onOff(window, 'resize', this._onResize, this);
 			}
 
-			if (any3d && this.options.transform3DLimit) {
-				(remove$$1 ? this.off : this.on).call(this, 'moveend', this._onMoveEnd);
+			if (Browser.any3d && this.options.transform3DLimit) {
+				(remove ? this.off : this.on).call(this, 'moveend', this._onMoveEnd);
 			}
 		},
 
@@ -4306,7 +4447,7 @@
 		},
 
 		_onScroll: function () {
-			this._container.scrollTop  = 0;
+			this._container.scrollTop = 0;
 			this._container.scrollLeft = 0;
 		},
 
@@ -4314,7 +4455,7 @@
 			var pos = this._getMapPanePos();
 			if (Math.max(Math.abs(pos.x), Math.abs(pos.y)) >= this.options.transform3DLimit) {
 				// https://bugzilla.mozilla.org/show_bug.cgi?id=1203873 but Webkit also have
-				// a pixel offset on very high values, see: http://jsfiddle.net/dg6r5hhb/
+				// a pixel offset on very high values, see: https://jsfiddle.net/dg6r5hhb/
 				this._resetView(this.getCenter(), this.getZoom());
 			}
 		},
@@ -4328,7 +4469,7 @@
 
 			while (src) {
 				target = this._targets[stamp(src)];
-				if (target && (type === 'click' || type === 'preclick') && !e._simulated && this._draggableMoved(target)) {
+				if (target && (type === 'click' || type === 'preclick') && this._draggableMoved(target)) {
 					// Prevent firing click after you just dragged an object.
 					dragging = true;
 					break;
@@ -4341,20 +4482,30 @@
 				if (src === this._container) { break; }
 				src = src.parentNode;
 			}
-			if (!targets.length && !dragging && !isHover && isExternalTarget(src, e)) {
+			if (!targets.length && !dragging && !isHover && this.listens(type, true)) {
 				targets = [this];
 			}
 			return targets;
 		},
 
+		_isClickDisabled: function (el) {
+			while (el && el !== this._container) {
+				if (el['_leaflet_disable_click']) { return true; }
+				el = el.parentNode;
+			}
+		},
+
 		_handleDOMEvent: function (e) {
-			if (!this._loaded || skipped(e)) { return; }
+			var el = (e.target || e.srcElement);
+			if (!this._loaded || el['_leaflet_disable_events'] || e.type === 'click' && this._isClickDisabled(el)) {
+				return;
+			}
 
 			var type = e.type;
 
-			if (type === 'mousedown' || type === 'keypress' || type === 'keyup' || type === 'keydown') {
+			if (type === 'mousedown') {
 				// prevents outline when clicking on keyboard-focusable element
-				preventOutline(e.target || e.srcElement);
+				preventOutline(el);
 			}
 
 			this._fireDOMEvent(e, type);
@@ -4362,7 +4513,7 @@
 
 		_mouseEvents: ['click', 'dblclick', 'mouseover', 'mouseout', 'contextmenu'],
 
-		_fireDOMEvent: function (e, type, targets) {
+		_fireDOMEvent: function (e, type, canvasTargets) {
 
 			if (e.type === 'click') {
 				// Fire a synthetic 'preclick' event which propagates up (mainly for closing popups).
@@ -4372,21 +4523,29 @@
 				// handlers start running).
 				var synth = extend({}, e);
 				synth.type = 'preclick';
-				this._fireDOMEvent(synth, synth.type, targets);
+				this._fireDOMEvent(synth, synth.type, canvasTargets);
 			}
 
-			if (e._stopped) { return; }
-
 			// Find the layer the event is propagating from and its parents.
-			targets = (targets || []).concat(this._findEventTargets(e, type));
+			var targets = this._findEventTargets(e, type);
+
+			if (canvasTargets) {
+				var filtered = []; // pick only targets with listeners
+				for (var i = 0; i < canvasTargets.length; i++) {
+					if (canvasTargets[i].listens(type, true)) {
+						filtered.push(canvasTargets[i]);
+					}
+				}
+				targets = filtered.concat(targets);
+			}
 
 			if (!targets.length) { return; }
 
-			var target = targets[0];
-			if (type === 'contextmenu' && target.listens(type, true)) {
+			if (type === 'contextmenu') {
 				preventDefault(e);
 			}
 
+			var target = targets[0];
 			var data = {
 				originalEvent: e
 			};
@@ -4399,7 +4558,7 @@
 				data.latlng = isMarker ? target.getLatLng() : this.layerPointToLatLng(data.layerPoint);
 			}
 
-			for (var i = 0; i < targets.length; i++) {
+			for (i = 0; i < targets.length; i++) {
 				targets[i].fire(type, data, true);
 				if (data.originalEvent._stopped ||
 					(targets[i].options.bubblingMouseEvents === false && indexOf(this._mouseEvents, type) !== -1)) { return; }
@@ -4494,7 +4653,7 @@
 			// If offset is less than a pixel, ignore.
 			// This prevents unstable projections from getting into
 			// an infinite loop of tiny offsets.
-			if (offset.round().equals([0, 0])) {
+			if (Math.abs(offset.x) <= 1 && Math.abs(offset.y) <= 1) {
 				return center;
 			}
 
@@ -4535,7 +4694,7 @@
 		_limitZoom: function (zoom) {
 			var min = this.getMinZoom(),
 				max = this.getMaxZoom(),
-				snap = any3d ? this.options.zoomSnap : 1;
+				snap = Browser.any3d ? this.options.zoomSnap : 1;
 			if (snap) {
 				zoom = Math.round(zoom / snap) * snap;
 			}
@@ -4626,7 +4785,7 @@
 
 			requestAnimFrame(function () {
 				this
-					._moveStart(true, false)
+					._moveStart(true, options.noMoveStart || false)
 					._animateZoom(center, zoom, true);
 			}, this);
 
@@ -4655,6 +4814,12 @@
 				noUpdate: noUpdate
 			});
 
+			if (!this._tempFireZoomEvent) {
+				this._tempFireZoomEvent = this._zoom !== this._animateToZoom;
+			}
+
+			this._move(this._animateToCenter, this._animateToZoom, undefined, true);
+
 			// Work around webkit not firing 'transitionend', see https://github.com/Leaflet/Leaflet/issues/3689, 2693
 			setTimeout(bind(this._onZoomTransitionEnd, this), 250);
 		},
@@ -4668,12 +4833,16 @@
 
 			this._animatingZoom = false;
 
-			this._move(this._animateToCenter, this._animateToZoom);
+			this._move(this._animateToCenter, this._animateToZoom, undefined, true);
 
-			// This anim frame should prevent an obscure iOS webkit tile loading race condition.
-			requestAnimFrame(function () {
-				this._moveEnd(true);
-			}, this);
+			if (this._tempFireZoomEvent) {
+				this.fire('zoom');
+			}
+			delete this._tempFireZoomEvent;
+
+			this.fire('move');
+
+			this._moveEnd(true);
 		}
 	});
 
@@ -4692,17 +4861,17 @@
 	}
 
 	/*
-   * @class Control
-   * @aka L.Control
-   * @inherits Class
-   *
-   * L.Control is a base class for implementing map controls. Handles positioning.
-   * All other controls extend from this class.
-   */
+	 * @class Control
+	 * @aka L.Control
+	 * @inherits Class
+	 *
+	 * L.Control is a base class for implementing map controls. Handles positioning.
+	 * All other controls extend from this class.
+	 */
 
 	var Control = Class.extend({
 		// @section
-		// @aka Control options
+		// @aka Control Options
 		options: {
 			// @option position: String = 'topright'
 			// The position of the control (one of the map corners). Possible values are `'topleft'`,
@@ -4715,11 +4884,11 @@
 		},
 
 		/* @section
-  	 * Classes extending L.Control will inherit the following methods:
-  	 *
-  	 * @method getPosition: string
-  	 * Returns the position of the control.
-  	 */
+		 * Classes extending L.Control will inherit the following methods:
+		 *
+		 * @method getPosition: string
+		 * Returns the position of the control.
+		 */
 		getPosition: function () {
 			return this.options.position;
 		},
@@ -4803,20 +4972,20 @@
 	};
 
 	/* @section Extension methods
-   * @uninheritable
-   *
-   * Every control should extend from `L.Control` and (re-)implement the following methods.
-   *
-   * @method onAdd(map: Map): HTMLElement
-   * Should return the container DOM element for the control and add listeners on relevant map events. Called on [`control.addTo(map)`](#control-addTo).
-   *
-   * @method onRemove(map: Map)
-   * Optional method. Should contain all clean up code that removes the listeners previously added in [`onAdd`](#control-onadd). Called on [`control.remove()`](#control-remove).
-   */
+	 * @uninheritable
+	 *
+	 * Every control should extend from `L.Control` and (re-)implement the following methods.
+	 *
+	 * @method onAdd(map: Map): HTMLElement
+	 * Should return the container DOM element for the control and add listeners on relevant map events. Called on [`control.addTo(map)`](#control-addTo).
+	 *
+	 * @method onRemove(map: Map)
+	 * Optional method. Should contain all clean up code that removes the listeners previously added in [`onAdd`](#control-onadd). Called on [`control.remove()`](#control-remove).
+	 */
 
 	/* @namespace Map
-   * @section Methods for Layers and Controls
-   */
+	 * @section Methods for Layers and Controls
+	 */
 	Map.include({
 		// @method addControl(control: Control): this
 		// Adds the given control to the map
@@ -4861,50 +5030,50 @@
 	});
 
 	/*
-   * @class Control.Layers
-   * @aka L.Control.Layers
-   * @inherits Control
-   *
-   * The layers control gives users the ability to switch between different base layers and switch overlays on/off (check out the [detailed example](http://leafletjs.com/examples/layers-control/)). Extends `Control`.
-   *
-   * @example
-   *
-   * ```js
-   * var baseLayers = {
-   * 	"Mapbox": mapbox,
-   * 	"OpenStreetMap": osm
-   * };
-   *
-   * var overlays = {
-   * 	"Marker": marker,
-   * 	"Roads": roadsLayer
-   * };
-   *
-   * L.control.layers(baseLayers, overlays).addTo(map);
-   * ```
-   *
-   * The `baseLayers` and `overlays` parameters are object literals with layer names as keys and `Layer` objects as values:
-   *
-   * ```js
-   * {
-   *     "<someName1>": layer1,
-   *     "<someName2>": layer2
-   * }
-   * ```
-   *
-   * The layer names can contain HTML, which allows you to add additional styling to the items:
-   *
-   * ```js
-   * {"<img src='my-layer-icon' /> <span class='my-layer-item'>My Layer</span>": myLayer}
-   * ```
-   */
+	 * @class Control.Layers
+	 * @aka L.Control.Layers
+	 * @inherits Control
+	 *
+	 * The layers control gives users the ability to switch between different base layers and switch overlays on/off (check out the [detailed example](https://leafletjs.com/examples/layers-control/)). Extends `Control`.
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * var baseLayers = {
+	 * 	"Mapbox": mapbox,
+	 * 	"OpenStreetMap": osm
+	 * };
+	 *
+	 * var overlays = {
+	 * 	"Marker": marker,
+	 * 	"Roads": roadsLayer
+	 * };
+	 *
+	 * L.control.layers(baseLayers, overlays).addTo(map);
+	 * ```
+	 *
+	 * The `baseLayers` and `overlays` parameters are object literals with layer names as keys and `Layer` objects as values:
+	 *
+	 * ```js
+	 * {
+	 *		 "<someName1>": layer1,
+	 *		 "<someName2>": layer2
+	 * }
+	 * ```
+	 *
+	 * The layer names can contain HTML, which allows you to add additional styling to the items:
+	 *
+	 * ```js
+	 * {"<img src='my-layer-icon' /> <span class='my-layer-item'>My Layer</span>": myLayer}
+	 * ```
+	 */
 
 	var Layers = Control.extend({
 		// @section
 		// @aka Control.Layers options
 		options: {
 			// @option collapsed: Boolean = true
-			// If `true`, the control will be collapsed into an icon and expanded on mouse hover or touch.
+			// If `true`, the control will be collapsed into an icon and expanded on mouse hover, touch, or keyboard activation.
 			collapsed: true,
 			position: 'topright',
 
@@ -4939,6 +5108,7 @@
 			this._layers = [];
 			this._lastZIndex = 0;
 			this._handlingClick = false;
+			this._preventClick = false;
 
 			for (var i in baseLayers) {
 				this._addLayer(baseLayers[i], i);
@@ -5042,24 +5212,29 @@
 			if (collapsed) {
 				this._map.on('click', this.collapse, this);
 
-				if (!android) {
-					on(container, {
-						mouseenter: this.expand,
-						mouseleave: this.collapse
-					}, this);
-				}
+				on(container, {
+					mouseenter: this._expandSafely,
+					mouseleave: this.collapse
+				}, this);
 			}
 
 			var link = this._layersLink = create$1('a', className + '-toggle', container);
 			link.href = '#';
 			link.title = 'Layers';
+			link.setAttribute('role', 'button');
 
-			if (touch) {
-				on(link, 'click', stop);
-				on(link, 'click', this.expand, this);
-			} else {
-				on(link, 'focus', this.expand, this);
-			}
+			on(link, {
+				keydown: function (e) {
+					if (e.keyCode === 13) {
+						this._expandSafely();
+					}
+				},
+				// Certain screen readers intercept the key event and instead send a click event
+				click: function (e) {
+					preventDefault(e);
+					this._expandSafely();
+				}
+			}, this);
 
 			if (!collapsed) {
 				this.expand();
@@ -5159,7 +5334,7 @@
 			}
 		},
 
-		// IE7 bugs out if you create a radio dynamically, so you have to do it this hacky way (see http://bit.ly/PqYLBe)
+		// IE7 bugs out if you create a radio dynamically, so you have to do it this hacky way (see https://stackoverflow.com/a/119079)
 		_createRadioElement: function (name, checked) {
 
 			var radioHtml = '<input type="radio" class="leaflet-control-layers-selector" name="' +
@@ -5195,7 +5370,7 @@
 
 			// Helps from preventing layer control flicker when checkboxes are disabled
 			// https://github.com/Leaflet/Leaflet/issues/2771
-			var holder = document.createElement('div');
+			var holder = document.createElement('span');
 
 			label.appendChild(holder);
 			holder.appendChild(input);
@@ -5209,6 +5384,11 @@
 		},
 
 		_onInputClick: function () {
+			// expanding the control on mobile with a click can cause adding a layer - we don't want this
+			if (this._preventClick) {
+				return;
+			}
+
 			var inputs = this._layerControlInputs,
 				input, layer;
 			var addedLayers = [],
@@ -5266,14 +5446,16 @@
 			return this;
 		},
 
-		_expand: function () {
-			// Backward compatibility, remove me in 1.1.
-			return this.expand();
-		},
-
-		_collapse: function () {
-			// Backward compatibility, remove me in 1.1.
-			return this.collapse();
+		_expandSafely: function () {
+			var section = this._section;
+			this._preventClick = true;
+			on(section, 'click', preventDefault);
+			this.expand();
+			var that = this;
+			setTimeout(function () {
+				off(section, 'click', preventDefault);
+				that._preventClick = false;
+			});
 		}
 
 	});
@@ -5286,12 +5468,12 @@
 	};
 
 	/*
-   * @class Control.Zoom
-   * @aka L.Control.Zoom
-   * @inherits Control
-   *
-   * A basic zoom control with two buttons (zoom in and zoom out). It is put on the map by default unless you set its [`zoomControl` option](#map-zoomcontrol) to `false`. Extends `Control`.
-   */
+	 * @class Control.Zoom
+	 * @aka L.Control.Zoom
+	 * @inherits Control
+	 *
+	 * A basic zoom control with two buttons (zoom in and zoom out). It is put on the map by default unless you set its [`zoomControl` option](#map-zoomcontrol) to `false`. Extends `Control`.
+	 */
 
 	var Zoom = Control.extend({
 		// @section
@@ -5299,17 +5481,17 @@
 		options: {
 			position: 'topleft',
 
-			// @option zoomInText: String = '+'
+			// @option zoomInText: String = '<span aria-hidden="true">+</span>'
 			// The text set on the 'zoom in' button.
-			zoomInText: '+',
+			zoomInText: '<span aria-hidden="true">+</span>',
 
 			// @option zoomInTitle: String = 'Zoom in'
 			// The title set on the 'zoom in' button.
 			zoomInTitle: 'Zoom in',
 
-			// @option zoomOutText: String = '&#x2212;'
+			// @option zoomOutText: String = '<span aria-hidden="true">&#x2212;</span>'
 			// The text set on the 'zoom out' button.
-			zoomOutText: '&#x2212;',
+			zoomOutText: '<span aria-hidden="true">&#x2212;</span>',
 
 			// @option zoomOutTitle: String = 'Zoom out'
 			// The title set on the 'zoom out' button.
@@ -5321,8 +5503,8 @@
 				container = create$1('div', zoomName + ' leaflet-bar'),
 				options = this.options;
 
-			this._zoomInButton  = this._createButton(options.zoomInText, options.zoomInTitle,
-				zoomName + '-in',  container, this._zoomIn);
+			this._zoomInButton = this._createButton(options.zoomInText, options.zoomInTitle,
+				zoomName + '-in', container, this._zoomIn);
 			this._zoomOutButton = this._createButton(options.zoomOutText, options.zoomOutTitle,
 				zoomName + '-out', container, this._zoomOut);
 
@@ -5367,8 +5549,8 @@
 			link.title = title;
 
 			/*
-  		 * Will force screen readers like VoiceOver to read this as "Zoom in - button"
-  		 */
+			 * Will force screen readers like VoiceOver to read this as "Zoom in - button"
+			 */
 			link.setAttribute('role', 'button');
 			link.setAttribute('aria-label', title);
 
@@ -5386,12 +5568,16 @@
 
 			removeClass(this._zoomInButton, className);
 			removeClass(this._zoomOutButton, className);
+			this._zoomInButton.setAttribute('aria-disabled', 'false');
+			this._zoomOutButton.setAttribute('aria-disabled', 'false');
 
 			if (this._disabled || map._zoom === map.getMinZoom()) {
 				addClass(this._zoomOutButton, className);
+				this._zoomOutButton.setAttribute('aria-disabled', 'true');
 			}
 			if (this._disabled || map._zoom === map.getMaxZoom()) {
 				addClass(this._zoomInButton, className);
+				this._zoomInButton.setAttribute('aria-disabled', 'true');
 			}
 		}
 	});
@@ -5423,18 +5609,18 @@
 	};
 
 	/*
-   * @class Control.Scale
-   * @aka L.Control.Scale
-   * @inherits Control
-   *
-   * A simple scale control that shows the scale of the current center of screen in metric (m/km) and imperial (mi/ft) systems. Extends `Control`.
-   *
-   * @example
-   *
-   * ```js
-   * L.control.scale().addTo(map);
-   * ```
-   */
+	 * @class Control.Scale
+	 * @aka L.Control.Scale
+	 * @inherits Control
+	 *
+	 * A simple scale control that shows the scale of the current center of screen in metric (m/km) and imperial (mi/ft) systems. Extends `Control`.
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * L.control.scale().addTo(map);
+	 * ```
+	 */
 
 	var Scale = Control.extend({
 		// @section
@@ -5551,13 +5737,14 @@
 		return new Scale(options);
 	};
 
+
 	/*
-   * @class Control.Attribution
-   * @aka L.Control.Attribution
-   * @inherits Control
-   *
-   * The attribution control allows you to display attribution data in a small text box on a map. It is put on the map by default unless you set its [`attributionControl` option](#map-attributioncontrol) to `false`, and it fetches attribution texts from layers with the [`getAttribution` method](#layer-getattribution) automatically. Extends Control.
-   */
+	 * @class Control.Attribution
+	 * @aka L.Control.Attribution
+	 * @inherits Control
+	 *
+	 * The attribution control allows you to display attribution data in a small text box on a map. It is put on the map by default unless you set its [`attributionControl` option](#map-attributioncontrol) to `false`, and it fetches attribution texts from layers with the [`getAttribution` method](#layer-getattribution) automatically. Extends Control.
+	 */
 
 	var Attribution = Control.extend({
 		// @section
@@ -5565,9 +5752,9 @@
 		options: {
 			position: 'bottomright',
 
-			// @option prefix: String = 'Leaflet'
+			// @option prefix: String|false = 'Leaflet'
 			// The HTML text shown before the attributions. Pass `false` to disable.
-			prefix: '<a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a>'
+			prefix: '<a href="https://leafletjs.com" title="A JavaScript library for interactive maps">Leaflet</a>'
 		},
 
 		initialize: function (options) {
@@ -5590,11 +5777,26 @@
 
 			this._update();
 
+			map.on('layeradd', this._addAttribution, this);
+
 			return this._container;
 		},
 
-		// @method setPrefix(prefix: String): this
-		// Sets the text before the attributions.
+		onRemove: function (map) {
+			map.off('layeradd', this._addAttribution, this);
+		},
+
+		_addAttribution: function (ev) {
+			if (ev.layer.getAttribution) {
+				this.addAttribution(ev.layer.getAttribution());
+				ev.layer.once('remove', function () {
+					this.removeAttribution(ev.layer.getAttribution());
+				}, this);
+			}
+		},
+
+		// @method setPrefix(prefix: String|false): this
+		// The HTML text shown before the attributions. Pass `false` to disable.
 		setPrefix: function (prefix) {
 			this.options.prefix = prefix;
 			this._update();
@@ -5602,7 +5804,7 @@
 		},
 
 		// @method addAttribution(text: String): this
-		// Adds an attribution text (e.g. `'Vector data &copy; Mapbox'`).
+		// Adds an attribution text (e.g. `'&copy; OpenStreetMap contributors'`).
 		addAttribution: function (text) {
 			if (!text) { return this; }
 
@@ -5649,7 +5851,7 @@
 				prefixAndAttribs.push(attribs.join(', '));
 			}
 
-			this._container.innerHTML = prefixAndAttribs.join(' | ');
+			this._container.innerHTML = prefixAndAttribs.join(' <span aria-hidden="true">|</span> ');
 		}
 	});
 
@@ -5685,9 +5887,9 @@
 	control.attribution = attribution;
 
 	/*
-  	L.Handler is a base class for handler classes that are used internally to inject
-  	interaction features like dragging to classes like Map and Marker.
-  */
+		L.Handler is a base class for handler classes that are used internally to inject
+		interaction features like dragging to classes like Map and Marker.
+	*/
 
 	// @class Handler
 	// @aka L.Handler
@@ -5743,35 +5945,22 @@
 	var Mixin = {Events: Events};
 
 	/*
-   * @class Draggable
-   * @aka L.Draggable
-   * @inherits Evented
-   *
-   * A class for making DOM elements draggable (including touch support).
-   * Used internally for map and marker dragging. Only works for elements
-   * that were positioned with [`L.DomUtil.setPosition`](#domutil-setposition).
-   *
-   * @example
-   * ```js
-   * var draggable = new L.Draggable(elementToDrag);
-   * draggable.enable();
-   * ```
-   */
+	 * @class Draggable
+	 * @aka L.Draggable
+	 * @inherits Evented
+	 *
+	 * A class for making DOM elements draggable (including touch support).
+	 * Used internally for map and marker dragging. Only works for elements
+	 * that were positioned with [`L.DomUtil.setPosition`](#domutil-setposition).
+	 *
+	 * @example
+	 * ```js
+	 * var draggable = new L.Draggable(elementToDrag);
+	 * draggable.enable();
+	 * ```
+	 */
 
-	var START = touch ? 'touchstart mousedown' : 'mousedown';
-	var END = {
-		mousedown: 'mouseup',
-		touchstart: 'touchend',
-		pointerdown: 'touchend',
-		MSPointerDown: 'touchend'
-	};
-	var MOVE = {
-		mousedown: 'mousemove',
-		touchstart: 'touchmove',
-		pointerdown: 'touchmove',
-		MSPointerDown: 'touchmove'
-	};
-
+	var START = Browser.touch ? 'touchstart mousedown' : 'mousedown';
 
 	var Draggable = Evented.extend({
 
@@ -5786,12 +5975,12 @@
 
 		// @constructor L.Draggable(el: HTMLElement, dragHandle?: HTMLElement, preventOutline?: Boolean, options?: Draggable options)
 		// Creates a `Draggable` object for moving `el` when you start dragging the `dragHandle` element (equals `el` itself by default).
-		initialize: function (element, dragStartTarget, preventOutline$$1, options) {
+		initialize: function (element, dragStartTarget, preventOutline, options) {
 			setOptions(this, options);
 
 			this._element = element;
 			this._dragStartTarget = dragStartTarget || element;
-			this._preventOutline = preventOutline$$1;
+			this._preventOutline = preventOutline;
 		},
 
 		// @method enable()
@@ -5812,7 +6001,7 @@
 			// If we're currently dragging this draggable,
 			// disabling it counts as first ending the drag.
 			if (Draggable._dragging === this) {
-				this.finishDrag();
+				this.finishDrag(true);
 			}
 
 			off(this._dragStartTarget, START, this._onDown, this);
@@ -5822,16 +6011,21 @@
 		},
 
 		_onDown: function (e) {
-			// Ignore simulated events, since we handle both touch and
-			// mouse explicitly; otherwise we risk getting duplicates of
-			// touch events, see #4315.
-			// Also ignore the event if disabled; this happens in IE11
+			// Ignore the event if disabled; this happens in IE11
 			// under some circumstances, see #3666.
-			if (e._simulated || !this._enabled) { return; }
+			if (!this._enabled) { return; }
 
 			this._moved = false;
 
 			if (hasClass(this._element, 'leaflet-zoom-anim')) { return; }
+
+			if (e.touches && e.touches.length !== 1) {
+				// Finish dragging to avoid conflict with touchZoom
+				if (Draggable._dragging === this) {
+					this.finishDrag();
+				}
+				return;
+			}
 
 			if (Draggable._dragging || e.shiftKey || ((e.which !== 1) && (e.button !== 1) && !e.touches)) { return; }
 			Draggable._dragging = this;  // Prevent dragging multiple objects at once.
@@ -5853,21 +6047,20 @@
 				sizedParent = getSizedParentNode(this._element);
 
 			this._startPoint = new Point(first.clientX, first.clientY);
+			this._startPos = getPosition(this._element);
 
 			// Cache the scale, so that we can continuously compensate for it during drag (_onMove).
 			this._parentScale = getScale(sizedParent);
 
-			on(document, MOVE[e.type], this._onMove, this);
-			on(document, END[e.type], this._onUp, this);
+			var mouseevent = e.type === 'mousedown';
+			on(document, mouseevent ? 'mousemove' : 'touchmove', this._onMove, this);
+			on(document, mouseevent ? 'mouseup' : 'touchend touchcancel', this._onUp, this);
 		},
 
 		_onMove: function (e) {
-			// Ignore simulated events, since we handle both touch and
-			// mouse explicitly; otherwise we risk getting duplicates of
-			// touch events, see #4315.
-			// Also ignore the event if disabled; this happens in IE11
+			// Ignore the event if disabled; this happens in IE11
 			// under some circumstances, see #3666.
-			if (e._simulated || !this._enabled) { return; }
+			if (!this._enabled) { return; }
 
 			if (e.touches && e.touches.length > 1) {
 				this._moved = true;
@@ -5894,7 +6087,6 @@
 				this.fire('dragstart');
 
 				this._moved = true;
-				this._startPos = getPosition(this._element).subtract(offset);
 
 				addClass(document.body, 'leaflet-dragging');
 
@@ -5910,9 +6102,8 @@
 			this._newPos = this._startPos.add(offset);
 			this._moving = true;
 
-			cancelAnimFrame(this._animRequest);
 			this._lastEvent = e;
-			this._animRequest = requestAnimFrame(this._updatePosition, this, true);
+			this._updatePosition();
 		},
 
 		_updatePosition: function () {
@@ -5929,17 +6120,14 @@
 			this.fire('drag', e);
 		},
 
-		_onUp: function (e) {
-			// Ignore simulated events, since we handle both touch and
-			// mouse explicitly; otherwise we risk getting duplicates of
-			// touch events, see #4315.
-			// Also ignore the event if disabled; this happens in IE11
+		_onUp: function () {
+			// Ignore the event if disabled; this happens in IE11
 			// under some circumstances, see #3666.
-			if (e._simulated || !this._enabled) { return; }
+			if (!this._enabled) { return; }
 			this.finishDrag();
 		},
 
-		finishDrag: function () {
+		finishDrag: function (noInertia) {
 			removeClass(document.body, 'leaflet-dragging');
 
 			if (this._lastTarget) {
@@ -5947,36 +6135,167 @@
 				this._lastTarget = null;
 			}
 
-			for (var i in MOVE) {
-				off(document, MOVE[i], this._onMove, this);
-				off(document, END[i], this._onUp, this);
-			}
+			off(document, 'mousemove touchmove', this._onMove, this);
+			off(document, 'mouseup touchend touchcancel', this._onUp, this);
 
 			enableImageDrag();
 			enableTextSelection();
 
-			if (this._moved && this._moving) {
-				// ensure drag is not fired after dragend
-				cancelAnimFrame(this._animRequest);
-
-				// @event dragend: DragEndEvent
-				// Fired when the drag ends.
-				this.fire('dragend', {
-					distance: this._newPos.distanceTo(this._startPos)
-				});
-			}
+			var fireDragend = this._moved && this._moving;
 
 			this._moving = false;
 			Draggable._dragging = false;
+
+			if (fireDragend) {
+				// @event dragend: DragEndEvent
+				// Fired when the drag ends.
+				this.fire('dragend', {
+					noInertia: noInertia,
+					distance: this._newPos.distanceTo(this._startPos)
+				});
+			}
 		}
 
 	});
 
 	/*
-   * @namespace LineUtil
-   *
-   * Various utility functions for polyline points processing, used by Leaflet internally to make polylines lightning-fast.
-   */
+	 * @namespace PolyUtil
+	 * Various utility functions for polygon geometries.
+	 */
+
+	/* @function clipPolygon(points: Point[], bounds: Bounds, round?: Boolean): Point[]
+	 * Clips the polygon geometry defined by the given `points` by the given bounds (using the [Sutherland-Hodgman algorithm](https://en.wikipedia.org/wiki/Sutherland%E2%80%93Hodgman_algorithm)).
+	 * Used by Leaflet to only show polygon points that are on the screen or near, increasing
+	 * performance. Note that polygon points needs different algorithm for clipping
+	 * than polyline, so there's a separate method for it.
+	 */
+	function clipPolygon(points, bounds, round) {
+		var clippedPoints,
+				edges = [1, 4, 2, 8],
+				i, j, k,
+				a, b,
+				len, edge, p;
+
+		for (i = 0, len = points.length; i < len; i++) {
+			points[i]._code = _getBitCode(points[i], bounds);
+		}
+
+		// for each edge (left, bottom, right, top)
+		for (k = 0; k < 4; k++) {
+			edge = edges[k];
+			clippedPoints = [];
+
+			for (i = 0, len = points.length, j = len - 1; i < len; j = i++) {
+				a = points[i];
+				b = points[j];
+
+				// if a is inside the clip window
+				if (!(a._code & edge)) {
+					// if b is outside the clip window (a->b goes out of screen)
+					if (b._code & edge) {
+						p = _getEdgeIntersection(b, a, edge, bounds, round);
+						p._code = _getBitCode(p, bounds);
+						clippedPoints.push(p);
+					}
+					clippedPoints.push(a);
+
+				// else if b is inside the clip window (a->b enters the screen)
+				} else if (!(b._code & edge)) {
+					p = _getEdgeIntersection(b, a, edge, bounds, round);
+					p._code = _getBitCode(p, bounds);
+					clippedPoints.push(p);
+				}
+			}
+			points = clippedPoints;
+		}
+
+		return points;
+	}
+
+	/* @function polygonCenter(latlngs: LatLng[], crs: CRS): LatLng
+	 * Returns the center ([centroid](http://en.wikipedia.org/wiki/Centroid)) of the passed LatLngs (first ring) from a polygon.
+	 */
+	function polygonCenter(latlngs, crs) {
+		var i, j, p1, p2, f, area, x, y, center;
+
+		if (!latlngs || latlngs.length === 0) {
+			throw new Error('latlngs not passed');
+		}
+
+		if (!isFlat(latlngs)) {
+			console.warn('latlngs are not flat! Only the first ring will be used');
+			latlngs = latlngs[0];
+		}
+
+		var centroidLatLng = toLatLng([0, 0]);
+
+		var bounds = toLatLngBounds(latlngs);
+		var areaBounds = bounds.getNorthWest().distanceTo(bounds.getSouthWest()) * bounds.getNorthEast().distanceTo(bounds.getNorthWest());
+		// tests showed that below 1700 rounding errors are happening
+		if (areaBounds < 1700) {
+			// getting a inexact center, to move the latlngs near to [0, 0] to prevent rounding errors
+			centroidLatLng = centroid(latlngs);
+		}
+
+		var len = latlngs.length;
+		var points = [];
+		for (i = 0; i < len; i++) {
+			var latlng = toLatLng(latlngs[i]);
+			points.push(crs.project(toLatLng([latlng.lat - centroidLatLng.lat, latlng.lng - centroidLatLng.lng])));
+		}
+
+		area = x = y = 0;
+
+		// polygon centroid algorithm;
+		for (i = 0, j = len - 1; i < len; j = i++) {
+			p1 = points[i];
+			p2 = points[j];
+
+			f = p1.y * p2.x - p2.y * p1.x;
+			x += (p1.x + p2.x) * f;
+			y += (p1.y + p2.y) * f;
+			area += f * 3;
+		}
+
+		if (area === 0) {
+			// Polygon is so small that all points are on same pixel.
+			center = points[0];
+		} else {
+			center = [x / area, y / area];
+		}
+
+		var latlngCenter = crs.unproject(toPoint(center));
+		return toLatLng([latlngCenter.lat + centroidLatLng.lat, latlngCenter.lng + centroidLatLng.lng]);
+	}
+
+	/* @function centroid(latlngs: LatLng[]): LatLng
+	 * Returns the 'center of mass' of the passed LatLngs.
+	 */
+	function centroid(coords) {
+		var latSum = 0;
+		var lngSum = 0;
+		var len = 0;
+		for (var i = 0; i < coords.length; i++) {
+			var latlng = toLatLng(coords[i]);
+			latSum += latlng.lat;
+			lngSum += latlng.lng;
+			len++;
+		}
+		return toLatLng([latSum / len, lngSum / len]);
+	}
+
+	var PolyUtil = {
+		__proto__: null,
+		clipPolygon: clipPolygon,
+		polygonCenter: polygonCenter,
+		centroid: centroid
+	};
+
+	/*
+	 * @namespace LineUtil
+	 *
+	 * Various utility functions for polyline points processing, used by Leaflet internally to make polylines lightning-fast.
+	 */
 
 	// Simplify polyline with vertex reduction and Douglas-Peucker simplification.
 	// Improves rendering performance dramatically by lessening the number of points to draw.
@@ -5984,11 +6303,11 @@
 	// @function simplify(points: Point[], tolerance: Number): Point[]
 	// Dramatically reduces the number of points in a polyline while retaining
 	// its shape and returns a new array of simplified points, using the
-	// [Douglas-Peucker algorithm](http://en.wikipedia.org/wiki/Douglas-Peucker_algorithm).
+	// [Ramer-Douglas-Peucker algorithm](https://en.wikipedia.org/wiki/Ramer-Douglas-Peucker_algorithm).
 	// Used for a huge performance boost when processing/displaying Leaflet polylines for
 	// each zoom level and also reducing visual noise. tolerance affects the amount of
 	// simplification (lesser value means higher quality but slower and with more points).
-	// Also released as a separated micro-library [Simplify.js](http://mourner.github.com/simplify-js/).
+	// Also released as a separated micro-library [Simplify.js](https://mourner.github.io/simplify-js/).
 	function simplify(points, tolerance) {
 		if (!tolerance || !points.length) {
 			return points.slice();
@@ -6017,7 +6336,7 @@
 		return _sqClosestPointOnSegment(p, p1, p2);
 	}
 
-	// Douglas-Peucker simplification, see http://en.wikipedia.org/wiki/Douglas-Peucker_algorithm
+	// Ramer-Douglas-Peucker simplification, see https://en.wikipedia.org/wiki/Ramer-Douglas-Peucker_algorithm
 	function _simplifyDP(points, sqTolerance) {
 
 		var len = points.length,
@@ -6211,7 +6530,69 @@
 		return isFlat(latlngs);
 	}
 
-	var LineUtil = ({
+	/* @function polylineCenter(latlngs: LatLng[], crs: CRS): LatLng
+	 * Returns the center ([centroid](http://en.wikipedia.org/wiki/Centroid)) of the passed LatLngs (first ring) from a polyline.
+	 */
+	function polylineCenter(latlngs, crs) {
+		var i, halfDist, segDist, dist, p1, p2, ratio, center;
+
+		if (!latlngs || latlngs.length === 0) {
+			throw new Error('latlngs not passed');
+		}
+
+		if (!isFlat(latlngs)) {
+			console.warn('latlngs are not flat! Only the first ring will be used');
+			latlngs = latlngs[0];
+		}
+
+		var centroidLatLng = toLatLng([0, 0]);
+
+		var bounds = toLatLngBounds(latlngs);
+		var areaBounds = bounds.getNorthWest().distanceTo(bounds.getSouthWest()) * bounds.getNorthEast().distanceTo(bounds.getNorthWest());
+		// tests showed that below 1700 rounding errors are happening
+		if (areaBounds < 1700) {
+			// getting a inexact center, to move the latlngs near to [0, 0] to prevent rounding errors
+			centroidLatLng = centroid(latlngs);
+		}
+
+		var len = latlngs.length;
+		var points = [];
+		for (i = 0; i < len; i++) {
+			var latlng = toLatLng(latlngs[i]);
+			points.push(crs.project(toLatLng([latlng.lat - centroidLatLng.lat, latlng.lng - centroidLatLng.lng])));
+		}
+
+		for (i = 0, halfDist = 0; i < len - 1; i++) {
+			halfDist += points[i].distanceTo(points[i + 1]) / 2;
+		}
+
+		// The line is so small in the current view that all points are on the same pixel.
+		if (halfDist === 0) {
+			center = points[0];
+		} else {
+			for (i = 0, dist = 0; i < len - 1; i++) {
+				p1 = points[i];
+				p2 = points[i + 1];
+				segDist = p1.distanceTo(p2);
+				dist += segDist;
+
+				if (dist > halfDist) {
+					ratio = (dist - halfDist) / segDist;
+					center = [
+						p2.x - ratio * (p2.x - p1.x),
+						p2.y - ratio * (p2.y - p1.y)
+					];
+					break;
+				}
+			}
+		}
+
+		var latlngCenter = crs.unproject(toPoint(center));
+		return toLatLng([latlngCenter.lat + centroidLatLng.lat, latlngCenter.lng + centroidLatLng.lng]);
+	}
+
+	var LineUtil = {
+		__proto__: null,
 		simplify: simplify,
 		pointToSegmentDistance: pointToSegmentDistance,
 		closestPointOnSegment: closestPointOnSegment,
@@ -6220,79 +6601,22 @@
 		_getBitCode: _getBitCode,
 		_sqClosestPointOnSegment: _sqClosestPointOnSegment,
 		isFlat: isFlat,
-		_flat: _flat
-	});
+		_flat: _flat,
+		polylineCenter: polylineCenter
+	};
 
 	/*
-   * @namespace PolyUtil
-   * Various utility functions for polygon geometries.
-   */
-
-	/* @function clipPolygon(points: Point[], bounds: Bounds, round?: Boolean): Point[]
-   * Clips the polygon geometry defined by the given `points` by the given bounds (using the [Sutherland-Hodgman algorithm](https://en.wikipedia.org/wiki/Sutherland%E2%80%93Hodgman_algorithm)).
-   * Used by Leaflet to only show polygon points that are on the screen or near, increasing
-   * performance. Note that polygon points needs different algorithm for clipping
-   * than polyline, so there's a separate method for it.
-   */
-	function clipPolygon(points, bounds, round) {
-		var clippedPoints,
-			edges = [1, 4, 2, 8],
-			i, j, k,
-			a, b,
-			len, edge, p;
-
-		for (i = 0, len = points.length; i < len; i++) {
-			points[i]._code = _getBitCode(points[i], bounds);
-		}
-
-		// for each edge (left, bottom, right, top)
-		for (k = 0; k < 4; k++) {
-			edge = edges[k];
-			clippedPoints = [];
-
-			for (i = 0, len = points.length, j = len - 1; i < len; j = i++) {
-				a = points[i];
-				b = points[j];
-
-				// if a is inside the clip window
-				if (!(a._code & edge)) {
-					// if b is outside the clip window (a->b goes out of screen)
-					if (b._code & edge) {
-						p = _getEdgeIntersection(b, a, edge, bounds, round);
-						p._code = _getBitCode(p, bounds);
-						clippedPoints.push(p);
-					}
-					clippedPoints.push(a);
-
-					// else if b is inside the clip window (a->b enters the screen)
-				} else if (!(b._code & edge)) {
-					p = _getEdgeIntersection(b, a, edge, bounds, round);
-					p._code = _getBitCode(p, bounds);
-					clippedPoints.push(p);
-				}
-			}
-			points = clippedPoints;
-		}
-
-		return points;
-	}
-
-	var PolyUtil = ({
-		clipPolygon: clipPolygon
-	});
-
-	/*
-   * @namespace Projection
-   * @section
-   * Leaflet comes with a set of already defined Projections out of the box:
-   *
-   * @projection L.Projection.LonLat
-   *
-   * Equirectangular, or Plate Carree projection — the most simple projection,
-   * mostly used by GIS enthusiasts. Directly maps `x` as longitude, and `y` as
-   * latitude. Also suitable for flat worlds, e.g. game maps. Used by the
-   * `EPSG:4326` and `Simple` CRS.
-   */
+	 * @namespace Projection
+	 * @section
+	 * Leaflet comes with a set of already defined Projections out of the box:
+	 *
+	 * @projection L.Projection.LonLat
+	 *
+	 * Equirectangular, or Plate Carree projection — the most simple projection,
+	 * mostly used by GIS enthusiasts. Directly maps `x` as longitude, and `y` as
+	 * latitude. Also suitable for flat worlds, e.g. game maps. Used by the
+	 * `EPSG:4326` and `Simple` CRS.
+	 */
 
 	var LonLat = {
 		project: function (latlng) {
@@ -6307,11 +6631,11 @@
 	};
 
 	/*
-   * @namespace Projection
-   * @projection L.Projection.Mercator
-   *
-   * Elliptical Mercator projection — more complex than Spherical Mercator. Assumes that Earth is an ellipsoid. Used by the EPSG:3395 CRS.
-   */
+	 * @namespace Projection
+	 * @projection L.Projection.Mercator
+	 *
+	 * Elliptical Mercator projection — more complex than Spherical Mercator. Assumes that Earth is an ellipsoid. Used by the EPSG:3395 CRS.
+	 */
 
 	var Mercator = {
 		R: 6378137,
@@ -6353,40 +6677,41 @@
 	};
 
 	/*
-   * @class Projection
+	 * @class Projection
 
-   * An object with methods for projecting geographical coordinates of the world onto
-   * a flat surface (and back). See [Map projection](http://en.wikipedia.org/wiki/Map_projection).
+	 * An object with methods for projecting geographical coordinates of the world onto
+	 * a flat surface (and back). See [Map projection](https://en.wikipedia.org/wiki/Map_projection).
 
-   * @property bounds: Bounds
-   * The bounds (specified in CRS units) where the projection is valid
+	 * @property bounds: Bounds
+	 * The bounds (specified in CRS units) where the projection is valid
 
-   * @method project(latlng: LatLng): Point
-   * Projects geographical coordinates into a 2D point.
-   * Only accepts actual `L.LatLng` instances, not arrays.
+	 * @method project(latlng: LatLng): Point
+	 * Projects geographical coordinates into a 2D point.
+	 * Only accepts actual `L.LatLng` instances, not arrays.
 
-   * @method unproject(point: Point): LatLng
-   * The inverse of `project`. Projects a 2D point into a geographical location.
-   * Only accepts actual `L.Point` instances, not arrays.
+	 * @method unproject(point: Point): LatLng
+	 * The inverse of `project`. Projects a 2D point into a geographical location.
+	 * Only accepts actual `L.Point` instances, not arrays.
 
-   * Note that the projection instances do not inherit from Leaflet's `Class` object,
-   * and can't be instantiated. Also, new classes can't inherit from them,
-   * and methods can't be added to them with the `include` function.
+	 * Note that the projection instances do not inherit from Leaflet's `Class` object,
+	 * and can't be instantiated. Also, new classes can't inherit from them,
+	 * and methods can't be added to them with the `include` function.
 
-   */
+	 */
 
-	var index = ({
+	var index = {
+		__proto__: null,
 		LonLat: LonLat,
 		Mercator: Mercator,
 		SphericalMercator: SphericalMercator
-	});
+	};
 
 	/*
-   * @namespace CRS
-   * @crs L.CRS.EPSG3395
-   *
-   * Rarely used by some commercial tile providers. Uses Elliptical Mercator projection.
-   */
+	 * @namespace CRS
+	 * @crs L.CRS.EPSG3395
+	 *
+	 * Rarely used by some commercial tile providers. Uses Elliptical Mercator projection.
+	 */
 	var EPSG3395 = extend({}, Earth, {
 		code: 'EPSG:3395',
 		projection: Mercator,
@@ -6398,17 +6723,17 @@
 	});
 
 	/*
-   * @namespace CRS
-   * @crs L.CRS.EPSG4326
-   *
-   * A common CRS among GIS enthusiasts. Uses simple Equirectangular projection.
-   *
-   * Leaflet 1.0.x complies with the [TMS coordinate scheme for EPSG:4326](https://wiki.osgeo.org/wiki/Tile_Map_Service_Specification#global-geodetic),
-   * which is a breaking change from 0.7.x behaviour.  If you are using a `TileLayer`
-   * with this CRS, ensure that there are two 256x256 pixel tiles covering the
-   * whole earth at zoom level zero, and that the tile coordinate origin is (-180,+90),
-   * or (-180,-90) for `TileLayer`s with [the `tms` option](#tilelayer-tms) set.
-   */
+	 * @namespace CRS
+	 * @crs L.CRS.EPSG4326
+	 *
+	 * A common CRS among GIS enthusiasts. Uses simple Equirectangular projection.
+	 *
+	 * Leaflet 1.0.x complies with the [TMS coordinate scheme for EPSG:4326](https://wiki.osgeo.org/wiki/Tile_Map_Service_Specification#global-geodetic),
+	 * which is a breaking change from 0.7.x behaviour.	If you are using a `TileLayer`
+	 * with this CRS, ensure that there are two 256x256 pixel tiles covering the
+	 * whole earth at zoom level zero, and that the tile coordinate origin is (-180,+90),
+	 * or (-180,-90) for `TileLayer`s with [the `tms` option](#tilelayer-tms) set.
+	 */
 
 	var EPSG4326 = extend({}, Earth, {
 		code: 'EPSG:4326',
@@ -6417,14 +6742,14 @@
 	});
 
 	/*
-   * @namespace CRS
-   * @crs L.CRS.Simple
-   *
-   * A simple CRS that maps longitude and latitude into `x` and `y` directly.
-   * May be used for maps of flat surfaces (e.g. game maps). Note that the `y`
-   * axis should still be inverted (going from bottom to top). `distance()` returns
-   * simple euclidean distance.
-   */
+	 * @namespace CRS
+	 * @crs L.CRS.Simple
+	 *
+	 * A simple CRS that maps longitude and latitude into `x` and `y` directly.
+	 * May be used for maps of flat surfaces (e.g. game maps). Note that the `y`
+	 * axis should still be inverted (going from bottom to top). `distance()` returns
+	 * simple euclidean distance.
+	 */
 
 	var Simple = extend({}, CRS, {
 		projection: LonLat,
@@ -6456,28 +6781,28 @@
 	CRS.Simple = Simple;
 
 	/*
-   * @class Layer
-   * @inherits Evented
-   * @aka L.Layer
-   * @aka ILayer
-   *
-   * A set of methods from the Layer base class that all Leaflet layers use.
-   * Inherits all methods, options and events from `L.Evented`.
-   *
-   * @example
-   *
-   * ```js
-   * var layer = L.marker(latlng).addTo(map);
-   * layer.addTo(map);
-   * layer.remove();
-   * ```
-   *
-   * @event add: Event
-   * Fired after the layer is added to a map
-   *
-   * @event remove: Event
-   * Fired after the layer is removed from a map
-   */
+	 * @class Layer
+	 * @inherits Evented
+	 * @aka L.Layer
+	 * @aka ILayer
+	 *
+	 * A set of methods from the Layer base class that all Leaflet layers use.
+	 * Inherits all methods, options and events from `L.Evented`.
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * var layer = L.marker(latlng).addTo(map);
+	 * layer.addTo(map);
+	 * layer.remove();
+	 * ```
+	 *
+	 * @event add: Event
+	 * Fired after the layer is added to a map
+	 *
+	 * @event remove: Event
+	 * Fired after the layer is removed from a map
+	 */
 
 
 	var Layer = Evented.extend({
@@ -6496,11 +6821,11 @@
 		},
 
 		/* @section
-  	 * Classes extending `L.Layer` will inherit the following methods:
-  	 *
-  	 * @method addTo(map: Map|LayerGroup): this
-  	 * Adds the layer to the given map or layer group.
-  	 */
+		 * Classes extending `L.Layer` will inherit the following methods:
+		 *
+		 * @method addTo(map: Map|LayerGroup): this
+		 * Adds the layer to the given map or layer group.
+		 */
 		addTo: function (map) {
 			map.addLayer(this);
 			return this;
@@ -6566,48 +6891,44 @@
 
 			this.onAdd(map);
 
-			if (this.getAttribution && map.attributionControl) {
-				map.attributionControl.addAttribution(this.getAttribution());
-			}
-
 			this.fire('add');
 			map.fire('layeradd', {layer: this});
 		}
 	});
 
 	/* @section Extension methods
-   * @uninheritable
-   *
-   * Every layer should extend from `L.Layer` and (re-)implement the following methods.
-   *
-   * @method onAdd(map: Map): this
-   * Should contain code that creates DOM elements for the layer, adds them to `map panes` where they should belong and puts listeners on relevant map events. Called on [`map.addLayer(layer)`](#map-addlayer).
-   *
-   * @method onRemove(map: Map): this
-   * Should contain all clean up code that removes the layer's elements from the DOM and removes listeners previously added in [`onAdd`](#layer-onadd). Called on [`map.removeLayer(layer)`](#map-removelayer).
-   *
-   * @method getEvents(): Object
-   * This optional method should return an object like `{ viewreset: this._reset }` for [`addEventListener`](#evented-addeventlistener). The event handlers in this object will be automatically added and removed from the map with your layer.
-   *
-   * @method getAttribution(): String
-   * This optional method should return a string containing HTML to be shown on the `Attribution control` whenever the layer is visible.
-   *
-   * @method beforeAdd(map: Map): this
-   * Optional method. Called on [`map.addLayer(layer)`](#map-addlayer), before the layer is added to the map, before events are initialized, without waiting until the map is in a usable state. Use for early initialization only.
-   */
+	 * @uninheritable
+	 *
+	 * Every layer should extend from `L.Layer` and (re-)implement the following methods.
+	 *
+	 * @method onAdd(map: Map): this
+	 * Should contain code that creates DOM elements for the layer, adds them to `map panes` where they should belong and puts listeners on relevant map events. Called on [`map.addLayer(layer)`](#map-addlayer).
+	 *
+	 * @method onRemove(map: Map): this
+	 * Should contain all clean up code that removes the layer's elements from the DOM and removes listeners previously added in [`onAdd`](#layer-onadd). Called on [`map.removeLayer(layer)`](#map-removelayer).
+	 *
+	 * @method getEvents(): Object
+	 * This optional method should return an object like `{ viewreset: this._reset }` for [`addEventListener`](#evented-addeventlistener). The event handlers in this object will be automatically added and removed from the map with your layer.
+	 *
+	 * @method getAttribution(): String
+	 * This optional method should return a string containing HTML to be shown on the `Attribution control` whenever the layer is visible.
+	 *
+	 * @method beforeAdd(map: Map): this
+	 * Optional method. Called on [`map.addLayer(layer)`](#map-addlayer), before the layer is added to the map, before events are initialized, without waiting until the map is in a usable state. Use for early initialization only.
+	 */
 
 
 	/* @namespace Map
-   * @section Layer events
-   *
-   * @event layeradd: LayerEvent
-   * Fired when a new layer is added to the map.
-   *
-   * @event layerremove: LayerEvent
-   * Fired when some layer is removed from the map
-   *
-   * @section Methods for Layers and Controls
-   */
+	 * @section Layer events
+	 *
+	 * @event layeradd: LayerEvent
+	 * Fired when a new layer is added to the map.
+	 *
+	 * @event layerremove: LayerEvent
+	 * Fired when some layer is removed from the map
+	 *
+	 * @section Methods for Layers and Controls
+	 */
 	Map.include({
 		// @method addLayer(layer: Layer): this
 		// Adds the given layer to the map
@@ -6642,10 +6963,6 @@
 				layer.onRemove(this);
 			}
 
-			if (layer.getAttribution && this.attributionControl) {
-				this.attributionControl.removeAttribution(layer.getAttribution());
-			}
-
 			delete this._layers[id];
 
 			if (this._loaded) {
@@ -6661,17 +6978,17 @@
 		// @method hasLayer(layer: Layer): Boolean
 		// Returns `true` if the given layer is currently added to the map
 		hasLayer: function (layer) {
-			return !!layer && (stamp(layer) in this._layers);
+			return stamp(layer) in this._layers;
 		},
 
 		/* @method eachLayer(fn: Function, context?: Object): this
-  	 * Iterates over the layers of the map, optionally specifying context of the iterator function.
-  	 * ```
-  	 * map.eachLayer(function(layer){
-  	 *     layer.bindPopup('Hello');
-  	 * });
-  	 * ```
-  	 */
+		 * Iterates over the layers of the map, optionally specifying context of the iterator function.
+		 * ```
+		 * map.eachLayer(function(layer){
+		 *		 layer.bindPopup('Hello');
+		 * });
+		 * ```
+		 */
 		eachLayer: function (method, context) {
 			for (var i in this._layers) {
 				method.call(context, this._layers[i]);
@@ -6688,7 +7005,7 @@
 		},
 
 		_addZoomLimit: function (layer) {
-			if (isNaN(layer.options.maxZoom) || !isNaN(layer.options.minZoom)) {
+			if (!isNaN(layer.options.maxZoom) || !isNaN(layer.options.minZoom)) {
 				this._zoomBoundLayers[stamp(layer)] = layer;
 				this._updateZoomLevels();
 			}
@@ -6736,22 +7053,22 @@
 	});
 
 	/*
-   * @class LayerGroup
-   * @aka L.LayerGroup
-   * @inherits Layer
-   *
-   * Used to group several layers and handle them as one. If you add it to the map,
-   * any layers added or removed from the group will be added/removed on the map as
-   * well. Extends `Layer`.
-   *
-   * @example
-   *
-   * ```js
-   * L.layerGroup([marker1, marker2])
-   * 	.addLayer(polyline)
-   * 	.addTo(map);
-   * ```
-   */
+	 * @class LayerGroup
+	 * @aka L.LayerGroup
+	 * @inherits Interactive layer
+	 *
+	 * Used to group several layers and handle them as one. If you add it to the map,
+	 * any layers added or removed from the group will be added/removed on the map as
+	 * well. Extends `Layer`.
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * L.layerGroup([marker1, marker2])
+	 * 	.addLayer(polyline)
+	 * 	.addTo(map);
+	 * ```
+	 */
 
 	var LayerGroup = Layer.extend({
 
@@ -6806,7 +7123,6 @@
 		// @method hasLayer(id: Number): Boolean
 		// Returns `true` if the given internal ID is currently added to the group.
 		hasLayer: function (layer) {
-			if (!layer) { return false; }
 			var layerId = typeof layer === 'number' ? layer : this.getLayerId(layer);
 			return layerId in this._layers;
 		},
@@ -6893,26 +7209,26 @@
 	};
 
 	/*
-   * @class FeatureGroup
-   * @aka L.FeatureGroup
-   * @inherits LayerGroup
-   *
-   * Extended `LayerGroup` that makes it easier to do the same thing to all its member layers:
-   *  * [`bindPopup`](#layer-bindpopup) binds a popup to all of the layers at once (likewise with [`bindTooltip`](#layer-bindtooltip))
-   *  * Events are propagated to the `FeatureGroup`, so if the group has an event
-   * handler, it will handle events from any of the layers. This includes mouse events
-   * and custom events.
-   *  * Has `layeradd` and `layerremove` events
-   *
-   * @example
-   *
-   * ```js
-   * L.featureGroup([marker1, marker2, polyline])
-   * 	.bindPopup('Hello world!')
-   * 	.on('click', function() { alert('Clicked on a member of the group!'); })
-   * 	.addTo(map);
-   * ```
-   */
+	 * @class FeatureGroup
+	 * @aka L.FeatureGroup
+	 * @inherits LayerGroup
+	 *
+	 * Extended `LayerGroup` that makes it easier to do the same thing to all its member layers:
+	 *	* [`bindPopup`](#layer-bindpopup) binds a popup to all of the layers at once (likewise with [`bindTooltip`](#layer-bindtooltip))
+	 *	* Events are propagated to the `FeatureGroup`, so if the group has an event
+	 * handler, it will handle events from any of the layers. This includes mouse events
+	 * and custom events.
+	 *	* Has `layeradd` and `layerremove` events
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * L.featureGroup([marker1, marker2, polyline])
+	 * 	.bindPopup('Hello world!')
+	 * 	.on('click', function() { alert('Clicked on a member of the group!'); })
+	 * 	.addTo(map);
+	 * ```
+	 */
 
 	var FeatureGroup = LayerGroup.extend({
 
@@ -6985,78 +7301,84 @@
 	};
 
 	/*
-   * @class Icon
-   * @aka L.Icon
-   *
-   * Represents an icon to provide when creating a marker.
-   *
-   * @example
-   *
-   * ```js
-   * var myIcon = L.icon({
-   *     iconUrl: 'my-icon.png',
-   *     iconRetinaUrl: 'my-icon@2x.png',
-   *     iconSize: [38, 95],
-   *     iconAnchor: [22, 94],
-   *     popupAnchor: [-3, -76],
-   *     shadowUrl: 'my-icon-shadow.png',
-   *     shadowRetinaUrl: 'my-icon-shadow@2x.png',
-   *     shadowSize: [68, 95],
-   *     shadowAnchor: [22, 94]
-   * });
-   *
-   * L.marker([50.505, 30.57], {icon: myIcon}).addTo(map);
-   * ```
-   *
-   * `L.Icon.Default` extends `L.Icon` and is the blue icon Leaflet uses for markers by default.
-   *
-   */
+	 * @class Icon
+	 * @aka L.Icon
+	 *
+	 * Represents an icon to provide when creating a marker.
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * var myIcon = L.icon({
+	 *		 iconUrl: 'my-icon.png',
+	 *		 iconRetinaUrl: 'my-icon@2x.png',
+	 *		 iconSize: [38, 95],
+	 *		 iconAnchor: [22, 94],
+	 *		 popupAnchor: [-3, -76],
+	 *		 shadowUrl: 'my-icon-shadow.png',
+	 *		 shadowRetinaUrl: 'my-icon-shadow@2x.png',
+	 *		 shadowSize: [68, 95],
+	 *		 shadowAnchor: [22, 94]
+	 * });
+	 *
+	 * L.marker([50.505, 30.57], {icon: myIcon}).addTo(map);
+	 * ```
+	 *
+	 * `L.Icon.Default` extends `L.Icon` and is the blue icon Leaflet uses for markers by default.
+	 *
+	 */
 
 	var Icon = Class.extend({
 
 		/* @section
-  	 * @aka Icon options
-  	 *
-  	 * @option iconUrl: String = null
-  	 * **(required)** The URL to the icon image (absolute or relative to your script path).
-  	 *
-  	 * @option iconRetinaUrl: String = null
-  	 * The URL to a retina sized version of the icon image (absolute or relative to your
-  	 * script path). Used for Retina screen devices.
-  	 *
-  	 * @option iconSize: Point = null
-  	 * Size of the icon image in pixels.
-  	 *
-  	 * @option iconAnchor: Point = null
-  	 * The coordinates of the "tip" of the icon (relative to its top left corner). The icon
-  	 * will be aligned so that this point is at the marker's geographical location. Centered
-  	 * by default if size is specified, also can be set in CSS with negative margins.
-  	 *
-  	 * @option popupAnchor: Point = [0, 0]
-  	 * The coordinates of the point from which popups will "open", relative to the icon anchor.
-  	 *
-  	 * @option tooltipAnchor: Point = [0, 0]
-  	 * The coordinates of the point from which tooltips will "open", relative to the icon anchor.
-  	 *
-  	 * @option shadowUrl: String = null
-  	 * The URL to the icon shadow image. If not specified, no shadow image will be created.
-  	 *
-  	 * @option shadowRetinaUrl: String = null
-  	 *
-  	 * @option shadowSize: Point = null
-  	 * Size of the shadow image in pixels.
-  	 *
-  	 * @option shadowAnchor: Point = null
-  	 * The coordinates of the "tip" of the shadow (relative to its top left corner) (the same
-  	 * as iconAnchor if not specified).
-  	 *
-  	 * @option className: String = ''
-  	 * A custom class name to assign to both icon and shadow images. Empty by default.
-  	 */
+		 * @aka Icon options
+		 *
+		 * @option iconUrl: String = null
+		 * **(required)** The URL to the icon image (absolute or relative to your script path).
+		 *
+		 * @option iconRetinaUrl: String = null
+		 * The URL to a retina sized version of the icon image (absolute or relative to your
+		 * script path). Used for Retina screen devices.
+		 *
+		 * @option iconSize: Point = null
+		 * Size of the icon image in pixels.
+		 *
+		 * @option iconAnchor: Point = null
+		 * The coordinates of the "tip" of the icon (relative to its top left corner). The icon
+		 * will be aligned so that this point is at the marker's geographical location. Centered
+		 * by default if size is specified, also can be set in CSS with negative margins.
+		 *
+		 * @option popupAnchor: Point = [0, 0]
+		 * The coordinates of the point from which popups will "open", relative to the icon anchor.
+		 *
+		 * @option tooltipAnchor: Point = [0, 0]
+		 * The coordinates of the point from which tooltips will "open", relative to the icon anchor.
+		 *
+		 * @option shadowUrl: String = null
+		 * The URL to the icon shadow image. If not specified, no shadow image will be created.
+		 *
+		 * @option shadowRetinaUrl: String = null
+		 *
+		 * @option shadowSize: Point = null
+		 * Size of the shadow image in pixels.
+		 *
+		 * @option shadowAnchor: Point = null
+		 * The coordinates of the "tip" of the shadow (relative to its top left corner) (the same
+		 * as iconAnchor if not specified).
+		 *
+		 * @option className: String = ''
+		 * A custom class name to assign to both icon and shadow images. Empty by default.
+		 */
 
 		options: {
 			popupAnchor: [0, 0],
-			tooltipAnchor: [0, 0]
+			tooltipAnchor: [0, 0],
+
+			// @option crossOrigin: Boolean|String = false
+			// Whether the crossOrigin attribute will be added to the tiles.
+			// If a String is provided, all tiles will have their crossOrigin attribute set to the String provided. This is needed if you want to access tile pixel data.
+			// Refer to [CORS Settings](https://developer.mozilla.org/en-US/docs/Web/HTML/CORS_settings_attributes) for valid String values.
+			crossOrigin: false
 		},
 
 		initialize: function (options) {
@@ -7089,6 +7411,10 @@
 			var img = this._createImg(src, oldIcon && oldIcon.tagName === 'IMG' ? oldIcon : null);
 			this._setIconStyles(img, name);
 
+			if (this.options.crossOrigin || this.options.crossOrigin === '') {
+				img.crossOrigin = this.options.crossOrigin === true ? '' : this.options.crossOrigin;
+			}
+
 			return img;
 		},
 
@@ -7108,11 +7434,11 @@
 
 			if (anchor) {
 				img.style.marginLeft = (-anchor.x) + 'px';
-				img.style.marginTop  = (-anchor.y) + 'px';
+				img.style.marginTop	= (-anchor.y) + 'px';
 			}
 
 			if (size) {
-				img.style.width  = size.x + 'px';
+				img.style.width	= size.x + 'px';
 				img.style.height = size.y + 'px';
 			}
 		},
@@ -7124,7 +7450,7 @@
 		},
 
 		_getIconUrl: function (name) {
-			return retina && this.options[name + 'RetinaUrl'] || this.options[name + 'Url'];
+			return Browser.retina && this.options[name + 'RetinaUrl'] || this.options[name + 'Url'];
 		}
 	});
 
@@ -7136,20 +7462,20 @@
 	}
 
 	/*
-   * @miniclass Icon.Default (Icon)
-   * @aka L.Icon.Default
-   * @section
-   *
-   * A trivial subclass of `Icon`, represents the icon to use in `Marker`s when
-   * no icon is specified. Points to the blue marker image distributed with Leaflet
-   * releases.
-   *
-   * In order to customize the default icon, just change the properties of `L.Icon.Default.prototype.options`
-   * (which is a set of `Icon options`).
-   *
-   * If you want to _completely_ replace the default icon, override the
-   * `L.Marker.prototype.options.icon` with your own icon instead.
-   */
+	 * @miniclass Icon.Default (Icon)
+	 * @aka L.Icon.Default
+	 * @section
+	 *
+	 * A trivial subclass of `Icon`, represents the icon to use in `Marker`s when
+	 * no icon is specified. Points to the blue marker image distributed with Leaflet
+	 * releases.
+	 *
+	 * In order to customize the default icon, just change the properties of `L.Icon.Default.prototype.options`
+	 * (which is a set of `Icon options`).
+	 *
+	 * If you want to _completely_ replace the default icon, override the
+	 * `L.Marker.prototype.options.icon` with your own icon instead.
+	 */
 
 	var IconDefault = Icon.extend({
 
@@ -7157,15 +7483,15 @@
 			iconUrl:       'marker-icon.png',
 			iconRetinaUrl: 'marker-icon-2x.png',
 			shadowUrl:     'marker-shadow.png',
-			iconSize:    [25, 41],
-			iconAnchor:  [12, 41],
-			popupAnchor: [1, -34],
+			iconSize:      [25, 41],
+			iconAnchor:    [12, 41],
+			popupAnchor:   [1, -34],
 			tooltipAnchor: [16, -28],
-			shadowSize:  [41, 41]
+			shadowSize:    [41, 41]
 		},
 
 		_getIconUrl: function (name) {
-			if (!IconDefault.imagePath) {	// Deprecated, backwards-compatibility only
+			if (typeof IconDefault.imagePath !== 'string') {	// Deprecated, backwards-compatibility only
 				IconDefault.imagePath = this._detectIconPath();
 			}
 
@@ -7176,40 +7502,46 @@
 			return (this.options.imagePath || IconDefault.imagePath) + Icon.prototype._getIconUrl.call(this, name);
 		},
 
+		_stripUrl: function (path) {	// separate function to use in tests
+			var strip = function (str, re, idx) {
+				var match = re.exec(str);
+				return match && match[idx];
+			};
+			path = strip(path, /^url\((['"])?(.+)\1\)$/, 2);
+			return path && strip(path, /^(.*)marker-icon\.png$/, 1);
+		},
+
 		_detectIconPath: function () {
-			var el = create$1('div',  'leaflet-default-icon-path', document.body);
+			var el = create$1('div', 'leaflet-default-icon-path', document.body);
 			var path = getStyle(el, 'background-image') ||
 				getStyle(el, 'backgroundImage');	// IE8
 
 			document.body.removeChild(el);
-
-			if (path === null || path.indexOf('url') !== 0) {
-				path = '';
-			} else {
-				path = path.replace(/^url\(["']?/, '').replace(/marker-icon\.png["']?\)$/, '');
-			}
-
-			return path;
+			path = this._stripUrl(path);
+			if (path) { return path; }
+			var link = document.querySelector('link[href$="leaflet.css"]');
+			if (!link) { return ''; }
+			return link.href.substring(0, link.href.length - 'leaflet.css'.length - 1);
 		}
 	});
 
 	/*
-   * L.Handler.MarkerDrag is used internally by L.Marker to make the markers draggable.
-   */
+	 * L.Handler.MarkerDrag is used internally by L.Marker to make the markers draggable.
+	 */
 
 
 	/* @namespace Marker
-   * @section Interaction handlers
-   *
-   * Interaction handlers are properties of a marker instance that allow you to control interaction behavior in runtime, enabling or disabling certain features such as dragging (see `Handler` methods). Example:
-   *
-   * ```js
-   * marker.dragging.disable();
-   * ```
-   *
-   * @property dragging: Handler
-   * Marker dragging handler (by both mouse and touch). Only valid when the marker is on the map (Otherwise set [`marker.options.draggable`](#marker-draggable)).
-   */
+	 * @section Interaction handlers
+	 *
+	 * Interaction handlers are properties of a marker instance that allow you to control interaction behavior in runtime, enabling or disabling certain features such as dragging (see `Handler` methods). Example:
+	 *
+	 * ```js
+	 * marker.dragging.disable();
+	 * ```
+	 *
+	 * @property dragging: Handler
+	 * Marker dragging handler (by both mouse and touch). Only valid when the marker is on the map (Otherwise set [`marker.options.draggable`](#marker-draggable)).
+	 */
 
 	var MarkerDrag = Handler.extend({
 		initialize: function (marker) {
@@ -7349,17 +7681,17 @@
 	});
 
 	/*
-   * @class Marker
-   * @inherits Interactive layer
-   * @aka L.Marker
-   * L.Marker is used to display clickable/draggable icons on the map. Extends `Layer`.
-   *
-   * @example
-   *
-   * ```js
-   * L.marker([50.5, 30.5]).addTo(map);
-   * ```
-   */
+	 * @class Marker
+	 * @inherits Interactive layer
+	 * @aka L.Marker
+	 * L.Marker is used to display clickable/draggable icons on the map. Extends `Layer`.
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * L.marker([50.5, 30.5]).addTo(map);
+	 * ```
+	 */
 
 	var Marker = Layer.extend({
 
@@ -7381,11 +7713,13 @@
 
 			// @option title: String = ''
 			// Text for the browser tooltip that appear on marker hover (no tooltip by default).
+			// [Useful for accessibility](https://leafletjs.com/examples/accessibility/#markers-must-be-labelled).
 			title: '',
 
-			// @option alt: String = ''
-			// Text for the `alt` attribute of the icon image (useful for accessibility).
-			alt: '',
+			// @option alt: String = 'Marker'
+			// Text for the `alt` attribute of the icon image.
+			// [Useful for accessibility](https://leafletjs.com/examples/accessibility/#markers-must-be-labelled).
+			alt: 'Marker',
 
 			// @option zIndexOffset: Number = 0
 			// By default, marker images zIndex is set automatically based on its latitude. Use this option if you want to put the marker on top of all others (or below), specifying a high value like `1000` (or high negative value, respectively).
@@ -7416,6 +7750,12 @@
 			// (unless [`L.DomEvent.stopPropagation`](#domevent-stoppropagation) is used).
 			bubblingMouseEvents: false,
 
+			// @option autoPanOnFocus: Boolean = true
+			// When `true`, the map will pan whenever the marker is focused (via
+			// e.g. pressing `tab` on the keyboard) to ensure the marker is
+			// visible within the map's bounds
+			autoPanOnFocus: true,
+
 			// @section Draggable marker options
 			// @option draggable: Boolean = false
 			// Whether the marker is draggable with mouse/touch or not.
@@ -7436,9 +7776,9 @@
 		},
 
 		/* @section
-  	 *
-  	 * In addition to [shared layer methods](#Layer) like `addTo()` and `remove()` and [popup methods](#Popup) like bindPopup() you can also use the following methods:
-  	 */
+		 *
+		 * In addition to [shared layer methods](#Layer) like `addTo()` and `remove()` and [popup methods](#Popup) like bindPopup() you can also use the following methods:
+		 */
 
 		initialize: function (latlng, options) {
 			setOptions(this, options);
@@ -7568,6 +7908,7 @@
 
 			if (options.keyboard) {
 				icon.tabIndex = '0';
+				icon.setAttribute('role', 'button');
 			}
 
 			this._icon = icon;
@@ -7577,6 +7918,10 @@
 					mouseover: this._bringToFront,
 					mouseout: this._resetZIndex
 				});
+			}
+
+			if (this.options.autoPanOnFocus) {
+				on(icon, 'focus', this._panOnFocus, this);
 			}
 
 			var newShadow = options.icon.createShadow(this._shadow),
@@ -7614,6 +7959,10 @@
 					mouseover: this._bringToFront,
 					mouseout: this._resetZIndex
 				});
+			}
+
+			if (this.options.autoPanOnFocus) {
+				off(this._icon, 'focus', this._panOnFocus, this);
 			}
 
 			remove(this._icon);
@@ -7710,6 +8059,20 @@
 			this._updateZIndex(0);
 		},
 
+		_panOnFocus: function () {
+			var map = this._map;
+			if (!map) { return; }
+
+			var iconOpts = this.options.icon.options;
+			var size = iconOpts.iconSize ? toPoint(iconOpts.iconSize) : toPoint(0, 0);
+			var anchor = iconOpts.iconAnchor ? toPoint(iconOpts.iconAnchor) : toPoint(0, 0);
+
+			map.panInside(this._latlng, {
+				paddingTopLeft: anchor,
+				paddingBottomRight: size.subtract(anchor)
+			});
+		},
+
 		_getPopupAnchor: function () {
 			return this.options.icon.options.popupAnchor;
 		},
@@ -7729,13 +8092,13 @@
 	}
 
 	/*
-   * @class Path
-   * @aka L.Path
-   * @inherits Interactive layer
-   *
-   * An abstract class that contains options and constants shared between vector
-   * overlays (Polygon, Polyline, Circle). Do not use it directly. Extends `Layer`.
-   */
+	 * @class Path
+	 * @aka L.Path
+	 * @inherits Interactive layer
+	 *
+	 * An abstract class that contains options and constants shared between vector
+	 * overlays (Polygon, Polyline, Circle). Do not use it directly. Extends `Layer`.
+	 */
 
 	var Path = Layer.extend({
 
@@ -7869,17 +8232,18 @@
 
 		_clickTolerance: function () {
 			// used when doing hit detection for Canvas layers
-			return (this.options.stroke ? this.options.weight / 2 : 0) + this._renderer.options.tolerance;
+			return (this.options.stroke ? this.options.weight / 2 : 0) +
+				(this._renderer.options.tolerance || 0);
 		}
 	});
 
 	/*
-   * @class CircleMarker
-   * @aka L.CircleMarker
-   * @inherits Path
-   *
-   * A circle of a fixed size with radius specified in pixels. Extends `Path`.
-   */
+	 * @class CircleMarker
+	 * @aka L.CircleMarker
+	 * @inherits Path
+	 *
+	 * A circle of a fixed size with radius specified in pixels. Extends `Path`.
+	 */
 
 	var CircleMarker = Path.extend({
 
@@ -7978,20 +8342,20 @@
 	}
 
 	/*
-   * @class Circle
-   * @aka L.Circle
-   * @inherits CircleMarker
-   *
-   * A class for drawing circle overlays on a map. Extends `CircleMarker`.
-   *
-   * It's an approximation and starts to diverge from a real circle closer to poles (due to projection distortion).
-   *
-   * @example
-   *
-   * ```js
-   * L.circle([50.5, 30.5], {radius: 200}).addTo(map);
-   * ```
-   */
+	 * @class Circle
+	 * @aka L.Circle
+	 * @inherits CircleMarker
+	 *
+	 * A class for drawing circle overlays on a map. Extends `CircleMarker`.
+	 *
+	 * It's an approximation and starts to diverge from a real circle closer to poles (due to projection distortion).
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * L.circle([50.5, 30.5], {radius: 200}).addTo(map);
+	 * ```
+	 */
 
 	var Circle = CircleMarker.extend({
 
@@ -8084,42 +8448,42 @@
 	}
 
 	/*
-   * @class Polyline
-   * @aka L.Polyline
-   * @inherits Path
-   *
-   * A class for drawing polyline overlays on a map. Extends `Path`.
-   *
-   * @example
-   *
-   * ```js
-   * // create a red polyline from an array of LatLng points
-   * var latlngs = [
-   * 	[45.51, -122.68],
-   * 	[37.77, -122.43],
-   * 	[34.04, -118.2]
-   * ];
-   *
-   * var polyline = L.polyline(latlngs, {color: 'red'}).addTo(map);
-   *
-   * // zoom the map to the polyline
-   * map.fitBounds(polyline.getBounds());
-   * ```
-   *
-   * You can also pass a multi-dimensional array to represent a `MultiPolyline` shape:
-   *
-   * ```js
-   * // create a red polyline from an array of arrays of LatLng points
-   * var latlngs = [
-   * 	[[45.51, -122.68],
-   * 	 [37.77, -122.43],
-   * 	 [34.04, -118.2]],
-   * 	[[40.78, -73.91],
-   * 	 [41.83, -87.62],
-   * 	 [32.76, -96.72]]
-   * ];
-   * ```
-   */
+	 * @class Polyline
+	 * @aka L.Polyline
+	 * @inherits Path
+	 *
+	 * A class for drawing polyline overlays on a map. Extends `Path`.
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * // create a red polyline from an array of LatLng points
+	 * var latlngs = [
+	 * 	[45.51, -122.68],
+	 * 	[37.77, -122.43],
+	 * 	[34.04, -118.2]
+	 * ];
+	 *
+	 * var polyline = L.polyline(latlngs, {color: 'red'}).addTo(map);
+	 *
+	 * // zoom the map to the polyline
+	 * map.fitBounds(polyline.getBounds());
+	 * ```
+	 *
+	 * You can also pass a multi-dimensional array to represent a `MultiPolyline` shape:
+	 *
+	 * ```js
+	 * // create a red polyline from an array of arrays of LatLng points
+	 * var latlngs = [
+	 * 	[[45.51, -122.68],
+	 * 	 [37.77, -122.43],
+	 * 	 [34.04, -118.2]],
+	 * 	[[40.78, -73.91],
+	 * 	 [41.83, -87.62],
+	 * 	 [32.76, -96.72]]
+	 * ];
+	 * ```
+	 */
 
 
 	var Polyline = Path.extend({
@@ -8191,44 +8555,13 @@
 		},
 
 		// @method getCenter(): LatLng
-		// Returns the center ([centroid](http://en.wikipedia.org/wiki/Centroid)) of the polyline.
+		// Returns the center ([centroid](https://en.wikipedia.org/wiki/Centroid)) of the polyline.
 		getCenter: function () {
 			// throws error when not yet added to map as this center calculation requires projected coordinates
 			if (!this._map) {
 				throw new Error('Must add layer to map before using getCenter()');
 			}
-
-			var i, halfDist, segDist, dist, p1, p2, ratio,
-				points = this._rings[0],
-				len = points.length;
-
-			if (!len) { return null; }
-
-			// polyline centroid algorithm; only uses the first ring if there are multiple
-
-			for (i = 0, halfDist = 0; i < len - 1; i++) {
-				halfDist += points[i].distanceTo(points[i + 1]) / 2;
-			}
-
-			// The line is so small in the current view that all points are on the same pixel.
-			if (halfDist === 0) {
-				return this._map.layerPointToLatLng(points[0]);
-			}
-
-			for (i = 0, dist = 0; i < len - 1; i++) {
-				p1 = points[i];
-				p2 = points[i + 1];
-				segDist = p1.distanceTo(p2);
-				dist += segDist;
-
-				if (dist > halfDist) {
-					ratio = (dist - halfDist) / segDist;
-					return this._map.layerPointToLatLng([
-						p2.x - ratio * (p2.x - p1.x),
-						p2.y - ratio * (p2.y - p1.y)
-					]);
-				}
-			}
+			return polylineCenter(this._defaultShape(), this._map.options.crs);
 		},
 
 		// @method getBounds(): LatLngBounds
@@ -8289,6 +8622,11 @@
 		_updateBounds: function () {
 			var w = this._clickTolerance(),
 				p = new Point(w, w);
+
+			if (!this._rawPxBounds) {
+				return;
+			}
+
 			this._pxBounds = new Bounds([
 				this._rawPxBounds.min.subtract(p),
 				this._rawPxBounds.max.add(p)
@@ -8410,50 +8748,50 @@
 	Polyline._flat = _flat;
 
 	/*
-   * @class Polygon
-   * @aka L.Polygon
-   * @inherits Polyline
-   *
-   * A class for drawing polygon overlays on a map. Extends `Polyline`.
-   *
-   * Note that points you pass when creating a polygon shouldn't have an additional last point equal to the first one — it's better to filter out such points.
-   *
-   *
-   * @example
-   *
-   * ```js
-   * // create a red polygon from an array of LatLng points
-   * var latlngs = [[37, -109.05],[41, -109.03],[41, -102.05],[37, -102.04]];
-   *
-   * var polygon = L.polygon(latlngs, {color: 'red'}).addTo(map);
-   *
-   * // zoom the map to the polygon
-   * map.fitBounds(polygon.getBounds());
-   * ```
-   *
-   * You can also pass an array of arrays of latlngs, with the first array representing the outer shape and the other arrays representing holes in the outer shape:
-   *
-   * ```js
-   * var latlngs = [
-   *   [[37, -109.05],[41, -109.03],[41, -102.05],[37, -102.04]], // outer ring
-   *   [[37.29, -108.58],[40.71, -108.58],[40.71, -102.50],[37.29, -102.50]] // hole
-   * ];
-   * ```
-   *
-   * Additionally, you can pass a multi-dimensional array to represent a MultiPolygon shape.
-   *
-   * ```js
-   * var latlngs = [
-   *   [ // first polygon
-   *     [[37, -109.05],[41, -109.03],[41, -102.05],[37, -102.04]], // outer ring
-   *     [[37.29, -108.58],[40.71, -108.58],[40.71, -102.50],[37.29, -102.50]] // hole
-   *   ],
-   *   [ // second polygon
-   *     [[41, -111.03],[45, -111.04],[45, -104.05],[41, -104.05]]
-   *   ]
-   * ];
-   * ```
-   */
+	 * @class Polygon
+	 * @aka L.Polygon
+	 * @inherits Polyline
+	 *
+	 * A class for drawing polygon overlays on a map. Extends `Polyline`.
+	 *
+	 * Note that points you pass when creating a polygon shouldn't have an additional last point equal to the first one — it's better to filter out such points.
+	 *
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * // create a red polygon from an array of LatLng points
+	 * var latlngs = [[37, -109.05],[41, -109.03],[41, -102.05],[37, -102.04]];
+	 *
+	 * var polygon = L.polygon(latlngs, {color: 'red'}).addTo(map);
+	 *
+	 * // zoom the map to the polygon
+	 * map.fitBounds(polygon.getBounds());
+	 * ```
+	 *
+	 * You can also pass an array of arrays of latlngs, with the first array representing the outer shape and the other arrays representing holes in the outer shape:
+	 *
+	 * ```js
+	 * var latlngs = [
+	 *	 [[37, -109.05],[41, -109.03],[41, -102.05],[37, -102.04]], // outer ring
+	 *	 [[37.29, -108.58],[40.71, -108.58],[40.71, -102.50],[37.29, -102.50]] // hole
+	 * ];
+	 * ```
+	 *
+	 * Additionally, you can pass a multi-dimensional array to represent a MultiPolygon shape.
+	 *
+	 * ```js
+	 * var latlngs = [
+	 *	 [ // first polygon
+	 *		 [[37, -109.05],[41, -109.03],[41, -102.05],[37, -102.04]], // outer ring
+	 *		 [[37.29, -108.58],[40.71, -108.58],[40.71, -102.50],[37.29, -102.50]] // hole
+	 *	 ],
+	 *	 [ // second polygon
+	 *		 [[41, -111.03],[45, -111.04],[45, -104.05],[41, -104.05]]
+	 *	 ]
+	 * ];
+	 * ```
+	 */
 
 	var Polygon = Polyline.extend({
 
@@ -8465,39 +8803,14 @@
 			return !this._latlngs.length || !this._latlngs[0].length;
 		},
 
+		// @method getCenter(): LatLng
+		// Returns the center ([centroid](http://en.wikipedia.org/wiki/Centroid)) of the Polygon.
 		getCenter: function () {
 			// throws error when not yet added to map as this center calculation requires projected coordinates
 			if (!this._map) {
 				throw new Error('Must add layer to map before using getCenter()');
 			}
-
-			var i, j, p1, p2, f, area, x, y, center,
-				points = this._rings[0],
-				len = points.length;
-
-			if (!len) { return null; }
-
-			// polygon centroid algorithm; only uses the first ring if there are multiple
-
-			area = x = y = 0;
-
-			for (i = 0, j = len - 1; i < len; j = i++) {
-				p1 = points[i];
-				p2 = points[j];
-
-				f = p1.y * p2.x - p2.y * p1.x;
-				x += (p1.x + p2.x) * f;
-				y += (p1.y + p2.y) * f;
-				area += f * 3;
-			}
-
-			if (area === 0) {
-				// Polygon is so small that all points are on same pixel.
-				center = points[0];
-			} else {
-				center = [x / area, y / area];
-			}
-			return this._map.layerPointToLatLng(center);
+			return polygonCenter(this._defaultShape(), this._map.options.crs);
 		},
 
 		_convertLatLngs: function (latlngs) {
@@ -8588,77 +8901,77 @@
 	}
 
 	/*
-   * @class GeoJSON
-   * @aka L.GeoJSON
-   * @inherits FeatureGroup
-   *
-   * Represents a GeoJSON object or an array of GeoJSON objects. Allows you to parse
-   * GeoJSON data and display it on the map. Extends `FeatureGroup`.
-   *
-   * @example
-   *
-   * ```js
-   * L.geoJSON(data, {
-   * 	style: function (feature) {
-   * 		return {color: feature.properties.color};
-   * 	}
-   * }).bindPopup(function (layer) {
-   * 	return layer.feature.properties.description;
-   * }).addTo(map);
-   * ```
-   */
+	 * @class GeoJSON
+	 * @aka L.GeoJSON
+	 * @inherits FeatureGroup
+	 *
+	 * Represents a GeoJSON object or an array of GeoJSON objects. Allows you to parse
+	 * GeoJSON data and display it on the map. Extends `FeatureGroup`.
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * L.geoJSON(data, {
+	 * 	style: function (feature) {
+	 * 		return {color: feature.properties.color};
+	 * 	}
+	 * }).bindPopup(function (layer) {
+	 * 	return layer.feature.properties.description;
+	 * }).addTo(map);
+	 * ```
+	 */
 
 	var GeoJSON = FeatureGroup.extend({
 
 		/* @section
-  	 * @aka GeoJSON options
-  	 *
-  	 * @option pointToLayer: Function = *
-  	 * A `Function` defining how GeoJSON points spawn Leaflet layers. It is internally
-  	 * called when data is added, passing the GeoJSON point feature and its `LatLng`.
-  	 * The default is to spawn a default `Marker`:
-  	 * ```js
-  	 * function(geoJsonPoint, latlng) {
-  	 * 	return L.marker(latlng);
-  	 * }
-  	 * ```
-  	 *
-  	 * @option style: Function = *
-  	 * A `Function` defining the `Path options` for styling GeoJSON lines and polygons,
-  	 * called internally when data is added.
-  	 * The default value is to not override any defaults:
-  	 * ```js
-  	 * function (geoJsonFeature) {
-  	 * 	return {}
-  	 * }
-  	 * ```
-  	 *
-  	 * @option onEachFeature: Function = *
-  	 * A `Function` that will be called once for each created `Feature`, after it has
-  	 * been created and styled. Useful for attaching events and popups to features.
-  	 * The default is to do nothing with the newly created layers:
-  	 * ```js
-  	 * function (feature, layer) {}
-  	 * ```
-  	 *
-  	 * @option filter: Function = *
-  	 * A `Function` that will be used to decide whether to include a feature or not.
-  	 * The default is to include all features:
-  	 * ```js
-  	 * function (geoJsonFeature) {
-  	 * 	return true;
-  	 * }
-  	 * ```
-  	 * Note: dynamically changing the `filter` option will have effect only on newly
-  	 * added data. It will _not_ re-evaluate already included features.
-  	 *
-  	 * @option coordsToLatLng: Function = *
-  	 * A `Function` that will be used for converting GeoJSON coordinates to `LatLng`s.
-  	 * The default is the `coordsToLatLng` static method.
-  	 *
-  	 * @option markersInheritOptions: Boolean = false
-  	 * Whether default Markers for "Point" type Features inherit from group options.
-  	 */
+		 * @aka GeoJSON options
+		 *
+		 * @option pointToLayer: Function = *
+		 * A `Function` defining how GeoJSON points spawn Leaflet layers. It is internally
+		 * called when data is added, passing the GeoJSON point feature and its `LatLng`.
+		 * The default is to spawn a default `Marker`:
+		 * ```js
+		 * function(geoJsonPoint, latlng) {
+		 * 	return L.marker(latlng);
+		 * }
+		 * ```
+		 *
+		 * @option style: Function = *
+		 * A `Function` defining the `Path options` for styling GeoJSON lines and polygons,
+		 * called internally when data is added.
+		 * The default value is to not override any defaults:
+		 * ```js
+		 * function (geoJsonFeature) {
+		 * 	return {}
+		 * }
+		 * ```
+		 *
+		 * @option onEachFeature: Function = *
+		 * A `Function` that will be called once for each created `Feature`, after it has
+		 * been created and styled. Useful for attaching events and popups to features.
+		 * The default is to do nothing with the newly created layers:
+		 * ```js
+		 * function (feature, layer) {}
+		 * ```
+		 *
+		 * @option filter: Function = *
+		 * A `Function` that will be used to decide whether to include a feature or not.
+		 * The default is to include all features:
+		 * ```js
+		 * function (geoJsonFeature) {
+		 * 	return true;
+		 * }
+		 * ```
+		 * Note: dynamically changing the `filter` option will have effect only on newly
+		 * added data. It will _not_ re-evaluate already included features.
+		 *
+		 * @option coordsToLatLng: Function = *
+		 * A `Function` that will be used for converting GeoJSON coordinates to `LatLng`s.
+		 * The default is the `coordsToLatLng` static method.
+		 *
+		 * @option markersInheritOptions: Boolean = false
+		 * Whether default Markers for "Point" type Features inherit from group options.
+		 */
 
 		initialize: function (geojson, options) {
 			setOptions(this, options);
@@ -8782,14 +9095,24 @@
 
 			case 'GeometryCollection':
 				for (i = 0, len = geometry.geometries.length; i < len; i++) {
-					var layer = geometryToLayer({
+					var geoLayer = geometryToLayer({
 						geometry: geometry.geometries[i],
 						type: 'Feature',
 						properties: geojson.properties
 					}, options);
 
-					if (layer) {
-						layers.push(layer);
+					if (geoLayer) {
+						layers.push(geoLayer);
+					}
+				}
+				return new FeatureGroup(layers);
+
+			case 'FeatureCollection':
+				for (i = 0, len = geometry.features.length; i < len; i++) {
+					var featureLayer = geometryToLayer(geometry.features[i], options);
+
+					if (featureLayer) {
+						layers.push(featureLayer);
 					}
 				}
 				return new FeatureGroup(layers);
@@ -8830,29 +9153,32 @@
 		return latlngs;
 	}
 
-	// @function latLngToCoords(latlng: LatLng, precision?: Number): Array
+	// @function latLngToCoords(latlng: LatLng, precision?: Number|false): Array
 	// Reverse of [`coordsToLatLng`](#geojson-coordstolatlng)
+	// Coordinates values are rounded with [`formatNum`](#util-formatnum) function.
 	function latLngToCoords(latlng, precision) {
-		precision = typeof precision === 'number' ? precision : 6;
+		latlng = toLatLng(latlng);
 		return latlng.alt !== undefined ?
 			[formatNum(latlng.lng, precision), formatNum(latlng.lat, precision), formatNum(latlng.alt, precision)] :
 			[formatNum(latlng.lng, precision), formatNum(latlng.lat, precision)];
 	}
 
-	// @function latLngsToCoords(latlngs: Array, levelsDeep?: Number, closed?: Boolean): Array
+	// @function latLngsToCoords(latlngs: Array, levelsDeep?: Number, closed?: Boolean, precision?: Number|false): Array
 	// Reverse of [`coordsToLatLngs`](#geojson-coordstolatlngs)
 	// `closed` determines whether the first point should be appended to the end of the array to close the feature, only used when `levelsDeep` is 0. False by default.
+	// Coordinates values are rounded with [`formatNum`](#util-formatnum) function.
 	function latLngsToCoords(latlngs, levelsDeep, closed, precision) {
 		var coords = [];
 
 		for (var i = 0, len = latlngs.length; i < len; i++) {
+			// Check for flat arrays required to ensure unbalanced arrays are correctly converted in recursion
 			coords.push(levelsDeep ?
-				latLngsToCoords(latlngs[i], levelsDeep - 1, closed, precision) :
+				latLngsToCoords(latlngs[i], isFlat(latlngs[i]) ? 0 : levelsDeep - 1, closed, precision) :
 				latLngToCoords(latlngs[i], precision));
 		}
 
-		if (!levelsDeep && closed) {
-			coords.push(coords[0]);
+		if (!levelsDeep && closed && coords.length > 0) {
+			coords.push(coords[0].slice());
 		}
 
 		return coords;
@@ -8889,26 +9215,23 @@
 
 	// @namespace Marker
 	// @section Other methods
-	// @method toGeoJSON(precision?: Number): Object
-	// `precision` is the number of decimal places for coordinates.
-	// The default value is 6 places.
-	// Returns a [`GeoJSON`](http://en.wikipedia.org/wiki/GeoJSON) representation of the marker (as a GeoJSON `Point` Feature).
+	// @method toGeoJSON(precision?: Number|false): Object
+	// Coordinates values are rounded with [`formatNum`](#util-formatnum) function with given `precision`.
+	// Returns a [`GeoJSON`](https://en.wikipedia.org/wiki/GeoJSON) representation of the marker (as a GeoJSON `Point` Feature).
 	Marker.include(PointToGeoJSON);
 
 	// @namespace CircleMarker
-	// @method toGeoJSON(precision?: Number): Object
-	// `precision` is the number of decimal places for coordinates.
-	// The default value is 6 places.
-	// Returns a [`GeoJSON`](http://en.wikipedia.org/wiki/GeoJSON) representation of the circle marker (as a GeoJSON `Point` Feature).
+	// @method toGeoJSON(precision?: Number|false): Object
+	// Coordinates values are rounded with [`formatNum`](#util-formatnum) function with given `precision`.
+	// Returns a [`GeoJSON`](https://en.wikipedia.org/wiki/GeoJSON) representation of the circle marker (as a GeoJSON `Point` Feature).
 	Circle.include(PointToGeoJSON);
 	CircleMarker.include(PointToGeoJSON);
 
 
 	// @namespace Polyline
-	// @method toGeoJSON(precision?: Number): Object
-	// `precision` is the number of decimal places for coordinates.
-	// The default value is 6 places.
-	// Returns a [`GeoJSON`](http://en.wikipedia.org/wiki/GeoJSON) representation of the polyline (as a GeoJSON `LineString` or `MultiLineString` Feature).
+	// @method toGeoJSON(precision?: Number|false): Object
+	// Coordinates values are rounded with [`formatNum`](#util-formatnum) function with given `precision`.
+	// Returns a [`GeoJSON`](https://en.wikipedia.org/wiki/GeoJSON) representation of the polyline (as a GeoJSON `LineString` or `MultiLineString` Feature).
 	Polyline.include({
 		toGeoJSON: function (precision) {
 			var multi = !isFlat(this._latlngs);
@@ -8923,10 +9246,9 @@
 	});
 
 	// @namespace Polygon
-	// @method toGeoJSON(precision?: Number): Object
-	// `precision` is the number of decimal places for coordinates.
-	// The default value is 6 places.
-	// Returns a [`GeoJSON`](http://en.wikipedia.org/wiki/GeoJSON) representation of the polygon (as a GeoJSON `Polygon` or `MultiPolygon` Feature).
+	// @method toGeoJSON(precision?: Number|false): Object
+	// Coordinates values are rounded with [`formatNum`](#util-formatnum) function with given `precision`.
+	// Returns a [`GeoJSON`](https://en.wikipedia.org/wiki/GeoJSON) representation of the polygon (as a GeoJSON `Polygon` or `MultiPolygon` Feature).
 	Polygon.include({
 		toGeoJSON: function (precision) {
 			var holes = !isFlat(this._latlngs),
@@ -8961,10 +9283,9 @@
 			});
 		},
 
-		// @method toGeoJSON(precision?: Number): Object
-		// `precision` is the number of decimal places for coordinates.
-		// The default value is 6 places.
-		// Returns a [`GeoJSON`](http://en.wikipedia.org/wiki/GeoJSON) representation of the layer group (as a GeoJSON `FeatureCollection`, `GeometryCollection`, or `MultiPoint`).
+		// @method toGeoJSON(precision?: Number|false): Object
+		// Coordinates values are rounded with [`formatNum`](#util-formatnum) function with given `precision`.
+		// Returns a [`GeoJSON`](https://en.wikipedia.org/wiki/GeoJSON) representation of the layer group (as a GeoJSON `FeatureCollection`, `GeometryCollection`, or `MultiPoint`).
 		toGeoJSON: function (precision) {
 
 			var type = this.feature && this.feature.geometry && this.feature.geometry.type;
@@ -9020,20 +9341,20 @@
 	var geoJson = geoJSON;
 
 	/*
-   * @class ImageOverlay
-   * @aka L.ImageOverlay
-   * @inherits Interactive layer
-   *
-   * Used to load and display a single image over specific bounds of the map. Extends `Layer`.
-   *
-   * @example
-   *
-   * ```js
-   * var imageUrl = 'http://www.lib.utexas.edu/maps/historical/newark_nj_1922.jpg',
-   * 	imageBounds = [[40.712216, -74.22655], [40.773941, -74.12544]];
-   * L.imageOverlay(imageUrl, imageBounds).addTo(map);
-   * ```
-   */
+	 * @class ImageOverlay
+	 * @aka L.ImageOverlay
+	 * @inherits Interactive layer
+	 *
+	 * Used to load and display a single image over specific bounds of the map. Extends `Layer`.
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * var imageUrl = 'https://maps.lib.utexas.edu/maps/historical/newark_nj_1922.jpg',
+	 * 	imageBounds = [[40.712216, -74.22655], [40.773941, -74.12544]];
+	 * L.imageOverlay(imageUrl, imageBounds).addTo(map);
+	 * ```
+	 */
 
 	var ImageOverlay = Layer.extend({
 
@@ -9244,7 +9565,7 @@
 
 			setPosition(image, bounds.min);
 
-			image.style.width  = size.x + 'px';
+			image.style.width = size.x + 'px';
 			image.style.height = size.y + 'px';
 		},
 
@@ -9268,6 +9589,12 @@
 				this._url = errorUrl;
 				this._image.src = errorUrl;
 			}
+		},
+
+		// @method getCenter(): LatLng
+		// Returns the center of the ImageOverlay.
+		getCenter: function () {
+			return this._bounds.getCenter();
 		}
 	});
 
@@ -9279,23 +9606,23 @@
 	};
 
 	/*
-   * @class VideoOverlay
-   * @aka L.VideoOverlay
-   * @inherits ImageOverlay
-   *
-   * Used to load and display a video player over specific bounds of the map. Extends `ImageOverlay`.
-   *
-   * A video overlay uses the [`<video>`](https://developer.mozilla.org/docs/Web/HTML/Element/video)
-   * HTML5 element.
-   *
-   * @example
-   *
-   * ```js
-   * var videoUrl = 'https://www.mapbox.com/bites/00188/patricia_nasa.webm',
-   * 	videoBounds = [[ 32, -130], [ 13, -100]];
-   * L.videoOverlay(videoUrl, videoBounds ).addTo(map);
-   * ```
-   */
+	 * @class VideoOverlay
+	 * @aka L.VideoOverlay
+	 * @inherits ImageOverlay
+	 *
+	 * Used to load and display a video player over specific bounds of the map. Extends `ImageOverlay`.
+	 *
+	 * A video overlay uses the [`<video>`](https://developer.mozilla.org/docs/Web/HTML/Element/video)
+	 * HTML5 element.
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * var videoUrl = 'https://www.mapbox.com/bites/00188/patricia_nasa.webm',
+	 * 	videoBounds = [[ 32, -130], [ 13, -100]];
+	 * L.videoOverlay(videoUrl, videoBounds ).addTo(map);
+	 * ```
+	 */
 
 	var VideoOverlay = ImageOverlay.extend({
 
@@ -9304,6 +9631,7 @@
 		options: {
 			// @option autoplay: Boolean = true
 			// Whether the video starts playing automatically when loaded.
+			// On some browsers autoplay will only work with `muted: true`
 			autoplay: true,
 
 			// @option loop: Boolean = true
@@ -9312,12 +9640,16 @@
 
 			// @option keepAspectRatio: Boolean = true
 			// Whether the video will save aspect ratio after the projection.
-			// Relevant for supported browsers. Browser compatibility- https://developer.mozilla.org/en-US/docs/Web/CSS/object-fit
+			// Relevant for supported browsers. See [browser compatibility](https://developer.mozilla.org/en-US/docs/Web/CSS/object-fit)
 			keepAspectRatio: true,
 
 			// @option muted: Boolean = false
 			// Whether the video starts on mute when loaded.
-			muted: false
+			muted: false,
+
+			// @option playsInline: Boolean = true
+			// Mobile browsers will play the video right where it is instead of open it up in fullscreen mode.
+			playsInline: true
 		},
 
 		_initImage: function () {
@@ -9354,6 +9686,7 @@
 			vid.autoplay = !!this.options.autoplay;
 			vid.loop = !!this.options.loop;
 			vid.muted = !!this.options.muted;
+			vid.playsInline = !!this.options.playsInline;
 			for (var i = 0; i < this._url.length; i++) {
 				var source = create$1('source');
 				source.src = this._url[i];
@@ -9376,25 +9709,25 @@
 	}
 
 	/*
-   * @class SVGOverlay
-   * @aka L.SVGOverlay
-   * @inherits ImageOverlay
-   *
-   * Used to load, display and provide DOM access to an SVG file over specific bounds of the map. Extends `ImageOverlay`.
-   *
-   * An SVG overlay uses the [`<svg>`](https://developer.mozilla.org/docs/Web/SVG/Element/svg) element.
-   *
-   * @example
-   *
-   * ```js
-   * var svgElement = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-   * svgElement.setAttribute('xmlns', "http://www.w3.org/2000/svg");
-   * svgElement.setAttribute('viewBox', "0 0 200 200");
-   * svgElement.innerHTML = '<rect width="200" height="200"/><rect x="75" y="23" width="50" height="50" style="fill:red"/><rect x="75" y="123" width="50" height="50" style="fill:#0013ff"/>';
-   * var svgElementBounds = [ [ 32, -130 ], [ 13, -100 ] ];
-   * L.svgOverlay(svgElement, svgElementBounds).addTo(map);
-   * ```
-   */
+	 * @class SVGOverlay
+	 * @aka L.SVGOverlay
+	 * @inherits ImageOverlay
+	 *
+	 * Used to load, display and provide DOM access to an SVG file over specific bounds of the map. Extends `ImageOverlay`.
+	 *
+	 * An SVG overlay uses the [`<svg>`](https://developer.mozilla.org/docs/Web/SVG/Element/svg) element.
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * var svgElement = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+	 * svgElement.setAttribute('xmlns', "http://www.w3.org/2000/svg");
+	 * svgElement.setAttribute('viewBox', "0 0 200 200");
+	 * svgElement.innerHTML = '<rect width="200" height="200"/><rect x="75" y="23" width="50" height="50" style="fill:red"/><rect x="75" y="123" width="50" height="50" style="fill:#0013ff"/>';
+	 * var svgElementBounds = [ [ 32, -130 ], [ 13, -100 ] ];
+	 * L.svgOverlay(svgElement, svgElementBounds).addTo(map);
+	 * ```
+	 */
 
 	var SVGOverlay = ImageOverlay.extend({
 		_initImage: function () {
@@ -9423,11 +9756,11 @@
 	}
 
 	/*
-   * @class DivOverlay
-   * @inherits Layer
-   * @aka L.DivOverlay
-   * Base model for L.Popup and L.Tooltip. Inherit from it for custom popup like plugins.
-   */
+	 * @class DivOverlay
+	 * @inherits Interactive layer
+	 * @aka L.DivOverlay
+	 * Base model for L.Popup and L.Tooltip. Inherit from it for custom overlays like plugins.
+	 */
 
 	// @namespace DivOverlay
 	var DivOverlay = Layer.extend({
@@ -9435,24 +9768,82 @@
 		// @section
 		// @aka DivOverlay options
 		options: {
-			// @option offset: Point = Point(0, 7)
-			// The offset of the popup position. Useful to control the anchor
-			// of the popup when opening it on some overlays.
-			offset: [0, 7],
+			// @option interactive: Boolean = false
+			// If true, the popup/tooltip will listen to the mouse events.
+			interactive: false,
+
+			// @option offset: Point = Point(0, 0)
+			// The offset of the overlay position.
+			offset: [0, 0],
 
 			// @option className: String = ''
-			// A custom CSS class name to assign to the popup.
+			// A custom CSS class name to assign to the overlay.
 			className: '',
 
-			// @option pane: String = 'popupPane'
-			// `Map pane` where the popup will be added.
-			pane: 'popupPane'
+			// @option pane: String = undefined
+			// `Map pane` where the overlay will be added.
+			pane: undefined,
+
+			// @option content: String|HTMLElement|Function = ''
+			// Sets the HTML content of the overlay while initializing. If a function is passed the source layer will be
+			// passed to the function. The function should return a `String` or `HTMLElement` to be used in the overlay.
+			content: ''
 		},
 
 		initialize: function (options, source) {
-			setOptions(this, options);
+			if (options && (options instanceof LatLng || isArray(options))) {
+				this._latlng = toLatLng(options);
+				setOptions(this, source);
+			} else {
+				setOptions(this, options);
+				this._source = source;
+			}
+			if (this.options.content) {
+				this._content = this.options.content;
+			}
+		},
 
-			this._source = source;
+		// @method openOn(map: Map): this
+		// Adds the overlay to the map.
+		// Alternative to `map.openPopup(popup)`/`.openTooltip(tooltip)`.
+		openOn: function (map) {
+			map = arguments.length ? map : this._source._map; // experimental, not the part of public api
+			if (!map.hasLayer(this)) {
+				map.addLayer(this);
+			}
+			return this;
+		},
+
+		// @method close(): this
+		// Closes the overlay.
+		// Alternative to `map.closePopup(popup)`/`.closeTooltip(tooltip)`
+		// and `layer.closePopup()`/`.closeTooltip()`.
+		close: function () {
+			if (this._map) {
+				this._map.removeLayer(this);
+			}
+			return this;
+		},
+
+		// @method toggle(layer?: Layer): this
+		// Opens or closes the overlay bound to layer depending on its current state.
+		// Argument may be omitted only for overlay bound to layer.
+		// Alternative to `layer.togglePopup()`/`.toggleTooltip()`.
+		toggle: function (layer) {
+			if (this._map) {
+				this.close();
+			} else {
+				if (arguments.length) {
+					this._source = layer;
+				} else {
+					layer = this._source;
+				}
+				this._prepareOpen();
+
+				// open the overlay on the map
+				this.openOn(layer._map);
+			}
+			return this;
 		},
 
 		onAdd: function (map) {
@@ -9475,6 +9866,11 @@
 			}
 
 			this.bringToFront();
+
+			if (this.options.interactive) {
+				addClass(this._container, 'leaflet-interactive');
+				this.addInteractiveTarget(this._container);
+			}
 		},
 
 		onRemove: function (map) {
@@ -9484,17 +9880,22 @@
 			} else {
 				remove(this._container);
 			}
+
+			if (this.options.interactive) {
+				removeClass(this._container, 'leaflet-interactive');
+				this.removeInteractiveTarget(this._container);
+			}
 		},
 
-		// @namespace Popup
+		// @namespace DivOverlay
 		// @method getLatLng: LatLng
-		// Returns the geographical point of popup.
+		// Returns the geographical point of the overlay.
 		getLatLng: function () {
 			return this._latlng;
 		},
 
 		// @method setLatLng(latlng: LatLng): this
-		// Sets the geographical point where the popup will open.
+		// Sets the geographical point where the overlay will open.
 		setLatLng: function (latlng) {
 			this._latlng = toLatLng(latlng);
 			if (this._map) {
@@ -9505,13 +9906,14 @@
 		},
 
 		// @method getContent: String|HTMLElement
-		// Returns the content of the popup.
+		// Returns the content of the overlay.
 		getContent: function () {
 			return this._content;
 		},
 
 		// @method setContent(htmlContent: String|HTMLElement|Function): this
-		// Sets the HTML content of the popup. If a function is passed the source layer will be passed to the function. The function should return a `String` or `HTMLElement` to be used in the popup.
+		// Sets the HTML content of the overlay. If a function is passed the source layer will be passed to the function.
+		// The function should return a `String` or `HTMLElement` to be used in the overlay.
 		setContent: function (content) {
 			this._content = content;
 			this.update();
@@ -9519,13 +9921,13 @@
 		},
 
 		// @method getElement: String|HTMLElement
-		// Returns the HTML container of the popup.
+		// Returns the HTML container of the overlay.
 		getElement: function () {
 			return this._container;
 		},
 
 		// @method update: null
-		// Updates the popup content, layout and position. Useful for updating the popup after something inside changed, e.g. image loaded.
+		// Updates the overlay content, layout and position. Useful for updating the overlay after something inside changed, e.g. image loaded.
 		update: function () {
 			if (!this._map) { return; }
 
@@ -9553,13 +9955,13 @@
 		},
 
 		// @method isOpen: Boolean
-		// Returns `true` when the popup is visible on the map.
+		// Returns `true` when the overlay is visible on the map.
 		isOpen: function () {
 			return !!this._map && this._map.hasLayer(this);
 		},
 
 		// @method bringToFront: this
-		// Brings this popup in front of other popups (in the same map pane).
+		// Brings this overlay in front of other overlays (in the same map pane).
 		bringToFront: function () {
 			if (this._map) {
 				toFront(this._container);
@@ -9568,7 +9970,7 @@
 		},
 
 		// @method bringToBack: this
-		// Brings this popup to the back of other popups (in the same map pane).
+		// Brings this overlay to the back of other overlays (in the same map pane).
 		bringToBack: function () {
 			if (this._map) {
 				toBack(this._container);
@@ -9576,36 +9978,45 @@
 			return this;
 		},
 
-		_prepareOpen: function (parent, layer, latlng) {
-			if (!(layer instanceof Layer)) {
-				latlng = layer;
-				layer = parent;
-			}
+		// prepare bound overlay to open: update latlng pos / content source (for FeatureGroup)
+		_prepareOpen: function (latlng) {
+			var source = this._source;
+			if (!source._map) { return false; }
 
-			if (layer instanceof FeatureGroup) {
-				for (var id in parent._layers) {
-					layer = parent._layers[id];
-					break;
+			if (source instanceof FeatureGroup) {
+				source = null;
+				var layers = this._source._layers;
+				for (var id in layers) {
+					if (layers[id]._map) {
+						source = layers[id];
+						break;
+					}
 				}
+				if (!source) { return false; } // Unable to get source layer.
+
+				// set overlay source to this layer
+				this._source = source;
 			}
 
 			if (!latlng) {
-				if (layer.getCenter) {
-					latlng = layer.getCenter();
-				} else if (layer.getLatLng) {
-					latlng = layer.getLatLng();
+				if (source.getCenter) {
+					latlng = source.getCenter();
+				} else if (source.getLatLng) {
+					latlng = source.getLatLng();
+				} else if (source.getBounds) {
+					latlng = source.getBounds().getCenter();
 				} else {
 					throw new Error('Unable to get source layer LatLng.');
 				}
 			}
+			this.setLatLng(latlng);
 
-			// set overlay source to this layer
-			this._source = layer;
+			if (this._map) {
+				// update the overlay (content, layout, etc...)
+				this.update();
+			}
 
-			// update the overlay (content, layout, ect...)
-			this.update();
-
-			return latlng;
+			return true;
 		},
 
 		_updateContent: function () {
@@ -9622,6 +10033,11 @@
 				}
 				node.appendChild(content);
 			}
+
+			// @namespace DivOverlay
+			// @section DivOverlay events
+			// @event contentupdate: Event
+			// Fired when the content of the overlay is updated
 			this.fire('contentupdate');
 		},
 
@@ -9641,7 +10057,7 @@
 			var bottom = this._containerBottom = -offset.y,
 				left = this._containerLeft = -Math.round(this._containerWidth / 2) + offset.x;
 
-			// bottom position the popup in case the height of the popup changes (images loading etc)
+			// bottom position the overlay in case the height of the overlay changes (images loading etc)
 			this._container.style.bottom = bottom + 'px';
 			this._container.style.left = left + 'px';
 		},
@@ -9652,31 +10068,65 @@
 
 	});
 
+	Map.include({
+		_initOverlay: function (OverlayClass, content, latlng, options) {
+			var overlay = content;
+			if (!(overlay instanceof OverlayClass)) {
+				overlay = new OverlayClass(options).setContent(content);
+			}
+			if (latlng) {
+				overlay.setLatLng(latlng);
+			}
+			return overlay;
+		}
+	});
+
+
+	Layer.include({
+		_initOverlay: function (OverlayClass, old, content, options) {
+			var overlay = content;
+			if (overlay instanceof OverlayClass) {
+				setOptions(overlay, options);
+				overlay._source = this;
+			} else {
+				overlay = (old && !options) ? old : new OverlayClass(options, this);
+				overlay.setContent(content);
+			}
+			return overlay;
+		}
+	});
+
 	/*
-   * @class Popup
-   * @inherits DivOverlay
-   * @aka L.Popup
-   * Used to open popups in certain places of the map. Use [Map.openPopup](#map-openpopup) to
-   * open popups while making sure that only one popup is open at one time
-   * (recommended for usability), or use [Map.addLayer](#map-addlayer) to open as many as you want.
-   *
-   * @example
-   *
-   * If you want to just bind a popup to marker click and then open it, it's really easy:
-   *
-   * ```js
-   * marker.bindPopup(popupContent).openPopup();
-   * ```
-   * Path overlays like polylines also have a `bindPopup` method.
-   * Here's a more complicated way to open a popup on a map:
-   *
-   * ```js
-   * var popup = L.popup()
-   * 	.setLatLng(latlng)
-   * 	.setContent('<p>Hello world!<br />This is a nice popup.</p>')
-   * 	.openOn(map);
-   * ```
-   */
+	 * @class Popup
+	 * @inherits DivOverlay
+	 * @aka L.Popup
+	 * Used to open popups in certain places of the map. Use [Map.openPopup](#map-openpopup) to
+	 * open popups while making sure that only one popup is open at one time
+	 * (recommended for usability), or use [Map.addLayer](#map-addlayer) to open as many as you want.
+	 *
+	 * @example
+	 *
+	 * If you want to just bind a popup to marker click and then open it, it's really easy:
+	 *
+	 * ```js
+	 * marker.bindPopup(popupContent).openPopup();
+	 * ```
+	 * Path overlays like polylines also have a `bindPopup` method.
+	 *
+	 * A popup can be also standalone:
+	 *
+	 * ```js
+	 * var popup = L.popup()
+	 * 	.setLatLng(latlng)
+	 * 	.setContent('<p>Hello world!<br />This is a nice popup.</p>')
+	 * 	.openOn(map);
+	 * ```
+	 * or
+	 * ```js
+	 * var popup = L.popup(latlng, {content: '<p>Hello world!<br />This is a nice popup.</p>')
+	 * 	.openOn(map);
+	 * ```
+	 */
 
 
 	// @namespace Popup
@@ -9685,6 +10135,14 @@
 		// @section
 		// @aka Popup options
 		options: {
+			// @option pane: String = 'popupPane'
+			// `Map pane` where the popup will be added.
+			pane: 'popupPane',
+
+			// @option offset: Point = Point(0, 7)
+			// The offset of the popup position.
+			offset: [0, 7],
+
 			// @option maxWidth: Number = 300
 			// Max width of the popup, in pixels.
 			maxWidth: 300,
@@ -9696,6 +10154,8 @@
 			// @option maxHeight: Number = null
 			// If set, creates a scrollable container of the given height
 			// inside a popup if its content exceeds it.
+			// The scrollable container can be styled using the
+			// `leaflet-popup-scrolled` CSS class selector.
 			maxHeight: null,
 
 			// @option autoPan: Boolean = true
@@ -9747,10 +10207,17 @@
 
 		// @namespace Popup
 		// @method openOn(map: Map): this
-		// Adds the popup to the map and closes the previous one. The same as `map.openPopup(popup)`.
+		// Alternative to `map.openPopup(popup)`.
+		// Adds the popup to the map and closes the previous one.
 		openOn: function (map) {
-			map.openPopup(this);
-			return this;
+			map = arguments.length ? map : this._source._map; // experimental, not the part of public api
+
+			if (!map.hasLayer(this) && map._popup && map._popup.options.autoClose) {
+				map.removeLayer(map._popup);
+			}
+			map._popup = this;
+
+			return DivOverlay.prototype.openOn.call(this, map);
 		},
 
 		onAdd: function (map) {
@@ -9801,7 +10268,7 @@
 			var events = DivOverlay.prototype.getEvents.call(this);
 
 			if (this.options.closeOnClick !== undefined ? this.options.closeOnClick : this._map.options.closePopupOnClick) {
-				events.preclick = this._close;
+				events.preclick = this.close;
 			}
 
 			if (this.options.keepInView) {
@@ -9809,12 +10276,6 @@
 			}
 
 			return events;
-		},
-
-		_close: function () {
-			if (this._map) {
-				this._map.closePopup(this);
-			}
 		},
 
 		_initLayout: function () {
@@ -9835,10 +10296,15 @@
 
 			if (this.options.closeButton) {
 				var closeButton = this._closeButton = create$1('a', prefix + '-close-button', container);
+				closeButton.setAttribute('role', 'button'); // overrides the implicit role=link of <a> elements #7399
+				closeButton.setAttribute('aria-label', 'Close popup');
 				closeButton.href = '#close';
-				closeButton.innerHTML = '&#215;';
+				closeButton.innerHTML = '<span aria-hidden="true">&#215;</span>';
 
-				on(closeButton, 'click', this._onCloseButtonClick, this);
+				on(closeButton, 'click', function (ev) {
+					preventDefault(ev);
+					this.close();
+				}, this);
 			}
 		},
 
@@ -9882,6 +10348,13 @@
 			if (!this.options.autoPan) { return; }
 			if (this._map._panAnim) { this._map._panAnim.stop(); }
 
+			// We can endlessly recurse if keepInView is set and the view resets.
+			// Let's guard against that by exiting early if we're responding to our own autopan.
+			if (this._autopanning) {
+				this._autopanning = false;
+				return;
+			}
+
 			var map = this._map,
 				marginBottom = parseInt(getStyle(this._container, 'marginBottom'), 10) || 0,
 				containerHeight = this._container.offsetHeight + marginBottom,
@@ -9916,15 +10389,15 @@
 			// @event autopanstart: Event
 			// Fired when the map starts autopanning when opening a popup.
 			if (dx || dy) {
+				// Track that we're autopanning, as this function will be re-ran on moveend
+				if (this.options.keepInView) {
+					this._autopanning = true;
+				}
+
 				map
 					.fire('autopanstart')
 					.panBy([dx, dy]);
 			}
-		},
-
-		_onCloseButtonClick: function (e) {
-			this._close();
-			stop(e);
 		},
 
 		_getAnchor: function () {
@@ -9937,16 +10410,19 @@
 	// @namespace Popup
 	// @factory L.popup(options?: Popup options, source?: Layer)
 	// Instantiates a `Popup` object given an optional `options` object that describes its appearance and location and an optional `source` object that is used to tag the popup with a reference to the Layer to which it refers.
+	// @alternative
+	// @factory L.popup(latlng: LatLng, options?: Popup options)
+	// Instantiates a `Popup` object given `latlng` where the popup will open and an optional `options` object that describes its appearance and location.
 	var popup = function (options, source) {
 		return new Popup(options, source);
 	};
 
 
 	/* @namespace Map
-   * @section Interaction Options
-   * @option closePopupOnClick: Boolean = true
-   * Set it to `false` if you don't want popups to close when user clicks the map.
-   */
+	 * @section Interaction Options
+	 * @option closePopupOnClick: Boolean = true
+	 * Set it to `false` if you don't want popups to close when user clicks the map.
+	 */
 	Map.mergeOptions({
 		closePopupOnClick: true
 	});
@@ -9961,54 +10437,37 @@
 		// @method openPopup(content: String|HTMLElement, latlng: LatLng, options?: Popup options): this
 		// Creates a popup with the specified content and options and opens it in the given point on a map.
 		openPopup: function (popup, latlng, options) {
-			if (!(popup instanceof Popup)) {
-				popup = new Popup(options).setContent(popup);
-			}
+			this._initOverlay(Popup, popup, latlng, options)
+				.openOn(this);
 
-			if (latlng) {
-				popup.setLatLng(latlng);
-			}
-
-			if (this.hasLayer(popup)) {
-				return this;
-			}
-
-			if (this._popup && this._popup.options.autoClose) {
-				this.closePopup();
-			}
-
-			this._popup = popup;
-			return this.addLayer(popup);
+			return this;
 		},
 
 		// @method closePopup(popup?: Popup): this
 		// Closes the popup previously opened with [openPopup](#map-openpopup) (or the given one).
 		closePopup: function (popup) {
-			if (!popup || popup === this._popup) {
-				popup = this._popup;
-				this._popup = null;
-			}
+			popup = arguments.length ? popup : this._popup;
 			if (popup) {
-				this.removeLayer(popup);
+				popup.close();
 			}
 			return this;
 		}
 	});
 
 	/*
-   * @namespace Layer
-   * @section Popup methods example
-   *
-   * All layers share a set of methods convenient for binding popups to it.
-   *
-   * ```js
-   * var layer = L.Polygon(latlngs).bindPopup('Hi There!').addTo(map);
-   * layer.openPopup();
-   * layer.closePopup();
-   * ```
-   *
-   * Popups will also be automatically opened when the layer is clicked on and closed when the layer is removed from the map or another popup is opened.
-   */
+	 * @namespace Layer
+	 * @section Popup methods example
+	 *
+	 * All layers share a set of methods convenient for binding popups to it.
+	 *
+	 * ```js
+	 * var layer = L.Polygon(latlngs).bindPopup('Hi There!').addTo(map);
+	 * layer.openPopup();
+	 * layer.closePopup();
+	 * ```
+	 *
+	 * Popups will also be automatically opened when the layer is clicked on and closed when the layer is removed from the map or another popup is opened.
+	 */
 
 	// @section Popup methods
 	Layer.include({
@@ -10018,18 +10477,7 @@
 		// necessary event listeners. If a `Function` is passed it will receive
 		// the layer as the first argument and should return a `String` or `HTMLElement`.
 		bindPopup: function (content, options) {
-
-			if (content instanceof Popup) {
-				setOptions(content, options);
-				this._popup = content;
-				content._source = this;
-			} else {
-				if (!this._popup || options) {
-					this._popup = new Popup(options, this);
-				}
-				this._popup.setContent(content);
-			}
-
+			this._popup = this._initOverlay(Popup, this._popup, content, options);
 			if (!this._popupHandlersAdded) {
 				this.on({
 					click: this._openPopup,
@@ -10061,14 +10509,16 @@
 
 		// @method openPopup(latlng?: LatLng): this
 		// Opens the bound popup at the specified `latlng` or at the default popup anchor if no `latlng` is passed.
-		openPopup: function (layer, latlng) {
-			if (this._popup && this._map) {
-				latlng = this._popup._prepareOpen(this, layer, latlng);
-
-				// open the popup on the map
-				this._map.openPopup(this._popup, latlng);
+		openPopup: function (latlng) {
+			if (this._popup) {
+				if (!(this instanceof FeatureGroup)) {
+					this._popup._source = this;
+				}
+				if (this._popup._prepareOpen(latlng || this._latlng)) {
+					// open the popup on the map
+					this._popup.openOn(this._map);
+				}
 			}
-
 			return this;
 		},
 
@@ -10076,20 +10526,16 @@
 		// Closes the popup bound to this layer if it is open.
 		closePopup: function () {
 			if (this._popup) {
-				this._popup._close();
+				this._popup.close();
 			}
 			return this;
 		},
 
 		// @method togglePopup(): this
 		// Opens or closes the popup bound to this layer depending on its current state.
-		togglePopup: function (target) {
+		togglePopup: function () {
 			if (this._popup) {
-				if (this._popup._map) {
-					this.closePopup();
-				} else {
-					this.openPopup(target);
-				}
+				this._popup.toggle(this);
 			}
 			return this;
 		},
@@ -10116,33 +10562,25 @@
 		},
 
 		_openPopup: function (e) {
-			var layer = e.layer || e.target;
-
-			if (!this._popup) {
+			if (!this._popup || !this._map) {
 				return;
 			}
-
-			if (!this._map) {
-				return;
-			}
-
 			// prevent map click
 			stop(e);
 
-			// if this inherits from Path its a vector and we can just
-			// open the popup at the new location
-			if (layer instanceof Path) {
-				this.openPopup(e.layer || e.target, e.latlng);
+			var target = e.layer || e.target;
+			if (this._popup._source === target && !(target instanceof Path)) {
+				// treat it like a marker and figure out
+				// if we should toggle it open/closed
+				if (this._map.hasLayer(this._popup)) {
+					this.closePopup();
+				} else {
+					this.openPopup(e.latlng);
+				}
 				return;
 			}
-
-			// otherwise treat it like a marker and figure out
-			// if we should toggle it open/closed
-			if (this._map.hasLayer(this._popup) && this._popup._source === layer) {
-				this.closePopup();
-			} else {
-				this.openPopup(layer, e.latlng);
-			}
+			this._popup._source = target;
+			this.openPopup(e.latlng);
 		},
 
 		_movePopup: function (e) {
@@ -10157,24 +10595,42 @@
 	});
 
 	/*
-   * @class Tooltip
-   * @inherits DivOverlay
-   * @aka L.Tooltip
-   * Used to display small texts on top of map layers.
-   *
-   * @example
-   *
-   * ```js
-   * marker.bindTooltip("my tooltip text").openTooltip();
-   * ```
-   * Note about tooltip offset. Leaflet takes two options in consideration
-   * for computing tooltip offsetting:
-   * - the `offset` Tooltip option: it defaults to [0, 0], and it's specific to one tooltip.
-   *   Add a positive x offset to move the tooltip to the right, and a positive y offset to
-   *   move it to the bottom. Negatives will move to the left and top.
-   * - the `tooltipAnchor` Icon option: this will only be considered for Marker. You
-   *   should adapt this value if you use a custom icon.
-   */
+	 * @class Tooltip
+	 * @inherits DivOverlay
+	 * @aka L.Tooltip
+	 * Used to display small texts on top of map layers.
+	 *
+	 * @example
+	 * If you want to just bind a tooltip to marker:
+	 *
+	 * ```js
+	 * marker.bindTooltip("my tooltip text").openTooltip();
+	 * ```
+	 * Path overlays like polylines also have a `bindTooltip` method.
+	 *
+	 * A tooltip can be also standalone:
+	 *
+	 * ```js
+	 * var tooltip = L.tooltip()
+	 * 	.setLatLng(latlng)
+	 * 	.setContent('Hello world!<br />This is a nice tooltip.')
+	 * 	.addTo(map);
+	 * ```
+	 * or
+	 * ```js
+	 * var tooltip = L.tooltip(latlng, {content: 'Hello world!<br />This is a nice tooltip.'})
+	 * 	.addTo(map);
+	 * ```
+	 *
+	 *
+	 * Note about tooltip offset. Leaflet takes two options in consideration
+	 * for computing tooltip offsetting:
+	 * - the `offset` Tooltip option: it defaults to [0, 0], and it's specific to one tooltip.
+	 *	 Add a positive x offset to move the tooltip to the right, and a positive y offset to
+	 *	 move it to the bottom. Negatives will move to the left and top.
+	 * - the `tooltipAnchor` Icon option: this will only be considered for Marker. You
+	 *	 should adapt this value if you use a custom icon.
+	 */
 
 
 	// @namespace Tooltip
@@ -10206,10 +10662,6 @@
 			// If true, the tooltip will follow the mouse instead of being fixed at the feature center.
 			sticky: false,
 
-			// @option interactive: Boolean = false
-			// If true, the tooltip will listen to the feature events.
-			interactive: false,
-
 			// @option opacity: Number = 0.9
 			// Tooltip container opacity.
 			opacity: 0.9
@@ -10226,6 +10678,8 @@
 			map.fire('tooltipopen', {tooltip: this});
 
 			if (this._source) {
+				this.addEventParent(this._source);
+
 				// @namespace Layer
 				// @section Tooltip events
 				// @event tooltipopen: TooltipEvent
@@ -10244,6 +10698,8 @@
 			map.fire('tooltipclose', {tooltip: this});
 
 			if (this._source) {
+				this.removeEventParent(this._source);
+
 				// @namespace Layer
 				// @section Tooltip events
 				// @event tooltipclose: TooltipEvent
@@ -10255,17 +10711,11 @@
 		getEvents: function () {
 			var events = DivOverlay.prototype.getEvents.call(this);
 
-			if (touch && !this.options.permanent) {
-				events.preclick = this._close;
+			if (!this.options.permanent) {
+				events.preclick = this.close;
 			}
 
 			return events;
-		},
-
-		_close: function () {
-			if (this._map) {
-				this._map.closeTooltip(this);
-			}
 		},
 
 		_initLayout: function () {
@@ -10273,6 +10723,9 @@
 				className = prefix + ' ' + (this.options.className || '') + ' leaflet-zoom-' + (this._zoomAnimated ? 'animated' : 'hide');
 
 			this._contentNode = this._container = create$1('div', className);
+
+			this._container.setAttribute('role', 'tooltip');
+			this._container.setAttribute('id', 'leaflet-tooltip-' + stamp(this));
 		},
 
 		_updateLayout: function () {},
@@ -10353,7 +10806,10 @@
 
 	// @namespace Tooltip
 	// @factory L.tooltip(options?: Tooltip options, source?: Layer)
-	// Instantiates a Tooltip object given an optional `options` object that describes its appearance and location and an optional `source` object that is used to tag the tooltip with a reference to the Layer to which it refers.
+	// Instantiates a `Tooltip` object given an optional `options` object that describes its appearance and location and an optional `source` object that is used to tag the tooltip with a reference to the Layer to which it refers.
+	// @alternative
+	// @factory L.tooltip(latlng: LatLng, options?: Tooltip options)
+	// Instantiates a `Tooltip` object given `latlng` where the tooltip will open and an optional `options` object that describes its appearance and location.
 	var tooltip = function (options, source) {
 		return new Tooltip(options, source);
 	};
@@ -10368,44 +10824,33 @@
 		// @method openTooltip(content: String|HTMLElement, latlng: LatLng, options?: Tooltip options): this
 		// Creates a tooltip with the specified content and options and open it.
 		openTooltip: function (tooltip, latlng, options) {
-			if (!(tooltip instanceof Tooltip)) {
-				tooltip = new Tooltip(options).setContent(tooltip);
-			}
+			this._initOverlay(Tooltip, tooltip, latlng, options)
+				.openOn(this);
 
-			if (latlng) {
-				tooltip.setLatLng(latlng);
-			}
-
-			if (this.hasLayer(tooltip)) {
-				return this;
-			}
-
-			return this.addLayer(tooltip);
+			return this;
 		},
 
-		// @method closeTooltip(tooltip?: Tooltip): this
+		// @method closeTooltip(tooltip: Tooltip): this
 		// Closes the tooltip given as parameter.
 		closeTooltip: function (tooltip) {
-			if (tooltip) {
-				this.removeLayer(tooltip);
-			}
+			tooltip.close();
 			return this;
 		}
 
 	});
 
 	/*
-   * @namespace Layer
-   * @section Tooltip methods example
-   *
-   * All layers share a set of methods convenient for binding tooltips to it.
-   *
-   * ```js
-   * var layer = L.Polygon(latlngs).bindTooltip('Hi There!').addTo(map);
-   * layer.openTooltip();
-   * layer.closeTooltip();
-   * ```
-   */
+	 * @namespace Layer
+	 * @section Tooltip methods example
+	 *
+	 * All layers share a set of methods convenient for binding tooltips to it.
+	 *
+	 * ```js
+	 * var layer = L.Polygon(latlngs).bindTooltip('Hi There!').addTo(map);
+	 * layer.openTooltip();
+	 * layer.closeTooltip();
+	 * ```
+	 */
 
 	// @section Tooltip methods
 	Layer.include({
@@ -10416,18 +10861,11 @@
 		// the layer as the first argument and should return a `String` or `HTMLElement`.
 		bindTooltip: function (content, options) {
 
-			if (content instanceof Tooltip) {
-				setOptions(content, options);
-				this._tooltip = content;
-				content._source = this;
-			} else {
-				if (!this._tooltip || options) {
-					this._tooltip = new Tooltip(options, this);
-				}
-				this._tooltip.setContent(content);
-
+			if (this._tooltip && this.isTooltipOpen()) {
+				this.unbindTooltip();
 			}
 
+			this._tooltip = this._initOverlay(Tooltip, this._tooltip, content, options);
 			this._initTooltipInteractions();
 
 			if (this._tooltip.options.permanent && this._map && this._map.hasLayer(this)) {
@@ -10448,9 +10886,9 @@
 			return this;
 		},
 
-		_initTooltipInteractions: function (remove$$1) {
-			if (!remove$$1 && this._tooltipHandlersAdded) { return; }
-			var onOff = remove$$1 ? 'off' : 'on',
+		_initTooltipInteractions: function (remove) {
+			if (!remove && this._tooltipHandlersAdded) { return; }
+			var onOff = remove ? 'off' : 'on',
 				events = {
 					remove: this.closeTooltip,
 					move: this._moveTooltip
@@ -10458,36 +10896,40 @@
 			if (!this._tooltip.options.permanent) {
 				events.mouseover = this._openTooltip;
 				events.mouseout = this.closeTooltip;
-				if (this._tooltip.options.sticky) {
-					events.mousemove = this._moveTooltip;
-				}
-				if (touch) {
-					events.click = this._openTooltip;
+				events.click = this._openTooltip;
+				if (this._map) {
+					this._addFocusListeners();
+				} else {
+					events.add = this._addFocusListeners;
 				}
 			} else {
 				events.add = this._openTooltip;
 			}
+			if (this._tooltip.options.sticky) {
+				events.mousemove = this._moveTooltip;
+			}
 			this[onOff](events);
-			this._tooltipHandlersAdded = !remove$$1;
+			this._tooltipHandlersAdded = !remove;
 		},
 
 		// @method openTooltip(latlng?: LatLng): this
 		// Opens the bound tooltip at the specified `latlng` or at the default tooltip anchor if no `latlng` is passed.
-		openTooltip: function (layer, latlng) {
-			if (this._tooltip && this._map) {
-				latlng = this._tooltip._prepareOpen(this, layer, latlng);
+		openTooltip: function (latlng) {
+			if (this._tooltip) {
+				if (!(this instanceof FeatureGroup)) {
+					this._tooltip._source = this;
+				}
+				if (this._tooltip._prepareOpen(latlng)) {
+					// open the tooltip on the map
+					this._tooltip.openOn(this._map);
 
-				// open the tooltip on the map
-				this._map.openTooltip(this._tooltip, latlng);
-
-				// Tooltip container may not be defined if not permanent and never
-				// opened.
-				if (this._tooltip.options.interactive && this._tooltip._container) {
-					addClass(this._tooltip._container, 'leaflet-clickable');
-					this.addInteractiveTarget(this._tooltip._container);
+					if (this.getElement) {
+						this._setAriaDescribedByOnLayer(this);
+					} else if (this.eachLayer) {
+						this.eachLayer(this._setAriaDescribedByOnLayer, this);
+					}
 				}
 			}
-
 			return this;
 		},
 
@@ -10495,24 +10937,15 @@
 		// Closes the tooltip bound to this layer if it is open.
 		closeTooltip: function () {
 			if (this._tooltip) {
-				this._tooltip._close();
-				if (this._tooltip.options.interactive && this._tooltip._container) {
-					removeClass(this._tooltip._container, 'leaflet-clickable');
-					this.removeInteractiveTarget(this._tooltip._container);
-				}
+				return this._tooltip.close();
 			}
-			return this;
 		},
 
 		// @method toggleTooltip(): this
 		// Opens or closes the tooltip bound to this layer depending on its current state.
-		toggleTooltip: function (target) {
+		toggleTooltip: function () {
 			if (this._tooltip) {
-				if (this._tooltip._map) {
-					this.closeTooltip();
-				} else {
-					this.openTooltip(target);
-				}
+				this._tooltip.toggle(this);
 			}
 			return this;
 		},
@@ -10538,13 +10971,52 @@
 			return this._tooltip;
 		},
 
-		_openTooltip: function (e) {
-			var layer = e.layer || e.target;
+		_addFocusListeners: function () {
+			if (this.getElement) {
+				this._addFocusListenersOnLayer(this);
+			} else if (this.eachLayer) {
+				this.eachLayer(this._addFocusListenersOnLayer, this);
+			}
+		},
 
+		_addFocusListenersOnLayer: function (layer) {
+			var el = typeof layer.getElement === 'function' && layer.getElement();
+			if (el) {
+				on(el, 'focus', function () {
+					this._tooltip._source = layer;
+					this.openTooltip();
+				}, this);
+				on(el, 'blur', this.closeTooltip, this);
+			}
+		},
+
+		_setAriaDescribedByOnLayer: function (layer) {
+			var el = typeof layer.getElement === 'function' && layer.getElement();
+			if (el) {
+				el.setAttribute('aria-describedby', this._tooltip._container.id);
+			}
+		},
+
+
+		_openTooltip: function (e) {
 			if (!this._tooltip || !this._map) {
 				return;
 			}
-			this.openTooltip(layer, this._tooltip.options.sticky ? e.latlng : undefined);
+
+			// If the map is moving, we will show the tooltip after it's done.
+			if (this._map.dragging && this._map.dragging.moving() && !this._openOnceFlag) {
+				this._openOnceFlag = true;
+				var that = this;
+				this._map.once('moveend', function () {
+					that._openOnceFlag = false;
+					that._openTooltip(e);
+				});
+				return;
+			}
+
+			this._tooltip._source = e.layer || e.target;
+
+			this.openTooltip(this._tooltip.options.sticky ? e.latlng : undefined);
 		},
 
 		_moveTooltip: function (e) {
@@ -10559,23 +11031,23 @@
 	});
 
 	/*
-   * @class DivIcon
-   * @aka L.DivIcon
-   * @inherits Icon
-   *
-   * Represents a lightweight icon for markers that uses a simple `<div>`
-   * element instead of an image. Inherits from `Icon` but ignores the `iconUrl` and shadow options.
-   *
-   * @example
-   * ```js
-   * var myIcon = L.divIcon({className: 'my-div-icon'});
-   * // you can set .my-div-icon styles in CSS
-   *
-   * L.marker([50.505, 30.57], {icon: myIcon}).addTo(map);
-   * ```
-   *
-   * By default, it has a 'leaflet-div-icon' CSS class and is styled as a little white square with a shadow.
-   */
+	 * @class DivIcon
+	 * @aka L.DivIcon
+	 * @inherits Icon
+	 *
+	 * Represents a lightweight icon for markers that uses a simple `<div>`
+	 * element instead of an image. Inherits from `Icon` but ignores the `iconUrl` and shadow options.
+	 *
+	 * @example
+	 * ```js
+	 * var myIcon = L.divIcon({className: 'my-div-icon'});
+	 * // you can set .my-div-icon styles in CSS
+	 *
+	 * L.marker([50.505, 30.57], {icon: myIcon}).addTo(map);
+	 * ```
+	 *
+	 * By default, it has a 'leaflet-div-icon' CSS class and is styled as a little white square with a shadow.
+	 */
 
 	var DivIcon = Icon.extend({
 		options: {
@@ -10632,69 +11104,69 @@
 	Icon.Default = IconDefault;
 
 	/*
-   * @class GridLayer
-   * @inherits Layer
-   * @aka L.GridLayer
-   *
-   * Generic class for handling a tiled grid of HTML elements. This is the base class for all tile layers and replaces `TileLayer.Canvas`.
-   * GridLayer can be extended to create a tiled grid of HTML elements like `<canvas>`, `<img>` or `<div>`. GridLayer will handle creating and animating these DOM elements for you.
-   *
-   *
-   * @section Synchronous usage
-   * @example
-   *
-   * To create a custom layer, extend GridLayer and implement the `createTile()` method, which will be passed a `Point` object with the `x`, `y`, and `z` (zoom level) coordinates to draw your tile.
-   *
-   * ```js
-   * var CanvasLayer = L.GridLayer.extend({
-   *     createTile: function(coords){
-   *         // create a <canvas> element for drawing
-   *         var tile = L.DomUtil.create('canvas', 'leaflet-tile');
-   *
-   *         // setup tile width and height according to the options
-   *         var size = this.getTileSize();
-   *         tile.width = size.x;
-   *         tile.height = size.y;
-   *
-   *         // get a canvas context and draw something on it using coords.x, coords.y and coords.z
-   *         var ctx = tile.getContext('2d');
-   *
-   *         // return the tile so it can be rendered on screen
-   *         return tile;
-   *     }
-   * });
-   * ```
-   *
-   * @section Asynchronous usage
-   * @example
-   *
-   * Tile creation can also be asynchronous, this is useful when using a third-party drawing library. Once the tile is finished drawing it can be passed to the `done()` callback.
-   *
-   * ```js
-   * var CanvasLayer = L.GridLayer.extend({
-   *     createTile: function(coords, done){
-   *         var error;
-   *
-   *         // create a <canvas> element for drawing
-   *         var tile = L.DomUtil.create('canvas', 'leaflet-tile');
-   *
-   *         // setup tile width and height according to the options
-   *         var size = this.getTileSize();
-   *         tile.width = size.x;
-   *         tile.height = size.y;
-   *
-   *         // draw something asynchronously and pass the tile to the done() callback
-   *         setTimeout(function() {
-   *             done(error, tile);
-   *         }, 1000);
-   *
-   *         return tile;
-   *     }
-   * });
-   * ```
-   *
-   * @section
-   */
+	 * @class GridLayer
+	 * @inherits Layer
+	 * @aka L.GridLayer
+	 *
+	 * Generic class for handling a tiled grid of HTML elements. This is the base class for all tile layers and replaces `TileLayer.Canvas`.
+	 * GridLayer can be extended to create a tiled grid of HTML elements like `<canvas>`, `<img>` or `<div>`. GridLayer will handle creating and animating these DOM elements for you.
+	 *
+	 *
+	 * @section Synchronous usage
+	 * @example
+	 *
+	 * To create a custom layer, extend GridLayer and implement the `createTile()` method, which will be passed a `Point` object with the `x`, `y`, and `z` (zoom level) coordinates to draw your tile.
+	 *
+	 * ```js
+	 * var CanvasLayer = L.GridLayer.extend({
+	 *		 createTile: function(coords){
+	 *				 // create a <canvas> element for drawing
+	 *				 var tile = L.DomUtil.create('canvas', 'leaflet-tile');
+	 *
+	 *				 // setup tile width and height according to the options
+	 *				 var size = this.getTileSize();
+	 *				 tile.width = size.x;
+	 *				 tile.height = size.y;
+	 *
+	 *				 // get a canvas context and draw something on it using coords.x, coords.y and coords.z
+	 *				 var ctx = tile.getContext('2d');
+	 *
+	 *				 // return the tile so it can be rendered on screen
+	 *				 return tile;
+	 *		 }
+	 * });
+	 * ```
+	 *
+	 * @section Asynchronous usage
+	 * @example
+	 *
+	 * Tile creation can also be asynchronous, this is useful when using a third-party drawing library. Once the tile is finished drawing it can be passed to the `done()` callback.
+	 *
+	 * ```js
+	 * var CanvasLayer = L.GridLayer.extend({
+	 *		 createTile: function(coords, done){
+	 *				 var error;
+	 *
+	 *				 // create a <canvas> element for drawing
+	 *				 var tile = L.DomUtil.create('canvas', 'leaflet-tile');
+	 *
+	 *				 // setup tile width and height according to the options
+	 *				 var size = this.getTileSize();
+	 *				 tile.width = size.x;
+	 *				 tile.height = size.y;
+	 *
+	 *				 // draw something asynchronously and pass the tile to the done() callback
+	 *				 setTimeout(function() {
+	 *						 done(error, tile);
+	 *				 }, 1000);
+	 *
+	 *				 return tile;
+	 *		 }
+	 * });
+	 * ```
+	 *
+	 * @section
+	 */
 
 
 	var GridLayer = Layer.extend({
@@ -10715,7 +11187,7 @@
 			// `true` by default on mobile browsers, in order to avoid too many requests and keep smooth navigation.
 			// `false` otherwise in order to display new tiles _during_ panning, since it is easy to pan outside the
 			// [`keepBuffer`](#gridlayer-keepbuffer) option in desktop browsers.
-			updateWhenIdle: mobile,
+			updateWhenIdle: Browser.mobile,
 
 			// @option updateWhenZooming: Boolean = true
 			// By default, a smooth zoom animation (during a [touch zoom](#map-touchzoom) or a [`flyTo()`](#map-flyto)) will update grid layers every integer zoom level. Setting this option to `false` will update the grid layer only when the smooth animation ends.
@@ -10784,8 +11256,7 @@
 			this._levels = {};
 			this._tiles = {};
 
-			this._resetView();
-			this._update();
+			this._resetView(); // implicit _update() call
 		},
 
 		beforeAdd: function (map) {
@@ -10854,6 +11325,11 @@
 		redraw: function () {
 			if (this._map) {
 				this._removeAllTiles();
+				var tileZoom = this._clampZoom(this._map.getZoom());
+				if (tileZoom !== this._tileZoom) {
+					this._tileZoom = tileZoom;
+					this._updateLevels();
+				}
 				this._update();
 			}
 			return this;
@@ -10932,7 +11408,7 @@
 			if (!this._map) { return; }
 
 			// IE doesn't inherit filter opacity properly, so we're forced to set it on tiles
-			if (ielt9) { return; }
+			if (Browser.ielt9) { return; }
 
 			setOpacity(this._container, this.options.opacity);
 
@@ -11218,7 +11694,7 @@
 				translate = level.origin.multiplyBy(scale)
 					.subtract(this._map._getNewPixelOrigin(center, zoom)).round();
 
-			if (any3d) {
+			if (Browser.any3d) {
 				setTransform(level.el, translate, scale);
 			} else {
 				setPosition(level.el, translate);
@@ -11419,14 +11895,8 @@
 			tile.onmousemove = falseFn;
 
 			// update opacity on tiles in IE7-8 because of filter inheritance problems
-			if (ielt9 && this.options.opacity < 1) {
+			if (Browser.ielt9 && this.options.opacity < 1) {
 				setOpacity(tile, this.options.opacity);
-			}
-
-			// without this hack, tiles disappear after zoom on Chrome for Android
-			// https://github.com/Leaflet/Leaflet/issues/2078
-			if (android && !android23) {
-				tile.style.WebkitBackfaceVisibility = 'hidden';
 			}
 		},
 
@@ -11506,7 +11976,7 @@
 				// Fired when the grid layer loaded all visible tiles.
 				this.fire('load');
 
-				if (ielt9 || !this._map._fadeAnimated) {
+				if (Browser.ielt9 || !this._map._fadeAnimated) {
 					requestAnimFrame(this._pruneTiles, this);
 				} else {
 					// Wait a bit more than 0.2 secs (the duration of the tile fade-in)
@@ -11550,34 +12020,34 @@
 	}
 
 	/*
-   * @class TileLayer
-   * @inherits GridLayer
-   * @aka L.TileLayer
-   * Used to load and display tile layers on the map. Note that most tile servers require attribution, which you can set under `Layer`. Extends `GridLayer`.
-   *
-   * @example
-   *
-   * ```js
-   * L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png?{foo}', {foo: 'bar', attribution: 'Map data &copy; <a href="https://www.openstreetmap.org/">OpenStreetMap</a> contributors, <a href="https://creativecommons.org/licenses/by-sa/2.0/">CC-BY-SA</a>'}).addTo(map);
-   * ```
-   *
-   * @section URL template
-   * @example
-   *
-   * A string of the following form:
-   *
-   * ```
-   * 'http://{s}.somedomain.com/blabla/{z}/{x}/{y}{r}.png'
-   * ```
-   *
-   * `{s}` means one of the available subdomains (used sequentially to help with browser parallel requests per domain limitation; subdomain values are specified in options; `a`, `b` or `c` by default, can be omitted), `{z}` — zoom level, `{x}` and `{y}` — tile coordinates. `{r}` can be used to add "&commat;2x" to the URL to load retina tiles.
-   *
-   * You can use custom keys in the template, which will be [evaluated](#util-template) from TileLayer options, like this:
-   *
-   * ```
-   * L.tileLayer('http://{s}.somedomain.com/{foo}/{z}/{x}/{y}.png', {foo: 'bar'});
-   * ```
-   */
+	 * @class TileLayer
+	 * @inherits GridLayer
+	 * @aka L.TileLayer
+	 * Used to load and display tile layers on the map. Note that most tile servers require attribution, which you can set under `Layer`. Extends `GridLayer`.
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png?{foo}', {foo: 'bar', attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+	 * ```
+	 *
+	 * @section URL template
+	 * @example
+	 *
+	 * A string of the following form:
+	 *
+	 * ```
+	 * 'https://{s}.somedomain.com/blabla/{z}/{x}/{y}{r}.png'
+	 * ```
+	 *
+	 * `{s}` means one of the available subdomains (used sequentially to help with browser parallel requests per domain limitation; subdomain values are specified in options; `a`, `b` or `c` by default, can be omitted), `{z}` — zoom level, `{x}` and `{y}` — tile coordinates. `{r}` can be used to add "&commat;2x" to the URL to load retina tiles.
+	 *
+	 * You can use custom keys in the template, which will be [evaluated](#util-template) from TileLayer options, like this:
+	 *
+	 * ```
+	 * L.tileLayer('https://{s}.somedomain.com/{foo}/{z}/{x}/{y}.png', {foo: 'bar'});
+	 * ```
+	 */
 
 
 	var TileLayer = GridLayer.extend({
@@ -11621,7 +12091,15 @@
 			// Whether the crossOrigin attribute will be added to the tiles.
 			// If a String is provided, all tiles will have their crossOrigin attribute set to the String provided. This is needed if you want to access tile pixel data.
 			// Refer to [CORS Settings](https://developer.mozilla.org/en-US/docs/Web/HTML/CORS_settings_attributes) for valid String values.
-			crossOrigin: false
+			crossOrigin: false,
+
+			// @option referrerPolicy: Boolean|String = false
+			// Whether the referrerPolicy attribute will be added to the tiles.
+			// If a String is provided, all tiles will have their referrerPolicy attribute set to the String provided.
+			// This may be needed if your map's rendering context has a strict default but your tile provider expects a valid referrer
+			// (e.g. to validate an API token).
+			// Refer to [HTMLImageElement.referrerPolicy](https://developer.mozilla.org/en-US/docs/Web/API/HTMLImageElement/referrerPolicy) for valid String values.
+			referrerPolicy: false
 		},
 
 		initialize: function (url, options) {
@@ -11631,29 +12109,32 @@
 			options = setOptions(this, options);
 
 			// detecting retina displays, adjusting tileSize and zoom levels
-			if (options.detectRetina && retina && options.maxZoom > 0) {
+			if (options.detectRetina && Browser.retina && options.maxZoom > 0) {
 
 				options.tileSize = Math.floor(options.tileSize / 2);
 
 				if (!options.zoomReverse) {
 					options.zoomOffset++;
-					options.maxZoom--;
+					options.maxZoom = Math.max(options.minZoom, options.maxZoom - 1);
 				} else {
 					options.zoomOffset--;
-					options.minZoom++;
+					options.minZoom = Math.min(options.maxZoom, options.minZoom + 1);
 				}
 
 				options.minZoom = Math.max(0, options.minZoom);
+			} else if (!options.zoomReverse) {
+				// make sure maxZoom is gte minZoom
+				options.maxZoom = Math.max(options.minZoom, options.maxZoom);
+			} else {
+				// make sure minZoom is lte maxZoom
+				options.minZoom = Math.min(options.maxZoom, options.minZoom);
 			}
 
 			if (typeof options.subdomains === 'string') {
 				options.subdomains = options.subdomains.split('');
 			}
 
-			// for https://github.com/Leaflet/Leaflet/issues/137
-			if (!android) {
-				this.on('tileunload', this._onTileRemove);
-			}
+			this.on('tileunload', this._onTileRemove);
 		},
 
 		// @method setUrl(url: String, noRedraw?: Boolean): this
@@ -11687,17 +12168,17 @@
 				tile.crossOrigin = this.options.crossOrigin === true ? '' : this.options.crossOrigin;
 			}
 
-			/*
-  		 Alt tag is set to empty string to keep screen readers from reading URL and for compliance reasons
-  		 http://www.w3.org/TR/WCAG20-TECHS/H67
-  		*/
-			tile.alt = '';
+			// for this new option we follow the documented behavior
+			// more closely by only setting the property when string
+			if (typeof this.options.referrerPolicy === 'string') {
+				tile.referrerPolicy = this.options.referrerPolicy;
+			}
 
-			/*
-  		 Set role="presentation" to force screen readers to ignore this
-  		 https://www.w3.org/TR/wai-aria/roles#textalternativecomputation
-  		*/
-			tile.setAttribute('role', 'presentation');
+			// The alt attribute is set to the empty string,
+			// allowing screen readers to ignore the decorative image tiles.
+			// https://www.w3.org/WAI/tutorials/images/decorative/
+			// https://www.w3.org/TR/html-aria/#el-img-empty-alt
+			tile.alt = '';
 
 			tile.src = this.getTileUrl(coords);
 
@@ -11712,7 +12193,7 @@
 		// Classes extending `TileLayer` can override this function to provide custom tile URL naming schemes.
 		getTileUrl: function (coords) {
 			var data = {
-				r: retina ? '@2x' : '',
+				r: Browser.retina ? '@2x' : '',
 				s: this._getSubdomain(coords),
 				x: coords.x,
 				y: coords.y,
@@ -11731,7 +12212,7 @@
 
 		_tileOnLoad: function (done, tile) {
 			// For https://github.com/Leaflet/Leaflet/issues/3332
-			if (ielt9) {
+			if (Browser.ielt9) {
 				setTimeout(bind(done, this, null, tile), 0);
 			} else {
 				done(null, tile);
@@ -11780,8 +12261,15 @@
 
 					if (!tile.complete) {
 						tile.src = emptyImageUrl;
+						var coords = this._tiles[i].coords;
 						remove(tile);
 						delete this._tiles[i];
+						// @event tileabort: TileEvent
+						// Fired when a tile was loading but is now not wanted.
+						this.fire('tileabort', {
+							tile: tile,
+							coords: coords
+						});
 					}
 				}
 			}
@@ -11792,11 +12280,7 @@
 			if (!tile) { return; }
 
 			// Cancels any pending http requests associated with the tile
-			// unless we're on Android's stock browser,
-			// see https://github.com/Leaflet/Leaflet/issues/137
-			if (!androidStock) {
-				tile.el.setAttribute('src', emptyImageUrl);
-			}
+			tile.el.setAttribute('src', emptyImageUrl);
 
 			return GridLayer.prototype._removeTile.call(this, key);
 		},
@@ -11819,22 +12303,22 @@
 	}
 
 	/*
-   * @class TileLayer.WMS
-   * @inherits TileLayer
-   * @aka L.TileLayer.WMS
-   * Used to display [WMS](https://en.wikipedia.org/wiki/Web_Map_Service) services as tile layers on the map. Extends `TileLayer`.
-   *
-   * @example
-   *
-   * ```js
-   * var nexrad = L.tileLayer.wms("http://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0r.cgi", {
-   * 	layers: 'nexrad-n0r-900913',
-   * 	format: 'image/png',
-   * 	transparent: true,
-   * 	attribution: "Weather data © 2012 IEM Nexrad"
-   * });
-   * ```
-   */
+	 * @class TileLayer.WMS
+	 * @inherits TileLayer
+	 * @aka L.TileLayer.WMS
+	 * Used to display [WMS](https://en.wikipedia.org/wiki/Web_Map_Service) services as tile layers on the map. Extends `TileLayer`.
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * var nexrad = L.tileLayer.wms("http://mesonet.agron.iastate.edu/cgi-bin/wms/nexrad/n0r.cgi", {
+	 * 	layers: 'nexrad-n0r-900913',
+	 * 	format: 'image/png',
+	 * 	transparent: true,
+	 * 	attribution: "Weather data © 2012 IEM Nexrad"
+	 * });
+	 * ```
+	 */
 
 	var TileLayerWMS = TileLayer.extend({
 
@@ -11842,7 +12326,7 @@
 		// @aka TileLayer.WMS options
 		// If any custom options not documented here are used, they will be sent to the
 		// WMS server as extra parameters in each request URL. This can be useful for
-		// [non-standard vendor WMS parameters](http://docs.geoserver.org/stable/en/user/services/wms/vendor.html).
+		// [non-standard vendor WMS parameters](https://docs.geoserver.org/stable/en/user/services/wms/vendor.html).
 		defaultWmsParams: {
 			service: 'WMS',
 			request: 'GetMap',
@@ -11894,7 +12378,7 @@
 
 			options = setOptions(this, options);
 
-			var realRetina = options.detectRetina && retina ? 2 : 1;
+			var realRetina = options.detectRetina && Browser.retina ? 2 : 1;
 			var tileSize = this.getTileSize();
 			wmsParams.width = tileSize.x * realRetina;
 			wmsParams.height = tileSize.y * realRetina;
@@ -11954,24 +12438,24 @@
 	tileLayer.wms = tileLayerWMS;
 
 	/*
-   * @class Renderer
-   * @inherits Layer
-   * @aka L.Renderer
-   *
-   * Base class for vector renderer implementations (`SVG`, `Canvas`). Handles the
-   * DOM container of the renderer, its bounds, and its zoom animation.
-   *
-   * A `Renderer` works as an implicit layer group for all `Path`s - the renderer
-   * itself can be added or removed to the map. All paths use a renderer, which can
-   * be implicit (the map will decide the type of renderer and use it automatically)
-   * or explicit (using the [`renderer`](#path-renderer) option of the path).
-   *
-   * Do not use this class directly, use `SVG` and `Canvas` instead.
-   *
-   * @event update: Event
-   * Fired when the renderer updates its bounds, center and zoom, for example when
-   * its map has moved
-   */
+	 * @class Renderer
+	 * @inherits Layer
+	 * @aka L.Renderer
+	 *
+	 * Base class for vector renderer implementations (`SVG`, `Canvas`). Handles the
+	 * DOM container of the renderer, its bounds, and its zoom animation.
+	 *
+	 * A `Renderer` works as an implicit layer group for all `Path`s - the renderer
+	 * itself can be added or removed to the map. All paths use a renderer, which can
+	 * be implicit (the map will decide the type of renderer and use it automatically)
+	 * or explicit (using the [`renderer`](#path-renderer) option of the path).
+	 *
+	 * Do not use this class directly, use `SVG` and `Canvas` instead.
+	 *
+	 * @event update: Event
+	 * Fired when the renderer updates its bounds, center and zoom, for example when
+	 * its map has moved
+	 */
 
 	var Renderer = Layer.extend({
 
@@ -11981,11 +12465,7 @@
 			// @option padding: Number = 0.1
 			// How much to extend the clip area around the map view (relative to its size)
 			// e.g. 0.1 would be 10% of map view in each direction
-			padding: 0.1,
-
-			// @option tolerance: Number = 0
-			// How much to extend click tolerance round a path/object on the map
-			tolerance : 0
+			padding: 0.1
 		},
 
 		initialize: function (options) {
@@ -11998,9 +12478,8 @@
 			if (!this._container) {
 				this._initContainer(); // defined by renderer implementations
 
-				if (this._zoomAnimated) {
-					addClass(this._container, 'leaflet-zoom-animated');
-				}
+				// always keep transform-origin as 0 0
+				addClass(this._container, 'leaflet-zoom-animated');
 			}
 
 			this.getPane().appendChild(this._container);
@@ -12036,15 +12515,13 @@
 
 		_updateTransform: function (center, zoom) {
 			var scale = this._map.getZoomScale(zoom, this._zoom),
-				position = getPosition(this._container),
 				viewHalf = this._map.getSize().multiplyBy(0.5 + this.options.padding),
 				currentCenterPoint = this._map.project(this._center, zoom),
-				destCenterPoint = this._map.project(center, zoom),
-				centerOffset = destCenterPoint.subtract(currentCenterPoint),
 
-				topLeftOffset = viewHalf.multiplyBy(-scale).add(position).add(viewHalf).subtract(centerOffset);
+				topLeftOffset = viewHalf.multiplyBy(-scale).add(currentCenterPoint)
+					.subtract(this._map._getNewPixelOrigin(center, zoom));
 
-			if (any3d) {
+			if (Browser.any3d) {
 				setTransform(this._container, topLeftOffset, scale);
 			} else {
 				setPosition(this._container, topLeftOffset);
@@ -12087,38 +12564,47 @@
 	});
 
 	/*
-   * @class Canvas
-   * @inherits Renderer
-   * @aka L.Canvas
-   *
-   * Allows vector layers to be displayed with [`<canvas>`](https://developer.mozilla.org/docs/Web/API/Canvas_API).
-   * Inherits `Renderer`.
-   *
-   * Due to [technical limitations](http://caniuse.com/#search=canvas), Canvas is not
-   * available in all web browsers, notably IE8, and overlapping geometries might
-   * not display properly in some edge cases.
-   *
-   * @example
-   *
-   * Use Canvas by default for all paths in the map:
-   *
-   * ```js
-   * var map = L.map('map', {
-   * 	renderer: L.canvas()
-   * });
-   * ```
-   *
-   * Use a Canvas renderer with extra padding for specific vector geometries:
-   *
-   * ```js
-   * var map = L.map('map');
-   * var myRenderer = L.canvas({ padding: 0.5 });
-   * var line = L.polyline( coordinates, { renderer: myRenderer } );
-   * var circle = L.circle( center, { renderer: myRenderer } );
-   * ```
-   */
+	 * @class Canvas
+	 * @inherits Renderer
+	 * @aka L.Canvas
+	 *
+	 * Allows vector layers to be displayed with [`<canvas>`](https://developer.mozilla.org/docs/Web/API/Canvas_API).
+	 * Inherits `Renderer`.
+	 *
+	 * Due to [technical limitations](https://caniuse.com/canvas), Canvas is not
+	 * available in all web browsers, notably IE8, and overlapping geometries might
+	 * not display properly in some edge cases.
+	 *
+	 * @example
+	 *
+	 * Use Canvas by default for all paths in the map:
+	 *
+	 * ```js
+	 * var map = L.map('map', {
+	 * 	renderer: L.canvas()
+	 * });
+	 * ```
+	 *
+	 * Use a Canvas renderer with extra padding for specific vector geometries:
+	 *
+	 * ```js
+	 * var map = L.map('map');
+	 * var myRenderer = L.canvas({ padding: 0.5 });
+	 * var line = L.polyline( coordinates, { renderer: myRenderer } );
+	 * var circle = L.circle( center, { renderer: myRenderer } );
+	 * ```
+	 */
 
 	var Canvas = Renderer.extend({
+
+		// @section
+		// @aka Canvas options
+		options: {
+			// @option tolerance: Number = 0
+			// How much to extend the click tolerance around a path/object on the map.
+			tolerance: 0
+		},
+
 		getEvents: function () {
 			var events = Renderer.prototype.getEvents.call(this);
 			events.viewprereset = this._onViewPreReset;
@@ -12144,6 +12630,7 @@
 			on(container, 'mousemove', this._onMouseMove, this);
 			on(container, 'click dblclick mousedown mouseup contextmenu', this._onClick, this);
 			on(container, 'mouseout', this._handleMouseOut, this);
+			container['_leaflet_disable_events'] = true;
 
 			this._ctx = container.getContext('2d');
 		},
@@ -12176,7 +12663,7 @@
 			var b = this._bounds,
 				container = this._container,
 				size = b.getSize(),
-				m = retina ? 2 : 1;
+				m = Browser.retina ? 2 : 1;
 
 			setPosition(container, b.min);
 
@@ -12186,7 +12673,7 @@
 			container.style.width = size.x + 'px';
 			container.style.height = size.y + 'px';
 
-			if (retina) {
+			if (Browser.retina) {
 				this._ctx.scale(2, 2);
 			}
 
@@ -12430,15 +12917,12 @@
 			for (var order = this._drawFirst; order; order = order.next) {
 				layer = order.layer;
 				if (layer.options.interactive && layer._containsPoint(point)) {
-					if (!(e.type === 'click' || e.type !== 'preclick') || !this._map._draggableMoved(layer)) {
+					if (!(e.type === 'click' || e.type === 'preclick') || !this._map._draggableMoved(layer)) {
 						clickedLayer = layer;
 					}
 				}
 			}
-			if (clickedLayer)  {
-				fakeStop(e);
-				this._fireEvent([clickedLayer], e);
-			}
+			this._fireEvent(clickedLayer ? [clickedLayer] : false, e);
 		},
 
 		_onMouseMove: function (e) {
@@ -12484,9 +12968,7 @@
 				}
 			}
 
-			if (this._hoveredLayer) {
-				this._fireEvent([this._hoveredLayer], e);
-			}
+			this._fireEvent(this._hoveredLayer ? [this._hoveredLayer] : false, e);
 
 			this._mouseHoverThrottled = true;
 			setTimeout(bind(function () {
@@ -12563,13 +13045,13 @@
 
 	// @factory L.canvas(options?: Renderer options)
 	// Creates a Canvas renderer with the given options.
-	function canvas$1(options) {
-		return canvas ? new Canvas(options) : null;
+	function canvas(options) {
+		return Browser.canvas ? new Canvas(options) : null;
 	}
 
 	/*
-   * Thanks to Dmitry Baranovsky and his Raphael library for inspiration!
-   */
+	 * Thanks to Dmitry Baranovsky and his Raphael library for inspiration!
+	 */
 
 
 	var vmlCreate = (function () {
@@ -12579,20 +13061,22 @@
 				return document.createElement('<lvml:' + name + ' class="lvml">');
 			};
 		} catch (e) {
-			return function (name) {
-				return document.createElement('<' + name + ' xmlns="urn:schemas-microsoft.com:vml" class="lvml">');
-			};
+			// Do not return fn from catch block so `e` can be garbage collected
+			// See https://github.com/Leaflet/Leaflet/pull/7279
 		}
+		return function (name) {
+			return document.createElement('<' + name + ' xmlns="urn:schemas-microsoft.com:vml" class="lvml">');
+		};
 	})();
 
 
 	/*
-   * @class SVG
-   *
-   *
-   * VML was deprecated in 2012, which means VML functionality exists only for backwards compatibility
-   * with old versions of Internet Explorer.
-   */
+	 * @class SVG
+	 *
+	 *
+	 * VML was deprecated in 2012, which means VML functionality exists only for backwards compatibility
+	 * with old versions of Internet Explorer.
+	 */
 
 	// mixin to redefine some SVG methods to handle VML syntax which is similar but with some differences
 	var vmlMixin = {
@@ -12706,59 +13190,53 @@
 		}
 	};
 
-	var create$2 = vml ? vmlCreate : svgCreate;
+	var create = Browser.vml ? vmlCreate : svgCreate;
 
 	/*
-   * @class SVG
-   * @inherits Renderer
-   * @aka L.SVG
-   *
-   * Allows vector layers to be displayed with [SVG](https://developer.mozilla.org/docs/Web/SVG).
-   * Inherits `Renderer`.
-   *
-   * Due to [technical limitations](http://caniuse.com/#search=svg), SVG is not
-   * available in all web browsers, notably Android 2.x and 3.x.
-   *
-   * Although SVG is not available on IE7 and IE8, these browsers support
-   * [VML](https://en.wikipedia.org/wiki/Vector_Markup_Language)
-   * (a now deprecated technology), and the SVG renderer will fall back to VML in
-   * this case.
-   *
-   * @example
-   *
-   * Use SVG by default for all paths in the map:
-   *
-   * ```js
-   * var map = L.map('map', {
-   * 	renderer: L.svg()
-   * });
-   * ```
-   *
-   * Use a SVG renderer with extra padding for specific vector geometries:
-   *
-   * ```js
-   * var map = L.map('map');
-   * var myRenderer = L.svg({ padding: 0.5 });
-   * var line = L.polyline( coordinates, { renderer: myRenderer } );
-   * var circle = L.circle( center, { renderer: myRenderer } );
-   * ```
-   */
+	 * @class SVG
+	 * @inherits Renderer
+	 * @aka L.SVG
+	 *
+	 * Allows vector layers to be displayed with [SVG](https://developer.mozilla.org/docs/Web/SVG).
+	 * Inherits `Renderer`.
+	 *
+	 * Due to [technical limitations](https://caniuse.com/svg), SVG is not
+	 * available in all web browsers, notably Android 2.x and 3.x.
+	 *
+	 * Although SVG is not available on IE7 and IE8, these browsers support
+	 * [VML](https://en.wikipedia.org/wiki/Vector_Markup_Language)
+	 * (a now deprecated technology), and the SVG renderer will fall back to VML in
+	 * this case.
+	 *
+	 * @example
+	 *
+	 * Use SVG by default for all paths in the map:
+	 *
+	 * ```js
+	 * var map = L.map('map', {
+	 * 	renderer: L.svg()
+	 * });
+	 * ```
+	 *
+	 * Use a SVG renderer with extra padding for specific vector geometries:
+	 *
+	 * ```js
+	 * var map = L.map('map');
+	 * var myRenderer = L.svg({ padding: 0.5 });
+	 * var line = L.polyline( coordinates, { renderer: myRenderer } );
+	 * var circle = L.circle( center, { renderer: myRenderer } );
+	 * ```
+	 */
 
 	var SVG = Renderer.extend({
 
-		getEvents: function () {
-			var events = Renderer.prototype.getEvents.call(this);
-			events.zoomstart = this._onZoomStart;
-			return events;
-		},
-
 		_initContainer: function () {
-			this._container = create$2('svg');
+			this._container = create('svg');
 
 			// makes it possible to click through svg root; we'll reset it back in individual paths
 			this._container.setAttribute('pointer-events', 'none');
 
-			this._rootGroup = create$2('g');
+			this._rootGroup = create('g');
 			this._container.appendChild(this._rootGroup);
 		},
 
@@ -12768,13 +13246,6 @@
 			delete this._container;
 			delete this._rootGroup;
 			delete this._svgSize;
-		},
-
-		_onZoomStart: function () {
-			// Drag-then-pinch interactions might mess up the center and zoom.
-			// In this case, the easiest way to prevent this is re-do the renderer
-			//   bounds and padding when the zooming starts.
-			this._update();
 		},
 
 		_update: function () {
@@ -12803,7 +13274,7 @@
 		// methods below are called by vector layers implementations
 
 		_initPath: function (layer) {
-			var path = layer._path = create$2('path');
+			var path = layer._path = create('path');
 
 			// @namespace Path
 			// @option className: String = null
@@ -12907,15 +13378,15 @@
 		}
 	});
 
-	if (vml) {
+	if (Browser.vml) {
 		SVG.include(vmlMixin);
 	}
 
 	// @namespace SVG
 	// @factory L.svg(options?: Renderer options)
 	// Creates a SVG renderer with the given options.
-	function svg$1(options) {
-		return svg || vml ? new SVG(options) : null;
+	function svg(options) {
+		return Browser.svg || Browser.vml ? new SVG(options) : null;
 	}
 
 	Map.include({
@@ -12956,35 +13427,35 @@
 			// @namespace Map; @option preferCanvas: Boolean = false
 			// Whether `Path`s should be rendered on a `Canvas` renderer.
 			// By default, all `Path`s are rendered in a `SVG` renderer.
-			return (this.options.preferCanvas && canvas$1(options)) || svg$1(options);
+			return (this.options.preferCanvas && canvas(options)) || svg(options);
 		}
 	});
 
 	/*
-   * L.Rectangle extends Polygon and creates a rectangle when passed a LatLngBounds object.
-   */
+	 * L.Rectangle extends Polygon and creates a rectangle when passed a LatLngBounds object.
+	 */
 
 	/*
-   * @class Rectangle
-   * @aka L.Rectangle
-   * @inherits Polygon
-   *
-   * A class for drawing rectangle overlays on a map. Extends `Polygon`.
-   *
-   * @example
-   *
-   * ```js
-   * // define rectangle geographical bounds
-   * var bounds = [[54.559322, -5.767822], [56.1210604, -3.021240]];
-   *
-   * // create an orange rectangle
-   * L.rectangle(bounds, {color: "#ff7800", weight: 1}).addTo(map);
-   *
-   * // zoom the map to the rectangle bounds
-   * map.fitBounds(bounds);
-   * ```
-   *
-   */
+	 * @class Rectangle
+	 * @aka L.Rectangle
+	 * @inherits Polygon
+	 *
+	 * A class for drawing rectangle overlays on a map. Extends `Polygon`.
+	 *
+	 * @example
+	 *
+	 * ```js
+	 * // define rectangle geographical bounds
+	 * var bounds = [[54.559322, -5.767822], [56.1210604, -3.021240]];
+	 *
+	 * // create an orange rectangle
+	 * L.rectangle(bounds, {color: "#ff7800", weight: 1}).addTo(map);
+	 *
+	 * // zoom the map to the rectangle bounds
+	 * map.fitBounds(bounds);
+	 * ```
+	 *
+	 */
 
 
 	var Rectangle = Polygon.extend({
@@ -13015,7 +13486,7 @@
 		return new Rectangle(latLngBounds, options);
 	}
 
-	SVG.create = create$2;
+	SVG.create = create;
 	SVG.pointsToPath = pointsToPath;
 
 	GeoJSON.geometryToLayer = geometryToLayer;
@@ -13027,9 +13498,9 @@
 	GeoJSON.asFeature = asFeature;
 
 	/*
-   * L.Handler.BoxZoom is used to add shift-drag zoom interaction to the map
-   * (zoom to a selected bounding box), enabled by default.
-   */
+	 * L.Handler.BoxZoom is used to add shift-drag zoom interaction to the map
+	 * (zoom to a selected bounding box), enabled by default.
+	 */
 
 	// @namespace Map
 	// @section Interaction Options
@@ -13116,7 +13587,7 @@
 
 			setPosition(this._box, bounds.min);
 
-			this._box.style.width  = size.x + 'px';
+			this._box.style.width = size.x + 'px';
 			this._box.style.height = size.y + 'px';
 		},
 
@@ -13160,6 +13631,8 @@
 		_onKeyDown: function (e) {
 			if (e.keyCode === 27) {
 				this._finish();
+				this._clearDeferredResetState();
+				this._resetState();
 			}
 		}
 	});
@@ -13170,8 +13643,8 @@
 	Map.addInitHook('addHandler', 'boxZoom', BoxZoom);
 
 	/*
-   * L.Handler.DoubleClickZoom is used to handle double-click zoom on the map, enabled by default.
-   */
+	 * L.Handler.DoubleClickZoom is used to handle double-click zoom on the map, enabled by default.
+	 */
 
 	// @namespace Map
 	// @section Interaction Options
@@ -13181,7 +13654,7 @@
 		// Whether the map can be zoomed in by double clicking on it and
 		// zoomed out by double clicking while holding shift. If passed
 		// `'center'`, double-click zoom will zoom to the center of the
-		//  view regardless of where the mouse was.
+		//	view regardless of where the mouse was.
 		doubleClickZoom: true
 	});
 
@@ -13223,14 +13696,14 @@
 	Map.addInitHook('addHandler', 'doubleClickZoom', DoubleClickZoom);
 
 	/*
-   * L.Handler.MapDrag is used to make the map draggable (with panning inertia), enabled by default.
-   */
+	 * L.Handler.MapDrag is used to make the map draggable (with panning inertia), enabled by default.
+	 */
 
 	// @namespace Map
 	// @section Interaction Options
 	Map.mergeOptions({
 		// @option dragging: Boolean = true
-		// Whether the map be draggable with mouse/touch or not.
+		// Whether the map is draggable with mouse/touch or not.
 		dragging: true,
 
 		// @section Panning Inertia Options
@@ -13238,8 +13711,8 @@
 		// If enabled, panning of the map will have an inertia effect where
 		// the map builds momentum while dragging and continues moving in
 		// the same direction for some time. Feels especially nice on touch
-		// devices. Enabled by default unless running on old Android devices.
-		inertia: !android23,
+		// devices. Enabled by default.
+		inertia: true,
 
 		// @option inertiaDeceleration: Number = 3000
 		// The rate with which the inertial movement slows down, in pixels/second².
@@ -13403,7 +13876,7 @@
 			var map = this._map,
 				options = map.options,
 
-				noInertia = !options.inertia || this._times.length < 2;
+				noInertia = !options.inertia || e.noInertia || this._times.length < 2;
 
 			map.fire('dragend', e);
 
@@ -13451,8 +13924,8 @@
 	Map.addInitHook('addHandler', 'dragging', Drag);
 
 	/*
-   * L.Map.Keyboard is handling keyboard interaction with the map, enabled by default.
-   */
+	 * L.Map.Keyboard is handling keyboard interaction with the map, enabled by default.
+	 */
 
 	// @namespace Map
 	// @section Keyboard Navigation Options
@@ -13597,10 +14070,15 @@
 						offset = toPoint(offset).multiplyBy(3);
 					}
 
-					map.panBy(offset);
-
 					if (map.options.maxBounds) {
-						map.panInsideBounds(map.options.maxBounds);
+						offset = map._limitOffset(toPoint(offset), map.options.maxBounds);
+					}
+
+					if (map.options.worldCopyJump) {
+						var newLatLng = map.wrapLatLng(map.unproject(map.project(map.getCenter()).add(offset)));
+						map.panTo(newLatLng);
+					} else {
+						map.panBy(offset);
 					}
 				}
 			} else if (key in this._zoomKeys) {
@@ -13624,8 +14102,8 @@
 	Map.addInitHook('addHandler', 'keyboard', Keyboard);
 
 	/*
-   * L.Handler.ScrollWheelZoom is used by L.Map to enable mouse scroll wheel zoom on the map.
-   */
+	 * L.Handler.ScrollWheelZoom is used by L.Map to enable mouse scroll wheel zoom on the map.
+	 */
 
 	// @namespace Map
 	// @section Interaction Options
@@ -13711,17 +14189,19 @@
 	Map.addInitHook('addHandler', 'scrollWheelZoom', ScrollWheelZoom);
 
 	/*
-   * L.Map.Tap is used to enable mobile hacks like quick taps and long hold.
-   */
+	 * L.Map.TapHold is used to simulate `contextmenu` event on long hold,
+	 * which otherwise is not fired by mobile Safari.
+	 */
+
+	var tapHoldDelay = 600;
 
 	// @namespace Map
 	// @section Interaction Options
 	Map.mergeOptions({
 		// @section Touch interaction options
-		// @option tap: Boolean = true
-		// Enables mobile hacks for supporting instant taps (fixing 200ms click
-		// delay on iOS/Android) and touch holds (fired as `contextmenu` events).
-		tap: true,
+		// @option tapHold: Boolean
+		// Enables simulation of `contextmenu` event, default is `true` for mobile Safari.
+		tapHold: Browser.touchNative && Browser.safari && Browser.mobile,
 
 		// @option tapTolerance: Number = 15
 		// The max number of pixels a user can shift his finger during touch
@@ -13729,7 +14209,7 @@
 		tapTolerance: 15
 	});
 
-	var Tap = Handler.extend({
+	var TapHold = Handler.extend({
 		addHooks: function () {
 			on(this._map._container, 'touchstart', this._onDown, this);
 		},
@@ -13739,108 +14219,74 @@
 		},
 
 		_onDown: function (e) {
-			if (!e.touches) { return; }
+			clearTimeout(this._holdTimeout);
+			if (e.touches.length !== 1) { return; }
 
-			preventDefault(e);
-
-			this._fireClick = true;
-
-			// don't simulate click or track longpress if more than 1 touch
-			if (e.touches.length > 1) {
-				this._fireClick = false;
-				clearTimeout(this._holdTimeout);
-				return;
-			}
-
-			var first = e.touches[0],
-				el = first.target;
-
+			var first = e.touches[0];
 			this._startPos = this._newPos = new Point(first.clientX, first.clientY);
 
-			// if touching a link, highlight it
-			if (el.tagName && el.tagName.toLowerCase() === 'a') {
-				addClass(el, 'leaflet-active');
-			}
-
-			// simulate long hold but setting a timeout
 			this._holdTimeout = setTimeout(bind(function () {
-				if (this._isTapValid()) {
-					this._fireClick = false;
-					this._onUp();
-					this._simulateEvent('contextmenu', first);
-				}
-			}, this), 1000);
+				this._cancel();
+				if (!this._isTapValid()) { return; }
 
-			this._simulateEvent('mousedown', first);
+				// prevent simulated mouse events https://w3c.github.io/touch-events/#mouse-events
+				on(document, 'touchend', preventDefault);
+				on(document, 'touchend touchcancel', this._cancelClickPrevent);
+				this._simulateEvent('contextmenu', first);
+			}, this), tapHoldDelay);
 
-			on(document, {
-				touchmove: this._onMove,
-				touchend: this._onUp
-			}, this);
+			on(document, 'touchend touchcancel contextmenu', this._cancel, this);
+			on(document, 'touchmove', this._onMove, this);
 		},
 
-		_onUp: function (e) {
+		_cancelClickPrevent: function cancelClickPrevent() {
+			off(document, 'touchend', preventDefault);
+			off(document, 'touchend touchcancel', cancelClickPrevent);
+		},
+
+		_cancel: function () {
 			clearTimeout(this._holdTimeout);
+			off(document, 'touchend touchcancel contextmenu', this._cancel, this);
+			off(document, 'touchmove', this._onMove, this);
+		},
 
-			off(document, {
-				touchmove: this._onMove,
-				touchend: this._onUp
-			}, this);
-
-			if (this._fireClick && e && e.changedTouches) {
-
-				var first = e.changedTouches[0],
-					el = first.target;
-
-				if (el && el.tagName && el.tagName.toLowerCase() === 'a') {
-					removeClass(el, 'leaflet-active');
-				}
-
-				this._simulateEvent('mouseup', first);
-
-				// simulate click if the touch didn't move too much
-				if (this._isTapValid()) {
-					this._simulateEvent('click', first);
-				}
-			}
+		_onMove: function (e) {
+			var first = e.touches[0];
+			this._newPos = new Point(first.clientX, first.clientY);
 		},
 
 		_isTapValid: function () {
 			return this._newPos.distanceTo(this._startPos) <= this._map.options.tapTolerance;
 		},
 
-		_onMove: function (e) {
-			var first = e.touches[0];
-			this._newPos = new Point(first.clientX, first.clientY);
-			this._simulateEvent('mousemove', first);
-		},
-
 		_simulateEvent: function (type, e) {
-			var simulatedEvent = document.createEvent('MouseEvents');
+			var simulatedEvent = new MouseEvent(type, {
+				bubbles: true,
+				cancelable: true,
+				view: window,
+				// detail: 1,
+				screenX: e.screenX,
+				screenY: e.screenY,
+				clientX: e.clientX,
+				clientY: e.clientY,
+				// button: 2,
+				// buttons: 2
+			});
 
 			simulatedEvent._simulated = true;
-			e.target._simulatedClick = true;
-
-			simulatedEvent.initMouseEvent(
-				type, true, true, window, 1,
-				e.screenX, e.screenY,
-				e.clientX, e.clientY,
-				false, false, false, false, 0, null);
 
 			e.target.dispatchEvent(simulatedEvent);
 		}
 	});
 
 	// @section Handlers
-	// @property tap: Handler
-	// Mobile touch hacks (quick tap and touch hold) handler.
-	if (touch && (!pointer || safari)) {
-		Map.addInitHook('addHandler', 'tap', Tap);
-	}
+	// @property tapHold: Handler
+	// Long tap handler to simulate `contextmenu` event (useful in mobile Safari).
+	Map.addInitHook('addHandler', 'tapHold', TapHold);
 
 	/*
-   * L.Handler.TouchZoom is used by L.Map to add pinch zoom on supported mobile browsers.
-   */
+	 * L.Handler.TouchZoom is used by L.Map to add pinch zoom on supported mobile browsers.
+	 */
 
 	// @namespace Map
 	// @section Interaction Options
@@ -13850,8 +14296,8 @@
 		// Whether the map can be zoomed by touch-dragging with two fingers. If
 		// passed `'center'`, it will zoom to the center of the view regardless of
 		// where the touch events (fingers) were. Enabled for touch-capable web
-		// browsers except for old Androids.
-		touchZoom: touch && !android23,
+		// browsers.
+		touchZoom: Browser.touch,
 
 		// @option bounceAtZoomLimits: Boolean = true
 		// Set it to false if you don't want the map to zoom beyond min/max zoom
@@ -13892,7 +14338,7 @@
 			map._stop();
 
 			on(document, 'touchmove', this._onTouchMove, this);
-			on(document, 'touchend', this._onTouchEnd, this);
+			on(document, 'touchend touchcancel', this._onTouchEnd, this);
 
 			preventDefault(e);
 		},
@@ -13930,7 +14376,7 @@
 
 			cancelAnimFrame(this._animRequest);
 
-			var moveFn = bind(map._move, map, this._center, this._zoom, {pinch: true, round: false});
+			var moveFn = bind(map._move, map, this._center, this._zoom, {pinch: true, round: false}, undefined);
 			this._animRequest = requestAnimFrame(moveFn, this, true);
 
 			preventDefault(e);
@@ -13946,7 +14392,7 @@
 			cancelAnimFrame(this._animRequest);
 
 			off(document, 'touchmove', this._onTouchMove, this);
-			off(document, 'touchend', this._onTouchEnd, this);
+			off(document, 'touchend touchcancel', this._onTouchEnd, this);
 
 			// Pinch updates GridLayers' levels only when zoomSnap is off, so zoomSnap becomes noUpdate.
 			if (this._map.options.zoomAnimation) {
@@ -13967,87 +14413,87 @@
 	Map.Drag = Drag;
 	Map.Keyboard = Keyboard;
 	Map.ScrollWheelZoom = ScrollWheelZoom;
-	Map.Tap = Tap;
+	Map.TapHold = TapHold;
 	Map.TouchZoom = TouchZoom;
 
-	exports.version = version;
-	exports.Control = Control;
-	exports.control = control;
+	exports.Bounds = Bounds;
 	exports.Browser = Browser;
-	exports.Evented = Evented;
-	exports.Mixin = Mixin;
-	exports.Util = Util;
+	exports.CRS = CRS;
+	exports.Canvas = Canvas;
+	exports.Circle = Circle;
+	exports.CircleMarker = CircleMarker;
 	exports.Class = Class;
-	exports.Handler = Handler;
-	exports.extend = extend;
-	exports.bind = bind;
-	exports.stamp = stamp;
-	exports.setOptions = setOptions;
+	exports.Control = Control;
+	exports.DivIcon = DivIcon;
+	exports.DivOverlay = DivOverlay;
 	exports.DomEvent = DomEvent;
 	exports.DomUtil = DomUtil;
-	exports.PosAnimation = PosAnimation;
 	exports.Draggable = Draggable;
-	exports.LineUtil = LineUtil;
-	exports.PolyUtil = PolyUtil;
-	exports.Point = Point;
-	exports.point = toPoint;
-	exports.Bounds = Bounds;
-	exports.bounds = toBounds;
-	exports.Transformation = Transformation;
-	exports.transformation = toTransformation;
-	exports.Projection = index;
-	exports.LatLng = LatLng;
-	exports.latLng = toLatLng;
-	exports.LatLngBounds = LatLngBounds;
-	exports.latLngBounds = toLatLngBounds;
-	exports.CRS = CRS;
+	exports.Evented = Evented;
+	exports.FeatureGroup = FeatureGroup;
 	exports.GeoJSON = GeoJSON;
-	exports.geoJSON = geoJSON;
-	exports.geoJson = geoJson;
+	exports.GridLayer = GridLayer;
+	exports.Handler = Handler;
+	exports.Icon = Icon;
+	exports.ImageOverlay = ImageOverlay;
+	exports.LatLng = LatLng;
+	exports.LatLngBounds = LatLngBounds;
 	exports.Layer = Layer;
 	exports.LayerGroup = LayerGroup;
-	exports.layerGroup = layerGroup;
-	exports.FeatureGroup = FeatureGroup;
-	exports.featureGroup = featureGroup;
-	exports.ImageOverlay = ImageOverlay;
-	exports.imageOverlay = imageOverlay;
-	exports.VideoOverlay = VideoOverlay;
-	exports.videoOverlay = videoOverlay;
-	exports.SVGOverlay = SVGOverlay;
-	exports.svgOverlay = svgOverlay;
-	exports.DivOverlay = DivOverlay;
-	exports.Popup = Popup;
-	exports.popup = popup;
-	exports.Tooltip = Tooltip;
-	exports.tooltip = tooltip;
-	exports.Icon = Icon;
-	exports.icon = icon;
-	exports.DivIcon = DivIcon;
-	exports.divIcon = divIcon;
-	exports.Marker = Marker;
-	exports.marker = marker;
-	exports.TileLayer = TileLayer;
-	exports.tileLayer = tileLayer;
-	exports.GridLayer = GridLayer;
-	exports.gridLayer = gridLayer;
-	exports.SVG = SVG;
-	exports.svg = svg$1;
-	exports.Renderer = Renderer;
-	exports.Canvas = Canvas;
-	exports.canvas = canvas$1;
-	exports.Path = Path;
-	exports.CircleMarker = CircleMarker;
-	exports.circleMarker = circleMarker;
-	exports.Circle = Circle;
-	exports.circle = circle;
-	exports.Polyline = Polyline;
-	exports.polyline = polyline;
-	exports.Polygon = Polygon;
-	exports.polygon = polygon;
-	exports.Rectangle = Rectangle;
-	exports.rectangle = rectangle;
+	exports.LineUtil = LineUtil;
 	exports.Map = Map;
+	exports.Marker = Marker;
+	exports.Mixin = Mixin;
+	exports.Path = Path;
+	exports.Point = Point;
+	exports.PolyUtil = PolyUtil;
+	exports.Polygon = Polygon;
+	exports.Polyline = Polyline;
+	exports.Popup = Popup;
+	exports.PosAnimation = PosAnimation;
+	exports.Projection = index;
+	exports.Rectangle = Rectangle;
+	exports.Renderer = Renderer;
+	exports.SVG = SVG;
+	exports.SVGOverlay = SVGOverlay;
+	exports.TileLayer = TileLayer;
+	exports.Tooltip = Tooltip;
+	exports.Transformation = Transformation;
+	exports.Util = Util;
+	exports.VideoOverlay = VideoOverlay;
+	exports.bind = bind;
+	exports.bounds = toBounds;
+	exports.canvas = canvas;
+	exports.circle = circle;
+	exports.circleMarker = circleMarker;
+	exports.control = control;
+	exports.divIcon = divIcon;
+	exports.extend = extend;
+	exports.featureGroup = featureGroup;
+	exports.geoJSON = geoJSON;
+	exports.geoJson = geoJson;
+	exports.gridLayer = gridLayer;
+	exports.icon = icon;
+	exports.imageOverlay = imageOverlay;
+	exports.latLng = toLatLng;
+	exports.latLngBounds = toLatLngBounds;
+	exports.layerGroup = layerGroup;
 	exports.map = createMap;
+	exports.marker = marker;
+	exports.point = toPoint;
+	exports.polygon = polygon;
+	exports.polyline = polyline;
+	exports.popup = popup;
+	exports.rectangle = rectangle;
+	exports.setOptions = setOptions;
+	exports.stamp = stamp;
+	exports.svg = svg;
+	exports.svgOverlay = svgOverlay;
+	exports.tileLayer = tileLayer;
+	exports.tooltip = tooltip;
+	exports.transformation = toTransformation;
+	exports.version = version;
+	exports.videoOverlay = videoOverlay;
 
 	var oldL = window.L;
 	exports.noConflict = function() {
@@ -14058,4 +14504,4 @@
 	// Always export us to window global (see #2364)
 	window.L = exports;
 
-})));
+}));
