@@ -143,8 +143,27 @@
 				}
 			}
 
-			.formated-text + .form-field {
-				margin-top: 16px;
+			.formated-text {
+				& + .form-field {
+					margin-top: 16px;
+				}
+
+				&.shell-script {
+					display: flex;
+					flex-direction: row;
+
+					pre {
+						flex: 1;
+					}
+
+					.zi-copy {
+						align-self: flex-start;
+					}
+
+					&:not(:first-of-type) {
+						margin-top: 16px;
+					}
+				}
 			}
 
 			.formated-group + .form-field {
