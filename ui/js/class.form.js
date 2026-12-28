@@ -185,7 +185,9 @@ class CForm {
 				}
 			}
 			else {
-				simple_fields[key] = untrimmed_fields.includes(field.getName()) ? field.getValue() : field.getValueTrimmed();
+				simple_fields[key] = untrimmed_fields.includes(field.getName())
+					? field.getValue()
+					: field.getValueTrimmed();
 			}
 		}
 

@@ -1,0 +1,1 @@
+..F....... [ZBX-28109] fixed trimming of spaces in tag values for "Contains" and "Does not contain" operators (gklavins)
