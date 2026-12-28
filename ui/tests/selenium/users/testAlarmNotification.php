@@ -16,8 +16,6 @@
 
 require_once __DIR__ . '/../../include/CWebTest.php';
 
-use Facebook\WebDriver\Exception\TimeoutException;
-
 /**
  * @backup profiles
  *
@@ -40,6 +38,7 @@ class testAlarmNotification extends CWebTest {
 	protected static $maintenanceid;
 	protected static $eventids;
 	protected static $hostid;
+	protected static $problem_clock = 0;
 	const DEFAULT_COLORPICKER = 'xpath:./following::z-color-picker';
 
 	/**
@@ -322,8 +321,7 @@ class testAlarmNotification extends CWebTest {
 	 * @onAfter deleteEvents
 	 */
 	public function testAlarmNotification_CheckColorChange() {
-		// Trigger problem.
-		self::$eventids = CDBHelper::setTriggerProblem(self::ALL_TRIGGERS);
+		$this->createProblems(self::ALL_TRIGGERS);
 
 		$severity_names = [
 			'Disaster' => '00FF00',
@@ -452,8 +450,7 @@ class testAlarmNotification extends CWebTest {
 	 * @dataProvider getDisplayedProblemsData
 	 */
 	public function testAlarmNotification_DisplayedProblems($data) {
-		// Trigger problem.
-		self::$eventids = CDBHelper::setTriggerProblem($data['trigger_name']);
+		$this->createProblems($data['trigger_name']);
 
 		// Open problem page and filter with correct host.
 		$this->page->login()->open('zabbix.php?action=problem.view&acknowledgement_status=1&sort=name&sortorder=ASC&hostids%5B%5D='.
@@ -628,7 +625,7 @@ class testAlarmNotification extends CWebTest {
 
 		// Trigger problem.
 		if (array_key_exists('suppressed_problem', $data)) {
-			self::$eventids = CDBHelper::setTriggerProblem($data['suppressed_problem']);
+			$this->createProblems($data['suppressed_problem']);
 			$time = time()+10000;
 
 			// To check that suppressed notification can be visible after profile settings change.
@@ -637,7 +634,7 @@ class testAlarmNotification extends CWebTest {
 					zbx_dbstr(self::$maintenanceid).', '.zbx_dbstr($time).')');
 		}
 		else {
-			self::$eventids = CDBHelper::setTriggerProblem(self::ALL_TRIGGERS);
+			$this->createProblems(self::ALL_TRIGGERS);
 		}
 
 		$this->page->open('zabbix.php?action=problem.view&acknowledgement_status=1&show_suppressed=1&sort=name&sortorder=ASC&hostids%5B%5D='.
@@ -661,6 +658,19 @@ class testAlarmNotification extends CWebTest {
 			// Check close button.
 			$alarm_dialog->query('xpath:.//button[@title="Close"]')->one()->click()->waitUntilNotVisible();
 		}
+	}
+
+	/**
+	 * Create problems that are at least 1 second newer than the previous ones. Closing a notification also hides
+	 * all problems with the same or older time, so problems created in the same second would not be shown.
+	 *
+	 * @param array|string $trigger_names    names of the triggers to create problems for
+	 */
+	protected function createProblems($trigger_names) {
+		self::$problem_clock = max(time(), self::$problem_clock) + 1;
+		self::$eventids = CDBHelper::setTriggerProblem($trigger_names, TRIGGER_VALUE_TRUE,
+				['clock' => self::$problem_clock]
+		);
 	}
 
 	/**
@@ -710,28 +720,8 @@ class testAlarmNotification extends CWebTest {
 	}
 
 	protected function getAlarmOverlay() {
-		try {
-			return $this->query('xpath://div['.CXPathHelper::fromClass('overlay-dialogue notif').']')->waitUntilVisible(8)
-					->one();
-		}
-		catch (TimeoutException $exception) {
-			// TODO: Temporary debug output for the unstable notification appearance.
-			$browser = CElementQuery::getDriver()->executeScript('const get = (key) => Object.keys(localStorage)'.
-					'.filter((k) => k.endsWith(key)).map((k) => JSON.parse(localStorage.getItem(k)).payload);'.
-					'return "focus: " + document.hasFocus() + ", active tab: " + get(":notifications.active_tabid")'.
-					' + ", tabs: " + JSON.stringify(get(":tabs.lastseen"));'
-			);
-			$last_clock = CDBHelper::getValue('SELECT value_str FROM profiles WHERE userid=1 AND idx='.
-					zbx_dbstr('web.messages').' AND source='.zbx_dbstr('last.clock')
-			);
-			$events = CDBHelper::getAll('SELECT eventid, clock FROM events WHERE source=0 AND value=1 AND clock>'.
-					(time() - 600)
-			);
-			echo "\nNotification debug: now ".time().', last.clock '.$last_clock.', '.$browser.', events (id:clock) '.
-					implode(' ', array_map(fn($event) => $event['eventid'].':'.$event['clock'], $events))."\n";
-
-			throw $exception;
-		}
+		return $this->query('xpath://div['.CXPathHelper::fromClass('overlay-dialogue notif').']')->waitUntilVisible(8)
+				->one();
 	}
 
 	/**
