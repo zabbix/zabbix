@@ -32,7 +32,7 @@ class CControllerIconMapUpdate extends CController {
 			'mappings' => ['objects', 'uniq' => [['inventory_link', 'expression']], 'required', 'not_empty', 'fields' => [
 				'inventory_link' => ['db icon_mapping.inventory_link', 'required'],
 				'expression' => ['db icon_mapping.expression', 'required', 'not_empty',
-					'use' => [CRegexValidator::class, []]],
+					'use' => [CRegexValidator::class]],
 				'iconid' => ['db icon_mapping.iconid', 'required'],
 				'sortorder' => ['integer']
 			]],

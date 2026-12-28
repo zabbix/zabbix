@@ -31,7 +31,7 @@ class CControllerIconMapCreate extends CController {
 			'mappings' => ['objects', 'required', 'not_empty', 'uniq' => [['inventory_link', 'expression']], 'fields' => [
 				'inventory_link' => ['db icon_mapping.inventory_link', 'required'],
 				'expression' => ['db icon_mapping.expression', 'required', 'not_empty',
-					'use' => [CRegexValidator::class, []]],
+					'use' => [CRegexValidator::class]],
 				'iconid' => ['db icon_mapping.iconid', 'required'],
 				'sortorder' => ['integer']
 			]],

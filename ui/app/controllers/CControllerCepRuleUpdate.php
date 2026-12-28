@@ -114,7 +114,7 @@ class CControllerCepRuleUpdate extends CControllerCepRuleGeneral {
 						'when' => ['type', 'in' => [CCepRuleHelper::CONDITION_SEVERITY]]
 					],
 					'time_period' => ['db cep_condition.time_period', 'required', 'not_empty',
-						'use' => [CTimePeriodParser::class, ['usermacros' => false, 'lldmacros' => false]],
+						'use' => [CTimePeriodParser::class],
 						'messages' => ['use' => _('Invalid period.')],
 						'when' => ['type', 'in' => [CCepRuleHelper::CONDITION_TIME_PERIOD]]
 					],
@@ -123,7 +123,7 @@ class CControllerCepRuleUpdate extends CControllerCepRuleGeneral {
 					]
 				]],
 				'formula' => ['db cep_rule.formula', 'required', 'not_empty',
-					'use' => [CConditionFormulaParser::class, []],
+					'use' => [CConditionFormulaParser::class],
 					'when' => ['evaltype', 'in' => [CONDITION_EVAL_TYPE_EXPRESSION]]
 				]
 			]],
@@ -134,15 +134,11 @@ class CControllerCepRuleUpdate extends CControllerCepRuleGeneral {
 			'window' => ['object', 'required',
 				'fields' => [
 					'duration' => ['db cep_rule_window.duration', 'required', 'not_empty',
-						'use' => [CTimeUnitValidator::class, ['max' => SEC_PER_YEAR, 'min' => 1, 'usermacros' => true,
-							'lldmacros' => false, 'accept_zero' => false, 'with_year' => false
-						]]
+						'use' => [CTimeUnitValidator::class, ['max' => SEC_PER_YEAR, 'min' => 1, 'usermacros' => true]]
 					],
 					'capacity_enabled' => ['boolean', 'required'],
 					'capacity' => ['db cep_rule_window.capacity', 'required', 'not_empty',
-						'use' => [CNumberValidator::class, ['min' => 1, 'max' => ZBX_MAX_INT64, 'with_float' => false,
-							'usermacros' => true, 'lldmacros' => false
-						]],
+						'use' => [CNumberValidator::class, ['min' => 1, 'max' => ZBX_MAX_INT64, 'with_float' => false, 'usermacros' => true]],
 						'when' => ['capacity_enabled', 'in' => [1]]
 					],
 					'group_by_host_group' => ['integer',

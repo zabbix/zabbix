@@ -118,7 +118,7 @@ class CControllerPopupItemTestEdit extends CControllerPopupItemTest {
 				ITEM_TYPE_TELNET, ITEM_TYPE_JMX, ITEM_TYPE_CALCULATED, ITEM_TYPE_HTTPTEST, ITEM_TYPE_DEPENDENT,
 				ITEM_TYPE_SCRIPT, ITEM_TYPE_BROWSER, ITEM_TYPE_TELEMETRY_QUERY
 			]],
-			'key' => ['db items.key_', 'required', 'not_empty', 'use' => [CItemKey::class, []], 'when' => [
+			'key' => ['db items.key_', 'required', 'not_empty', 'use' => [CItemKey::class], 'when' => [
 				['type', 'in' => self::$item_types_has_key_mandatory]
 			]],
 			'params_f' => ['db items.params', 'required', 'not_empty',

@@ -195,7 +195,7 @@ class CControllerPopupItemTestSend extends CControllerPopupItemTest {
 			'key' => [
 				['db items.key_'],
 				[
-					'db items.key_', 'required', 'not_empty', 'use' => [CItemKey::class, []],
+					'db items.key_', 'required', 'not_empty', 'use' => [CItemKey::class],
 					'when' => [
 						['get_value', 'in' => [1]],
 						['item_type', 'in' => self::$item_types_has_key_mandatory]
@@ -216,7 +216,7 @@ class CControllerPopupItemTestSend extends CControllerPopupItemTest {
 			'params_es' => ['string'],
 			'params_f' => [
 				['db items.params', 'required', 'not_empty',
-					'use' => [CCalcFormulaValidator::class, []],
+					'use' => [CCalcFormulaValidator::class],
 					'when' => [
 						['item_type', 'in' => [ITEM_TYPE_CALCULATED]],
 						['test_type',

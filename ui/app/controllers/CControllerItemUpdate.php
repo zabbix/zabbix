@@ -97,7 +97,7 @@ class CControllerItemUpdate extends CControllerItem {
 				ITEM_TYPE_SCRIPT, ITEM_TYPE_BROWSER, ITEM_TYPE_TELEMETRY_QUERY
 			]],
 			'key' => [
-				['db items.key_', 'required', 'not_empty', 'use' => [CItemKeyValidator::class, []]],
+				['db items.key_', 'required', 'not_empty', 'use' => [CItemKeyValidator::class]],
 				['string', 'regex' => '/^(?!'.preg_quote(ZBX_DEFAULT_KEY_DB_MONITOR, '/').')/',
 					'messages' => ['regex' => _('Check the key, please. Default example was passed.')],
 					'when' => ['type', 'in' => [ITEM_TYPE_DB_MONITOR]]
@@ -263,7 +263,7 @@ class CControllerItemUpdate extends CControllerItem {
 				'when' => ['type', 'in' => [ITEM_TYPE_DB_MONITOR]]
 			],
 			'params_f' => ['db items.params', 'required', 'not_empty',
-				'use' => [CCalcFormulaValidator::class, []],
+				'use' => [CCalcFormulaValidator::class],
 				'when' => ['type', 'in' => [ITEM_TYPE_CALCULATED]]
 			],
 			'units' => ['db items.units',
@@ -386,13 +386,13 @@ class CControllerItemUpdate extends CControllerItem {
 			],
 			'trapper_hosts' => [
 				['db items.trapper_hosts',
-					'use' => [CIPRangeParser::class, ['v6' => ZBX_HAVE_IPV6, 'dns' => true, 'usermacros' => true,
+					'use' => [CIPRangeParser::class, ['v6' => ZBX_HAVE_IPV6, 'usermacros' => true,
 						'macros' => ['{HOST.HOST}', '{HOST.NAME}', '{HOST.CONN}', '{HOST.IP}', '{HOST.DNS}']
 					]],
 					'when' => ['allow_traps', 'in' => [HTTPCHECK_ALLOW_TRAPS_ON]]
 				],
 				['db items.trapper_hosts',
-					'use' => [CIPRangeParser::class, ['v6' => ZBX_HAVE_IPV6, 'dns' => true, 'usermacros' => true,
+					'use' => [CIPRangeParser::class, ['v6' => ZBX_HAVE_IPV6, 'usermacros' => true,
 						'macros' => ['{HOST.HOST}', '{HOST.NAME}', '{HOST.CONN}', '{HOST.IP}', '{HOST.DNS}']
 					]],
 					'when' => ['type', 'in' => [ITEM_TYPE_TRAPPER]]
