@@ -44,13 +44,9 @@ window.correlation_condition_popup = new class {
 		switch (parseInt(fields.conditiontype)) {
 			case <?= ZBX_CORR_CONDITION_OLD_EVENT_TAG ?>:
 			case <?= ZBX_CORR_CONDITION_NEW_EVENT_TAG ?>:
-				fields.tag = fields.tag.trim();
-				break;
-
 			case <?= ZBX_CORR_CONDITION_NEW_EVENT_TAG_VALUE ?>:
 			case <?= ZBX_CORR_CONDITION_OLD_EVENT_TAG_VALUE ?>:
 				fields.tag = fields.tag.trim();
-				fields.value = fields.value.trim();
 				break;
 
 			case <?= ZBX_CORR_CONDITION_EVENT_TAG_PAIR ?>:

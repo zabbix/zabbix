@@ -4,8 +4,8 @@ msgstr ""
 "Project-Id-Version: Zabbix 6.0\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2023-10-19 13:48+0300\n"
-"PO-Revision-Date: 2025-12-11 09:09+0000\n"
-"Last-Translator: Alexey <alexey.pustovalov@zabbix.com>\n"
+"PO-Revision-Date: 2026-12-19 11:49+0000\n"
+"Last-Translator: Andrey <i@ashekhov.ru>\n"
 "Language-Team: Zabbix translation team\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -137,9 +137,9 @@ msgstr[2] "%1$s действий"
 msgctxt "screen reader"
 msgid "%1$s action have been taken"
 msgid_plural "%1$s actions have been taken"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Выполнено %1$s действие"
+msgstr[1] "Выполнено %1$s действия"
+msgstr[2] "Выполнено %1$s действий"
 
 #: jsLoader.php:321
 #, c-format
@@ -1013,7 +1013,7 @@ msgstr "Добавить с шаблона"
 
 #: app/controllers/CControllerFavoriteDelete.php:65 include/html.inc.php:178
 msgid "Add graph to Favorite graphs widget"
-msgstr ""
+msgstr "Добавить график в виджет Избранные графики"
 
 #: include/actions.inc.php:629 include/actions.inc.php:860
 msgid "Add host"
@@ -1036,7 +1036,7 @@ msgstr "Добавить элемент"
 
 #: app/controllers/CControllerFavoriteDelete.php:64 include/html.inc.php:177
 msgid "Add map to Favorite maps widget"
-msgstr ""
+msgstr "Добавить карту в виджет Избранные карты"
 
 #: app/partials/massupdate.macros.tab.php:96
 #: app/partials/massupdate.valuemaps.tab.php:38
@@ -1355,7 +1355,7 @@ msgstr "У всех ссылок должны быть указаны \"Имя\"
 
 #: include/html.inc.php:568
 msgid "All maps"
-msgstr "Все карты сети"
+msgstr "Все карты"
 
 #: app/partials/trigger.edit.trigger.tab.php:247
 msgid "All problems"
@@ -4477,7 +4477,7 @@ msgstr "Индикатор изменений"
 
 #: include/classes/html/CMacroValue.php:163
 msgid "Change macro value type"
-msgstr ""
+msgstr "Изменить тип значения макроса"
 
 #: app/views/administration.mediatype.edit.php:157
 #: app/views/administration.user.edit.php:209 app/views/mediatype.edit.php:214
@@ -4758,7 +4758,7 @@ msgstr "Закрыть конструктор выражения"
 
 #: jsLoader.php:321
 msgid "Close modal window"
-msgstr ""
+msgstr "Закрыть модальное окно"
 
 #: app/views/correlation.edit.php:254
 #: include/classes/helpers/CCorrelationHelper.php:71
@@ -4767,7 +4767,7 @@ msgstr "Закрыть новое событие"
 
 #: include/func.inc.php:1690 jsLoader.php:221
 msgid "Close notification"
-msgstr ""
+msgstr "Закрыть уведомление"
 
 #: app/views/correlation.edit.php:247
 #: include/classes/helpers/CCorrelationHelper.php:70
@@ -4797,7 +4797,7 @@ msgstr "Свернуть"
 #: include/classes/html/CSectionCollapsible.php:41 jsLoader.php:333
 #: jsLoader.php:338
 msgid "Collapse section"
-msgstr ""
+msgstr "Свернуть раздел"
 
 #: app/partials/layout.htmlpage.aside.php:40
 msgid "Collapse sidebar"
@@ -5936,7 +5936,7 @@ msgstr "Панель \"%1$s\" используется в \"%2$s\" отчете.
 
 #: app/views/monitoring.dashboard.view.php:122
 msgid "Dashboard actions"
-msgstr ""
+msgstr "Действия с панелью"
 
 #: app/controllers/CControllerDashboardUpdate.php:218
 #: app/controllers/CControllerTemplateDashboardUpdate.php:190
@@ -6297,7 +6297,7 @@ msgstr "Аутентификация по умолчанию"
 
 #: include/classes/html/CTabFilter.php:169
 msgid "Default filter tab"
-msgstr ""
+msgstr "Вкладка фильтра по умолчанию"
 
 #: app/views/administration.miscconfig.edit.php:58
 msgid "Default host inventory mode"
@@ -6648,7 +6648,7 @@ msgstr "Удалить выбранную карту сети?"
 
 #: include/views/monitoring.sysmap.list.php:137
 msgid "Delete selected maps?"
-msgstr "Удалить выбранные карты сети?"
+msgstr "Удалить выбранные карты?"
 
 #: app/views/js/mediatype.list.js.php:158
 msgid "Delete selected media type?"
@@ -6852,7 +6852,7 @@ msgstr "Зависимый элемент данных"
 
 #: include/triggers.inc.php:2023 widgets/trigover/includes/ViewHelper.php:94
 msgid "Dependent trigger"
-msgstr ""
+msgstr "Зависимый триггер"
 
 #: app/views/popup.generic.php:364 app/views/trigger.list.php:266
 #: app/views/trigger.prototype.list.php:94 include/triggers.inc.php:2013
@@ -7715,7 +7715,7 @@ msgstr "Изменить панель"
 
 #: jsLoader.php:479
 msgid "Edit filter properties"
-msgstr ""
+msgstr "Редактировать свойства фильтра"
 
 #: app/views/monitoring.map.view.php:58
 msgid "Edit map"
@@ -7736,7 +7736,7 @@ msgstr "Изменение виджета"
 
 #: jsLoader.php:183
 msgid "Edit widget settings"
-msgstr ""
+msgstr "Редактировать настройки виджета"
 
 #: app/views/popup.sla.edit.php:114 app/views/sla.list.php:89
 msgid "Effective date"
@@ -8131,7 +8131,7 @@ msgstr "Английский (en_US)"
 
 #: include/html.inc.php:201
 msgid "Enter full screen mode"
-msgstr ""
+msgstr "Перейти в полноэкранный режим"
 
 #: app/partials/monitoring.host.filter.php:51
 #: app/partials/monitoring.host.filter.php:202
@@ -8424,7 +8424,7 @@ msgstr "Существует"
 
 #: include/classes/html/CHtmlPage.php:113 include/html.inc.php:192
 msgid "Exit full screen mode"
-msgstr ""
+msgstr "Выйти из полноэкранного режима"
 
 #: app/views/js/monitoring.problem.view.js.php:230
 #: include/classes/html/CFormFieldsetCollapsible.php:45
@@ -8442,7 +8442,7 @@ msgstr "Раскрывать макросы"
 #: include/classes/html/CSectionCollapsible.php:44 jsLoader.php:332
 #: jsLoader.php:337
 msgid "Expand section"
-msgstr ""
+msgstr "Развернуть раздел"
 
 #: app/partials/layout.htmlpage.aside.php:43
 msgid "Expand sidebar"
@@ -9119,7 +9119,7 @@ msgstr "Перейти на посл. страницу, %1$s"
 
 #: include/classes/html/CTabFilter.php:387
 msgid "Go to next filter tab"
-msgstr ""
+msgstr "Перейти к следующей вкладке фильтра"
 
 #: include/classes/helpers/CPagerHelper.php:227
 #, c-format
@@ -9138,7 +9138,7 @@ msgstr "Перейти на страницу %1$s, текущую страниц
 
 #: include/classes/html/CTabFilter.php:400
 msgid "Go to previous filter tab"
-msgstr ""
+msgstr "Перейти к предыдущей вкладке фильтра"
 
 #: include/classes/helpers/CPagerHelper.php:199
 #, c-format
@@ -10525,7 +10525,7 @@ msgstr "Изображения"
 
 #: app/views/js/popup.import.js.php:49
 msgid "Images for all maps will be updated!"
-msgstr "Изображения для всех карт сетей будут обновлены!"
+msgstr "Изображения для всех карт будут обновлены!"
 
 #: app/partials/action.operations.php:80
 msgid "Immediately"
@@ -10681,7 +10681,7 @@ msgstr "Недоступная группа пользователей"
 
 #: include/classes/helpers/CItemGeneralHelper.php:276
 msgid "Inaccessible value mapping"
-msgstr ""
+msgstr "Недоступное преобразование значений"
 
 #: jsLoader.php:153
 msgid "Inaccessible widget"
@@ -12906,7 +12906,7 @@ msgstr "Список объектов экзепляров счётчиков п
 
 #: include/classes/html/CTabFilter.php:382
 msgid "List of open filter tabs"
-msgstr ""
+msgstr "Список открытых вкладок фильтра"
 
 #: app/views/popup.dashboard.share.edit.php:126
 #: include/views/monitoring.sysmap.edit.php:402
@@ -13379,7 +13379,7 @@ msgstr "Преобразования"
 #: include/classes/html/widgets/fields/CWidgetFieldMultiSelectMapView.php:35
 #: include/views/monitoring.sysmap.list.php:27
 msgid "Maps"
-msgstr "Карты сетей"
+msgstr "Карты"
 
 #: include/func.inc.php:238
 msgid "Mar"
@@ -13506,7 +13506,7 @@ msgstr "Максимальное количество повторений пр�
 
 #: app/partials/configuration.host.interface.row.php:116
 msgid "Max repetition count is applicable to walk only."
-msgstr ""
+msgstr "Максимальное количество повторений применимо только к SNMP walk."
 
 #: app/views/administration.geomaps.edit.php:96
 msgid "Max zoom level"
@@ -14094,11 +14094,11 @@ msgstr "Самое критичное из дочерних услуг"
 
 #: include/classes/html/CFilter.php:254 include/classes/html/CTabFilter.php:332
 msgid "Move time range backward"
-msgstr ""
+msgstr "Сдвинуть временной диапазон назад"
 
 #: include/classes/html/CFilter.php:259 include/classes/html/CTabFilter.php:339
 msgid "Move time range forward"
-msgstr ""
+msgstr "Сдвинуть временной диапазон вперед"
 
 #: include/httptest.inc.php:402
 msgid "Mozilla Firefox"
@@ -14625,7 +14625,7 @@ msgstr "Следующая панель"
 
 #: jsLoader.php:260
 msgid "Next month"
-msgstr ""
+msgstr "Следующий месяц"
 
 #: app/views/configuration.dashboard.edit.php:114
 #: app/views/monitoring.dashboard.view.php:184
@@ -14643,7 +14643,7 @@ msgstr "Далее"
 
 #: jsLoader.php:258
 msgid "Next year"
-msgstr ""
+msgstr "Следующий год"
 
 #: app/partials/administration.system.info.php:35
 #: app/partials/administration.system.info.php:131
@@ -14824,7 +14824,7 @@ msgstr "Макросы не найдены."
 
 #: widgets/favmaps/views/widget.view.php:29
 msgid "No maps added."
-msgstr "Карты сети не добавлены."
+msgstr "Карты не добавлены."
 
 #: include/classes/html/CMultiSelect.php:66 jsLoader.php:328
 msgid "No matches found"
@@ -15758,7 +15758,7 @@ msgstr "Открыть URL"
 #: app/views/popup.generic.php:460 include/classes/html/CHtmlPage.php:175
 #: jsLoader.php:322
 msgid "Open Zabbix documentation in a new tab"
-msgstr ""
+msgstr "Открыть документацию Zabbix в новой вкладке"
 
 #: app/views/administration.script.edit.php:228
 msgid "Open in a new window"
@@ -15770,7 +15770,7 @@ msgstr "Открыть журнал"
 
 #: jsLoader.php:184
 msgid "Open widget actions"
-msgstr ""
+msgstr "Открыть действия с виджетом"
 
 #: include/httptest.inc.php:414
 msgid "Opera"
@@ -16362,7 +16362,7 @@ msgstr "Родительские шаблоны"
 
 #: include/triggers.inc.php:2023 widgets/trigover/includes/ViewHelper.php:94
 msgid "Parent trigger"
-msgstr ""
+msgstr "Родительский триггер"
 
 #: app/partials/trigger.edit.trigger.tab.php:32
 msgid "Parent triggers"
@@ -16951,17 +16951,17 @@ msgstr "Проблема решена"
 #: include/actions.inc.php:1724
 msgctxt "screen reader"
 msgid "Problem severity changed"
-msgstr ""
+msgstr "Важность проблемы изменена"
 
 #: include/actions.inc.php:1714
 msgctxt "screen reader"
 msgid "Problem severity decreased"
-msgstr ""
+msgstr "Важность проблемы понижена"
 
 #: include/actions.inc.php:1719
 msgctxt "screen reader"
 msgid "Problem severity increased"
-msgstr ""
+msgstr "Важность проблемы повышена"
 
 #: app/views/usergroup.edit.php:273
 msgid "Problem tag filter"
@@ -17743,7 +17743,7 @@ msgstr "Удалить из групп узлов сети"
 
 #: app/controllers/CControllerFavoriteCreate.php:54 include/html.inc.php:169
 msgid "Remove graph from the Favorite graphs widget"
-msgstr ""
+msgstr "Удалить график из виджета Избранные графики"
 
 #: include/actions.inc.php:633 include/actions.inc.php:861
 msgid "Remove host"
@@ -17755,7 +17755,7 @@ msgstr "Удалить теги узла сети"
 
 #: app/controllers/CControllerFavoriteCreate.php:53 include/html.inc.php:168
 msgid "Remove map from the Favorite maps widget"
-msgstr ""
+msgstr "Удалить карту из виджета Избранные карты"
 
 #: widgets/favgraphs/views/widget.view.php:43
 #: widgets/favmaps/views/widget.view.php:42
@@ -18901,7 +18901,7 @@ msgstr "Выберите SLA для отображения отчета по SLA
 
 #: include/classes/html/CDateSelector.php:198
 msgid "Select date"
-msgstr ""
+msgstr "Выбрать дату"
 
 #: app/views/popup.massupdate.item.php:458 app/views/popup.triggerexpr.php:95
 #: include/views/configuration.graph.edit.php:242
@@ -19365,7 +19365,7 @@ msgstr "Отображение функции агрегирования"
 
 #: include/events.inc.php:755
 msgid "Show all tags"
-msgstr ""
+msgstr "Показать все теги"
 
 #: widgets/gauge/includes/WidgetForm.php:302
 msgid "Show arc"
@@ -19416,7 +19416,7 @@ msgstr "Количество строк"
 
 #: include/classes/html/CHtmlPage.php:146
 msgid "Show main menu"
-msgstr ""
+msgstr "Показать главное меню"
 
 #: app/views/popup.tabfilter.edit.php:34
 msgid "Show number of records"
@@ -20212,7 +20212,7 @@ msgstr "Шведский (sv_SE)"
 
 #: index_sso.php:346
 msgid "Switch SSO user"
-msgstr ""
+msgstr "Сменить пользователя SSO"
 
 #: app/views/js/administration.authentication.edit.js.php:241
 msgid "Switching authentication method will reset all except this session! Continue?"
@@ -24182,7 +24182,7 @@ msgstr "У вас нет полномочий для выполнения это
 
 #: index_sso.php:337
 msgid "You have been authorized via Single sign-on (SSO), but logging in to Zabbix failed."
-msgstr ""
+msgstr "Вы были авторизованы через единый вход (SSO), но войти в Zabbix не удалось."
 
 #: include/classes/core/ZBase.php:759 include/func.inc.php:1686
 msgid "You have no permissions to access this page."

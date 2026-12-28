@@ -198,7 +198,6 @@ window.sla_edit_popup = new class {
 		if ('service_tags' in fields) {
 			for (const service_tag of Object.values(fields.service_tags)) {
 				service_tag.tag = service_tag.tag.trim();
-				service_tag.value = service_tag.value.trim();
 			}
 		}
 

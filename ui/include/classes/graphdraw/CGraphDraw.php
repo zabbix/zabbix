@@ -28,6 +28,7 @@ abstract class CGraphDraw {
 	protected $to_time;
 	private $colors;
 	protected $colorsrgb;
+	/** @var GdImage|null  */
 	protected $im;
 	protected $period;
 	protected $sizeX;

@@ -1703,7 +1703,7 @@ class CDashboard {
 
 		form.addEventListener('change', e => {
 			const do_trim = e.target.matches(
-				'input[type="text"]:not([data-no-trim="1"]), textarea:not([data-no-trim="1"])'
+				'input[type="text"]:not([data-notrim="1"]), textarea:not([data-notrim="1"])'
 			);
 
 			if (do_trim) {

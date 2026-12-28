@@ -332,6 +332,18 @@ class CHistory extends CApiService {
 			$query = CElasticsearchHelper::addSearch($schema, $query, $options);
 		}
 
+		if ($options['countOutput']) {
+			$endpoints = CHistoryManager::getElasticsearchEndpoints($options['history'], '_count');
+
+			if (!$endpoints) {
+				return null;
+			}
+
+			$result = CElasticsearchHelper::query('POST', reset($endpoints), $query);
+
+			return (string) $result['count'];
+		}
+
 		// output
 		if ($options['countOutput'] === false && $options['output'] !== API_OUTPUT_EXTEND) {
 			$query['_source'] = $options['output'];
