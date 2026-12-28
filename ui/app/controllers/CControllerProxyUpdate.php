@@ -34,8 +34,8 @@ class CControllerProxyUpdate extends CController {
 				'in' => [PROXY_OPERATING_MODE_ACTIVE, PROXY_OPERATING_MODE_PASSIVE]
 			],
 			'address' => ['db proxy.address', 'required', 'not_empty',
-				'use' => [CIPRangeParser::class, ['v6' => ZBX_HAVE_IPV6, 'dns' => true, 'ranges' => false,
-					'max_ipv4_cidr' => 0, 'usermacros' => true
+				'use' => [CIPRangeParser::class, ['v6' => ZBX_HAVE_IPV6, 'ranges' => false, 'max_ipv4_cidr' => 0,
+					'usermacros' => true
 				]],
 				'messages' => ['use' => _('Invalid address.')],
 				'when' => ['operating_mode', 'in' => [PROXY_OPERATING_MODE_PASSIVE]]
@@ -45,9 +45,7 @@ class CControllerProxyUpdate extends CController {
 				'when' => ['operating_mode', 'in' => [PROXY_OPERATING_MODE_PASSIVE]]
 			],
 			'local_address' => ['db proxy.local_address', 'required', 'not_empty',
-				'use' => [CIPRangeParser::class, ['v6' => ZBX_HAVE_IPV6, 'dns' => true, 'ranges' => false,
-					'max_ipv4_cidr' => 0, 'usermacros' => false
-				]],
+				'use' => [CIPRangeParser::class, ['v6' => ZBX_HAVE_IPV6, 'ranges' => false, 'max_ipv4_cidr' => 0]],
 				'messages' => ['use' => _('Invalid address.')],
 				'when' => ['proxy_groupid', 'not_empty']
 			],
@@ -56,10 +54,7 @@ class CControllerProxyUpdate extends CController {
 				'when' => ['proxy_groupid', 'not_empty']
 			],
 			'allowed_addresses' => ['db proxy.allowed_addresses',
-				'use' => [CIPRangeParser::class, [
-						'v6' => ZBX_HAVE_IPV6, 'dns' => true, 'usermacros' => false, 'macros' => false
-					]
-				],
+				'use' => [CIPRangeParser::class, ['v6' => ZBX_HAVE_IPV6, 'macros' => false]],
 				'messages' => ['use' => _('Invalid address.')],
 				'when' => ['operating_mode', 'in' => [PROXY_OPERATING_MODE_ACTIVE]]
 			],

@@ -203,7 +203,7 @@ abstract class CControllerCepRuleGeneral extends CController {
 				CONDITION_EVAL_TYPE_EXPRESSION
 			]],
 			'formula' => ['db cep_operation.formula', 'required', 'not_empty',
-				'use' => [CConditionFormulaParser::class, []],
+				'use' => [CConditionFormulaParser::class],
 				'when' => ['evaltype', 'in' => [CONDITION_EVAL_TYPE_EXPRESSION]]
 			],
 			'conditions' => ['objects', 'fields' => [

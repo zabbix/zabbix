@@ -42,7 +42,7 @@ class CControllerMacrosUpdate extends CController {
 					'description' => ['db globalmacro.description'],
 					'macro' => [
 						['db globalmacro.macro',
-							'use' => [CUserMacroParser::class, []],
+							'use' => [CUserMacroParser::class],
 							'messages' => ['use' => _('Expected user macro format is "{$MACRO}".')]
 						],
 						['db globalmacro.macro', 'required', 'not_empty', 'when' => ['value', 'not_empty']],

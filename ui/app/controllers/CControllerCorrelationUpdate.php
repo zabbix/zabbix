@@ -43,7 +43,7 @@ class CControllerCorrelationUpdate extends CController {
 				'in' => [ZBX_CORRELATION_ENABLED, ZBX_CORRELATION_DISABLED]
 			],
 			'formula' => ['db correlation.formula', 'required', 'not_empty',
-				'use' => [CConditionFormulaParser::class, []],
+				'use' => [CConditionFormulaParser::class],
 				'when' => ['evaltype', 'in' => [CONDITION_EVAL_TYPE_EXPRESSION]]
 			],
 			'operations' => ['array', 'required', 'not_empty',

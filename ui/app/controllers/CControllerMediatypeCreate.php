@@ -47,7 +47,7 @@ class CControllerMediatypeCreate extends CControllerMediatypeUpdateGeneral {
 				]
 			],
 			'smtp_email' =>	['db media_type.smtp_email', 'required', 'not_empty',
-				'use' => [CEmailValidator::class, []],
+				'use' => [CEmailValidator::class],
 				'when' => ['type', 'in' => [MEDIA_TYPE_EMAIL]]
 			],
 			'smtp_security' => ['db media_type.smtp_security', 'required',
