@@ -150,7 +150,8 @@ switch ($condition_type) {
 		$new_condition_value = (new CTextAreaFlexible('value'))
 			->setId('value')
 			->setWidth(ZBX_TEXTAREA_MEDIUM_WIDTH)
-			->setMaxlength(DB::getFieldLength('corr_condition_tagvalue', 'value'));
+			->setMaxlength(DB::getFieldLength('corr_condition_tagvalue', 'value'))
+			->setAttribute('data-notrim', '');
 
 		$form_grid
 			->addItem([

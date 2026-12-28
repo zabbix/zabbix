@@ -167,9 +167,7 @@ class CWidgetForm {
 		const form = this.getForm();
 
 		form.addEventListener('change', e => {
-			const do_trim = e.target.matches(
-				'input[type="text"]:not([data-no-trim="1"]), textarea:not([data-no-trim="1"])'
-			);
+			const do_trim = e.target.matches('input[type="text"]:not([data-notrim]), textarea:not([data-notrim])');
 
 			if (do_trim) {
 				e.target.value = e.target.value.trim();

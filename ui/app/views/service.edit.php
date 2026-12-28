@@ -86,6 +86,7 @@ $service_tab = (new CFormGrid())
 							(new CTextAreaFlexible('problem_tags[#{rowNum}][value]', '#{value}'))
 								->addClass('js-problem-tag-input')
 								->setAttribute('placeholder', _('value'))
+								->setAttribute('data-notrim', '')
 								->setWidth(ZBX_TEXTAREA_FILTER_SMALL_WIDTH)
 								->setMaxlength(DB::getFieldLength('service_problem_tag', 'value')),
 							(new CButtonLink(_('Remove')))->addClass('element-table-remove')

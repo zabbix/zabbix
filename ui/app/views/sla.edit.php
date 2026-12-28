@@ -174,6 +174,7 @@ $sla_tab = (new CFormGrid())
 							(new CCol(
 								(new CTextAreaFlexible('service_tags[#{rowNum}][value]', '#{value}'))
 									->setAttribute('placeholder', _('value'))
+									->setAttribute('data-notrim', '')
 									->setWidth(ZBX_TEXTAREA_FILTER_SMALL_WIDTH)
 									->setMaxlength(DB::getFieldLength('sla_service_tag', 'value'))
 									->setErrorLabel(_('Value'))

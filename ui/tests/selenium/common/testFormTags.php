@@ -965,19 +965,17 @@ class testFormTags extends CWebTest {
 		foreach ($expected as &$tag) {
 			unset($tag['action'], $tag['index']);
 
-			if (CTestArrayHelper::get($data, 'trim', false) === false) {
-				continue;
-			}
+			if (CTestArrayHelper::get($data, 'trim', false)) {
+				// Tag values are not trimmed for tags with operators (service problem tags and maintenance), only tags are trimmed.
+				$trim_fields = array_key_exists('operator', $tag) ? ['tag'] : ['tag', 'value'];
 
-			// Remove trailing spaces from tag and value.
-			foreach ($expected as $i => &$options) {
-				foreach (['tag', 'value'] as $parameter) {
-					if (array_key_exists($parameter, $options)) {
-						$options[$parameter] = trim($options[$parameter]);
+				// Remove trailing spaces from tag and value or only the tag.
+				foreach ($trim_fields as $parameter) {
+					if (array_key_exists($parameter, $tag)) {
+						$tag[$parameter] = trim($tag[$parameter]);
 					}
 				}
 			}
-			unset($options);
 		}
 		unset($tag);
 
@@ -991,7 +989,7 @@ class testFormTags extends CWebTest {
 
 			if ($object === 'maintenance') {
 				$screenshot_area->scrollIntoView();
-				}
+			}
 
 			$screen_object = ($this->problem_tags) ? 'Service problem tags' : $object;
 			$this->assertScreenshot($screenshot_area, $data['name'].' '.$screen_object);
