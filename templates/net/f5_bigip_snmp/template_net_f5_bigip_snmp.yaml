@@ -17,7 +17,7 @@ zabbix_export:
       wizard_ready: 'YES'
       vendor:
         name: Zabbix
-        version: 8.2-0
+        version: 8.2-1
       groups:
         - name: 'Templates/Network devices'
       items:
@@ -2437,13 +2437,13 @@ zabbix_export:
                   value: '{#POOL.NAME}'
               trigger_prototypes:
                 - uuid: 0b6e708075684cbab0d8c598f3467e0c
-                  expression: 'count(/F5 Big-IP by SNMP/bigip.pool.available[{#POOL.NAME}],120m,"ne","1")>20'
+                  expression: 'last(/F5 Big-IP by SNMP/bigip.pool.available[{#POOL.NAME}])<>1'
                   name: 'F5 Big-IP: Pool {#POOL.NAME} is not available in some capacity: {ITEM.VALUE1}'
                   opdata: '{ITEM.LASTVALUE}'
                   priority: AVERAGE
                   dependencies:
                     - name: 'F5 Big-IP: Pool {#POOL.NAME} is not enabled in some capacity: {ITEM.VALUE1}'
-                      expression: 'count(/F5 Big-IP by SNMP/bigip.pool.enabled[{#POOL.NAME}],120m,"ne","1")>4'
+                      expression: 'last(/F5 Big-IP by SNMP/bigip.pool.enabled[{#POOL.NAME}])<>1'
                   tags:
                     - tag: scope
                       value: capacity
@@ -2475,7 +2475,7 @@ zabbix_export:
                   value: '{#POOL.NAME}'
               trigger_prototypes:
                 - uuid: 4d0431e2c4934f37be7302ffedd69e8a
-                  expression: 'count(/F5 Big-IP by SNMP/bigip.pool.enabled[{#POOL.NAME}],120m,"ne","1")>4'
+                  expression: 'last(/F5 Big-IP by SNMP/bigip.pool.enabled[{#POOL.NAME}])<>1'
                   name: 'F5 Big-IP: Pool {#POOL.NAME} is not enabled in some capacity: {ITEM.VALUE1}'
                   opdata: '{ITEM.LASTVALUE}'
                   priority: AVERAGE
