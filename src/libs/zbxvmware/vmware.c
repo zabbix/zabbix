@@ -3357,15 +3357,15 @@ void	zbx_vmware_shared_tags_replace(const zbx_vector_vmware_entity_tags_ptr_t *s
 		vmware_shmem_vector_vmware_tag_ptr_create_ext(&to_entity->tags);
 		to_entity->uuid = vmware_shared_strdup(from_entity->uuid);
 		to_entity->obj_id = NULL;
+		zbx_vector_vmware_entity_tags_ptr_append(&dst->entity_tags, to_entity);
 
 		if (NULL != from_entity->error)
 		{
 			to_entity->error = vmware_shared_strdup(from_entity->error);
 			continue;
 		}
-		else
-			to_entity->error = NULL;
 
+		to_entity->error = NULL;
 		zbx_vector_vmware_tag_ptr_reserve(&to_entity->tags, (size_t)from_entity->tags.values_num);
 
 		for (int j = 0; j < from_entity->tags.values_num; j++)
@@ -3379,8 +3379,6 @@ void	zbx_vmware_shared_tags_replace(const zbx_vector_vmware_entity_tags_ptr_t *s
 			to_tag->id = NULL;
 			zbx_vector_vmware_tag_ptr_append(&to_entity->tags, to_tag);
 		}
-
-		zbx_vector_vmware_entity_tags_ptr_append(&dst->entity_tags, to_entity);
 	}
 }
 

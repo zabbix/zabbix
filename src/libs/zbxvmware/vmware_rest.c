@@ -359,7 +359,10 @@ static int	vmware_rest_response_open(const char *data, struct zbx_json_parse *jp
 
 		if (FAIL == zbx_json_value_by_name(&jp_data, "message", err, sizeof(err), NULL))
 		{
-			*error = zbx_dsprintf(*error, "error:%.*s", (int)(jp_data.end - jp_data.start), jp_data.start);
+			size_t	len = (size_t)(jp_data.end - jp_data.start);
+
+			len = MIN(len, zbx_strlen_utf8_nchars(jp_data.start, VMWARE_SHORT_STR_LEN));
+			*error = zbx_dsprintf(*error, "error:%.*s", (int)len, jp_data.start);
 			return FAIL;
 		}
 
@@ -377,7 +380,8 @@ static int	vmware_rest_response_open(const char *data, struct zbx_json_parse *jp
 		const char		*p = NULL;
 		struct zbx_json_parse	jp_row;
 
-		zbx_json_value_by_name(jp, "name", err, sizeof(err), NULL);
+		if (SUCCEED != zbx_json_value_by_name(jp, "name", err, sizeof(err), NULL))
+			(void)zbx_json_value_by_name(jp, "majorErrorCode", err, sizeof(err), NULL);
 
 		if (SUCCEED != zbx_json_brackets_by_name(jp, "localizableMessages", &jp_data) ||
 				NULL == (p = zbx_json_next(&jp_data, p)) ||
