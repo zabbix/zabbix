@@ -7639,7 +7639,7 @@ zabbix_export:
         
         ## Setup
         
-        Specify the address of the remote Zabbix server as the values for the `Zabbix server Address` and `Zabbix server Port` configuration fields. Don't forget to adjust the `StatsAllowedIP` parameter in the remote server's configuration file to allow the collection of statistics.
+        Specify the address of the remote Zabbix server as the values for the `Zabbix server Address` and `Zabbix server Port` configuration fields. Don't forget to adjust the `StatsAllowedIP` parameter in the remote server's configuration file to allow the collection of statistics. For Zabbix server high availability, set the `HA node ID` macro to the node ID associated with the monitored server host. This is used to suppress the statistics no-data trigger while the corresponding node is in Standby state.
       vendor:
         name: Zabbix
         version: 7.4-7
@@ -9093,7 +9093,7 @@ zabbix_export:
                 - tag: scope
                   value: performance
             - uuid: a9eb076bb3234e05a46a6884c04a53aa
-              expression: 'nodata(/Zabbix server health by Zabbix agent/rcache.buffer.pused,{$ZABBIX.SERVER.NODATA_TIMEOUT})=1'
+              expression: 'nodata(/Zabbix server health by Zabbix agent/rcache.buffer.pused,{$ZABBIX.SERVER.NODATA_TIMEOUT})=1 and last(/Zabbix server health by Zabbix agent/zabbix.nodes.status[{$ZABBIX.SERVER.HA.NODE.ID}])=3'
               name: 'Zabbix server: Failed to fetch stats data'
               event_name: 'Zabbix server: Failed to fetch stats data (or no data for {$ZABBIX.SERVER.NODATA_TIMEOUT})'
               priority: WARNING
@@ -10165,6 +10165,15 @@ zabbix_export:
             priority: '1'
             label: 'Zabbix server Address'
             description: 'IP or DNS of the remote Zabbix server that should be monitored via the Zabbix agent.'
+            required: 'YES'
+        - macro: '{$ZABBIX.SERVER.HA.NODE.ID}'
+          description: 'The HA node ID associated with this Zabbix server host. Configure this macro per host when Zabbix server high availability is enabled.'
+          config:
+            type: TEXT
+            priority: '8'
+            section_name: 'High availability'
+            label: 'HA node ID'
+            description: 'Enter the node ID that corresponds to this monitored Zabbix server host. The value must match the {#NODE.ID} discovered by the High availability cluster node discovery rule.'
             required: 'YES'
         - macro: '{$ZABBIX.SERVER.NODATA_TIMEOUT}'
           value: 5m
