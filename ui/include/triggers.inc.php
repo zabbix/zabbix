@@ -1976,10 +1976,18 @@ function getTriggerDependencies(array $triggers) {
 
 	$db_triggers = API::Trigger()->get([
 		'output' => ['expression', 'description'],
+		'selectHosts' => ['name'],
 		'triggerids' => array_keys($triggerids),
 		'preservekeys' => true
 	]);
 	$db_triggers = CMacrosResolverHelper::resolveTriggerNames($db_triggers);
+
+	foreach ($db_triggers as &$trigger) {
+		order_result($trigger['hosts'], 'name');
+		$trigger['description'] = implode(', ', array_column($trigger['hosts'], 'name')).
+			NAME_DELIMITER.$trigger['description'];
+	}
+	unset($trigger);
 
 	foreach ($triggerids_up as $triggerid_up => $triggerids) {
 		foreach ($triggerids as $triggerid) {
