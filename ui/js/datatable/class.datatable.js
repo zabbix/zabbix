@@ -1175,7 +1175,7 @@ class CDataTable {
 			return null;
 		}
 
-		const duplicate_column = this.#duplicateColumn(column, column.diff());
+		const duplicate_column = this.#duplicateColumn(column);
 
 		for (let i = this.#columns.indexOf(duplicate_column); i < this.#columns.length; i++) {
 			this.#columns[i].setOrder(i + 1);
@@ -2293,31 +2293,37 @@ class CDataTable {
 		this.#columns = this.#columns.sort((left, right) => left.getOrder() - right.getOrder());
 	}
 
-	#duplicateColumn(column, user_column = {}) {
-		const defaults = column.getDefaults()
-			.clone()
+	#duplicateColumn(column, user_column = null) {
+		const defaults = column.getDefaults();
+		const duplicate_column = defaults.clone()
 			.setDuplicate(false)
 			.setSpan(1)
-			.setVisible(user_column.visible || true);
+			.setVisible(user_column?.visible || true)
+			.setName(this.#getDuplicateColumnName(defaults.getName()));
 
-		const name = defaults.getName();
-
-		const duplicate_count = this.#columns
-			.filter(column => column.getName().replace(/\s*\(\d+\)$/g, '') === name)
-			.length;
-
-		defaults.setName(`${name} (${duplicate_count})`);
-
-		const duplicate_column = defaults.clone()
+		duplicate_column.setDefaults(duplicate_column.clone())
 			.setColumnIndex(this.#columns.length)
-			.setDefaults(defaults)
 			.setDuplicate(true)
-			.merge(user_column);
+			.merge(user_column ?? {
+				...column.diff(),
+				name: this.#getDuplicateColumnName(column.getName().replace(/\s*\(\d+\)$/g, ''))
+			});
 
 		const start = this.#columns.indexOf(column) + 1;
 		this.#columns.splice(start, 0, duplicate_column);
 
 		return duplicate_column;
+	}
+
+	#getDuplicateColumnName(name) {
+		const existing_names = new Set(this.#columns.map(column => column.getName()));
+		let index = 1;
+
+		while (existing_names.has(`${name} (${index})`)) {
+			index++;
+		}
+
+		return `${name} (${index})`;
 	}
 
 	#measureHeaderMinWidth(column) {
