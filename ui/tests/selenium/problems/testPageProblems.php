@@ -1191,7 +1191,9 @@ class testPageProblems extends CWebTest {
 						['Problem' => 'Second test trigger with tag priority'],
 						['Problem' => 'First test trigger with tag priority']
 					],
-					'check_trigger_dependency' => [false, 'Trigger disabled with tags', false, false, false]
+					'check_trigger_dependency' => [false, 'Host for triggers filtering: Trigger disabled with tags',
+						false, false, false
+					]
 				]
 			],
 			// #20 "And/Or" and operator Does not contain, one tag.

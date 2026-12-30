@@ -698,13 +698,15 @@ class testDashboardTriggerOverviewWidget extends CWebTest {
 	public function testDashboardTriggerOverviewWidget_CheckDependencyPopups() {
 		$popup_content = [
 			'Dependent trigger ONE' => [
-				'Dependent trigger' => ['Trigger disabled with tags']
+				'Dependent trigger' => ['Host for triggers filtering: Trigger disabled with tags']
 			],
 			'Inheritance trigger with tags' => [
-				'Dependent trigger' => ['Trigger disabled with tags']
+				'Dependent trigger' => ['Host for triggers filtering: Trigger disabled with tags']
 			],
 			'Trigger disabled with tags' => [
-				'Parent trigger' => ['Inheritance trigger with tags', 'Dependent trigger ONE']
+				'Parent trigger' => ['Host for triggers filtering: Inheritance trigger with tags',
+					'Host for triggers filtering: Dependent trigger ONE'
+				]
 			]
 		];
 
