@@ -21,15 +21,20 @@
 
 window.mediatype_test_edit_popup = new class {
 
+	/** @type {Overlay} */
 	#overlay;
-	#dialogue;
+
+	/** @type {HTMLElement} */
 	#footer;
+
+	/** @type {CForm} */
 	#form;
+
+	/** @type {HTMLFormElement} */
 	#form_element;
 
 	init({rules}) {
 		this.#overlay = overlays_stack.getById('mediatype_test_edit');
-		this.#dialogue = this.#overlay.$dialogue[0];
 		this.#footer = this.#overlay.$dialogue.$footer[0];
 		this.#form_element = this.#overlay.$dialogue.$body[0].querySelector('form');
 		this.#form = new CForm(this.#form_element, rules);
@@ -38,8 +43,8 @@ window.mediatype_test_edit_popup = new class {
 	}
 
 	#initEvents() {
-		this.#form_element.querySelector('#mediatypetest_log')?.addEventListener('click', (event) =>
-			this.#openLogPopup(event.target)
+		this.#form_element.querySelector('#mediatypetest_log')?.addEventListener('click', ({target}) =>
+			this.#openLogPopup(target)
 		);
 
 		this.#footer.querySelector('.js-submit').addEventListener('click', () => this.#submit());
@@ -49,7 +54,11 @@ window.mediatype_test_edit_popup = new class {
 		this.#removePopupMessages();
 		const fields = this.#form.getAllValues();
 
-		this.#form_element.querySelector('#mediatypetest_log')?.classList.add('<?= ZBX_STYLE_DISABLED ?>');
+		const log_button = this.#form_element.querySelector('#mediatypetest_log');
+
+		if (log_button !== null) {
+			log_button.disabled = true;
+		}
 
 		this.#overlay.setLoading();
 
@@ -71,13 +80,9 @@ window.mediatype_test_edit_popup = new class {
 	/**
 	 * Opens Media type test log popup.
 	 *
-	 * @param {string} trigger_element  Element that triggered the opening of the popup.
+	 * @param {HTMLElement} trigger_element  Element that triggered the opening of the popup.
 	 */
 	#openLogPopup(trigger_element) {
-		if (trigger_element.classList.contains('<?= ZBX_STYLE_DISABLED ?>')) {
-			return;
-		}
-
 		const debug = JSON.parse(sessionStorage.getItem('mediatypetest') || 'null');
 		const content = document.createElement('div');
 		const logitems = document.createElement('div');
@@ -134,7 +139,7 @@ window.mediatype_test_edit_popup = new class {
 			.then((response) => response.json())
 			.then((response) => {
 				if ('debug' in response) {
-					this.#form_element.querySelector('#mediatypetest_log').classList.remove('disabled');
+					this.#form_element.querySelector('#mediatypetest_log').disabled = false;
 					sessionStorage.setItem('mediatypetest', JSON.stringify(response.debug));
 				}
 
