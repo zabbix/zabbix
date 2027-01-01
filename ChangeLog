@@ -1,8 +1,22 @@
 Changes for 8.0.2rc1
 
 New features:
+A......PS. [ZBXNEXT-10936] updated maximum supported MariaDB version to 13.1 (mprihodko)
+.........T [ZBXNEXT-10878] added LPAR CPU capacity, computational memory and paging space monitoring for AIX by Zabbix agent template (skravecs)
 
 Bug fixes:
+..F....... [ZBX-28159] fixed missing numeric suffix when duplicating renamed columns (ggrigorjevs)
+..F....... [ZBX-28274] fixed disabled Open log links receiving focus (ggrigorjevs)
+..F....... [ZBX-28373] added host name to trigger dependencies description (ggrigorjevs)
+..F....... [ZBX-28446] fixed vertical alignment of preprocessing parameters in item configuration (gklavins)
+.........T [ZBX-28396] fixed pool trigger prototypes in the F5 Big-IP by SNMP template (egordymov)
+.........T [ZBX-27993] replaced hardcoded API version with macro in Podman templates (skravecs)
+..F....... [ZBX-27501] fixed error when non-numerical value is passed in pie graph (gklavins)
+..F....... [ZBX-28058] improved performance of finding fields for inline validation (talbergs)
+..F....... [ZBX-28282] removed CEP rule "Discard" type operation when "Pattern matched" (talbergs)
+..F....... [ZBX-28109] fixed trimming of spaces in tag values for "Contains" and "Does not contain" operators (gklavins)
+..F....... [ZBX-26670] implemented copy to clipboard button for shell commands in Host Wizard "Install Zabbix agent" tab (scernisenko)
+........S. [ZBX-28469] fixed target host macros not being resolved in trigger action operation scripts and empty {HOST.TARGET.NAME} in trigger, discovery and autoregistration action operation scripts (arimdjonoks)
 
 --------------------------------------------------------------------------------
 Changes for 8.0.1
@@ -723,6 +737,7 @@ A......... [ZBX-27567] prevented low-privilege users from modifying entities via
 Changes for 7.4.18rc1
 
 New features:
+A......PS. [ZBXNEXT-10936] updated maximum supported MariaDB version to 13.1 (mprihodko)
 
 Bug fixes:
 
@@ -2435,8 +2450,17 @@ A.F....... [ZBX-23227] fixed issue where using an empty array or string value fo
 Changes for 7.0.34rc1
 
 New features:
+A......PS. [ZBXNEXT-10936] updated maximum supported MariaDB version to 13.1 (mprihodko)
+.........T [ZBXNEXT-10878] added LPAR CPU capacity, computational memory and paging space monitoring for AIX by Zabbix agent template (skravecs)
 
 Bug fixes:
+..F....... [ZBX-28274] fixed disabled Open log links receiving focus (ggrigorjevs)
+..F....... [ZBX-28373] added host name to trigger dependencies description (ggrigorjevs)
+.........T [ZBX-28396] fixed pool trigger prototypes in the F5 Big-IP by SNMP template (egordymov)
+..F....... [ZBX-27501] fixed error when non-numerical value is passed in pie graph (gklavins)
+..F....... [ZBX-27165] fixed global housekeeping setting overriding "Do not store" for items (gklavins)
+..F....... [ZBX-28109] fixed trimming of spaces in tag values for "Contains" and "Does not contain" operators (gklavins)
+A......... [ZBX-27730] added countOutput support for Elasticsearch in CHistory (vskalbins)
 
 --------------------------------------------------------------------------------
 Changes for 7.0.33
@@ -6764,6 +6788,7 @@ A.F....PS. [ZBXNEXT-7402,ZBXNEXT-7413] added support for CyberArk Vault (acikuns
 Changes for 6.0.50rc1
 
 New features:
+A......PS. [ZBXNEXT-10936] updated maximum supported MariaDB version to 13.1 (mprihodko)
 A......PS. [ZBXNEXT-10665] updated maximum supported PostgreSQL version to 19 (mprihodko)
 A.......S. [ZBXNEXT-10905] updated maximum supported TimescaleDB version to 2.32 (mprihodko)
 A.......S. [ZBXNEXT-10866] updated maximum supported TimescaleDB version to 2.31 (mprihodko)

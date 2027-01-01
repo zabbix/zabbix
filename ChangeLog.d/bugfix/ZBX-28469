@@ -1,1 +1,0 @@
-........S. [ZBX-28469] fixed target host macros not being resolved in trigger action operation scripts and empty {HOST.TARGET.NAME} in trigger, discovery and autoregistration action operation scripts (arimdjonoks)
